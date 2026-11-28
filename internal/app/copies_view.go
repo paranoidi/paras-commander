@@ -69,15 +69,18 @@ func (a *App) reconcileCopiesPanel() {
 	}
 	if m.CopiesPanelID == 0 {
 		m.CopiesPanelID = a.initEmbeddedPanel(&m.CopiesPanel, ui.ViewCopies, a.copiesPanelRows)
+		// The panel always browses with fileindex, on the real directory, so its rows carry
+		// content hashes for the duplicate stamps.
+		m.CopiesPanel.IndexOverlay, m.CopiesPanel.WithIndex = a.fileIndex.Overlay, true
 	}
 	a.refreshStaleViewPanel(m.CopiesPanelID)
-	path, ok := a.copiesCtrl.Target()
+	path, ok := a.copiesCtrl.CursorPath()
 	t, follow := a.copiesFollow.next(0, followTargetOf(path, false, ok))
 	if !follow {
 		return
 	}
 	err := a.followLoad(&m.CopiesPanel, m.CopiesPanelID, t)
-	if err != nil && !m.CopiesView.IndexPanel {
+	if err != nil {
 		// ponytail: the real directory is gone, so show it as the index remembers it
 		if loc, ferr := pathloc.FileIndex(t.dir); ferr == nil {
 			err = a.followLoad(&m.CopiesPanel, m.CopiesPanelID, followTarget{dir: loc.String(), name: t.name})

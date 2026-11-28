@@ -19,8 +19,9 @@ type CopiesViewState struct {
 	Open bool
 	// Origin is the file the copies belong to: its name for the title.
 	Origin string
-	// IndexPanel: the lookup started from a fileindex:// panel, so the embedded panel and
-	// open-in-panel show fileindex:// paths.
+	// IndexPanel: the lookup started from a fileindex:// panel, so open-in-panel shows
+	// fileindex:// paths. The embedded panel always shows the real directory with Browse with
+	// fileindex on.
 	IndexPanel bool
 	// Files are the copies as host paths, sorted; Size is the index's. The type is the one of
 	// Find unique files (Unverified is unused), so the transfer and delete dialogs read both views

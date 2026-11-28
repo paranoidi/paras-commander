@@ -59,7 +59,6 @@ func TestCopiesViewListsCopiesAndShowsFirstDirectory(t *testing.T) {
 		panelDir := filepath.Join(dir, "meadow")
 		if onIndex {
 			openIndexPanel(t, a, screen, dir)
-			panelDir = "fileindex://" + panelDir
 		}
 		openCopiesFor(t, a, screen, panelDir)
 
@@ -80,6 +79,13 @@ func TestCopiesViewListsCopiesAndShowsFirstDirectory(t *testing.T) {
 		}
 		if a.model.FocusedPanelID() != a.model.ActivePanel {
 			t.Fatal("the list has focus at first, not the panel")
+		}
+		// The panel browses with fileindex on the real directory (the overlay ran), whichever
+		// panel the lookup started from.
+		if p := &a.model.CopiesPanel; !p.WithIndex || !p.Path.IsLocal() {
+			t.Fatalf("onIndex=%v: panel WithIndex=%v path %s", onIndex, p.WithIndex, p.PathString())
+		} else if e, _ := p.CurrentEntry(); e.IndexStatus == "" {
+			t.Fatalf("onIndex=%v: cursor row has no index status: %+v", onIndex, e)
 		}
 		a.render()
 		if !strings.Contains(screenText(a), "Other copies of harbor.txt (3)") {

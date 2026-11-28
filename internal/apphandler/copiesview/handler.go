@@ -116,8 +116,8 @@ func (h *Handler) CursorPath() (string, bool) {
 	return f.Path, ok
 }
 
-// Target is the cursor copy's path as the embedded panel and the browser panels show it: a
-// fileindex:// path when the lookup started from one.
+// Target is the cursor copy's path as the browser panels show it: a fileindex:// path when the
+// lookup started from one.
 func (h *Handler) Target() (path string, ok bool) {
 	f, ok := h.cursorFile()
 	if !ok {

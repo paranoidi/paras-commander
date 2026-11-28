@@ -110,6 +110,10 @@ func drawEmbeddedPanel(screen tcell.Screen, rect Rect, p *panel.State, id int, f
 		return
 	}
 	rowHover, rowHoverEntry := model.PanelRowHover.at(id)
+	var cursorHash string
+	if e, ok := p.CurrentEntry(); ok {
+		cursorHash = e.ContentHash
+	}
 	drawPanel(screen, rect, *p,
 		PanelStyleConfig{Styles: styles, ScrollbarStyle: model.PanelScrollbar},
 		PanelContext{
@@ -123,6 +127,8 @@ func drawEmbeddedPanel(screen tcell.Screen, rect Rect, p *panel.State, id int, f
 			Painter: model.DiskUsage, DiskUsageDescendIntoMountPoints: model.DiskUsageDescendIntoMountPoints,
 			DiskUsageGoduIgnore: model.DiskUsageGoduIgnore, JobMarks: model.JobPathMarks,
 			NarrowPanelsNameOnly: model.NarrowPanelsNameOnly, ScrollbarShowInactive: model.PanelScrollbarInactive,
+			// nil counts unless the panel browses with fileindex (the Other copies view's does)
+			DuplicateCounts: p.ContentHashCounts(), DuplicateCursorHash: cursorHash,
 		})
 }
 

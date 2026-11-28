@@ -394,8 +394,9 @@ in full on the bottom border, across both panels. The other half shows a
 real file panel on the directory of the copy under the cursor, with the file highlighted, so you can see
 what else is there. Moving the cursor in the list takes the panel to that copy's directory; what you
 do inside the panel (browse into a folder, move its cursor) stays until the list cursor moves again.
-Started from an index view, the panel shows the index view of the directory, otherwise the real
-directory (the index view of it when it is gone from disk).
+The panel shows the real directory with [Browse with fileindex](#browsing-with-fileindex) on, also
+when started from an index view, so duplicate files in it carry the stamp marks; the index view of the
+directory is shown when it is gone from disk.
 
 The view opens stacked; [`[ui] other_copies_orientation`](config.md#ui) changes that to side by side, or
 to follow the file panels, in which case `C-Space` in the view switches them too. When the terminal has too
