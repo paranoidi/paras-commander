@@ -166,9 +166,9 @@ type PanelDisplayConfig struct {
 	OtherMatchNames      map[string]struct{}
 	OtherMatchCursorName string
 	OtherMatchDir        string
-	// DuplicateCounts counts content hashes over the rows both panels show; DuplicateCursorHash is
-	// the active panel's cursor row hash (see duplicateMarks).
-	DuplicateCounts       map[string]int
+	// DuplicateCounts holds each fileindex-browsing panel's content-hash counts; DuplicateCursorHash
+	// is the active panel's cursor row hash (see duplicateMarks).
+	DuplicateCounts       duplicateCounts
 	DuplicateCursorHash   string
 	MetaColumns           []MetaColumnState
 	NarrowPanelsNameOnly  bool
@@ -503,7 +503,7 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 			_, rowSuffix.OtherMatch = display.OtherMatchNames[entry.Name]
 			rowSuffix.OtherMatchCursor = rowSuffix.OtherMatch && entry.Name == display.OtherMatchCursorName
 		}
-		if h := entry.ContentHash; h != "" && state.WithIndex && display.DuplicateCounts[h] > 1 {
+		if h := entry.ContentHash; display.DuplicateCounts.of(h) > 1 {
 			rowSuffix.Duplicate = true
 			rowSuffix.DuplicateCursor = h == display.DuplicateCursorHash
 		}

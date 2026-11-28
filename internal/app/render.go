@@ -223,9 +223,11 @@ func (a *App) snapshotModelForBrowserPaint() ui.Model {
 }
 
 // renderBrowserListNavUpdate repaints panelID's file-list column and menu-bar permission tail
-// without a full render. The other panel is repainted only when its match marks can have changed:
-// after a listing change (cursorOnly false) whenever the marks are on, after a cursor-only move
-// only when ui.PaintBrowserCursorMovePanelOnly finds a row that would carry a mark.
+// without a full render. The other panel is repainted only when its match marks or duplicate
+// stamps can have changed: after a listing change (cursorOnly false) whenever the match marks are
+// on or both panels browse with the fileindex, after a cursor-only move only when
+// ui.PaintBrowserCursorMovePanelOnly finds a row that would carry a match mark (or both panels
+// browse with the fileindex).
 func (a *App) renderBrowserListNavUpdate(panelID int, cursorOnly bool) {
 	if a.holdBrowserPaintForCarouselParent(panelID) {
 		a.navPaintDeferred = false // the carousel timer paints later; nothing left for the loop to flush

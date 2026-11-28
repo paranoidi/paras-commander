@@ -187,28 +187,27 @@ func browserNavPanelPaintable(layout Layout, model Model, panelID int) bool {
 
 // PaintBrowserListNavPanelOnly repaints one browser file-list column (and its selected strip
 // when visible) without touching the rest of the frame. The other twin panel is repainted too when
-// the match marks are on or it browses with the fileindex, since a listing change in panelID
-// changes which of its rows are marked.
+// the match marks are on or both panels browse with the fileindex, since a listing change in
+// panelID changes which of its rows are marked.
 func PaintBrowserListNavPanelOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, panelID int) bool {
 	if !browserNavPanelPaintable(layout, model, panelID) {
 		return false
 	}
 	return paintBrowserPanelsInScope(screen, layout, model, styles, func(id int) bool {
-		return id == panelID || model.OtherPanelMatchMarks || otherPanelBrowsesIndex(model, panelID)
+		return id == panelID || model.OtherPanelMatchMarks || bothPanelsBrowseIndex(model)
 	})
 }
 
-// otherPanelBrowsesIndex reports whether the panel opposite panelID browses with the fileindex, so
-// its duplicate marks depend on panelID's rows and cursor.
-func otherPanelBrowsesIndex(model Model, panelID int) bool {
-	if panelID == PrimaryPanel {
-		return model.Secondary.WithIndex
-	}
-	return model.Primary.WithIndex
+// bothPanelsBrowseIndex reports whether a change in one twin panel's rows or cursor can change the
+// other's duplicate marks: the other panel's rows carry hashes only when it browses with the
+// fileindex, and the moved panel contributes counts and a cursor hash only when it does too.
+func bothPanelsBrowseIndex(model Model) bool {
+	return model.Primary.WithIndex && model.Secondary.WithIndex
 }
 
 // PaintBrowserCursorMovePanelOnly is PaintBrowserListNavPanelOnly for a cursor-only move: the
-// other panel is repainted only when otherPanelMarksFollowCursor holds.
+// other panel is repainted only when otherPanelMarksFollowCursor holds or both panels browse with the
+// fileindex.
 func PaintBrowserCursorMovePanelOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, panelID int) bool {
 	if !browserNavPanelPaintable(layout, model, panelID) {
 		return false
@@ -218,6 +217,6 @@ func PaintBrowserCursorMovePanelOnly(screen tcell.Screen, layout Layout, model M
 		otherRect = layout.Secondary
 	}
 	// the stamp marks follow the cursor row's hash, which the other panel's rows may share
-	otherNeeded := otherPanelMarksFollowCursor(model, panelID, PanelListRows(otherRect)) || otherPanelBrowsesIndex(model, panelID)
+	otherNeeded := otherPanelMarksFollowCursor(model, panelID, PanelListRows(otherRect)) || bothPanelsBrowseIndex(model)
 	return paintBrowserPanelsInScope(screen, layout, model, styles, func(id int) bool { return id == panelID || otherNeeded })
 }

@@ -29,6 +29,22 @@ func (s *State) bumpMatchNamesGen() {
 	s.matchNamesRowsGen = matchNamesGen.Add(1)
 }
 
+// eachVisibleRow calls fn for every visible row. In tree layout expanded children live only in the
+// tree rows and a filter there hides rows; in flat layout it walks Entries.
+func (s *State) eachVisibleRow(fn func(localfs.Entry)) {
+	if s.ListLayout == ListLayoutTree {
+		for i := range s.VisibleEntryCount() {
+			if e, _, ok := s.VisibleEntry(i); ok {
+				fn(e)
+			}
+		}
+		return
+	}
+	for _, e := range s.Entries {
+		fn(e)
+	}
+}
+
 // NamesDirectlyIn returns the names of the visible rows directly in dir, excluding "..". The map
 // is shared: callers must only read it. It is cached per row generation and dir; a State without a
 // cache (a literal) or whose rows were set directly (generation 0) rebuilds on every call.
@@ -39,23 +55,11 @@ func (s *State) NamesDirectlyIn(dir string) map[string]struct{} {
 		return cache.names
 	}
 	names := make(map[string]struct{}, len(s.Entries))
-	add := func(e localfs.Entry) {
+	s.eachVisibleRow(func(e localfs.Entry) {
 		if e.Name != ".." && s.EntryDir(e).String() == dir {
 			names[e.Name] = struct{}{}
 		}
-	}
-	if s.ListLayout == ListLayoutTree {
-		// Expanded children live only in the tree rows; a filter there hides names from matching.
-		for i := range s.VisibleEntryCount() {
-			if e, _, ok := s.VisibleEntry(i); ok {
-				add(e)
-			}
-		}
-	} else {
-		for _, e := range s.Entries {
-			add(e)
-		}
-	}
+	})
 	if cacheable {
 		*cache = matchNamesCache{gen: s.matchNamesRowsGen, dir: dir, names: names}
 	}
@@ -76,22 +80,11 @@ func (s *State) ContentHashCounts() map[string]int {
 		return cache.counts
 	}
 	counts := map[string]int{}
-	add := func(e localfs.Entry) {
+	s.eachVisibleRow(func(e localfs.Entry) {
 		if e.ContentHash != "" {
 			counts[e.ContentHash]++
 		}
-	}
-	if s.ListLayout == ListLayoutTree {
-		for i := range s.VisibleEntryCount() {
-			if e, _, ok := s.VisibleEntry(i); ok {
-				add(e)
-			}
-		}
-	} else {
-		for _, e := range s.Entries {
-			add(e)
-		}
-	}
+	})
 	if cacheable {
 		*cache = hashCountsCache{gen: s.matchNamesRowsGen, counts: counts}
 	}

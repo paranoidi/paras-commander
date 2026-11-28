@@ -23,7 +23,7 @@ func TestDuplicateMarksMergeBothPanels(t *testing.T) {
 		Secondary: hashedPanel("/meadow", true, map[string]string{"violin": "twin", "pebble": "solo"}, "violin", "pebble")}
 
 	counts, cursor := duplicateMarks(m)
-	if counts["twin"] != 2 || counts["odd"] != 1 || counts["solo"] != 1 || cursor != "twin" {
+	if counts.of("twin") != 2 || counts.of("odd") != 1 || counts.of("solo") != 1 || cursor != "twin" {
 		t.Fatalf("counts = %v cursor = %q", counts, cursor)
 	}
 
@@ -39,7 +39,7 @@ func TestDuplicateMarksIgnorePanelWithoutIndex(t *testing.T) {
 	m := Model{ActivePanel: PrimaryPanel,
 		Primary:   hashedPanel("/harbor", true, map[string]string{"lantern": "twin"}, "lantern"),
 		Secondary: hashedPanel("/meadow", false, map[string]string{"violin": "twin"}, "violin")}
-	if counts, _ := duplicateMarks(m); counts["twin"] != 1 {
+	if counts, _ := duplicateMarks(m); counts.of("twin") != 1 {
 		t.Fatalf("counts = %v, a panel without the index must not count", counts)
 	}
 	m.ActivePanel = SecondaryPanel

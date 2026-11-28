@@ -120,33 +120,35 @@ func otherPanelMarksFollowCursor(model Model, panelID, rows int) bool {
 	return false
 }
 
-// duplicateMarks returns the content-hash counts over the rows both panels show (only panels that
-// browse with the fileindex contribute) and the active panel's cursor row hash. A hash counted 2 or
-// more marks every row carrying it.
-func duplicateMarks(model Model) (counts map[string]int, cursor string) {
-	a, b := model.Primary.ContentHashCounts(), model.Secondary.ContentHashCounts()
-	switch {
-	case len(b) == 0:
-		counts = a
-	case len(a) == 0:
-		counts = b
-	default:
-		counts = make(map[string]int, len(a)+len(b))
-		for h, n := range a {
-			counts[h] += n
-		}
-		for h, n := range b {
-			counts[h] += n
-		}
+// duplicateCounts holds per-panel content-hash counts (see panel.State.ContentHashCounts); a
+// hash's count is the sum over them, so nothing is merged per paint.
+type duplicateCounts []map[string]int
+
+func (c duplicateCounts) of(h string) (n int) {
+	for _, m := range c {
+		n += m[h]
 	}
+	return n
+}
+
+// cursorContentHash is p's cursor row content hash, "" unless p browses with the fileindex.
+func cursorContentHash(p *panel.State) string {
+	if !p.WithIndex {
+		return ""
+	}
+	if e, ok := p.CurrentEntry(); ok {
+		return e.ContentHash
+	}
+	return ""
+}
+
+// duplicateMarks returns both panels' content-hash counts (only panels that browse with the
+// fileindex count anything) and the active panel's cursor row hash. A hash counted 2 or more marks
+// every row carrying it.
+func duplicateMarks(model Model) (counts duplicateCounts, cursor string) {
 	active := &model.Primary
 	if model.ActivePanel == SecondaryPanel {
 		active = &model.Secondary
 	}
-	if active.WithIndex {
-		if e, ok := active.CurrentEntry(); ok {
-			cursor = e.ContentHash
-		}
-	}
-	return counts, cursor
+	return duplicateCounts{model.Primary.ContentHashCounts(), model.Secondary.ContentHashCounts()}, cursorContentHash(active)
 }
