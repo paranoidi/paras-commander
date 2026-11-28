@@ -37,6 +37,7 @@ The panel is also used by [Run for each](commands.md#run-for-each) with a pseudo
 
 - zsh: `setopt HIST_IGNORE_SPACE` keeps the injected `cd` lines out of history.
 - bash 5.1 and later: with an array-style `PROMPT_COMMAND`, the directory hook is appended to the string form.
+- fish 3.0 to 4.2 are supported. The embedded panel answers fish 4's terminal queries (device attributes, cursor position), so fish starts without delay and without the "could not read response" warning; in full screen your terminal answers them.
 
 ## Options
 

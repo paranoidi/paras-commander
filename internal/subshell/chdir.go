@@ -32,8 +32,8 @@ func chdirCommand(dir string, ack int) []byte {
 // input, so [Subshell.Chdir] never appends its cd to a half-typed command (and runs both).
 // Real terminals never send these CSIs.
 const (
-	chdirStashLine   = "\x1b[9001~"
-	chdirRestoreLine = "\x1b[9002~"
+	chdirStashLine   = "\x1b[57344;7u"
+	chdirRestoreLine = "\x1b[57345;7u"
 	// chdirDiscardLine is the tty VKILL for hookless shells (sh/dash, canonical mode): no
 	// binding to restore from, so pending input is dropped rather than executed with the cd.
 	chdirDiscardLine = "\x15"

@@ -38,6 +38,8 @@ type PanelFeed struct {
 
 	exited atomic.Bool
 	muted  atomic.Bool // see Mute/Unmute
+
+	queries queryScanner // reader goroutine only (see feedAnswering)
 }
 
 // StartPanelFeed sizes the PTY to the panel, attaches an emulator, and starts the
@@ -316,6 +318,28 @@ func (f *PanelFeed) feedBytes(p []byte) {
 	f.carry = append([]byte(nil), buf[n:]...)
 }
 
+// feedAnswering is feedBytes for the panel reader, which stands in for a terminal: it answers
+// the queries a shell blocks on (fish >= 4.0 waits for DA1 after every query batch). A CPR is
+// answered from the emulator cursor at the query, so it is skipped while muted (no cursor). The
+// full-screen tee never answers: the real terminal does.
+func (f *PanelFeed) feedAnswering(p []byte) {
+	start := 0
+	f.queries.scan(p, func(end int, q termQuery) {
+		f.feedBytes(p[start:end])
+		start = end
+		reply := da1Reply
+		if q == queryCPR {
+			if f.muted.Load() {
+				return
+			}
+			x, y, _ := f.Cursor()
+			reply = fmt.Sprintf("\x1b[%d;%dR", y+1, x+1)
+		}
+		_, _ = f.sub.WritePTY([]byte(reply))
+	})
+	f.feedBytes(p[start:])
+}
+
 func (f *PanelFeed) startReader() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -360,7 +384,7 @@ func (f *PanelFeed) run(stop, parked chan struct{}) {
 		for {
 			n, rerr := unix.Read(ptyFD, buf)
 			if n > 0 {
-				f.feedBytes(buf[:n])
+				f.feedAnswering(buf[:n])
 				got = true
 			}
 			if errors.Is(rerr, unix.EAGAIN) {

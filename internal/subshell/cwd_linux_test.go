@@ -5,7 +5,6 @@ package subshell
 import (
 	"bytes"
 	"errors"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,7 +25,13 @@ func startInteractive(t *testing.T, shell, dir string) *Subshell {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = sub.Close() })
-	go func() { _, _ = io.Copy(io.Discard, sub.pty) }()
+	// The feed drains the PTY and answers terminal queries, as in the app (fish >= 4.0 stalls
+	// on every prompt without the answers).
+	feed, err := sub.StartPanelFeed(80, 24, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(feed.Close)
 	return sub
 }
 
@@ -328,3 +333,29 @@ func testChdirKeepsPendingInput(t *testing.T, shell string) {
 func TestChdirKeepsPendingInputBash(t *testing.T) { testChdirKeepsPendingInput(t, "bash") }
 func TestChdirKeepsPendingInputFish(t *testing.T) { testChdirKeepsPendingInput(t, "fish") }
 func TestChdirKeepsPendingInputZsh(t *testing.T)  { testChdirKeepsPendingInput(t, "zsh") }
+
+// fish keeps an unclosed quote's Enter in the buffer: the pending line spans two lines, and the
+// stash must bring both back (it is rebuilt line by line; see precmdInit).
+func TestChdirKeepsMultilinePendingInputFish(t *testing.T) {
+	base := t.TempDir()
+	target := filepath.Join(base, "copper meadow")
+	if err := os.Mkdir(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sub := startInteractive(t, "fish", base)
+	pollUntil(t, 5*time.Second, "shell idle at start", func() bool { return !sub.Busy() })
+
+	if _, err := sub.WritePTY([]byte("touch 'velvet\n")); err != nil {
+		t.Fatal(err)
+	}
+	if err := sub.Chdir(target); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sub.WritePTY([]byte("orchard'\n")); err != nil {
+		t.Fatal(err)
+	}
+	pollUntil(t, 5*time.Second, "restored two-line command to run in the new dir", func() bool {
+		_, err := os.Stat(filepath.Join(target, "velvet\norchard"))
+		return err == nil
+	})
+}

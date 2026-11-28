@@ -27,28 +27,32 @@ func precmdInit(shell string) string {
 		return " PROMPT_COMMAND=${PROMPT_COMMAND:+$PROMPT_COMMAND;}'pwd >&3'; " +
 			"_pc_stash() { _pc_line=$READLINE_LINE _pc_point=$READLINE_POINT READLINE_LINE= READLINE_POINT=0; }; " +
 			"_pc_restore() { READLINE_LINE=$_pc_line READLINE_POINT=$_pc_point _pc_line=; }; " +
-			"for _pc_m in emacs vi-insert; do bind -m $_pc_m -x '\"\\e[9001~\": _pc_stash'; " +
-			"bind -m $_pc_m -x '\"\\e[9002~\": _pc_restore'; done\n"
+			"for _pc_m in emacs vi-insert; do bind -m $_pc_m -x '\"\\e[57344;7u\": _pc_stash'; " +
+			"bind -m $_pc_m -x '\"\\e[57345;7u\": _pc_restore'; done\n"
 	case "zsh":
 		return " _pc_precmd() { pwd >&3; }; precmd_functions+=(_pc_precmd); " +
 			"_pc_stash() { _pc_line=$BUFFER _pc_cursor=$CURSOR; BUFFER=; }; " +
 			"_pc_restore() { BUFFER=$_pc_line; CURSOR=$_pc_cursor; _pc_line=; }; " +
 			"zle -N _pc_stash; zle -N _pc_restore; for _pc_m in emacs viins; do " +
-			"bindkey -M $_pc_m '\\e[9001~' _pc_stash; bindkey -M $_pc_m '\\e[9002~' _pc_restore; done\n"
+			"bindkey -M $_pc_m '\\e[57344;7u' _pc_stash; bindkey -M $_pc_m '\\e[57345;7u' _pc_restore; done\n"
 	case "fish":
 		return " functions -q fish_prompt_pc; or functions -c fish_prompt fish_prompt_pc; " +
 			"function fish_prompt; echo \"$PWD\" >&3; fish_prompt_pc; end; " +
-			"function _pc_stash; set -g _pc_line (commandline | string collect); " +
-			"set -g _pc_cursor (commandline -C); commandline ''; end; " +
-			"function _pc_restore; commandline -- \"$_pc_line\"; commandline -C $_pc_cursor; set -e _pc_line; end; " +
-			"for _pc_m in default insert; bind -M $_pc_m \\e\\[9001~ _pc_stash; bind -M $_pc_m \\e\\[9002~ _pc_restore; end\n"
+			// The line is kept as a list of its lines and rebuilt with commandline -i: fish 3.0
+			// has no `string collect`, and a joined value would split again in a substitution.
+			"function _pc_stash; set -g _pc_line (commandline); set -g _pc_cursor (commandline -C); commandline ''; end; " +
+			"function _pc_restore; commandline -- \"$_pc_line[1]\"; set -q _pc_line[1]; and set -e _pc_line[1]; " +
+			"for _pc_l in $_pc_line; commandline -i -- \\n$_pc_l; end; commandline -C $_pc_cursor; set -e _pc_line; end; " +
+			"for _pc_m in default insert; bind -M $_pc_m \\e\\[57344\\;7u _pc_stash; bind -M $_pc_m \\e\\[57345\\;7u _pc_restore; end\n"
 	default:
 		return ""
 	}
 }
 
 // absorbPTYUntilQuiet discards PTY output until it stays quiet for the given window (bounded
-// by max) — used once at start so the precmd init line's echo never reaches the screen.
+// by max) — used once at start so the precmd init line's echo never reaches the screen. It
+// answers DA1 (no emulator yet, so no CPR): fish >= 4.0 queries at startup and otherwise
+// stalls 2s, then warns.
 func absorbPTYUntilQuiet(ptmx *os.File, quiet, maxWait time.Duration) {
 	fd := int(ptmx.Fd())
 	// File.Fd() flips a pollable fd back to blocking mode — same gotcha as drainPTYToWriter.
@@ -57,10 +61,16 @@ func absorbPTYUntilQuiet(ptmx *os.File, quiet, maxWait time.Duration) {
 	buf := make([]byte, 4096)
 	deadline := time.Now().Add(maxWait)
 	last := time.Now()
+	var queries queryScanner
 	for time.Now().Before(deadline) && time.Since(last) < quiet {
 		n, err := unix.Read(fd, buf)
 		if n > 0 {
 			last = time.Now()
+			queries.scan(buf[:n], func(_ int, q termQuery) {
+				if q == queryDA1 {
+					_, _ = unix.Write(fd, []byte(da1Reply))
+				}
+			})
 			continue
 		}
 		if err != nil && !errors.Is(err, unix.EAGAIN) {
