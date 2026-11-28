@@ -313,14 +313,11 @@ type SuffixSpanParams struct {
 // ListingSuffixSpans returns styled spans for trailing row suffix icons.
 func ListingSuffixSpans(p SuffixSpanParams) []primitive.Span {
 	entry, nameWidth, showIcons, suffix, th := p.Entry, p.NameWidth, p.ShowIcons, p.Suffix, p.Theme
-	subtree := suffix.SubtreeSelection && entry.Type == localfs.EntryDirectory
-	if suffix.JobIcon == 0 && suffix.JobQueuedIcon == 0 && suffix.JobOpIcon == 0 &&
-		suffix.NewFileTier == NewFileMarkNone && !suffix.RenameMark && !subtree &&
-		!suffix.Working && !suffix.Pinned && !suffix.RangeAnchor && !suffix.OtherMatch && !suffix.Duplicate && !entry.AccessDenied {
+	suf := SuffixDecorationLen(nameWidth, suffix, entry, th)
+	if suf == 0 {
 		return nil
 	}
 	display := EntryDisplayRunes(entry, nameWidth, showIcons, suffix, th)
-	suf := SuffixDecorationLen(nameWidth, suffix, entry, th)
 	decStart := len(display) - suf
 	if decStart < 0 || decStart >= len(display) {
 		return nil
