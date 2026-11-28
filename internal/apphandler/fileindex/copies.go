@@ -113,7 +113,7 @@ func (h *Handler) HandleCopies(p CopiesPayload) {
 	case len(p.Files) == 0:
 		h.host.SetTransientMessage("No other copies of "+p.Name, ui.MessageUrgencyInfo)
 	case p.InTabs:
-		h.host.OpenCopiesInTabs(p.IndexPanel, p.Files)
+		h.host.OpenCopiesInTabs(p.Files)
 	default:
 		h.host.OpenCopiesView(p.Name, p.IndexPanel, p.Files)
 	}

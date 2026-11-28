@@ -191,9 +191,10 @@ func (a *App) syncTabBar(panelID int) {
 }
 
 // openCopiesInTabs opens each copy as a tab of the inactive browser panel, in its free slots, and
-// shows the first one there; the copy's file is the tab's cursor entry. When the copies do not all
+// shows the first one there; the copy's file is the tab's cursor entry and every tab browses with
+// fileindex. When the copies do not all
 // fit, or a location cannot be built, nothing is opened. Focus stays on the active panel.
-func (a *App) openCopiesInTabs(indexPanel bool, copies []fi.CopyFile) {
+func (a *App) openCopiesInTabs(copies []fi.CopyFile) {
 	panelID := a.otherBrowserPanelID()
 	inst := a.panelInst(panelID)
 	if inst == nil || len(copies) == 0 {
@@ -212,12 +213,14 @@ func (a *App) openCopiesInTabs(indexPanel bool, copies []fi.CopyFile) {
 	tabs := make([]*panelTab, len(copies))
 	for i, f := range copies {
 		dir, name := pathloc.SplitDirBase(f.Path)
-		loc, err := pathloc.ForPanel(dir, indexPanel)
+		loc, err := pathloc.File(dir)
 		if err != nil {
 			a.setErrorMessage("Open copies in tabs", err)
 			return
 		}
-		tabs[i] = &panelTab{state: inst.state.Duplicate(), columns: a.metaCtrl.TabColumns(panelID), resume: loc, resumeName: name}
+		st := inst.state.Duplicate()
+		st.WithIndex = true
+		tabs[i] = &panelTab{state: st, columns: a.metaCtrl.TabColumns(panelID), resume: loc, resumeName: name}
 	}
 	for i, t := range tabs {
 		inst.tabs[free[i]] = t

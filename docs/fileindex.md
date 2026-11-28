@@ -431,8 +431,8 @@ new [tab](tabs.md) of the inactive panel, each on the directory of the copy with
 The first copy is shown; the active panel and its focus stay where they are. All copies must fit in
 the free tab slots of the other panel: when they do not, a warning says "N copies, only M free tabs
 in the other panel" and nothing is opened. The same messages as Other copies answer a file that is
-not indexed, not fully hashed, empty or without copies. Started from an index view, the tabs show the
-index view of the copies' directories.
+not indexed, not fully hashed, empty or without copies. Every tab opens with
+[Browse with fileindex](#browsing-with-fileindex) on, also when started from an index view.
 
 ## Copies outside directory
 

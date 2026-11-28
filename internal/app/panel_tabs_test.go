@@ -471,7 +471,7 @@ func TestOpenCopiesInTabsFillsFreeSlotsOfTheOtherPanel(t *testing.T) {
 	if free >= len(copies) {
 		t.Fatalf("setup left %d free slots for %d copies", free, len(copies))
 	}
-	app.openCopiesInTabs(false, copies)
+	app.openCopiesInTabs(copies)
 	if !slices.Equal(usedSlots(app, other), before) || inst.activeTab != 1 {
 		t.Fatalf("slots = %v active %d, want %v active 1", usedSlots(app, other), inst.activeTab, before)
 	}
@@ -486,7 +486,7 @@ func TestOpenCopiesInTabsFillsFreeSlotsOfTheOtherPanel(t *testing.T) {
 	}
 	app.selectTab(other, 1)
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.openCopiesInTabs(false, copies)
+	app.openCopiesInTabs(copies)
 	settleTabLoads(t, app, screen)
 	if got := usedSlots(app, other); !slices.Equal(got, []int{1, 2, 3, 4}) {
 		t.Fatalf("slots = %v, want 1 2 3 4", got)
@@ -497,12 +497,15 @@ func TestOpenCopiesInTabsFillsFreeSlotsOfTheOtherPanel(t *testing.T) {
 	if got, want := app.model.Secondary.PathString(), filepath.Join(dir, "orchard"); got != want {
 		t.Fatalf("shown copy dir = %q, want %q", got, want)
 	}
+	if !app.model.Secondary.WithIndex {
+		t.Fatal("shown copy tab does not browse with fileindex")
+	}
 	if e, ok := app.model.Secondary.CurrentEntry(); !ok || e.Name != "ember.txt" {
 		t.Fatalf("cursor entry = %+v %v, want ember.txt", e, ok)
 	}
 	for i, sub := range []string{"lantern", "willow"} {
 		tab := inst.tabs[2+i]
-		if tab == nil || tab.resume.String() != filepath.Join(dir, sub) || tab.resumeName != "ember.txt" {
+		if tab == nil || tab.resume.String() != filepath.Join(dir, sub) || tab.resumeName != "ember.txt" || !tab.state.WithIndex {
 			t.Fatalf("tab %d = %+v, want resume %s ember.txt", 3+i, tab, sub)
 		}
 	}
