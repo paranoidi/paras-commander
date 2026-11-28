@@ -82,6 +82,7 @@ func testChdirCwdRoundtrip(t *testing.T, shell string) {
 
 func TestChdirCwdRoundtripBash(t *testing.T) { testChdirCwdRoundtrip(t, "bash") }
 func TestChdirCwdRoundtripFish(t *testing.T) { testChdirCwdRoundtrip(t, "fish") }
+func TestChdirCwdRoundtripZsh(t *testing.T)  { testChdirCwdRoundtrip(t, "zsh") }
 
 // The precmd pipe reports the logical $PWD: cd through a symlink must surface the symlinked
 // path, which the /proc readlink fallback can never produce.
@@ -109,6 +110,7 @@ func testCwdKeepsSymlinkPath(t *testing.T, shell string) {
 
 func TestCwdKeepsSymlinkPathBash(t *testing.T) { testCwdKeepsSymlinkPath(t, "bash") }
 func TestCwdKeepsSymlinkPathFish(t *testing.T) { testCwdKeepsSymlinkPath(t, "fish") }
+func TestCwdKeepsSymlinkPathZsh(t *testing.T)  { testCwdKeepsSymlinkPath(t, "zsh") }
 
 // Shells without a precmd hook keep working through the /proc fallback (resolved paths).
 func TestCwdFallbackWithoutPrecmd(t *testing.T) {
@@ -191,6 +193,13 @@ func testChdirMutesInjectedCommand(t *testing.T, shell string) {
 		t.Fatal(err)
 	}
 	pollUntil(t, 5*time.Second, "shell idle at start", func() bool { return !sub.Busy() })
+	if shell == "zsh" {
+		// zsh's stock prompt (%m%#) has no directory to check the redraw by, and zsh does not
+		// import PS1 from the environment.
+		if _, err := sub.WritePTY([]byte(" PROMPT='%~ %# '\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	if err := sub.Chdir(target); err != nil {
 		t.Fatal(err)
@@ -219,6 +228,7 @@ func testChdirMutesInjectedCommand(t *testing.T, shell string) {
 
 func TestChdirMutesInjectedCommandBash(t *testing.T) { testChdirMutesInjectedCommand(t, "bash") }
 func TestChdirMutesInjectedCommandFish(t *testing.T) { testChdirMutesInjectedCommand(t, "fish") }
+func TestChdirMutesInjectedCommandZsh(t *testing.T)  { testChdirMutesInjectedCommand(t, "zsh") }
 
 // Hookless shells (no precmd signal) fall back to a fixed settle window but must still mute.
 func TestChdirMutesInjectedCommandHookless(t *testing.T) {
