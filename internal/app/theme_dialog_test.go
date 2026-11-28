@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -103,8 +104,12 @@ func TestThemeDialogNavigatePreviewsWithoutPersist(t *testing.T) {
 		},
 	})
 
+	// A debounce far longer than the test keeps the timer armed at the check below: the default
+	// 45 ms can run out during handleKey's repaint under -race.
+	app.config.UI.KeyRepeatDebounceMS = int(time.Hour / time.Millisecond)
 	app.openThemeDialog()
 	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	defer app.themePreviewDebounce.Invalidate()
 
 	if !app.model.ThemeDialog.Open {
 		t.Fatal("theme dialog open = false, want true")
