@@ -66,6 +66,9 @@ type Host interface {
 	// OpenCopiesView opens the Other copies view over the copies of the file called origin;
 	// indexPanel: the lookup started from a fileindex:// panel.
 	OpenCopiesView(origin string, indexPanel bool, copies []fi.CopyFile)
+	// OpenCopiesInTabs opens each copy as a tab of the inactive browser panel, showing the first;
+	// it opens none when they do not all fit in the free tab slots.
+	OpenCopiesInTabs(indexPanel bool, copies []fi.CopyFile)
 	// OpenDedupOutside opens the find-duplicates view over the files under the host dir dir that
 	// have a copy elsewhere in the index.
 	OpenDedupOutside(dir string)
@@ -178,6 +181,8 @@ func (h *Handler) Dispatch(actionID string) bool {
 		h.Reveal()
 	case keymap.ActionFileIndexCopies:
 		h.Copies()
+	case keymap.ActionFileIndexCopiesInTabs:
+		h.CopiesInTabs()
 	case keymap.ActionFileIndexReportDifferences:
 		h.WithIndex(h.ReportDifferences)
 	case keymap.ActionFileIndexCopiesOutside:

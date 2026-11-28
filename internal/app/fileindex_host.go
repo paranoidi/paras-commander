@@ -59,6 +59,10 @@ func (h fileindexHost) OpenCopiesView(origin string, indexPanel bool, copies []f
 	h.app.openCopiesView(origin, indexPanel, copies)
 }
 
+func (h fileindexHost) OpenCopiesInTabs(indexPanel bool, copies []fi.CopyFile) {
+	h.app.openCopiesInTabs(indexPanel, copies)
+}
+
 func (h fileindexHost) OpenDedupOutside(dir string) { h.app.dedupCtrl.OpenOutside(dir) }
 
 func (h fileindexHost) OpenDedupIndexed(dir string) { h.app.dedupCtrl.OpenIndexed(dir) }

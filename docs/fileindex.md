@@ -51,6 +51,7 @@ fileindex. The keys below are the defaults; rebind the shortcuts under
 | `M-L` | `l` | Switch a [tag view](#browsing-by-tags) between the flat list and the directory structure (dimmed outside a tag view) |
 | `M-W` | `F` | [Find duplicates within index](find-duplicates.md): duplicates from the index for the current directory, also from a normal panel: it never reads the disk, so it only sees indexed files (selected directories on a normal panel are ignored) |
 | `M-O` | `o` | [Other copies](#other-copies) of the file under the cursor, from the index |
+| `M-N` | `n` | [Open copies in tabs](#open-copies-in-tabs): every other copy of the file under the cursor as a tab of the other panel |
 | `M-D` | `d` | [Copies outside directory](#copies-outside-directory): files under the current directory that also exist elsewhere in the index |
 | `M-U` | `u` | [Find unique files](#find-unique-files): a view of the files under the current or selected directories with no copy outside them, to copy, move or delete |
 | `M-S` | `s` | Scan the selected entries, else the current directory (the menu says which) |
@@ -423,6 +424,15 @@ focus, and the wheel scrolls.
   listed copy can be gone from disk (it then opens in the index view) and a
   new copy is missing until scanned.
 
+### Open copies in tabs
+
+`M-N` runs the same lookup as Other copies, but instead of the view it opens every other copy as a
+new [tab](tabs.md) of the inactive panel, each on the directory of the copy with the file highlighted.
+The first copy is shown; the active panel and its focus stay where they are. All copies must fit in
+the free tab slots of the other panel: when they do not, a warning says "N copies, only M free tabs
+in the other panel" and nothing is opened. The same messages as Other copies answer a file that is
+not indexed, not fully hashed, empty or without copies. Started from an index view, the tabs show the
+index view of the copies' directories.
 
 ## Copies outside directory
 

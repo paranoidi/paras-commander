@@ -1,8 +1,11 @@
 package app
 
 import (
+	"fmt"
+
 	"github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/config"
+	fi "github.com/paranoidi/paras-commander/internal/fileindex"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -15,6 +18,8 @@ type panelTab struct {
 	state   panel.State
 	columns meta.TabColumns
 	resume  pathloc.Path
+	// resumeName is the entry the resume navigation puts the cursor on ("" for none).
+	resumeName string
 }
 
 // noOtherTabMessage is the toast of closing a panel's only tab.
@@ -102,7 +107,7 @@ func (a *App) swapTab(panelID, slot int, keep bool) {
 	switch {
 	case !next.resume.IsZero():
 		live.ShowHidden = shown
-		err = live.NavigateToPath(next.resume, "", rows)
+		err = live.NavigateToPath(next.resume, next.resumeName, rows)
 	case live.ShowHidden != shown:
 		// A visibility change reloads like the toggle does, so files it reveals are not marked new.
 		err = live.SetShowHidden(shown, rows)
@@ -183,4 +188,41 @@ func (a *App) syncTabBar(panelID int) {
 		}
 	}
 	a.model.Tabs[panelID] = bar
+}
+
+// openCopiesInTabs opens each copy as a tab of the inactive browser panel, in its free slots, and
+// shows the first one there; the copy's file is the tab's cursor entry. When the copies do not all
+// fit, or a location cannot be built, nothing is opened. Focus stays on the active panel.
+func (a *App) openCopiesInTabs(indexPanel bool, copies []fi.CopyFile) {
+	panelID := a.otherBrowserPanelID()
+	inst := a.panelInst(panelID)
+	if inst == nil || len(copies) == 0 {
+		return
+	}
+	var free []int
+	for i := range inst.tabs {
+		if inst.tabs[i] == nil && i+1 != inst.activeTab {
+			free = append(free, i)
+		}
+	}
+	if len(copies) > len(free) {
+		a.setTransientMessage(fmt.Sprintf("%d copies, only %d free tabs in the other panel", len(copies), len(free)), ui.MessageUrgencyWarn)
+		return
+	}
+	tabs := make([]*panelTab, len(copies))
+	for i, f := range copies {
+		dir, name := pathloc.SplitDirBase(f.Path)
+		loc, err := pathloc.ForPanel(dir, indexPanel)
+		if err != nil {
+			a.setErrorMessage("Open copies in tabs", err)
+			return
+		}
+		tabs[i] = &panelTab{state: inst.state.Duplicate(), columns: a.metaCtrl.TabColumns(panelID), resume: loc, resumeName: name}
+	}
+	for i, t := range tabs {
+		inst.tabs[free[i]] = t
+	}
+	a.syncTabBar(panelID)
+	a.ensurePanelsVisible()
+	a.selectTab(panelID, free[0]+1)
 }

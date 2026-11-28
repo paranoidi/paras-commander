@@ -19,13 +19,19 @@ type CopiesPayload struct {
 	Path       string
 	Name       string
 	IndexPanel bool
+	InTabs     bool // open the copies as tabs of the other panel instead of the Other copies view
 	Files      []fi.CopyFile
 	State      fi.CopiesState
 	Err        error
 }
 
 // Copies lists where else the cursor file exists according to the index, in the Other copies view.
-func (h *Handler) Copies() {
+func (h *Handler) Copies() { h.copies(false) }
+
+// CopiesInTabs runs the same lookup as Copies and opens each copy as a tab of the other panel.
+func (h *Handler) CopiesInTabs() { h.copies(true) }
+
+func (h *Handler) copies(inTabs bool) {
 	if !h.localOrIndex() {
 		return
 	}
@@ -40,7 +46,7 @@ func (h *Handler) Copies() {
 		h.host.SetErrorMessage(copiesTitle, errNoHostPath)
 		return
 	}
-	res := CopiesPayload{PanelID: h.model.FocusedPanelID(), Path: entry.Path, Name: entry.Name, IndexPanel: p.Path.Scheme() == pathloc.SchemeFileIndex}
+	res := CopiesPayload{PanelID: h.model.FocusedPanelID(), Path: entry.Path, Name: entry.Name, IndexPanel: p.Path.Scheme() == pathloc.SchemeFileIndex, InTabs: inTabs}
 	h.WithIndex(func() {
 		go func() {
 			res.Files, res.State, res.Err = h.index.OtherCopies(host)
@@ -106,6 +112,8 @@ func (h *Handler) HandleCopies(p CopiesPayload) {
 		h.host.SetTransientMessage("Empty file, copies not tracked: "+p.Name, ui.MessageUrgencyInfo)
 	case len(p.Files) == 0:
 		h.host.SetTransientMessage("No other copies of "+p.Name, ui.MessageUrgencyInfo)
+	case p.InTabs:
+		h.host.OpenCopiesInTabs(p.IndexPanel, p.Files)
 	default:
 		h.host.OpenCopiesView(p.Name, p.IndexPanel, p.Files)
 	}

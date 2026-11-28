@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/config"
+	fi "github.com/paranoidi/paras-commander/internal/fileindex"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -446,5 +448,62 @@ func TestTabKeyInDialogPathFieldTypesInactivePanelTabPath(t *testing.T) {
 	}
 	if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, slotsBefore) {
 		t.Fatalf("primary slots %v, want %v", got, slotsBefore)
+	}
+}
+
+func TestOpenCopiesInTabsFillsFreeSlotsOfTheOtherPanel(t *testing.T) {
+	app, screen, dir := tabsApp(t)
+	var copies []fi.CopyFile
+	for _, sub := range []string{"orchard", "lantern", "willow"} {
+		copies = append(copies, fi.CopyFile{Path: filepath.Join(dir, sub, "ember.txt"), Size: 1})
+	}
+	other := ui.SecondaryPanel
+	inst := app.panelInst(other)
+
+	// One slot too few: warn and leave the tabs alone.
+	for slot := 2; slot <= config.TabSlots-len(copies)+2; slot++ {
+		app.selectTab(other, slot)
+	}
+	app.selectTab(other, 1)
+	settleTabLoads(t, app, screen)
+	before := usedSlots(app, other)
+	free := config.TabSlots - len(before)
+	if free >= len(copies) {
+		t.Fatalf("setup left %d free slots for %d copies", free, len(copies))
+	}
+	app.openCopiesInTabs(false, copies)
+	if !slices.Equal(usedSlots(app, other), before) || inst.activeTab != 1 {
+		t.Fatalf("slots = %v active %d, want %v active 1", usedSlots(app, other), inst.activeTab, before)
+	}
+	if want := fmt.Sprintf("%d copies, only %d free tabs in the other panel", len(copies), free); app.model.Message != want {
+		t.Fatalf("toast = %q, want %q", app.model.Message, want)
+	}
+
+	// Close the extra tabs so the copies fit.
+	for len(usedSlots(app, other)) > 1 {
+		app.selectTab(other, usedSlots(app, other)[1])
+		app.closeTab(other)
+	}
+	app.selectTab(other, 1)
+	app.model.ActivePanel = ui.PrimaryPanel
+	app.openCopiesInTabs(false, copies)
+	settleTabLoads(t, app, screen)
+	if got := usedSlots(app, other); !slices.Equal(got, []int{1, 2, 3, 4}) {
+		t.Fatalf("slots = %v, want 1 2 3 4", got)
+	}
+	if inst.activeTab != 2 || app.model.ActivePanel != ui.PrimaryPanel {
+		t.Fatalf("active tab %d, active panel %d, want tab 2 on the primary panel", inst.activeTab, app.model.ActivePanel)
+	}
+	if got, want := app.model.Secondary.PathString(), filepath.Join(dir, "orchard"); got != want {
+		t.Fatalf("shown copy dir = %q, want %q", got, want)
+	}
+	if e, ok := app.model.Secondary.CurrentEntry(); !ok || e.Name != "ember.txt" {
+		t.Fatalf("cursor entry = %+v %v, want ember.txt", e, ok)
+	}
+	for i, sub := range []string{"lantern", "willow"} {
+		tab := inst.tabs[2+i]
+		if tab == nil || tab.resume.String() != filepath.Join(dir, sub) || tab.resumeName != "ember.txt" {
+			t.Fatalf("tab %d = %+v, want resume %s ember.txt", 3+i, tab, sub)
+		}
 	}
 }

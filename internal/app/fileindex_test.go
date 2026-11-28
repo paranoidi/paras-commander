@@ -44,6 +44,7 @@ var fileIndexActions = []string{
 	keymap.ActionFileIndexPrune,
 	keymap.ActionFileIndexFindDuplicates,
 	keymap.ActionFileIndexCopies,
+	keymap.ActionFileIndexCopiesInTabs,
 	keymap.ActionFileIndexCopiesOutside,
 	keymap.ActionFileIndexFindUnique,
 }

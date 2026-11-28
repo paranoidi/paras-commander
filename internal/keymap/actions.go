@@ -284,6 +284,7 @@ const (
 	ActionFileIndexFind              = "fileindex.find"
 	ActionFileIndexReveal            = "fileindex.reveal"
 	ActionFileIndexCopies            = "fileindex.other-copies"
+	ActionFileIndexCopiesInTabs      = "fileindex.copies-in-tabs"
 	ActionFileIndexCopiesOutside     = "fileindex.copies-outside"
 	ActionFileIndexReportDifferences = "fileindex.report-differences"
 	ActionFileIndexFindDuplicates    = "fileindex.find-duplicates"
@@ -673,6 +674,7 @@ var KnownActions = map[string]struct{}{
 	ActionFileIndexFind:              {},
 	ActionFileIndexReveal:            {},
 	ActionFileIndexCopies:            {},
+	ActionFileIndexCopiesInTabs:      {},
 	ActionFileIndexCopiesOutside:     {},
 	ActionFileIndexReportDifferences: {},
 	ActionFileIndexFindDuplicates:    {},

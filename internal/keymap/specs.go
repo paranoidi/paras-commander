@@ -1770,6 +1770,16 @@ func DefaultActionSpecs() []ActionSpec {
 			FileIndexMenuKey: "o",
 		},
 		{
+			ID:               ActionFileIndexCopiesInTabs,
+			Views:            HelpBrowser,
+			Title:            "Open copies in tabs",
+			Section:          "Fileindex",
+			DefaultKeys:      []string{"M-N"},
+			PreferredKey:     "M-N",
+			Keywords:         []string{"fileindex", "index", "copies", "tabs", "duplicate", "open"},
+			FileIndexMenuKey: "n",
+		},
+		{
 			ID:               ActionFileIndexCopiesOutside,
 			Views:            HelpBrowser,
 			Title:            "Copies outside directory",
