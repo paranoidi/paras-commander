@@ -119,7 +119,10 @@ differs, checking, unhashed, tagged, unchecked, indexed (a file that is both unh
 and tagged shows `unhashed`). A directory does not count unhashed files as a
 difference. Directories are checked in the background
 (flat layout only), one after the other, and each shows `checking` until its own
-check finishes. After each
+check finishes, but only once the check has run longer than
+`[panels].pending_marker_delay_ms` (default 800 ms, see [config.md](config.md#panels)),
+so quick checks go straight from the indexed icon to their result without a flash
+(`0` shows `checking` at once, `-1` never). After each
 listing, every indexed directory is checked down to `browser_scan_max_depth`
 levels (default 3). A difference within that depth shows as `differs`; if there
 is none but the directory has folders deeper than that, it shows `unchecked`

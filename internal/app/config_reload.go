@@ -90,6 +90,7 @@ func (a *App) applyLiveConfig() {
 	a.syncCarouselQuickViewOrdering()
 	a.applyMouseConfig()
 	a.applyDiskUsageConfig()
+	a.applyIndexPendingMarkerDelay()
 	a.setStyles(a.styles) // re-stamp the config-driven theme flags (icons, tooltips)
 	a.ensurePanelsVisible()
 }

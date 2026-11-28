@@ -271,8 +271,11 @@ type State struct {
 	// listing and the explicit one from RequestIndexDrift.
 	ScheduleIndexDrift IndexDriftScheduler
 	// indexDriftPending maps the path of a directory awaiting a drift pass to that pass's Seq, the
-	// newest asked for it (numbered by indexDriftSeq); FinishIndexDrift removes it.
-	indexDriftPending map[string]uint64
+	// newest asked for it (numbered by indexDriftSeq), and its start time; FinishIndexDrift removes it.
+	indexDriftPending map[string]indexDriftMark
+	// IndexPendingMarkerDelayMS is [panels].pending_marker_delay_ms for the checking icon of a
+	// pending drift pass (set by app): -1 never shows it, 0 at once, N after N ms.
+	IndexPendingMarkerDelayMS int
 	// indexListed holds each drift-candidate directory of the listing by name, as the overlay
 	// listed it (before any drift pass): carryIndexDrift compares the next same-directory listing
 	// with it. ForgetIndexDrift drops it.

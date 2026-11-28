@@ -115,6 +115,7 @@ func (s *State) clearPending() {
 func (s *State) AdoptPanelSettings(from *State) {
 	s.ScrollMode, s.ScrollEdgeMargin = from.ScrollMode, from.ScrollEdgeMargin
 	s.DiskUsageIdleSortEligible = from.DiskUsageIdleSortEligible
+	s.IndexPendingMarkerDelayMS = from.IndexPendingMarkerDelayMS
 	s.Strip.Tree = from.Strip.Tree
 	s.SelectionStashPaths = from.SelectionStashPaths
 	s.SelectionStashStripCursorPath = from.SelectionStashStripCursorPath

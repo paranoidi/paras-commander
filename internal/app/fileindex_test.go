@@ -2185,6 +2185,8 @@ func TestReloadIndexPanelsSupersedesListingInFlight(t *testing.T) {
 // Every drift pass ends the rows' wait: with a result, cancelled, or after the panel left.
 func TestFileIndexDriftPendingEndsWithThePass(t *testing.T) {
 	a, screen, dir, _ := fileIndexApp(t)
+	a.config.Panels.PendingMarkerDelayMS = 0 // the checking icon at once
+	a.applyIndexPendingMarkerDelay()
 	var reqs []panel.IndexDriftRequest
 	openIndexedParent(t, a, screen, dir, &reqs)
 	p, name := a.focusedPanel(), filepath.Base(dir)
@@ -2241,6 +2243,8 @@ func TestFileIndexDriftPendingEndsWithThePass(t *testing.T) {
 // A finished subdirectory settles its own row while the rest of the pass still runs.
 func TestFileIndexDriftSettlesEachDirectoryAsItFinishes(t *testing.T) {
 	a, screen, dir, _ := fileIndexApp(t)
+	a.config.Panels.PendingMarkerDelayMS = 0 // the checking icon at once
+	a.applyIndexPendingMarkerDelay()
 	var reqs []panel.IndexDriftRequest
 	openIndexedParent(t, a, screen, dir, &reqs)
 	p, id, name, sibling := a.focusedPanel(), a.model.ActivePanel, filepath.Base(dir), "lantern"
@@ -2273,5 +2277,44 @@ func TestFileIndexDriftSettlesEachDirectoryAsItFinishes(t *testing.T) {
 
 	if !a.applyIndexDrift(indexDriftPayload{panelID: id, dir: p.Path, seq: seq, done: true}) || pending(sibling) {
 		t.Fatal("the end of the pass did not end the last row's wait")
+	}
+}
+
+// A pass that outlasts [panels].pending_marker_delay_ms wakes the UI to paint the checking icon;
+// one that already ended wakes nothing.
+func TestFileIndexDriftRevealWakesOnlyForARunningPass(t *testing.T) {
+	a, screen, dir, _ := fileIndexApp(t)
+	a.config.Panels.PendingMarkerDelayMS = 1
+	a.applyIndexPendingMarkerDelay()
+	var reqs []panel.IndexDriftRequest
+	openIndexedParent(t, a, screen, dir, &reqs)
+	p, id := a.focusedPanel(), a.model.ActivePanel
+	reqs = nil
+	p.RequestIndexDrift(filepath.Base(dir))
+	seq := reqs[0].Seq
+	a.armIndexDriftReveal(id, seq)
+
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if time.Now().After(deadline) {
+			t.Fatal("no reveal wake for a running pass")
+		}
+		ev := screen.PollEvent()
+		if r, ok := ev.(*tcell.EventInterrupt); ok {
+			if d, ok := r.Data().(indexDriftRevealPayload); ok {
+				if d.panelID != id || d.seq != seq {
+					t.Fatalf("reveal payload = %+v", d)
+				}
+				if out, ok := a.handleIndexOverlayPayload(d); !ok || !out.didRender {
+					t.Fatalf("a running pass must re-render: ok=%v out=%+v", ok, out)
+				}
+				break
+			}
+		}
+	}
+
+	p.FinishIndexDrift(seq)
+	if out, ok := a.handleIndexOverlayPayload(indexDriftRevealPayload{panelID: id, seq: seq}); !ok || out.didRender {
+		t.Fatalf("a finished pass must not render: ok=%v out=%+v", ok, out)
 	}
 }

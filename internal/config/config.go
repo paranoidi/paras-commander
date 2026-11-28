@@ -141,9 +141,10 @@ type PanelsConfig struct {
 	// ShellPatterns selects filepath.Match (true) vs regexp (false) for every ExecuteRules
 	// rule's f/d predicates.
 	ShellPatterns bool `toml:"shell_patterns"`
-	// PendingMarkerDelayMS is how long (ms) a meta command or directory scan must run before its
-	// cell shows the pending marker: -1 never shows it, 0 shows it immediately, N > 0 shows it
-	// after N ms. Values below -1 reset to DefaultPendingMarkerDelayMS in Validate.
+	// PendingMarkerDelayMS is how long (ms) a meta command, directory scan or fileindex drift
+	// check must run before its cell or row shows the pending marker (the checking icon): -1
+	// never shows it, 0 shows it immediately, N > 0 shows it after N ms. Values below -1 reset
+	// to DefaultPendingMarkerDelayMS in Validate.
 	PendingMarkerDelayMS int `toml:"pending_marker_delay_ms"`
 	// TreeRestoreTimeoutMS caps (from the start of the load) how long navigating into a directory
 	// waits for its remembered expanded tree folders; folders that miss it collapse. Non-positive

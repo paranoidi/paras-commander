@@ -269,3 +269,65 @@ func TestRefreshIfChangedAppliesOnlyADifference(t *testing.T) {
 		t.Fatalf("changed reload not applied: epoch %d entries %d err=%v", s.ListingEpoch, len(s.Entries), err)
 	}
 }
+
+func TestIndexDriftPendingWaitsForTheMarkerDelay(t *testing.T) {
+	root, _ := pathloc.File("/vol")
+	newState := func(delayMS int) *State {
+		return &State{Path: root, WithIndex: true, IndexPendingMarkerDelayMS: delayMS,
+			ScheduleIndexDrift: func(IndexDriftRequest) bool { return true },
+			Entries:            []localfs.Entry{{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed}}}
+	}
+	age := func(s *State, d time.Duration) {
+		for p, m := range s.indexDriftPending {
+			m.started = m.started.Add(-d)
+			s.indexDriftPending[p] = m
+		}
+	}
+
+	s := newState(0)
+	s.scheduleIndexDrift(nil)
+	if !s.IndexDriftPending(s.Entries[0]) {
+		t.Fatal("delay 0 must show the checking state at once")
+	}
+
+	s = newState(800)
+	s.scheduleIndexDrift(nil)
+	if s.IndexDriftPending(s.Entries[0]) {
+		t.Fatal("a pass younger than the delay must not show the checking state")
+	}
+	age(s, 799*time.Millisecond)
+	if s.IndexDriftPending(s.Entries[0]) {
+		t.Fatal("still younger than the delay")
+	}
+	age(s, 2*time.Millisecond)
+	if !s.IndexDriftPending(s.Entries[0]) {
+		t.Fatal("a pass older than the delay must show the checking state")
+	}
+
+	s = newState(-1)
+	s.scheduleIndexDrift(nil)
+	age(s, time.Hour)
+	if s.IndexDriftPending(s.Entries[0]) {
+		t.Fatal("delay -1 must never show the checking state")
+	}
+	if !s.IndexDriftRunning(s.indexDriftPending["/vol/orchard"].seq) {
+		t.Fatal("the pass still runs whatever the delay")
+	}
+}
+
+func TestIndexDriftFinishClearsStartTimes(t *testing.T) {
+	root, _ := pathloc.File("/vol")
+	s := &State{Path: root, WithIndex: true, ScheduleIndexDrift: func(IndexDriftRequest) bool { return true },
+		Entries: []localfs.Entry{{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed}}}
+	s.scheduleIndexDrift(nil)
+	seq := s.indexDriftPending["/vol/orchard"].seq
+	s.FinishIndexDrift(seq)
+	if len(s.indexDriftPending) != 0 || s.IndexDriftRunning(seq) {
+		t.Fatalf("pending after the pass ended = %v", s.indexDriftPending)
+	}
+	s.scheduleIndexDrift(nil)
+	s.clearPending()
+	if s.indexDriftPending != nil {
+		t.Fatal("clearPending must drop the start times")
+	}
+}

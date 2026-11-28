@@ -39,6 +39,12 @@ func driftCandidate(e localfs.Entry) bool {
 	return e.Type == localfs.EntryDirectory && slices.Contains([]string{localfs.IndexStatusIndexed, localfs.IndexStatusTagged, localfs.IndexStatusUnchecked}, e.IndexStatus)
 }
 
+// indexDriftMark is the pass a directory awaits and when that pass started.
+type indexDriftMark struct {
+	seq     uint64
+	started time.Time
+}
+
 // indexDriftSeq numbers the drift passes. It is global, not per State, so a result still on its
 // way for one panel tab cannot end the wait of another tab's pass.
 var indexDriftSeq atomic.Uint64
@@ -64,10 +70,11 @@ func (s *State) requestIndexDrift(maxDepth int, explicit bool, want func(name st
 		return
 	}
 	if s.indexDriftPending == nil {
-		s.indexDriftPending = make(map[string]uint64, len(paths))
+		s.indexDriftPending = make(map[string]indexDriftMark, len(paths))
 	}
+	started := time.Now()
 	for _, p := range paths {
-		s.indexDriftPending[p] = seq
+		s.indexDriftPending[p] = indexDriftMark{seq: seq, started: started}
 	}
 }
 
@@ -75,8 +82,8 @@ func (s *State) requestIndexDrift(maxDepth int, explicit bool, want func(name st
 // also covers, and reports whether any row stopped waiting.
 func (s *State) FinishIndexDrift(seq uint64) bool {
 	changed := false
-	for p, pending := range s.indexDriftPending {
-		if pending == seq {
+	for p, mark := range s.indexDriftPending {
+		if mark.seq == seq {
 			delete(s.indexDriftPending, p)
 			changed = true
 		}
@@ -88,17 +95,33 @@ func (s *State) FinishIndexDrift(seq uint64) bool {
 // pass (name to Seq) is the newest that covers it.
 func (s *State) FinishIndexDriftDirs(seqs map[string]uint64) {
 	for _, e := range s.Entries {
-		if seq, ok := seqs[e.Name]; ok && s.indexDriftPending[e.Path] == seq {
+		if seq, ok := seqs[e.Name]; ok && s.indexDriftPending[e.Path].seq == seq {
 			delete(s.indexDriftPending, e.Path)
 		}
 	}
 }
 
 // IndexDriftPending reports whether the row is a directory whose state a running drift pass has
-// yet to settle. Rows outside the drift candidates, differs among them, already have their answer.
+// yet to settle and that pass has run for IndexPendingMarkerDelayMS (-1: never; 0: at once), so a
+// pass that ends at once never flashes the checking icon. Rows outside the drift candidates,
+// differs among them, already have their answer.
 func (s *State) IndexDriftPending(e localfs.Entry) bool {
-	_, pending := s.indexDriftPending[e.Path]
-	return pending && driftCandidate(e)
+	mark, pending := s.indexDriftPending[e.Path]
+	if !pending || !driftCandidate(e) || s.IndexPendingMarkerDelayMS < 0 {
+		return false
+	}
+	return time.Since(mark.started) >= time.Duration(s.IndexPendingMarkerDelayMS)*time.Millisecond
+}
+
+// IndexDriftRunning reports whether drift pass seq still covers a row of the listing, whatever
+// the marker delay: the app's timer for the delayed checking icon asks it.
+func (s *State) IndexDriftRunning(seq uint64) bool {
+	for _, mark := range s.indexDriftPending {
+		if mark.seq == seq {
+			return true
+		}
+	}
+	return false
 }
 
 // scheduleIndexDrift is the automatic pass after a listing lands: every indexed directory not in

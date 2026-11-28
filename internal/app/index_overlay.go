@@ -31,6 +31,13 @@ type indexDriftPayload struct {
 	explicit bool
 }
 
+// indexDriftRevealPayload is posted when the pending marker delay of drift pass seq on panelID
+// has run out, so the checking icon of a pass that is still running gets painted.
+type indexDriftRevealPayload struct {
+	panelID int
+	seq     uint64
+}
+
 // explicitDriftNames records, for the panel's current path and listing epoch, which directory
 // names had an explicit drift requested (asked, by the selection scan) and delivered (done).
 type explicitDriftNames struct {
@@ -68,8 +75,16 @@ type indexDriftState struct {
 	dir    pathloc.Path
 }
 
+// applyIndexPendingMarkerDelay hands both panels [panels].pending_marker_delay_ms for the checking icon.
+func (a *App) applyIndexPendingMarkerDelay() {
+	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
+		a.panelByID(id).IndexPendingMarkerDelayMS = a.config.Panels.PendingMarkerDelayMS
+	}
+}
+
 // wireIndexOverlay installs the overlay and drift hooks on both panels.
 func (a *App) wireIndexOverlay() {
+	a.applyIndexPendingMarkerDelay()
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
 		p := a.panelByID(id)
 		p.IndexOverlay = a.fileIndex.Overlay
@@ -248,6 +263,7 @@ func (a *App) refreshIndexViewsIn(dirs []string) {
 func (a *App) indexDriftScheduler(panelID int) panel.IndexDriftScheduler {
 	inst := a.panelInst(panelID) // captured: the goroutine below never touches the registry
 	return func(req panel.IndexDriftRequest) bool {
+		a.armIndexDriftReveal(panelID, req.Seq)
 		st := &inst.drift
 		st.mu.Lock()
 		if st.cancel == nil || !st.dir.Equal(req.Dir) {
@@ -276,6 +292,24 @@ func (a *App) indexDriftScheduler(panelID int) panel.IndexDriftScheduler {
 		}()
 		return true
 	}
+}
+
+// armIndexDriftReveal wakes the UI once [panels].pending_marker_delay_ms has passed for a drift
+// pass, so a pass still running then paints its checking icon (panel.State.IndexDriftPending).
+// Zero and -1 need no wake: the icon shows at once or never. UI goroutine.
+func (a *App) armIndexDriftReveal(panelID int, seq uint64) {
+	delay := a.config.Panels.PendingMarkerDelayMS
+	if delay <= 0 || a.screen == nil {
+		return
+	}
+	time.AfterFunc(time.Duration(delay)*time.Millisecond, func() {
+		select {
+		case <-a.jobStopCh:
+			return
+		default:
+		}
+		postGuaranteedWake(a.screen, indexDriftRevealPayload{panelID: panelID, seq: seq})
+	})
 }
 
 // applyIndexDrift applies the queued drift progress on the UI goroutine, merged per panel so a
@@ -337,6 +371,12 @@ func (a *App) handleIndexOverlayPayload(data any) (eventOutcome, bool) {
 	switch d := data.(type) {
 	case indexDriftPayload:
 		if a.applyIndexDrift(d) {
+			a.render()
+			return eventOutcome{didRender: true}, true
+		}
+		return eventOutcome{}, true
+	case indexDriftRevealPayload:
+		if pan := a.panelByID(d.panelID); pan != nil && pan.IndexDriftRunning(d.seq) {
 			a.render()
 			return eventOutcome{didRender: true}, true
 		}

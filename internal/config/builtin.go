@@ -544,9 +544,9 @@ const (
 	// entry when the entry does not specify its own workers value in meta.toml.
 	DefaultMetaEntryWorkers = 2
 
-	// DefaultPendingMarkerDelayMS is how long a meta command or directory scan must run before
-	// its cell shows the pending marker; faster work never flashes it. -1 never shows the
-	// marker, 0 shows it immediately.
+	// DefaultPendingMarkerDelayMS is how long a meta command, directory scan or fileindex drift
+	// check must run before its cell or row shows the pending marker (the checking icon);
+	// faster work never flashes it. -1 never shows the marker, 0 shows it immediately.
 	DefaultPendingMarkerDelayMS = 800
 
 	// DefaultTreeRestoreTimeoutMS caps how long navigating into a tree-view directory waits,
