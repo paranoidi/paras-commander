@@ -49,9 +49,10 @@ Inside Help (`F1`), `F2` lists these too.
 | Key | Action |
 |---|---|
 | `C-1` to `C-9` | Switch to that tab of the active panel, or open the slot as a copy of the current tab |
+| `C-M-1` to `C-M-9` | Move the active tab to that slot of the other panel |
 | `C-w` | Close the active tab |
 
-`C-1` to `C-9` need a terminal with extended keys (tmux: `set -g extended-keys on`). See [Panel tabs](tabs.md).
+`C-1` to `C-9` and `C-M-1` to `C-M-9` need a terminal with extended keys (tmux: `set -g extended-keys on`). See [Panel tabs](tabs.md).
 
 ## Changing keys
 

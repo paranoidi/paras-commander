@@ -510,3 +510,127 @@ func TestOpenCopiesInTabsFillsFreeSlotsOfTheOtherPanel(t *testing.T) {
 		}
 	}
 }
+
+// moveTabApp is tabsApp with two tabs on the active primary panel: slot 1 in the base directory
+// and slot 2, the active one, in orchard.
+func moveTabApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
+	t.Helper()
+	app, screen, dir := tabsApp(t)
+	app.selectTab(ui.PrimaryPanel, 2)
+	settleTabLoads(t, app, screen)
+	navigateTab(t, app, screen, ui.PrimaryPanel, filepath.Join(dir, "orchard"))
+	return app, screen, dir
+}
+
+func TestMoveTabToEmptySlotOfOtherPanel(t *testing.T) {
+	app, screen, dir := moveTabApp(t)
+	app.moveTabToOtherPanel(4)
+	settleTabLoads(t, app, screen)
+	if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, []int{1}) || app.panelInst(0).activeTab != 1 {
+		t.Fatalf("source slots = %v active %d, want 1 active 1", got, app.panelInst(0).activeTab)
+	}
+	if got := app.model.Primary.PathString(); got != dir {
+		t.Fatalf("source shows %q, want %q", got, dir)
+	}
+	inst := app.panelInst(ui.SecondaryPanel)
+	if got := usedSlots(app, ui.SecondaryPanel); !slices.Equal(got, []int{1, 4}) || inst.activeTab != 4 {
+		t.Fatalf("target slots = %v active %d, want 1 4 active 4", got, inst.activeTab)
+	}
+	if got, want := app.model.Secondary.PathString(), filepath.Join(dir, "orchard"); got != want {
+		t.Fatalf("target shows %q, want %q", got, want)
+	}
+	if app.model.ActivePanel != ui.SecondaryPanel {
+		t.Fatal("focus did not move to the other panel")
+	}
+	if bar := app.model.Tabs[ui.SecondaryPanel]; bar.Active != 4 || bar.Count() != 2 {
+		t.Fatalf("tab bar = %+v", bar)
+	}
+}
+
+func TestMoveTabOntoStoredSlotDisplacesItToFreeSlot(t *testing.T) {
+	app, screen, dir := moveTabApp(t)
+	app.selectTab(ui.SecondaryPanel, 2)
+	settleTabLoads(t, app, screen)
+	navigateTab(t, app, screen, ui.SecondaryPanel, filepath.Join(dir, "willow"))
+	app.selectTab(ui.SecondaryPanel, 1) // slot 2 (willow) is now stored
+	settleTabLoads(t, app, screen)
+
+	app.moveTabToOtherPanel(2)
+	settleTabLoads(t, app, screen)
+	inst := app.panelInst(ui.SecondaryPanel)
+	if got := usedSlots(app, ui.SecondaryPanel); !slices.Equal(got, []int{1, 2, 3}) || inst.activeTab != 2 {
+		t.Fatalf("target slots = %v active %d, want 1 2 3 active 2", got, inst.activeTab)
+	}
+	if got, want := app.model.Secondary.PathString(), filepath.Join(dir, "orchard"); got != want {
+		t.Fatalf("target shows %q, want %q", got, want)
+	}
+	if got, want := inst.tabs[2].state.Path.String(), filepath.Join(dir, "willow"); got != want {
+		t.Fatalf("displaced tab at %q, want %q in slot 3", got, want)
+	}
+	if want := "Tab 2 moved to slot 3"; app.model.Message != want {
+		t.Fatalf("toast = %q, want %q", app.model.Message, want)
+	}
+}
+
+func TestMoveTabOntoShownSlotDisplacesTheShownTab(t *testing.T) {
+	app, screen, dir := moveTabApp(t)
+	app.moveTabToOtherPanel(1) // the other panel shows slot 1, in the base directory
+	settleTabLoads(t, app, screen)
+	inst := app.panelInst(ui.SecondaryPanel)
+	if got := usedSlots(app, ui.SecondaryPanel); !slices.Equal(got, []int{1, 2}) || inst.activeTab != 1 {
+		t.Fatalf("target slots = %v active %d, want 1 2 active 1", got, inst.activeTab)
+	}
+	if got, want := app.model.Secondary.PathString(), filepath.Join(dir, "orchard"); got != want {
+		t.Fatalf("target shows %q, want %q", got, want)
+	}
+	if got := inst.tabs[1].state.Path.String(); got != dir {
+		t.Fatalf("displaced tab at %q, want %q in slot 2", got, dir)
+	}
+	if inst.tabs[0] != nil {
+		t.Fatal("the shown slot must hold no stored tab")
+	}
+	if want := "Tab 1 moved to slot 2"; app.model.Message != want {
+		t.Fatalf("toast = %q, want %q", app.model.Message, want)
+	}
+	if bar := app.model.Tabs[ui.SecondaryPanel]; bar.Active != 1 || bar.Count() != 2 || bar.Paths[1].String() != dir {
+		t.Fatalf("tab bar = %+v", bar)
+	}
+}
+
+func TestMoveTabRefusals(t *testing.T) {
+	app, screen, _ := tabsApp(t)
+	app.moveTabToOtherPanel(3) // the only tab stays
+	if app.model.Message != noOtherTabMessage || len(usedSlots(app, ui.SecondaryPanel)) != 1 ||
+		app.model.ActivePanel != ui.PrimaryPanel {
+		t.Fatalf("single tab: toast %q, target slots %v", app.model.Message, usedSlots(app, ui.SecondaryPanel))
+	}
+
+	app.selectTab(ui.PrimaryPanel, 2)
+	for slot := 2; slot <= config.TabSlots; slot++ {
+		app.selectTab(ui.SecondaryPanel, slot)
+	}
+	app.selectTab(ui.SecondaryPanel, 5)
+	settleTabLoads(t, app, screen)
+	app.moveTabToOtherPanel(5) // every slot of the other panel is in use
+	if want := noFreeTabMessage; app.model.Message != want {
+		t.Fatalf("toast = %q, want %q", app.model.Message, want)
+	}
+	if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, []int{1, 2}) || app.panelInst(0).activeTab != 2 {
+		t.Fatalf("source slots = %v active %d, want 1 2 active 2", got, app.panelInst(0).activeTab)
+	}
+	if len(usedSlots(app, ui.SecondaryPanel)) != config.TabSlots || app.model.ActivePanel != ui.PrimaryPanel {
+		t.Fatal("a refused move changed the other panel or the focus")
+	}
+}
+
+func TestMoveTabKeyDispatchesAction(t *testing.T) {
+	app, screen, _ := moveTabApp(t)
+	ev := tcell.NewEventKey(tcell.KeyRune, '3', tcell.ModCtrl|tcell.ModAlt)
+	if quit, _ := app.handleKey(ev); quit {
+		t.Fatal("move tab key quit")
+	}
+	settleTabLoads(t, app, screen)
+	if got := usedSlots(app, ui.SecondaryPanel); !slices.Equal(got, []int{1, 3}) {
+		t.Fatalf("target slots = %v, want 1 3", got)
+	}
+}

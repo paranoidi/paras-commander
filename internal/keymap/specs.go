@@ -2674,10 +2674,11 @@ func DefaultActionSpecs() []ActionSpec {
 	return append(specs, panelTabSpecs()...)
 }
 
-// panelTabSpecs are the tab slot actions and the close action. C-<digit> needs a terminal that
+// panelTabSpecs are the tab slot actions, the move-to-other-panel actions and the close action.
+// C-<digit> and C-M-<digit> need a terminal that
 // reports extended keys (see docs/agents/recipes/add-keybinding.md).
 func panelTabSpecs() []ActionSpec {
-	specs := make([]ActionSpec, 0, len(PanelTabActions)+1)
+	specs := make([]ActionSpec, 0, len(PanelTabActions)+len(PanelMoveTabActions)+1)
 	for i, id := range PanelTabActions {
 		n := strconv.Itoa(i + 1)
 		specs = append(specs, ActionSpec{
@@ -2687,6 +2688,17 @@ func panelTabSpecs() []ActionSpec {
 			Section:     "Navigation",
 			DefaultKeys: []string{"C-" + n},
 			Keywords:    []string{"tab", "slot", "switch", "new tab", "duplicate", "panel"},
+		})
+	}
+	for i, id := range PanelMoveTabActions {
+		n := strconv.Itoa(i + 1)
+		specs = append(specs, ActionSpec{
+			ID:          id,
+			Views:       HelpBrowser,
+			Title:       "Move tab to other panel slot " + n,
+			Section:     "Navigation",
+			DefaultKeys: []string{"C-M-" + n},
+			Keywords:    []string{"tab", "slot", "move", "send", "other panel", "panel"},
 		})
 	}
 	return append(specs, ActionSpec{

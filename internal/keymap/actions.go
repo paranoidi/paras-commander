@@ -438,6 +438,19 @@ func PanelTabSlot(actionID string) (slot int, ok bool) {
 	return i + 1, i >= 0
 }
 
+// PanelMoveTabActions are the actions that move the active tab to a slot (index 0 = slot 1) of the
+// other panel.
+var PanelMoveTabActions = [config.TabSlots]string{
+	"panel.move-tab-1", "panel.move-tab-2", "panel.move-tab-3", "panel.move-tab-4", "panel.move-tab-5",
+	"panel.move-tab-6", "panel.move-tab-7", "panel.move-tab-8", "panel.move-tab-9",
+}
+
+// PanelMoveTabSlot returns the slot (1-based) a panel.move-tab-N action moves the tab to.
+func PanelMoveTabSlot(actionID string) (slot int, ok bool) {
+	i := slices.Index(PanelMoveTabActions[:], actionID)
+	return i + 1, i >= 0
+}
+
 // KnownActions lists action IDs accepted in keybindings.toml for the current app.
 var KnownActions = map[string]struct{}{
 	ActionAppQuit:             {},
@@ -762,6 +775,9 @@ var KnownActions = map[string]struct{}{
 
 func init() {
 	for _, id := range PanelTabActions {
+		KnownActions[id] = struct{}{}
+	}
+	for _, id := range PanelMoveTabActions {
 		KnownActions[id] = struct{}{}
 	}
 }
