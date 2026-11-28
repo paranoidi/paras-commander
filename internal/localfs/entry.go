@@ -48,6 +48,10 @@ type Entry struct {
 	// Unhashed is set on an indexed file that has no full hash yet, and on a directory with one
 	// below it. A scan task job keeps such a row scanning after its walk ends (IndexStatusScanning).
 	Unhashed bool
+	// ContentHash is the content identity the fileindex overlay gives an indexed or tagged,
+	// hashed, non-empty file whose size and mtime match the disk (the sha256 without JPEG
+	// metadata for a JPEG); "" on every other row. Rows with the same value hold the same content.
+	ContentHash string
 	// Owner and Group are the entry's owner and group, resolved to names during the listing
 	// fetch (numeric ids when unknown); the painters never look them up. "" when the source has
 	// no such fact, like fileindex:// rows.

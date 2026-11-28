@@ -1072,6 +1072,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles theme.Theme, sync
 		panelCtx.TitleHover, panelCtx.TitleHoverX = model.PanelTitleHover.at(side.PanelID)
 		panelCtx.RowHover, panelCtx.RowHoverEntry = model.PanelRowHover.at(side.PanelID)
 		otherNames, otherCursor, otherDir := otherPanelMatchNames(model, side.PanelID)
+		dupCounts, dupCursor := duplicateMarks(model)
 		drawPanel(screen, side.FileRect, model.PanelForFileListRender(side.PanelID),
 			PanelStyleConfig{Styles: styles, ScrollbarStyle: model.PanelScrollbar},
 			panelCtx,
@@ -1079,7 +1080,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles theme.Theme, sync
 				ShowIcons: model.UseNerdfontIcons, UserHomeDir: model.UserHomeDir, VolumeInfo: model.PanelVolumeInfo,
 				Painter: model.DiskUsage, DiskUsageDescendIntoMountPoints: model.DiskUsageDescendIntoMountPoints,
 				DiskUsageGoduIgnore: model.DiskUsageGoduIgnore, ShowDiskUsage: model.showPanelDiskUsage(side.PanelID),
-				JobMarks: model.JobPathMarks, PreviewPrefetchLoading: model.PreviewPrefetchLoading, PreviewPrefetchWarm: model.PreviewPrefetchWarm, PinnedPaths: pinnedPaths, OtherMatchNames: otherNames, OtherMatchCursorName: otherCursor, OtherMatchDir: otherDir, MetaColumns: model.MetaResults[side.PanelID],
+				JobMarks: model.JobPathMarks, PreviewPrefetchLoading: model.PreviewPrefetchLoading, PreviewPrefetchWarm: model.PreviewPrefetchWarm, PinnedPaths: pinnedPaths, OtherMatchNames: otherNames, OtherMatchCursorName: otherCursor, OtherMatchDir: otherDir, DuplicateCounts: dupCounts, DuplicateCursorHash: dupCursor, MetaColumns: model.MetaResults[side.PanelID],
 				NarrowPanelsNameOnly: model.NarrowPanelsNameOnly, ScrollbarShowInactive: model.PanelScrollbarInactive,
 				CarouselLayout: model.CarouselLayout, CarouselFilePreview: model.CarouselFilePreviewDraw,
 			})

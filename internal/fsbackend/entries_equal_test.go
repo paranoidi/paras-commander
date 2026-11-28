@@ -96,3 +96,18 @@ func TestPanelEntryCarriesUnhashed(t *testing.T) {
 		t.Fatal("Unhashed lost in the conversion")
 	}
 }
+
+func TestContentHashIsPartOfListingEquality(t *testing.T) {
+	mod := time.Unix(1_700_000_000, 0)
+	mk := func(hash string) []Entry {
+		return []Entry{{Name: "willow.txt", Type: EntryFile, Size: 7, ModifiedAt: mod, IndexStatus: "indexed", ContentHash: hash}}
+	}
+	if EntriesListingEqual(mk("aaaa"), mk("bbbb")) {
+		t.Fatal("a content hash change is not a difference")
+	}
+	loc := pathloc.MustParse("/harbor/willow.txt")
+	e := Entry{Name: "willow.txt", Loc: loc, Type: EntryFile, ContentHash: "aaaa"}
+	if ToPanelEntry(e).ContentHash != "aaaa" || FromPanelEntry(ToPanelEntry(e)).ContentHash != "aaaa" {
+		t.Fatal("ContentHash lost in the conversion")
+	}
+}

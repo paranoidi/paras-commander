@@ -57,6 +57,10 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 	if err != nil {
 		return entries, err
 	}
+	hashes, err := byName(contentKeyQuery, func(h string) string { return h })(ctx, d, host, nil, true)
+	if err != nil {
+		return entries, err
+	}
 	var dirs map[string]bool
 	if id, found, err := db.DirByPath(d, host); err == nil && found {
 		if dirs, err = subdirs(d, id); err != nil {
@@ -78,6 +82,11 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 			} else if r, ok := files[e.Name]; ok {
 				e.Unhashed = !r.Hashed
 			}
+		}
+		// only a row whose size and mtime match the index (indexed or tagged) has a content
+		// identity; a changed or new file may no longer hold the recorded content.
+		if (e.IndexStatus == StatusIndexed || e.IndexStatus == StatusTagged) && e.Type != fsbackend.EntryDirectory {
+			e.ContentHash = hashes[e.Name]
 		}
 		out[i] = e
 	}

@@ -101,6 +101,7 @@ func paintBrowserPanelsInScope(
 		primaryCtx.TitleHover, primaryCtx.TitleHoverX = model.PanelTitleHover.at(PrimaryPanel)
 		primaryCtx.RowHover, primaryCtx.RowHoverEntry = model.PanelRowHover.at(PrimaryPanel)
 		otherNames, otherCursor, otherDir := otherPanelMatchNames(model, PrimaryPanel)
+		dupCounts, dupCursor := duplicateMarks(model)
 		drawPanel(screen, primaryFile, model.PanelForFileListRender(PrimaryPanel),
 			PanelStyleConfig{Styles: styles, ScrollbarStyle: model.PanelScrollbar},
 			primaryCtx,
@@ -108,7 +109,7 @@ func paintBrowserPanelsInScope(
 				ShowIcons: model.UseNerdfontIcons, UserHomeDir: model.UserHomeDir, VolumeInfo: model.PanelVolumeInfo,
 				Painter: model.DiskUsage, DiskUsageDescendIntoMountPoints: model.DiskUsageDescendIntoMountPoints,
 				DiskUsageGoduIgnore: model.DiskUsageGoduIgnore, ShowDiskUsage: model.showPanelDiskUsage(PrimaryPanel),
-				JobMarks: model.JobPathMarks, PreviewPrefetchLoading: model.PreviewPrefetchLoading, PreviewPrefetchWarm: model.PreviewPrefetchWarm, PinnedPaths: pinnedPaths, OtherMatchNames: otherNames, OtherMatchCursorName: otherCursor, OtherMatchDir: otherDir, MetaColumns: model.MetaResults[PrimaryPanel],
+				JobMarks: model.JobPathMarks, PreviewPrefetchLoading: model.PreviewPrefetchLoading, PreviewPrefetchWarm: model.PreviewPrefetchWarm, PinnedPaths: pinnedPaths, OtherMatchNames: otherNames, OtherMatchCursorName: otherCursor, OtherMatchDir: otherDir, DuplicateCounts: dupCounts, DuplicateCursorHash: dupCursor, MetaColumns: model.MetaResults[PrimaryPanel],
 				NarrowPanelsNameOnly: model.NarrowPanelsNameOnly, ScrollbarShowInactive: model.PanelScrollbarInactive,
 				CarouselLayout: model.CarouselLayout, CarouselFilePreview: model.CarouselFilePreviewDraw,
 			})
@@ -149,6 +150,7 @@ func paintBrowserPanelsInScope(
 		secondaryCtx.TitleHover, secondaryCtx.TitleHoverX = model.PanelTitleHover.at(SecondaryPanel)
 		secondaryCtx.RowHover, secondaryCtx.RowHoverEntry = model.PanelRowHover.at(SecondaryPanel)
 		otherNames, otherCursor, otherDir := otherPanelMatchNames(model, SecondaryPanel)
+		dupCounts, dupCursor := duplicateMarks(model)
 		drawPanel(screen, secondaryFile, model.PanelForFileListRender(SecondaryPanel),
 			PanelStyleConfig{Styles: styles, ScrollbarStyle: model.PanelScrollbar},
 			secondaryCtx,
@@ -156,7 +158,7 @@ func paintBrowserPanelsInScope(
 				ShowIcons: model.UseNerdfontIcons, UserHomeDir: model.UserHomeDir, VolumeInfo: model.PanelVolumeInfo,
 				Painter: model.DiskUsage, DiskUsageDescendIntoMountPoints: model.DiskUsageDescendIntoMountPoints,
 				DiskUsageGoduIgnore: model.DiskUsageGoduIgnore, ShowDiskUsage: model.showPanelDiskUsage(SecondaryPanel),
-				JobMarks: model.JobPathMarks, PreviewPrefetchLoading: model.PreviewPrefetchLoading, PreviewPrefetchWarm: model.PreviewPrefetchWarm, PinnedPaths: pinnedPaths, OtherMatchNames: otherNames, OtherMatchCursorName: otherCursor, OtherMatchDir: otherDir, MetaColumns: model.MetaResults[SecondaryPanel],
+				JobMarks: model.JobPathMarks, PreviewPrefetchLoading: model.PreviewPrefetchLoading, PreviewPrefetchWarm: model.PreviewPrefetchWarm, PinnedPaths: pinnedPaths, OtherMatchNames: otherNames, OtherMatchCursorName: otherCursor, OtherMatchDir: otherDir, DuplicateCounts: dupCounts, DuplicateCursorHash: dupCursor, MetaColumns: model.MetaResults[SecondaryPanel],
 				NarrowPanelsNameOnly: model.NarrowPanelsNameOnly, ScrollbarShowInactive: model.PanelScrollbarInactive,
 				CarouselLayout: model.CarouselLayout, CarouselFilePreview: model.CarouselFilePreviewDraw,
 			})
@@ -185,12 +187,24 @@ func browserNavPanelPaintable(layout Layout, model Model, panelID int) bool {
 
 // PaintBrowserListNavPanelOnly repaints one browser file-list column (and its selected strip
 // when visible) without touching the rest of the frame. The other twin panel is repainted too when
-// the match marks are on, since a listing change in panelID changes which of its rows are marked.
+// the match marks are on or it browses with the fileindex, since a listing change in panelID
+// changes which of its rows are marked.
 func PaintBrowserListNavPanelOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, panelID int) bool {
 	if !browserNavPanelPaintable(layout, model, panelID) {
 		return false
 	}
-	return paintBrowserPanelsInScope(screen, layout, model, styles, func(id int) bool { return id == panelID || model.OtherPanelMatchMarks })
+	return paintBrowserPanelsInScope(screen, layout, model, styles, func(id int) bool {
+		return id == panelID || model.OtherPanelMatchMarks || otherPanelBrowsesIndex(model, panelID)
+	})
+}
+
+// otherPanelBrowsesIndex reports whether the panel opposite panelID browses with the fileindex, so
+// its duplicate marks depend on panelID's rows and cursor.
+func otherPanelBrowsesIndex(model Model, panelID int) bool {
+	if panelID == PrimaryPanel {
+		return model.Secondary.WithIndex
+	}
+	return model.Primary.WithIndex
 }
 
 // PaintBrowserCursorMovePanelOnly is PaintBrowserListNavPanelOnly for a cursor-only move: the
@@ -203,6 +217,7 @@ func PaintBrowserCursorMovePanelOnly(screen tcell.Screen, layout Layout, model M
 	if panelID == PrimaryPanel {
 		otherRect = layout.Secondary
 	}
-	otherNeeded := otherPanelMarksFollowCursor(model, panelID, PanelListRows(otherRect))
+	// the stamp marks follow the cursor row's hash, which the other panel's rows may share
+	otherNeeded := otherPanelMarksFollowCursor(model, panelID, PanelListRows(otherRect)) || otherPanelBrowsesIndex(model, panelID)
 	return paintBrowserPanelsInScope(screen, layout, model, styles, func(id int) bool { return id == panelID || otherNeeded })
 }

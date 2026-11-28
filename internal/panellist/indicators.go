@@ -65,13 +65,17 @@ type RowSuffix struct {
 	// OtherMatch marks a row whose name also exists in the other panel's directory;
 	// OtherMatchCursor additionally marks the name under the other panel's cursor.
 	OtherMatch, OtherMatchCursor bool
+	// Duplicate marks a file whose content also appears on another row shown in either panel
+	// (browse with fileindex); DuplicateCursor additionally marks the content of the active
+	// panel's cursor row.
+	Duplicate, DuplicateCursor bool
 }
 
 // SuffixSlotCells is the width of one trailing suffix indicator: a separating space plus the icon.
 const SuffixSlotCells = 2
 
 // maxSuffixSlots is how many trailing suffix indicators a row can carry (suffixIcons).
-const maxSuffixSlots = 11
+const maxSuffixSlots = 12
 
 // suffixSlots collects a row's trailing suffix icons in display order.
 type suffixSlots struct {
@@ -116,6 +120,9 @@ func suffixIcons(width int, suffix RowSuffix, entry localfs.Entry, th theme.Them
 	}
 	if s.fits(suffix.OtherMatch) {
 		s.push(th.IconFilelistOtherMatch())
+	}
+	if s.fits(suffix.Duplicate) {
+		s.push(th.IconFilelistDuplicate())
 	}
 	if s.fits(suffix.SubtreeSelection && entry.Type == localfs.EntryDirectory) {
 		s.push(th.IconFilelistSelectionSubtree())
@@ -266,6 +273,12 @@ func SuffixSpanStyle(r rune, suffix RowSuffix, entry localfs.Entry, jobStatus, c
 			base = th.PanelRowMarkOtherMatchCursor
 		}
 		return tcell.StyleDefault.Foreground(th.PanelRowIconForeground(cursorStyleKey, base)), true
+	case r == th.IconFilelistDuplicate() && suffix.Duplicate:
+		base := th.PanelRowMarkDuplicate
+		if suffix.DuplicateCursor {
+			base = th.PanelRowMarkDuplicateCursor
+		}
+		return tcell.StyleDefault.Foreground(th.PanelRowIconForeground(cursorStyleKey, base)), true
 	case r == th.IconFilelistSelectionSubtree() && suffix.SubtreeSelection:
 		base := th.PanelRowMarkSelectionSubtree
 		if chromeBlocked {
@@ -303,7 +316,7 @@ func ListingSuffixSpans(p SuffixSpanParams) []primitive.Span {
 	subtree := suffix.SubtreeSelection && entry.Type == localfs.EntryDirectory
 	if suffix.JobIcon == 0 && suffix.JobQueuedIcon == 0 && suffix.JobOpIcon == 0 &&
 		suffix.NewFileTier == NewFileMarkNone && !suffix.RenameMark && !subtree &&
-		!suffix.Working && !suffix.Pinned && !suffix.RangeAnchor && !suffix.OtherMatch && !entry.AccessDenied {
+		!suffix.Working && !suffix.Pinned && !suffix.RangeAnchor && !suffix.OtherMatch && !suffix.Duplicate && !entry.AccessDenied {
 		return nil
 	}
 	display := EntryDisplayRunes(entry, nameWidth, showIcons, suffix, th)

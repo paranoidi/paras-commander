@@ -18,6 +18,12 @@ type matchNamesCache struct {
 	names map[string]struct{}
 }
 
+// hashCountsCache is a single-entry cache of ContentHashCounts, shared like matchNamesCache.
+type hashCountsCache struct {
+	gen    uint64
+	counts map[string]int
+}
+
 // bumpMatchNamesGen marks the visible rows (Entries, treeRows, filteredIdx) as changed.
 func (s *State) bumpMatchNamesGen() {
 	s.matchNamesRowsGen = matchNamesGen.Add(1)
@@ -54,4 +60,40 @@ func (s *State) NamesDirectlyIn(dir string) map[string]struct{} {
 		*cache = matchNamesCache{gen: s.matchNamesRowsGen, dir: dir, names: names}
 	}
 	return names
+}
+
+// ContentHashCounts counts the non-empty Entry.ContentHash values over the visible rows (tree
+// layout: expanded children included; flat layout: Entries), so a count of 2 or more marks the
+// same content shown twice. It is nil unless the panel browses with the fileindex. The map is
+// shared: callers must only read it. It is cached per row generation like NamesDirectlyIn.
+func (s *State) ContentHashCounts() map[string]int {
+	if !s.WithIndex {
+		return nil
+	}
+	cache := s.hashCounts
+	cacheable := cache != nil && s.matchNamesRowsGen != 0
+	if cacheable && cache.gen == s.matchNamesRowsGen {
+		return cache.counts
+	}
+	counts := map[string]int{}
+	add := func(e localfs.Entry) {
+		if e.ContentHash != "" {
+			counts[e.ContentHash]++
+		}
+	}
+	if s.ListLayout == ListLayoutTree {
+		for i := range s.VisibleEntryCount() {
+			if e, _, ok := s.VisibleEntry(i); ok {
+				add(e)
+			}
+		}
+	} else {
+		for _, e := range s.Entries {
+			add(e)
+		}
+	}
+	if cacheable {
+		*cache = hashCountsCache{gen: s.matchNamesRowsGen, counts: counts}
+	}
+	return counts
 }

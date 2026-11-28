@@ -73,6 +73,16 @@ works on the disk), and the index is merged into it:
 - Entries the index recorded but that are gone from disk appear as extra
   **ghost rows** (icon `missing`), with their indexed size and modification
   time.
+- A file whose content also appears on another row shown in either panel
+  (when the other panel browses with fileindex too) gets a **stamp** icon at
+  the end of its row, dim by default. Rows holding the same content as the
+  file under the active panel's cursor have a magenta stamp in both panels,
+  and the mark follows the cursor. Only indexed and hashed files with the same
+  size and modification time as the index are compared (empty files, changed
+  or new files, unhashed files and directories are not), and in the tree view
+  the rows of expanded folders count too. The stamp compares content, not
+  names, so renamed copies match (JPEG files compare without their metadata,
+  as the Copies column does).
 
 `M-R` also turns the mode off.
 

@@ -158,3 +158,42 @@ func TestNamesDirectlyInTracksTreeAndFilter(t *testing.T) {
 		t.Fatal("flat layout reads Entries unfiltered, so the name must return")
 	}
 }
+
+// ContentHashCounts counts the hashes of the visible rows: an expanded child counts, a collapsed
+// one does not, and a panel that does not browse with the fileindex has none.
+func TestContentHashCountsFollowVisibleTreeRows(t *testing.T) {
+	t.Parallel()
+	s, dirID := setupTreeStateWithOneDir(t)
+	s.ScheduleTreeChildLoad = func(TreeChildLoadRequest) bool { return true }
+	if err := s.ExpandTreeCursorRow(10); err != nil {
+		t.Fatal(err)
+	}
+	kids := []localfs.Entry{
+		{Name: "violin.txt", Path: filepath.Join(dirID, "violin.txt"), Type: localfs.EntryFile, ContentHash: "twin"},
+		{Name: "pebble.txt", Path: filepath.Join(dirID, "pebble.txt"), Type: localfs.EntryFile, ContentHash: "twin"},
+		{Name: "willow.txt", Path: filepath.Join(dirID, "willow.txt"), Type: localfs.EntryFile, ContentHash: "odd"},
+		{Name: "cedar.txt", Path: filepath.Join(dirID, "cedar.txt"), Type: localfs.EntryFile},
+	}
+	if !s.ApplyTreeChildLoad(dirID, kids, nil, 10) {
+		t.Fatal("ApplyTreeChildLoad failed")
+	}
+	if got := s.ContentHashCounts(); got != nil {
+		t.Fatalf("counts without WithIndex = %v, want nil", got)
+	}
+	s.WithIndex = true
+	got := s.ContentHashCounts()
+	if len(got) != 2 || got["twin"] != 2 || got["odd"] != 1 {
+		t.Fatalf("counts = %v, want twin:2 odd:1", got)
+	}
+	if mapPtr2(s.ContentHashCounts()) != mapPtr2(got) {
+		t.Fatal("second call rebuilt the map")
+	}
+	if err := s.ToggleTreeExpand(10); err != nil { // collapse: the children are no longer visible
+		t.Fatal(err)
+	}
+	if got := s.ContentHashCounts(); len(got) != 0 {
+		t.Fatalf("counts after collapse = %v, want none", got)
+	}
+}
+
+func mapPtr2(m map[string]int) uintptr { return reflect.ValueOf(m).Pointer() }

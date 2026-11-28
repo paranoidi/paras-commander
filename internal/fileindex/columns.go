@@ -216,6 +216,13 @@ ELSE (SELECT COUNT(*) FROM instance i2 WHERE i2.file_id = i.file_id) END
 FROM instance i LEFT JOIN file f ON f.id = i.file_id
 WHERE i.dir_id IS ? AND (i.file_id IS NOT NULL OR i.size = 0)`
 
+// contentKeyQuery lists, per non-empty file directly in a dir, its content identity: the same
+// one copiesQuery counts by (the metadata-free hash for a JPEG, else the sha256). Rows with the
+// same value hold the same content. Empty files and unhashed files have no row.
+const contentKeyQuery = `SELECT i.filename, COALESCE(f.sha256_noexif_jpeg, f.sha256)
+FROM instance i JOIN file f ON f.id = i.file_id
+WHERE i.dir_id IS ? AND i.size > 0`
+
 // copiesCell shows a copiesQuery count; 0 is an empty file, which has no meaningful count.
 func copiesCell(n int) string {
 	if n == 0 {

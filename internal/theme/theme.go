@@ -114,6 +114,10 @@ type Theme struct {
 	// in the other panel's directory (the Cursor variant marks the active cursor's name).
 	PanelRowMarkOtherMatch       tcell.Style
 	PanelRowMarkOtherMatchCursor tcell.Style
+	// PanelRowMarkDuplicate / PanelRowMarkDuplicateCursor style the suffix for files whose content
+	// is shown on another row (the Cursor variant marks the active cursor row's content).
+	PanelRowMarkDuplicate       tcell.Style
+	PanelRowMarkDuplicateCursor tcell.Style
 	// PanelRowMarkJob styles the file-list job mark when the row is under a job's
 	// write (destination) tree; PanelRowMarkJobRead styles the read (source) tree;
 	// StatusDecision styles either while the matched job waits on a user decision. See
@@ -779,6 +783,7 @@ const (
 	IconKeyFilelistNew              = "filelist.new"
 	IconKeyFilelistRenamed          = "filelist.renamed"
 	IconKeyFilelistOtherMatch       = "filelist.other_match"
+	IconKeyFilelistDuplicate        = "filelist.duplicate"
 	IconKeyFilelistRangeAnchor      = "filelist.range_anchor"
 	IconKeyFilelistJob              = "filelist.job"
 	IconKeyFilelistMove             = "filelist.move"
@@ -944,6 +949,11 @@ func (t Theme) IconFilelistRangeAnchor() rune {
 // IconFilelistOtherMatch returns the suffix icon for names also present in the other panel.
 func (t Theme) IconFilelistOtherMatch() rune {
 	return t.iconRune(IconKeyFilelistOtherMatch)
+}
+
+// IconFilelistDuplicate returns the suffix icon for files whose content is shown on another row.
+func (t Theme) IconFilelistDuplicate() rune {
+	return t.iconRune(IconKeyFilelistDuplicate)
 }
 
 // IconKeyFileIndex replaces "fileindex" in a displayed fileindex:// path (Theme.IconFileIndex).
@@ -1370,6 +1380,7 @@ func gfxTrailOf(key string) string {
 
 func extraStyleKeys() []string {
 	keys := []string{"menu.speed.cap", "menu.speed.text", "menu.status.separator", "message.sweep", "message.success", "footer.hover", "footer.hover.active", "jobs.row.hover", "panel.row.mark.other_match", "panel.row.mark.other_match.cursor",
+		"panel.row.mark.duplicate", "panel.row.mark.duplicate.cursor",
 		"panel.row.mark.range_anchor", "panel.row.cursor.range", "panel.row.cursor.range.selected", "panel.row.range", "panel.row.range.unselect", "dialog.text_select", "dialog.accent_alt", "panel.empty", "panel.scrollbar.match",
 		"jobs.operations.success", "jobs.operations.failed", "jobs.operations.skipped", "jobs.progress.completed.fill", "panel.row.mark.job.removing",
 		"tooltip.text", "tooltip.info", "preview.search_icon"}
@@ -1921,6 +1932,8 @@ func build(src source) (Theme, error) {
 		PanelRowMarkPinned:                  styles["panel.row.mark.pinned"],
 		PanelRowMarkOtherMatch:              styles["panel.row.mark.other_match"],
 		PanelRowMarkOtherMatchCursor:        styles["panel.row.mark.other_match.cursor"],
+		PanelRowMarkDuplicate:               styles["panel.row.mark.duplicate"],
+		PanelRowMarkDuplicateCursor:         styles["panel.row.mark.duplicate.cursor"],
 		PanelRowMarkJob:                     styles["panel.row.mark.job"],
 		PanelRowMarkJobRead:                 styles["panel.row.mark.job.read"],
 		PanelRowMarkJobMove:                 styles["panel.row.mark.job.move"],

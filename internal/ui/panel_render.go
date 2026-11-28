@@ -163,9 +163,13 @@ type PanelDisplayConfig struct {
 	// OtherMatchNames holds the other panel's entry names (nil when the mark is off);
 	// OtherMatchCursorName is the active panel's cursor entry name; only rows directly in
 	// OtherMatchDir are marked (see otherMatchDir).
-	OtherMatchNames       map[string]struct{}
-	OtherMatchCursorName  string
-	OtherMatchDir         string
+	OtherMatchNames      map[string]struct{}
+	OtherMatchCursorName string
+	OtherMatchDir        string
+	// DuplicateCounts counts content hashes over the rows both panels show; DuplicateCursorHash is
+	// the active panel's cursor row hash (see duplicateMarks).
+	DuplicateCounts       map[string]int
+	DuplicateCursorHash   string
 	MetaColumns           []MetaColumnState
 	NarrowPanelsNameOnly  bool
 	ScrollbarShowInactive bool
@@ -498,6 +502,10 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 		if display.OtherMatchNames != nil && jobSuffix.JobIcon == 0 && entry.Name != ".." && state.EntryDir(entry).String() == display.OtherMatchDir {
 			_, rowSuffix.OtherMatch = display.OtherMatchNames[entry.Name]
 			rowSuffix.OtherMatchCursor = rowSuffix.OtherMatch && entry.Name == display.OtherMatchCursorName
+		}
+		if h := entry.ContentHash; h != "" && state.WithIndex && display.DuplicateCounts[h] > 1 {
+			rowSuffix.Duplicate = true
+			rowSuffix.DuplicateCursor = h == display.DuplicateCursorHash
 		}
 		rowOpts.Suffix = rowSuffix
 		rowOpts.SizePending = entry.Type == localfs.EntryDirectory && display.Painter != nil && display.Painter.SizePendingDue(entry.Path, ctx.PanelID)

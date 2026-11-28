@@ -439,3 +439,52 @@ func TestOverlayAndListMarkUnhashedRows(t *testing.T) {
 	}
 	check("overlay with an unhashed ghost", unhashed(overlay()))
 }
+
+// ContentHash is the content identity of an indexed, hashed, non-empty file: twins share it, a
+// different file has another, and an empty, changed, new or directory row has none.
+func TestOverlayContentHash(t *testing.T) {
+	root := tree(t)
+	x := testIndex(t, initIndex(t))
+	for rel, body := range map[string]string{"violin.txt": "same body", "pebble.txt": "same body", "willow.txt": "other body", "thistle.txt": "will change", "empty.txt": ""} {
+		writeFile(t, root, rel, body)
+	}
+	d, err := x.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var batch []db.ScannedFile
+	for rel, sum := range map[string]string{"violin.txt": "a", "pebble.txt": "a", "willow.txt": "b", "thistle.txt": "c", "empty.txt": "d"} {
+		fi, err := os.Stat(filepath.Join(root, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		hash := strings.Repeat(sum, 32)
+		batch = append(batch, db.ScannedFile{Dir: root, Name: rel, Size: fi.Size(), Mtime: fi.ModTime(), MD5: hash, SHA256: hash + hash})
+	}
+	if _, err := d.CommitScanBatch(batch); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, "thistle.txt", "now a much longer body") // changed
+	writeFile(t, root, "cedar.txt", "fresh")                    // new
+
+	dir, _ := pathloc.File(root)
+	out, err := x.Overlay(context.Background(), dir, listLocal(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, e := range out {
+		got[e.Name] = e.ContentHash
+	}
+	if got["violin.txt"] == "" || got["violin.txt"] != got["pebble.txt"] {
+		t.Errorf("twins hash %q and %q, want one non-empty value", got["violin.txt"], got["pebble.txt"])
+	}
+	if got["willow.txt"] == "" || got["willow.txt"] == got["violin.txt"] {
+		t.Errorf("odd file hash %q, want a value of its own", got["willow.txt"])
+	}
+	for _, name := range []string{"empty.txt", "thistle.txt", "cedar.txt", "lantern"} {
+		if got[name] != "" {
+			t.Errorf("%s hash = %q, want none", name, got[name])
+		}
+	}
+}

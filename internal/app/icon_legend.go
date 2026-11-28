@@ -71,6 +71,8 @@ func (a *App) fileListIconLegend() []primitive.LegendItem {
 		{string(th.IconFilelistRangeAnchor()), th.PanelRowMarkRangeAnchor, "range start"},
 		{string(th.IconFilelistOtherMatch()), th.PanelRowMarkOtherMatch, "also in other panel"},
 		{string(th.IconFilelistOtherMatch()), th.PanelRowMarkOtherMatchCursor, "cursor file in other panel"},
+		{string(th.IconFilelistDuplicate()), th.PanelRowMarkDuplicate, "same content shown elsewhere"},
+		{string(th.IconFilelistDuplicate()), th.PanelRowMarkDuplicateCursor, "same content as cursor file"},
 		{string(th.IconFilelistSelectionSubtree()), th.PanelRowMarkSelectionSubtree, "selection inside"},
 		{string(th.IconFilelistNoPermission()), th.PanelRowMarkNoPermission, "no permission"},
 	}

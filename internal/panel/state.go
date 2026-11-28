@@ -85,6 +85,8 @@ type State struct {
 	// is allocated by newState so State copies share it.
 	matchNamesRowsGen uint64
 	matchNames        *matchNamesCache
+	// hashCounts backs ContentHashCounts and is keyed by matchNamesRowsGen as well.
+	hashCounts *hashCountsCache
 	// treeByPath indexes loaded tree-mode children by path (filled by attachTreeChildren, reset
 	// whenever TreeRoots is re-rooted or dropped) so selection lookups never stat tree rows.
 	treeByPath map[string]localfs.Entry
@@ -391,6 +393,7 @@ func newState(opts localfs.ListOptions, gitignoreCache *gitignore.Cache) State {
 		ShowHidden:   opts.ShowHidden,
 		Gitignore:    gitignoreCache,
 		matchNames:   &matchNamesCache{},
+		hashCounts:   &hashCountsCache{},
 		Columns:      ColumnsModified,
 		Sort: SortState{
 			Mode:             SortName,

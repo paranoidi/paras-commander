@@ -47,6 +47,7 @@ func (s *State) Duplicate() State {
 	d.invalidateSelectionDerived()
 
 	d.matchNames = &matchNamesCache{}
+	d.hashCounts = &hashCountsCache{}
 	d.GitByPath = maps.Clone(s.GitByPath)
 	if s.ActiveEntryFilter != nil {
 		f := *s.ActiveEntryFilter

@@ -168,6 +168,8 @@ pinned = { fg = "special" }
 range_anchor = { fg = "selected" }
 other_match.base = { fg = "muted" }
 other_match.cursor = { fg = "info" }
+duplicate.base = { fg = "muted" }      # same content shown on another row (browse with fileindex)
+duplicate.cursor = { fg = "accent" }   # same content as the active cursor row
 job.base = { fg = "success" }
 job.read = { fg = "warning" }
 job.move = { fg = "danger" }
@@ -532,6 +534,7 @@ selection_subtree = ""
 new = "\uea7f"
 renamed = "\U000f11e8"
 other_match = "\U000f01fc"
+duplicate = "\U000f0d39"   # md-stamper: same content shown on another row
 range_anchor = "\uf11d"
 no_permission = "\uf023"
 job = "\U000f02ca"
