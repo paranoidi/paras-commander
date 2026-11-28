@@ -50,8 +50,63 @@ type historyCursorSnapshot struct {
 	TreeExpandAllDepth int
 }
 
+// Hooks are the func hooks the app wires on a panel. They belong to the panel, not to the tab:
+// a tab moved between panels takes the destination's (State.AdoptPanelSettings), and several resolve
+// the panel by ID. A new hook goes here.
+type Hooks struct {
+	// FilterOptions supplies the live quick-filter settings on every rank/cycle; nil means zero Options.
+	FilterOptions func() quickfilter.Options
+	// DiskSorter returns cached subtree or file aggregates for Disk usage sorting; absent cache ranks last until known.
+	DiskSorter func(absPath string) (int64, bool)
+	// DiskExcluded reports directories the disk-usage scan is known to skip (mount points, ignore
+	// rules), so ListingFullyDiskCached doesn't wait on a total that never arrives. nil means none.
+	DiskExcluded func(absPath string) bool
+	// MetaValue resolves column to its raw per-path results map and pending marker, and false
+	// when the column itself is missing. Used only when Sort.Mode == SortMeta, and resolved once
+	// per sort rather than per comparison (see SortEntries).
+	MetaValue func(column string) (values map[string]string, pending string, ok bool)
+	// PreviewDirRule reports whether a [[preview.commands]] rule should preview dirPath in the
+	// carousel child column instead of its directory listing. nil means never.
+	PreviewDirRule func(dirPath string) bool
+	// OnDirectoryChange is called after every successful directory load (Enter, Parent,
+	// HistoryBackward/Forward, Refresh, SetShowHidden, etc.). The app uses this to check whether disk-usage idle sorting
+	// can be applied immediately or needs to be deferred.
+	OnDirectoryChange func()
+	// FileListViewportRows, when set by the app, returns the live file-list viewport row count
+	// (after selected-strip layout for the current path). ApplyListing uses it when applying scroll
+	// so Parent/Enter stay aligned with paint even when strip height changes on chdir.
+	FileListViewportRows func() int
+	// SuppressHeavyPathProbes, when set, skips statfs and device lookup in load() for paths
+	// where those syscalls would contend with active background job I/O on the same volume.
+	SuppressHeavyPathProbes func(pathloc.Path) bool
+	// ScheduleAsyncLoad runs a directory listing off the UI thread (set by app; nil = synchronous,
+	// used by tests that construct a bare State). Not remote-only: a local path can be just as
+	// slow as a remote one (network mount, autofs trigger), and Go cannot cancel a goroutine
+	// blocked inside a real blocking syscall — running it off-thread is what keeps the UI
+	// responsive even when the underlying Stat/ReadDir never returns.
+	ScheduleAsyncLoad AsyncLoadScheduler
+	// OnAsyncLoadPending is called once whenever ListingPending transitions to true (set by the
+	// app; nil = no-op). Same pattern as OnDirectoryChange.
+	OnAsyncLoadPending func()
+	// ScheduleGitStatus runs git status for the current listing off the UI thread (set by app).
+	ScheduleGitStatus GitStatusScheduler
+	// IndexOverlay merges the index into a WithIndex listing during the fetch (set by app).
+	IndexOverlay IndexOverlayFunc
+	// ScheduleIndexDrift runs a directory-drift pass (set by app): the automatic one after a WithIndex
+	// listing and the explicit one from RequestIndexDrift.
+	ScheduleIndexDrift IndexDriftScheduler
+	// ScheduleTreeChildLoad runs a tree-mode directory's first-expand child listing off the UI
+	// thread (set by app; nil = synchronous fallback, see setTreeNodeExpanded).
+	ScheduleTreeChildLoad TreeChildLoadScheduler
+	// CancelTreeChildLoads cancels every in-flight child fetch previously dispatched via
+	// ScheduleTreeChildLoad (set by app; nil-safe, same convention as ScheduleTreeChildLoad — nil
+	// in tests). Called by abandonTreeChildLoads.
+	CancelTreeChildLoads func()
+}
+
 // State contains all panel data needed by the App and renderer.
 type State struct {
+	Hooks
 	Path pathloc.Path
 	// RangeAnchor is the path marked as the start of a pending range select ("" when none).
 	RangeAnchor string
@@ -156,21 +211,7 @@ type State struct {
 	// parallel to filteredIdx, for tree mode with a filter active — see
 	// recomputeFilteredTreeConnectors. nil outside tree mode or when no filter is active.
 	filteredTreeShape []treeConnectorShape
-	// FilterOptions supplies the live quick-filter settings on every rank/cycle; nil means zero Options.
-	FilterOptions func() quickfilter.Options
-	// DiskSorter returns cached subtree or file aggregates for Disk usage sorting; absent cache ranks last until known.
-	DiskSorter func(absPath string) (int64, bool)
-	// DiskExcluded reports directories the disk-usage scan is known to skip (mount points, ignore
-	// rules), so ListingFullyDiskCached doesn't wait on a total that never arrives. nil means none.
-	DiskExcluded func(absPath string) bool
-	// MetaValue resolves column to its raw per-path results map and pending marker, and false
-	// when the column itself is missing. Used only when Sort.Mode == SortMeta, and resolved once
-	// per sort rather than per comparison (see SortEntries).
-	MetaValue func(column string) (values map[string]string, pending string, ok bool)
-	// PreviewDirRule reports whether a [[preview.commands]] rule should preview dirPath in the
-	// carousel child column instead of its directory listing. nil means never.
-	PreviewDirRule func(dirPath string) bool
-	Sort           SortState
+	Sort              SortState
 	// Columns is the file columns the panel shows after the name and meta columns.
 	Columns ColumnSet
 	// ColumnProfile names the column profile last applied, "" after a dialog change that matches
@@ -222,23 +263,6 @@ type State struct {
 	// in that directory. Marks are dropped when leaving the directory.
 	RenameMarksByDir map[string]map[string]struct{}
 
-	// OnDirectoryChange is called after every successful directory load (Enter, Parent,
-	// HistoryBackward/Forward, Refresh, SetShowHidden, etc.). The app uses this to check whether disk-usage idle sorting
-	// can be applied immediately or needs to be deferred.
-	OnDirectoryChange func()
-	// FileListViewportRows, when set by the app, returns the live file-list viewport row count
-	// (after selected-strip layout for the current path). ApplyListing uses it when applying scroll
-	// so Parent/Enter stay aligned with paint even when strip height changes on chdir.
-	FileListViewportRows func() int
-	// SuppressHeavyPathProbes, when set, skips statfs and device lookup in load() for paths
-	// where those syscalls would contend with active background job I/O on the same volume.
-	SuppressHeavyPathProbes func(pathloc.Path) bool
-	// ScheduleAsyncLoad runs a directory listing off the UI thread (set by app; nil = synchronous,
-	// used by tests that construct a bare State). Not remote-only: a local path can be just as
-	// slow as a remote one (network mount, autofs trigger), and Go cannot cancel a goroutine
-	// blocked inside a real blocking syscall — running it off-thread is what keeps the UI
-	// responsive even when the underlying Stat/ReadDir never returns.
-	ScheduleAsyncLoad AsyncLoadScheduler
 	// ListingPending is true while an asynchronous listing is in flight.
 	ListingPending bool
 	// ListingPendingPath is the path being loaded while ListingPending is true. Path/Entries
@@ -253,23 +277,13 @@ type State struct {
 	// LoadingIndicatorDelay; render checks this (not just ListingPending) so nothing is drawn
 	// before that threshold.
 	ShowLoadingIcon bool
-	// OnAsyncLoadPending is called once whenever ListingPending transitions to true (set by the
-	// app; nil = no-op). Same pattern as OnDirectoryChange.
-	OnAsyncLoadPending func()
-	// ScheduleGitStatus runs git status for the current listing off the UI thread (set by app).
-	ScheduleGitStatus GitStatusScheduler
 	// WithIndex is "browse with fileindex": the local listing carries the fileindex overlay
 	// (IndexStatus per row, ghost rows) and the git strip shows index states instead of git
 	// status. It persists across navigation and clears when the listing is not local.
 	WithIndex bool
-	// IndexOverlay merges the index into a WithIndex listing during the fetch (set by app).
-	IndexOverlay IndexOverlayFunc
 	// SkipIndexDrift holds back the drift pass while a running scan's progress listing lands: the
 	// pass walks the disk, and the scan's end triggers one anyway (set by app around the apply).
 	SkipIndexDrift bool
-	// ScheduleIndexDrift runs a directory-drift pass (set by app): the automatic one after a WithIndex
-	// listing and the explicit one from RequestIndexDrift.
-	ScheduleIndexDrift IndexDriftScheduler
 	// indexDriftPending maps the path of a directory awaiting a drift pass to that pass's Seq, the
 	// newest asked for it (numbered by indexDriftSeq), and its start time; FinishIndexDrift removes it.
 	indexDriftPending map[string]indexDriftMark
@@ -283,13 +297,6 @@ type State struct {
 	// IndexAutoDriftDepth is the depth of the automatic drift pass after a WithIndex listing:
 	// levels to check, 0 unlimited, negative off (set by app from [fileindex].browser_scan_max_depth).
 	IndexAutoDriftDepth int
-	// ScheduleTreeChildLoad runs a tree-mode directory's first-expand child listing off the UI
-	// thread (set by app; nil = synchronous fallback, see setTreeNodeExpanded).
-	ScheduleTreeChildLoad TreeChildLoadScheduler
-	// CancelTreeChildLoads cancels every in-flight child fetch previously dispatched via
-	// ScheduleTreeChildLoad (set by app; nil-safe, same convention as ScheduleTreeChildLoad — nil
-	// in tests). Called by abandonTreeChildLoads.
-	CancelTreeChildLoads func()
 	// climbToExistingAncestor is set for the duration of refresh
 	// so ListingRefreshSnapshot can ask FetchListing to Stat-climb on the worker goroutine.
 	climbToExistingAncestor bool

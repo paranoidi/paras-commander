@@ -5,16 +5,18 @@ package panel
 // probes and history. Callers set ScheduleAsyncLoad, ScheduleGitStatus and FileListViewportRows.
 func NewSideListing(driver, follower *State) State {
 	return State{
-		Sort:                       driver.Sort,
-		Filter:                     driver.Filter,
-		ShowHidden:                 driver.ShowHidden,
-		Columns:                    driver.Columns,
-		ScrollMode:                 driver.ScrollMode,
-		ScrollEdgeMargin:           driver.ScrollEdgeMargin,
-		Gitignore:                  follower.Gitignore,
-		DiskSorter:                 follower.DiskSorter,
-		DiskExcluded:               follower.DiskExcluded,
-		SuppressHeavyPathProbes:    follower.SuppressHeavyPathProbes,
+		Sort:             driver.Sort,
+		Filter:           driver.Filter,
+		ShowHidden:       driver.ShowHidden,
+		Columns:          driver.Columns,
+		ScrollMode:       driver.ScrollMode,
+		ScrollEdgeMargin: driver.ScrollEdgeMargin,
+		Gitignore:        follower.Gitignore,
+		Hooks: Hooks{
+			DiskSorter:              follower.DiskSorter,
+			DiskExcluded:            follower.DiskExcluded,
+			SuppressHeavyPathProbes: follower.SuppressHeavyPathProbes,
+		},
 		IdleDiskTotalsSort:         driver.IdleDiskTotalsSort,
 		DiskUsageIdleSortEligible:  follower.DiskUsageIdleSortEligible,
 		DiskUsageIdleSortActivated: follower.DiskUsageIdleSortActivated,

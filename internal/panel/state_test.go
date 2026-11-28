@@ -1441,8 +1441,8 @@ func TestQuickFilterKeepsEntriesVisibleAndMovesCursorToFirstVisibleMatch(t *test
 			{Name: "src", Path: "/tmp/src"},
 			{Name: "zzz.txt", Path: "/tmp/zzz"},
 		},
-		Cursor:        2,
-		FilterOptions: ciFilterOptions,
+		Cursor: 2,
+		Hooks:  Hooks{FilterOptions: ciFilterOptions},
 	}
 
 	state.OpenFilter(5)
@@ -1463,7 +1463,7 @@ func TestQuickFilterMultiLetterSelectsBestRankedMatch(t *testing.T) {
 			{Name: "abzzc.txt", Path: "/tmp/abzzc"},
 			{Name: "abc.txt", Path: "/tmp/abc"},
 		},
-		FilterOptions: ciFilterOptions,
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 
 	state.OpenFilter(5)
@@ -1482,7 +1482,7 @@ func TestFilterHomeMovesCaretForPrefixInsert(t *testing.T) {
 		Entries: []localfs.Entry{
 			{Name: "notes.txt", Path: "/tmp/notes"},
 		},
-		FilterOptions: ciFilterOptions,
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 
 	state.OpenFilter(5)
@@ -1519,7 +1519,7 @@ func TestCycleFilterMatchStepsVisibleMatchesWithoutSkipping(t *testing.T) {
 			{Name: "src", Path: "/p/src"},
 			{Name: "assets", Path: "/p/assets"},
 		},
-		FilterOptions: ciFilterOptions,
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 	state.OpenFilter(5)
 	state.AppendFilterRune('s', 5)
@@ -1578,7 +1578,7 @@ func TestCycleFilterMatchRankedOrderDiffersFromVisual(t *testing.T) {
 			{Name: "s.txt", Path: "/p/2"},
 			{Name: "zzzzs.txt", Path: "/p/3"},
 		},
-		FilterOptions: func() quickfilter.Options { return opts },
+		Hooks: Hooks{FilterOptions: func() quickfilter.Options { return opts }},
 	}
 	state.OpenFilter(5)
 	state.AppendFilterRune('s', 5)
@@ -1615,8 +1615,8 @@ func TestCycleFilterMatchWithNoMatchesFallsBackToMove(t *testing.T) {
 			{Name: "alpha.txt", Path: "/p/alpha"},
 			{Name: "beta.txt", Path: "/p/beta"},
 		},
-		Cursor:        0,
-		FilterOptions: ciFilterOptions,
+		Cursor: 0,
+		Hooks:  Hooks{FilterOptions: ciFilterOptions},
 	}
 	state.OpenFilter(5)
 	for _, r := range "zzz" {
@@ -1638,7 +1638,7 @@ func TestQuickFilterSelectionUsesEntryPath(t *testing.T) {
 			{Name: "alpha.txt", Path: "/tmp/alpha"},
 			{Name: "beta.txt", Path: "/tmp/beta"},
 		},
-		FilterOptions: ciFilterOptions,
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 
 	state.OpenFilter(5)
@@ -1661,7 +1661,7 @@ func TestQuickFilterAcceptCancelAndClear(t *testing.T) {
 			{Name: "alpha.txt", Path: "/tmp/alpha"},
 			{Name: "beta.txt", Path: "/tmp/beta"},
 		},
-		FilterOptions: ciFilterOptions,
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 
 	state.OpenFilter(5)
@@ -2288,8 +2288,8 @@ func TestLoadAppliesDiskTotalsSortImmediatelyWhenListingFullyCached(t *testing.T
 	}
 
 	state := State{
-		ShowHidden:    false,
-		FilterOptions: ciFilterOptions,
+		ShowHidden: false,
+		Hooks:      Hooks{FilterOptions: ciFilterOptions},
 		Sort: SortState{
 			Mode:                  SortName,
 			Reverse:               false,
@@ -2332,8 +2332,8 @@ func TestLoadDoesNotApplyDiskTotalsSortWithoutAnalysisEligibility(t *testing.T) 
 	}
 
 	state := State{
-		ShowHidden:    false,
-		FilterOptions: ciFilterOptions,
+		ShowHidden: false,
+		Hooks:      Hooks{FilterOptions: ciFilterOptions},
 		Sort: SortState{
 			Mode:                  SortName,
 			Reverse:               false,
@@ -2701,10 +2701,10 @@ func TestListingFullyDiskCached(t *testing.T) {
 			{Name: "a", Path: "/tmp/a"},
 			{Name: "b", Path: "/tmp/b"},
 		},
-		DiskSorter: func(abs string) (int64, bool) {
+		Hooks: Hooks{DiskSorter: func(abs string) (int64, bool) {
 			v, ok := cache[filepath.Clean(abs)]
 			return v, ok
-		},
+		}},
 	}
 	if !s.ListingFullyDiskCached() {
 		t.Fatal("expected fully cached")
@@ -2715,12 +2715,12 @@ func TestListingFullyDiskCached(t *testing.T) {
 			{Name: "a", Path: "/tmp/a", Type: localfs.EntryDirectory},
 			{Name: "b", Path: "/tmp/b", Type: localfs.EntryDirectory},
 		},
-		DiskSorter: func(abs string) (int64, bool) {
+		Hooks: Hooks{DiskSorter: func(abs string) (int64, bool) {
 			if filepath.Clean(abs) == filepath.Clean("/tmp/a") {
 				return 1, true
 			}
 			return 0, false
-		},
+		}},
 	}
 	if partial.ListingFullyDiskCached() {
 		t.Fatal("expected not fully cached when one path missing from DiskSorter")
@@ -2754,8 +2754,8 @@ func TestQuickFilterStillWorksAfterSortChange(t *testing.T) {
 			{Name: "abeta.txt", Path: "/tmp/abeta.txt"},
 			{Name: "xylophone.txt", Path: "/tmp/xylophone.txt"},
 		},
-		Sort:          SortState{Mode: SortName, DirectoriesFirst: false},
-		FilterOptions: ciFilterOptions,
+		Sort:  SortState{Mode: SortName, DirectoriesFirst: false},
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 
 	state.ApplySort()
@@ -3086,8 +3086,8 @@ func ciFilterOptions() quickfilter.Options { return quickfilter.Options{CaseInse
 func TestFilterOptionsHookIsLive(t *testing.T) {
 	opts := quickfilter.Options{CaseInsensitive: true}
 	state := State{
-		Entries:       []localfs.Entry{{Name: "Harbor.txt", Path: "/p/0"}, {Name: "marble.txt", Path: "/p/1"}},
-		FilterOptions: func() quickfilter.Options { return opts },
+		Entries: []localfs.Entry{{Name: "Harbor.txt", Path: "/p/0"}, {Name: "marble.txt", Path: "/p/1"}},
+		Hooks:   Hooks{FilterOptions: func() quickfilter.Options { return opts }},
 	}
 	state.OpenFilter(5)
 	for _, r := range "harbor" {
@@ -3140,7 +3140,7 @@ func TestApplySortFromDialogEnablesDiskTotalsSortWhenListingFullyCached(t *testi
 		}
 	}
 	state := State{
-		FilterOptions:             ciFilterOptions,
+		Hooks:                     Hooks{FilterOptions: ciFilterOptions},
 		Sort:                      SortState{Mode: SortName},
 		DiskUsageIdleSortEligible: true,
 	}

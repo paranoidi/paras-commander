@@ -433,10 +433,7 @@ var PanelTabActions = [config.TabSlots]string{
 }
 
 // PanelTabSlot returns the slot (1-based) a panel.tab-N action selects.
-func PanelTabSlot(actionID string) (slot int, ok bool) {
-	i := slices.Index(PanelTabActions[:], actionID)
-	return i + 1, i >= 0
-}
+func PanelTabSlot(actionID string) (slot int, ok bool) { return slotOf(PanelTabActions[:], actionID) }
 
 // PanelMoveTabActions are the actions that move the active tab to a slot (index 0 = slot 1) of the
 // other panel.
@@ -447,7 +444,12 @@ var PanelMoveTabActions = [config.TabSlots]string{
 
 // PanelMoveTabSlot returns the slot (1-based) a panel.move-tab-N action moves the tab to.
 func PanelMoveTabSlot(actionID string) (slot int, ok bool) {
-	i := slices.Index(PanelMoveTabActions[:], actionID)
+	return slotOf(PanelMoveTabActions[:], actionID)
+}
+
+// slotOf returns the 1-based position of id in ids.
+func slotOf(ids []string, id string) (slot int, ok bool) {
+	i := slices.Index(ids, id)
 	return i + 1, i >= 0
 }
 
@@ -774,10 +776,9 @@ var KnownActions = map[string]struct{}{
 }
 
 func init() {
-	for _, id := range PanelTabActions {
-		KnownActions[id] = struct{}{}
-	}
-	for _, id := range PanelMoveTabActions {
-		KnownActions[id] = struct{}{}
+	for _, ids := range [][]string{PanelTabActions[:], PanelMoveTabActions[:]} {
+		for _, id := range ids {
+			KnownActions[id] = struct{}{}
+		}
 	}
 }

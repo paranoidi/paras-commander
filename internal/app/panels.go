@@ -1103,11 +1103,13 @@ func (a *App) tryDispatchPanelLayout(actionID string) bool {
 	default:
 		if slot, ok := keymap.PanelTabSlot(actionID); ok {
 			a.selectTab(a.model.ActivePanel, slot)
-		} else if slot, ok := keymap.PanelMoveTabSlot(actionID); ok {
-			a.moveTabToOtherPanel(slot)
-		} else {
-			return false
+			return true
 		}
+		if slot, ok := keymap.PanelMoveTabSlot(actionID); ok {
+			a.moveTabToOtherPanel(slot)
+			return true
+		}
+		return false
 	}
 	return true
 }

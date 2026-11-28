@@ -55,6 +55,17 @@ func closeTabSlot(inst *panelInstance) int {
 	return 0
 }
 
+// freeTabSlots are the 1-based slots of inst that hold no tab, neither stored nor shown.
+func freeTabSlots(inst *panelInstance) []int {
+	var free []int
+	for i := range inst.tabs {
+		if inst.tabs[i] == nil && i+1 != inst.activeTab {
+			free = append(free, i+1)
+		}
+	}
+	return free
+}
+
 // closeTab closes panelID's active tab and shows the nearest lower used slot, else the next
 // higher one. Slots are not renumbered.
 func (a *App) closeTab(panelID int) {
@@ -87,35 +98,28 @@ func (a *App) moveTabToOtherPanel(target int) {
 		return
 	}
 	displaced := di.tabs[target-1] != nil || di.activeTab == target
-	free := 0
-	for i := 0; displaced && free == 0 && i < config.TabSlots; i++ {
-		if di.tabs[i] == nil && i+1 != di.activeTab && i+1 != target {
-			free = i + 1
+	var free int
+	if displaced {
+		slots := freeTabSlots(di)
+		if len(slots) == 0 {
+			a.setTransientMessage(noFreeTabMessage, ui.MessageUrgencyWarn)
+			return
 		}
-	}
-	if displaced && free == 0 {
-		a.setTransientMessage(noFreeTabMessage, ui.MessageUrgencyWarn)
-		return
+		free = slots[0]
 	}
 
 	moved := a.swapTab(src, slot, false)
-	switch {
-	case !displaced:
-		di.tabs[target-1] = moved
-		a.selectTab(dst, target)
-	case di.activeTab == target:
-		// The shown tab keeps the live state: entering moved from free leaves it in slot target,
-		// where it is then relabelled to free so moved can own target.
-		di.tabs[free-1] = moved
-		a.selectTab(dst, free)
-		di.tabs[free-1], di.tabs[target-1] = di.tabs[target-1], nil
-		di.activeTab = target
-		a.syncTabBar(dst)
-	default:
-		di.tabs[free-1], di.tabs[target-1] = di.tabs[target-1], moved
-		a.selectTab(dst, target)
+	shown := di.activeTab == target
+	if displaced && !shown {
+		di.tabs[free-1] = di.tabs[target-1]
 	}
-	a.ensurePanelsVisible()
+	di.tabs[target-1] = moved
+	a.swapTab(dst, target, true)
+	if shown {
+		// swapTab kept the tab it left in target; it goes to the free slot.
+		di.tabs[free-1], di.tabs[target-1] = di.tabs[target-1], nil
+		a.syncTabBar(dst)
+	}
 	a.switchPanel()
 	if displaced {
 		a.setTransientMessage(fmt.Sprintf("Tab %d moved to slot %d", target, free), ui.MessageUrgencyInfo)
@@ -263,12 +267,7 @@ func (a *App) openCopiesInTabs(copies []fi.CopyFile) {
 	if inst == nil || len(copies) == 0 {
 		return
 	}
-	var free []int
-	for i := range inst.tabs {
-		if inst.tabs[i] == nil && i+1 != inst.activeTab {
-			free = append(free, i)
-		}
-	}
+	free := freeTabSlots(inst)
 	if len(copies) > len(free) {
 		a.setTransientMessage(fmt.Sprintf("%d copies, only %d free tabs in the other panel", len(copies), len(free)), ui.MessageUrgencyWarn)
 		return
@@ -286,9 +285,9 @@ func (a *App) openCopiesInTabs(copies []fi.CopyFile) {
 		tabs[i] = &panelTab{state: st, columns: a.metaCtrl.TabColumns(panelID), resume: loc, resumeName: name}
 	}
 	for i, t := range tabs {
-		inst.tabs[free[i]] = t
+		inst.tabs[free[i]-1] = t
 	}
 	a.syncTabBar(panelID)
 	a.ensurePanelsVisible()
-	a.selectTab(panelID, free[0]+1)
+	a.selectTab(panelID, free[0])
 }

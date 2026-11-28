@@ -168,7 +168,7 @@ func TestListingFullyDiskCached_OnlyDirsNeedTotals(t *testing.T) {
 			{Name: "orphan", Path: "/w/orphan", Type: localfs.EntrySymlink, Size: 12},
 			{Name: "meadow", Path: "/w/meadow", Type: localfs.EntryDirectory},
 		},
-		DiskSorter: func(p string) (int64, bool) { n, ok := cached[p]; return n, ok },
+		Hooks: Hooks{DiskSorter: func(p string) (int64, bool) { n, ok := cached[p]; return n, ok }},
 	}
 	if s.ListingFullyDiskCached() {
 		t.Fatal("unscanned directory must keep the listing unresolved")
@@ -181,7 +181,7 @@ func TestListingFullyDiskCached_OnlyDirsNeedTotals(t *testing.T) {
 	files := &State{Entries: []localfs.Entry{
 		{Name: "lantern.bin", Path: "/w/lantern.bin", Type: localfs.EntryFile, Size: 5000},
 		{Name: "orphan", Path: "/w/orphan", Type: localfs.EntrySymlink, Size: 12},
-	}, DiskSorter: s.DiskSorter}
+	}, Hooks: Hooks{DiskSorter: s.DiskSorter}}
 	if files.ListingFullyDiskCached() {
 		t.Fatal("files-only listing with nothing cached was never scanned and must stay unresolved")
 	}

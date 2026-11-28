@@ -15,7 +15,7 @@ func TestStripFilterMatchesBasenameAndCycles(t *testing.T) {
 			"/tmp/meadow/crystal.txt": true,
 			"/tmp/orchard/delta.txt":  true,
 		},
-		FilterOptions: ciFilterOptions,
+		Hooks: Hooks{FilterOptions: ciFilterOptions},
 	}
 	if n := state.SelectedStripCount(); n != 3 {
 		t.Fatalf("strip count = %d, want 3 (paths=%v)", n, state.SelectedStripPaths())

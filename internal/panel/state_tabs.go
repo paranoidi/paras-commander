@@ -17,7 +17,7 @@ import (
 // duplicate a state that is not mid-load (the app settles it first); the pending flags are cleared
 // regardless, so the copy never waits for a result that is delivered to its source.
 //
-// Closures on State (schedulers, MetaValue, ...) are shared by value: they resolve the panel by
+// The Hooks (schedulers, MetaValue, ...) are shared by value: they resolve the panel by
 // ID, not by State pointer. The generations are copied unchanged; the app raises them past the
 // tab it replaces (BumpGenerationsPast).
 func (s *State) Duplicate() State {
@@ -111,8 +111,8 @@ func (s *State) clearPending() {
 
 // AdoptPanelSettings takes over from another tab's state what belongs to the panel, not to the
 // tab: the scroll settings, the disk usage idle sort, the strip tree mode, the selection stash and
-// every func hook the app wired on the panel (a tab moved from the other panel
-// carries the other panel's).
+// the func hooks the app wired on the panel (Hooks; a tab moved from the other panel carries the
+// other panel's).
 // Hidden-file visibility is panel-wide too, but changing it needs a reload (App.swapTab).
 func (s *State) AdoptPanelSettings(from *State) {
 	s.ScrollMode, s.ScrollEdgeMargin = from.ScrollMode, from.ScrollEdgeMargin
@@ -121,13 +121,7 @@ func (s *State) AdoptPanelSettings(from *State) {
 	s.Strip.Tree = from.Strip.Tree
 	s.SelectionStashPaths = from.SelectionStashPaths
 	s.SelectionStashStripCursorPath = from.SelectionStashStripCursorPath
-	s.FileListViewportRows, s.MetaValue = from.FileListViewportRows, from.MetaValue
-	s.ScheduleAsyncLoad, s.OnAsyncLoadPending = from.ScheduleAsyncLoad, from.OnAsyncLoadPending
-	s.ScheduleGitStatus, s.ScheduleIndexDrift = from.ScheduleGitStatus, from.ScheduleIndexDrift
-	s.ScheduleTreeChildLoad, s.CancelTreeChildLoads = from.ScheduleTreeChildLoad, from.CancelTreeChildLoads
-	s.FilterOptions, s.PreviewDirRule = from.FilterOptions, from.PreviewDirRule
-	s.DiskSorter, s.DiskExcluded = from.DiskSorter, from.DiskExcluded
-	s.OnDirectoryChange, s.SuppressHeavyPathProbes = from.OnDirectoryChange, from.SuppressHeavyPathProbes
+	s.Hooks = from.Hooks
 }
 
 // cloneTreeNodes deep-copies a tree (nodes are mutated in place) with no node marked Loading: a

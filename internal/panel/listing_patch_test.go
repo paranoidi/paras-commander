@@ -223,7 +223,7 @@ func TestRenameEntryKeepsIndexPathsWhole(t *testing.T) {
 func TestListingFullyDiskCachedAsksForWholeIndexPaths(t *testing.T) {
 	const path = "fileindex:///meadow/lantern"
 	s := &State{Entries: []localfs.Entry{{Name: "lantern", Path: path, Type: localfs.EntryDirectory}},
-		DiskSorter: func(p string) (int64, bool) { return 7, p == path }}
+		Hooks: Hooks{DiskSorter: func(p string) (int64, bool) { return 7, p == path }}}
 	if !s.ListingFullyDiskCached() {
 		t.Error("a cached index directory counts as not cached")
 	}

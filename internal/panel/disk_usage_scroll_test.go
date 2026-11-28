@@ -27,10 +27,10 @@ func diskSortedDirs(cursor, scroll int) (*State, map[string]int64) {
 		IdleDiskTotalsSort: true,
 		ScrollMode:         ScrollModeEdge,
 		ScrollEdgeMargin:   1,
-		DiskSorter: func(abs string) (int64, bool) {
+		Hooks: Hooks{DiskSorter: func(abs string) (int64, bool) {
 			v, ok := sizes[filepath.Clean(abs)]
 			return v, ok
-		},
+		}},
 	}
 	state.ApplySort()
 	state.Cursor, state.ScrollOffset = cursor, scroll

@@ -20,13 +20,13 @@ func TestFetchListingRunsIndexOverlayOnlyWhenWithIndex(t *testing.T) {
 	loc, _ := pathloc.File(dir)
 	ghost, _ := pathloc.FileIndex(filepath.Join(dir, ".quiet.txt"))
 	calls := 0
-	s := State{IndexOverlay: func(_ context.Context, _ pathloc.Path, in []fsbackend.Entry) ([]fsbackend.Entry, error) {
+	s := State{Hooks: Hooks{IndexOverlay: func(_ context.Context, _ pathloc.Path, in []fsbackend.Entry) ([]fsbackend.Entry, error) {
 		calls++
 		for i := range in {
 			in[i].IndexStatus = localfs.IndexStatusIndexed
 		}
 		return append(in, fsbackend.Entry{Name: ".quiet.txt", Loc: ghost, IndexStatus: localfs.IndexStatusMissing}), nil
-	}}
+	}}}
 
 	if _, _, _, _, err := FetchListing(context.Background(), s.ListingRefreshSnapshot(loc, 0)); err != nil || calls != 0 {
 		t.Fatalf("overlay ran for a panel without WithIndex: calls=%d err=%v", calls, err)
@@ -64,7 +64,7 @@ func TestApplyIndexDriftMarksOnlyIndexedDirs(t *testing.T) {
 func TestRequestIndexDriftWantsNamedIndexedDirsOnly(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	var req IndexDriftRequest
-	s := State{Path: root, WithIndex: true, ScheduleIndexDrift: func(r IndexDriftRequest) bool { req = r; return true }, Entries: []localfs.Entry{
+	s := State{Path: root, WithIndex: true, Hooks: Hooks{ScheduleIndexDrift: func(r IndexDriftRequest) bool { req = r; return true }}, Entries: []localfs.Entry{
 		{Name: "orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed},
 		{Name: "pasture", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusNew},
 		{Name: "reed.txt", Type: localfs.EntryFile, IndexStatus: localfs.IndexStatusIndexed},
@@ -95,7 +95,7 @@ func TestApplyIndexDriftUncheckedLifecycle(t *testing.T) {
 func TestIndexDriftAutoPassUsesDepthAndCanBeOff(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	var reqs []IndexDriftRequest
-	s := State{Path: root, WithIndex: true, IndexAutoDriftDepth: 3, ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return true }, Entries: []localfs.Entry{
+	s := State{Path: root, WithIndex: true, IndexAutoDriftDepth: 3, Hooks: Hooks{ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return true }}, Entries: []localfs.Entry{
 		{Name: "orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed},
 		{Name: "pasture", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusUnchecked},
 	}}
@@ -141,7 +141,7 @@ func TestIndexDriftPendingFollowsThePass(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	var reqs []IndexDriftRequest
 	started := true
-	s := State{Path: root, WithIndex: true, ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return started }, Entries: []localfs.Entry{
+	s := State{Path: root, WithIndex: true, Hooks: Hooks{ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return started }}, Entries: []localfs.Entry{
 		{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed},
 		{Name: "marsh", Path: "/vol/marsh", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusTagged},
 		{Name: "pasture", Path: "/vol/pasture", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusNew},
@@ -186,7 +186,7 @@ func TestIndexDriftPendingFollowsThePass(t *testing.T) {
 func TestFinishIndexDriftDirsEndsOnlyTheNamedRows(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	var reqs []IndexDriftRequest
-	s := State{Path: root, WithIndex: true, ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return true }, Entries: []localfs.Entry{
+	s := State{Path: root, WithIndex: true, Hooks: Hooks{ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return true }}, Entries: []localfs.Entry{
 		{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed},
 		{Name: "marsh", Path: "/vol/marsh", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed},
 		{Name: "quarry", Path: "/vol/quarry", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed},
@@ -210,7 +210,7 @@ func TestFinishIndexDriftDirsEndsOnlyTheNamedRows(t *testing.T) {
 func TestSameDirReloadKeepsDriftOfUnchangedDirs(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	var reqs []IndexDriftRequest
-	s := State{Path: root, WithIndex: true, ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return true }}
+	s := State{Path: root, WithIndex: true, Hooks: Hooks{ScheduleIndexDrift: func(r IndexDriftRequest) bool { reqs = append(reqs, r); return true }}}
 	when := time.Unix(1_700_000_000, 0)
 	dir := func(name string, mod time.Time) fsbackend.Entry {
 		loc, _ := pathloc.File("/vol/" + name)
@@ -274,8 +274,8 @@ func TestIndexDriftPendingWaitsForTheMarkerDelay(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	newState := func(delayMS int) *State {
 		return &State{Path: root, WithIndex: true, IndexPendingMarkerDelayMS: delayMS,
-			ScheduleIndexDrift: func(IndexDriftRequest) bool { return true },
-			Entries:            []localfs.Entry{{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed}}}
+			Hooks:   Hooks{ScheduleIndexDrift: func(IndexDriftRequest) bool { return true }},
+			Entries: []localfs.Entry{{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed}}}
 	}
 	age := func(s *State, d time.Duration) {
 		for p, m := range s.indexDriftPending {
@@ -317,7 +317,7 @@ func TestIndexDriftPendingWaitsForTheMarkerDelay(t *testing.T) {
 
 func TestIndexDriftFinishClearsStartTimes(t *testing.T) {
 	root, _ := pathloc.File("/vol")
-	s := &State{Path: root, WithIndex: true, ScheduleIndexDrift: func(IndexDriftRequest) bool { return true },
+	s := &State{Path: root, WithIndex: true, Hooks: Hooks{ScheduleIndexDrift: func(IndexDriftRequest) bool { return true }},
 		Entries: []localfs.Entry{{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed}}}
 	s.scheduleIndexDrift(nil)
 	seq := s.indexDriftPending["/vol/orchard"].seq
