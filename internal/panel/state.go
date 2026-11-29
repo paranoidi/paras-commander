@@ -1680,7 +1680,7 @@ func (s *State) ApplyListingPrefetched(listingLoc pathloc.Path, backendEntries [
 			s.ListingDeviceValid = false
 		}
 	}
-	s.prepareGitColumn(listingLoc, localEntries, probes)
+	s.prepareGitColumn(listingLoc, localEntries, probes, sameDirReload)
 	s.ClearFilterIfInapplicable()
 	driftCarried := s.carryIndexDrift(sameDirReload, localEntries)
 	s.Entries = localEntries
@@ -1796,8 +1796,10 @@ func (s *State) ApplyListingPrefetched(listingLoc pathloc.Path, backendEntries [
 }
 
 // probes, when non-nil, supplies the already-resolved work-tree root (see PathProbes); nil
-// resolves it here.
-func (s *State) prepareGitColumn(listingLoc pathloc.Path, entries []localfs.Entry, probes *PathProbes) {
+// resolves it here. keepCells (a same-directory reload) keeps the previous GitByPath cells while
+// the new status is fetched, as long as the work-tree root is unchanged; the result merges over
+// them.
+func (s *State) prepareGitColumn(listingLoc pathloc.Path, entries []localfs.Entry, probes *PathProbes, keepCells bool) {
 	// Any tree-child git-status fetches still in flight belong to the directory being left; their
 	// eventual arrival will be rejected by applyGitStatusLoad's isWithinDir/GitColumnActive checks
 	// anyway, so stop waiting on them rather than leaving the counter stuck non-zero forever.
@@ -1825,8 +1827,10 @@ func (s *State) prepareGitColumn(listingLoc pathloc.Path, entries []localfs.Entr
 		workRoot = gitignore.ValidWorkTreeRoot(host)
 	}
 	s.GitColumnActive = workRoot != ""
+	if !keepCells || workRoot == "" || workRoot != s.gitWorkRoot {
+		s.GitByPath = nil
+	}
 	s.gitWorkRoot = workRoot
-	s.GitByPath = nil
 	if !s.GitColumnActive {
 		s.GitPending = false
 		return

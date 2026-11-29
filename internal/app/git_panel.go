@@ -126,9 +126,11 @@ func (a *App) gitStatusScheduler(panelID int) panel.GitStatusScheduler {
 // applyGitStatusLoad merges an async git status result into pan.GitByPath — a global path-keyed
 // cache that rendering looks up per row regardless of flat/tree source, so results for the cwd
 // listing and for tree-mode expanded children accumulate rather than overwrite each other. The
-// cwd-level result still fully replaces GitByPath (matching pre-tree-mode behavior: a Refresh
-// should drop stale cells for files that disappeared), which is safe because prepareGitColumn
-// already reset GitByPath to nil synchronously when it dispatched that fetch.
+// cwd-level result overwrites a cell for every listed row (gitstatus.MapForListing returns one per
+// listing path), so rows never keep stale status. prepareGitColumn keeps the old cells on a
+// same-directory reload (no blink to the unknown status while the fetch runs) and resets
+// GitByPath to nil when the directory or work tree changes; cells for files that disappeared are
+// never rendered.
 //
 // A result for a panel that has been closed (an overlay panel; its ID no longer resolves) is
 // dropped even if its generation still matches.

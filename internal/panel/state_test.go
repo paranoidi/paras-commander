@@ -15,6 +15,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/gitignore"
+	"github.com/paranoidi/paras-commander/internal/gitstatus"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/testutil"
@@ -527,6 +528,48 @@ func TestLoadSetsGitColumnActiveInsideWorkTree(t *testing.T) {
 	}
 	if state.GitByPath != nil {
 		t.Fatal("GitByPath should be nil until async status completes")
+	}
+}
+
+func TestReloadKeepsGitCellsOnlyForSameDirectory(t *testing.T) {
+	newWorkTree := func() string {
+		dir := t.TempDir()
+		gitDir := filepath.Join(dir, ".git")
+		if err := os.Mkdir(gitDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		testutil.WriteFileBytes(t, filepath.Join(gitDir, "HEAD"), []byte("ref: refs/heads/main\n"))
+		testutil.WriteFile(t, filepath.Join(dir, "lantern.txt"))
+		return dir
+	}
+	dir, other := newWorkTree(), newWorkTree()
+
+	state, err := New(dir)
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	state.ScheduleGitStatus = func(GitStatusRequest) bool { return true }
+	if err := state.Refresh(5); err != nil {
+		t.Fatalf("Refresh() error = %v", err)
+	}
+	cellPath := filepath.Join(dir, "lantern.txt")
+	state.GitByPath = map[string]gitstatus.Cell{cellPath: {Unstaged: gitstatus.Modified}}
+
+	if err := state.Refresh(5); err != nil {
+		t.Fatalf("Refresh() error = %v", err)
+	}
+	if state.GitByPath == nil {
+		t.Fatal("GitByPath = nil after same-directory reload, want old cells kept")
+	}
+	if !state.GitPending {
+		t.Fatal("GitPending = false, want true while the new status is fetched")
+	}
+
+	if err := state.NavigateTo(other, "", 5); err != nil {
+		t.Fatalf("NavigateTo() error = %v", err)
+	}
+	if state.GitByPath != nil {
+		t.Fatal("GitByPath != nil after entering another directory, want nil")
 	}
 }
 
