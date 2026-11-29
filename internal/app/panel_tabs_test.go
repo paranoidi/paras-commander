@@ -778,3 +778,30 @@ func TestPrunePassUnpinsOnlyTheDeletedPins(t *testing.T) {
 		t.Fatalf("toast = %q, want %q", app.model.Message, want)
 	}
 }
+
+func TestCycleTabSlot(t *testing.T) {
+	cases := []struct {
+		name   string
+		active int
+		used   []int
+		dir    int
+		want   int
+	}{
+		{"forward", 1, []int{3, 5}, 1, 3},
+		{"forward wraps", 5, []int{1, 3}, 1, 1},
+		{"backward", 5, []int{1, 3}, -1, 3},
+		{"backward wraps", 1, []int{3, 5}, -1, 5},
+		{"single tab", 4, nil, 1, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inst := &panelInstance{activeTab: tc.active}
+			for _, s := range tc.used {
+				inst.tabs[s-1] = &panelTab{}
+			}
+			if got := cycleTabSlot(inst, tc.dir); got != tc.want {
+				t.Fatalf("cycleTabSlot = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}

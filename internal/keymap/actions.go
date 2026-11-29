@@ -109,6 +109,8 @@ const (
 	ActionPanelFilterOpen             = "panel.filter-open"
 	ActionPanelToggleHidden           = "panel.toggle-hidden"
 	ActionPanelCloseTab               = "panel.close-tab"
+	ActionPanelNextTab                = "panel.next-tab"
+	ActionPanelPrevTab                = "panel.prev-tab"
 	ActionGitStage                    = "git.stage"
 	ActionGitUnstage                  = "git.unstage"
 	ActionGitUntrack                  = "git.untrack"
@@ -543,6 +545,8 @@ var KnownActions = map[string]struct{}{
 	ActionPanelFilterOpen:             {},
 	ActionPanelToggleHidden:           {},
 	ActionPanelCloseTab:               {},
+	ActionPanelNextTab:                {},
+	ActionPanelPrevTab:                {},
 	ActionGitStage:                    {},
 	ActionGitUnstage:                  {},
 	ActionGitUntrack:                  {},

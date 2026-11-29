@@ -2678,7 +2678,7 @@ func DefaultActionSpecs() []ActionSpec {
 // C-<digit> and C-M-<digit> need a terminal that reports extended keys (see
 // docs/agents/recipes/add-keybinding.md).
 func panelTabSpecs() []ActionSpec {
-	specs := make([]ActionSpec, 0, len(PanelTabActions)+len(PanelMoveTabActions)+1)
+	specs := make([]ActionSpec, 0, len(PanelTabActions)+len(PanelMoveTabActions)+3)
 	slotSpec := func(id, title, key string, keywords ...string) {
 		specs = append(specs, ActionSpec{
 			ID:          id,
@@ -2701,6 +2701,20 @@ func panelTabSpecs() []ActionSpec {
 		Section:     "Navigation",
 		DefaultKeys: []string{"C-w"},
 		Keywords:    []string{"tab", "close", "panel"},
+	}, ActionSpec{
+		ID:          ActionPanelNextTab,
+		Views:       HelpBrowser,
+		Title:       "Next panel tab",
+		Section:     "Navigation",
+		DefaultKeys: []string{"M-S-pgdn"},
+		Keywords:    []string{"tab", "next", "cycle", "panel"},
+	}, ActionSpec{
+		ID:          ActionPanelPrevTab,
+		Views:       HelpBrowser,
+		Title:       "Previous panel tab",
+		Section:     "Navigation",
+		DefaultKeys: []string{"M-S-pgup"},
+		Keywords:    []string{"tab", "previous", "cycle", "panel"},
 	})
 }
 

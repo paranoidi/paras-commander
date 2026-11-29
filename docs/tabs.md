@@ -6,11 +6,13 @@ Each file panel has up to nine tabs, so one panel can hold several directories a
 |---|---|
 | Switch to tab 1 to 9, or open that slot as a copy of the current tab | `C-1` to `C-9` |
 | Move the active tab to slot 1 to 9 of the other panel | `C-M-1` to `C-M-9` |
+| Show the next / previous tab of the panel | `Alt+Shift+PgDn` / `Alt+Shift+PgUp` |
 | Close the active tab | `C-w` |
 
-All three act on the active panel. Close tab is also in the Command menu. All keys are rebindable in `keybindings.toml` ([Keybindings](keybindings.md)); run `pc --config-stub` for the action names.
+All of these act on the active panel. Close tab is also in the Command menu. All keys are rebindable in `keybindings.toml` ([Keybindings](keybindings.md)); run `pc --config-stub` for the action names.
 
 - **Switching.** A key whose slot is in use shows that tab. A key whose slot is empty opens a new tab there, a copy of the current one, and shows it. The key of the current slot does nothing.
+- **Cycling.** Next and Previous tab show the next or previous used slot, skipping empty ones and wrapping around from the last tab to the first and back. With a single tab they show "No other tab". Some terminals intercept Shift+PgUp and Shift+PgDn for scrollback; if the tab keys do nothing, rebind them in `keybindings.toml`.
 - **Closing.** The nearest lower used slot is shown, else the next higher one. Slots are not renumbered, so tabs 1 and 5 can exist with nothing between. Closing the only tab shows "No other tab". While you type a [quick filter](panel-filter.md) `C-w` is ignored; a tab key cancels the filter first, then switches.
 - **Moving.** The move keys take the active tab out of the active panel and put it in that slot of the other panel, which shows it and gets the focus. The active panel shows the tab Close would. A tab already in the target slot of the other panel (shown or not) moves to its lowest free slot and a message names both slots. The moved tab keeps its directory, cursor, sort, columns and the rest of what a tab keeps; hidden-file visibility and the other shared settings follow the other panel. With a single tab ("No other tab") or when the other panel has no free slot for the displaced tab ("No free tab in the other panel") nothing changes.
 - **Deleted directories.** When the directory of a tab is deleted, the tab closes and a message names it; the nearest remaining tab is shown as with Close. A panel's only tab instead goes to the nearest parent that still exists. Tabs on remote (SFTP) directories are not checked.

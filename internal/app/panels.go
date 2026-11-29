@@ -1100,6 +1100,10 @@ func (a *App) tryDispatchPanelLayout(actionID string) bool {
 		if !a.inQuickFilterUI() {
 			a.closeTab(a.model.ActivePanel)
 		}
+	case keymap.ActionPanelNextTab:
+		a.cycleTab(a.model.ActivePanel, 1)
+	case keymap.ActionPanelPrevTab:
+		a.cycleTab(a.model.ActivePanel, -1)
 	default:
 		if slot, ok := keymap.PanelTabSlot(actionID); ok {
 			a.selectTab(a.model.ActivePanel, slot)

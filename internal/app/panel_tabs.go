@@ -58,6 +58,32 @@ func closeTabSlot(inst *panelInstance) int {
 	return 0
 }
 
+// cycleTabSlot is the next used slot after inst's active tab in direction dir (+1 or -1), wrapping
+// over 1..config.TabSlots, 0 when the active tab is the only one.
+func cycleTabSlot(inst *panelInstance, dir int) int {
+	for n := 1; n < config.TabSlots; n++ {
+		i := ((inst.activeTab-1+dir*n)%config.TabSlots + config.TabSlots) % config.TabSlots
+		if inst.tabs[i] != nil {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+// cycleTab shows the next (dir 1) or previous (dir -1) used tab of panelID, wrapping around.
+func (a *App) cycleTab(panelID, dir int) {
+	inst := a.panelInst(panelID)
+	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser {
+		return
+	}
+	slot := cycleTabSlot(inst, dir)
+	if slot == 0 {
+		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyWarn)
+		return
+	}
+	a.selectTab(panelID, slot)
+}
+
 // freeTabSlots are the 1-based slots of inst that hold no tab, neither stored nor shown.
 func freeTabSlots(inst *panelInstance) []int {
 	var free []int
