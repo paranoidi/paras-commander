@@ -10,7 +10,7 @@ const IconKeySearchIcon = "search"
 // When UseNerdfontIcons is false, returns the ASCII "/" marker (the F3 preview search bar shows
 // its "search: " text instead).
 // Otherwise consults the theme's [icons.search] section or uses the Nerd Font search icon.
-func (t Theme) IconSearchIcon() string {
+func (t *Theme) IconSearchIcon() string {
 	if !t.UseNerdfontIcons {
 		return "/"
 	}

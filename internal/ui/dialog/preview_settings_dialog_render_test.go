@@ -27,7 +27,8 @@ func TestDrawPreviewSettingsDialogShowsCapabilityNoRadio(t *testing.T) {
 	}, theme.Default())
 
 	// Each group: one row with the label followed by its auto/yes/no radios, selection marked.
-	sel := theme.Default().IconDialogRadio(true) + " "
+	th := theme.Default()
+	sel := th.IconDialogRadio(true) + " "
 	want := map[string]string{"Sixel": "no", "Kitty": "auto", "Placeholder": "yes"}
 	for y := 0; y < h; y++ {
 		row := tcelltest.TextAt(screen, 0, y, w)

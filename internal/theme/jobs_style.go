@@ -25,7 +25,7 @@ const (
 )
 
 // IconJobsListSources returns the expander icon of a multi-source job row.
-func (t Theme) IconJobsListSources(expanded bool) string {
+func (t *Theme) IconJobsListSources(expanded bool) string {
 	if expanded {
 		return t.icon(IconKeyJobsListSourcesExpanded)
 	}
@@ -34,7 +34,7 @@ func (t Theme) IconJobsListSources(expanded bool) string {
 
 // IconJobsList returns the Nerd Font icon for a job status in the jobs list column (a space for
 // an unknown status).
-func (t Theme) IconJobsList(status string) string {
+func (t *Theme) IconJobsList(status string) string {
 	if s := t.icon("jobs.list." + status); s != "" {
 		return s
 	}
@@ -43,7 +43,7 @@ func (t Theme) IconJobsList(status string) string {
 
 // IconFilelistQueued returns the file-list row-suffix icon shown while a matched job is still
 // queued (the same glyph as the jobs list's queued status icon, jobs.list.queued).
-func (t Theme) IconFilelistQueued() rune {
+func (t *Theme) IconFilelistQueued() rune {
 	return t.iconRune(IconKeyJobsListQueued)
 }
 
@@ -59,12 +59,12 @@ const (
 
 // IconJobsOperation returns the result icon of an Operations pane row for a result key
 // (JobsOperationSuccess, ...), from [icons.jobs.operations].
-func (t Theme) IconJobsOperation(result string) string {
+func (t *Theme) IconJobsOperation(result string) string {
 	return t.icon("jobs.operations." + result)
 }
 
 // JobsOperationStyle returns the style of a result key (Operations icons, Details counts).
-func (t Theme) JobsOperationStyle(result string) tcell.Style {
+func (t *Theme) JobsOperationStyle(result string) tcell.Style {
 	switch result {
 	case JobsOperationFailed:
 		return t.JobsOperationFailed
@@ -75,13 +75,13 @@ func (t Theme) JobsOperationStyle(result string) tcell.Style {
 }
 
 // JobsOperationOn returns a result key's style foreground merged onto surface's background.
-func (t Theme) JobsOperationOn(result string, surface tcell.Style) tcell.Style {
+func (t *Theme) JobsOperationOn(result string, surface tcell.Style) tcell.Style {
 	return mergeForegroundOnSurface(t.JobsOperationStyle(result), surface)
 }
 
 // PanelJobMarkStyle returns the file-panel job mark style: write (green) /
 // read (yellow), status.decision while the matched job waits on a user decision.
-func (t Theme) PanelJobMarkStyle(status string, write bool) tcell.Style {
+func (t *Theme) PanelJobMarkStyle(status string, write bool) tcell.Style {
 	if status == "decision" {
 		return t.StatusDecision
 	}
@@ -94,7 +94,7 @@ func (t Theme) PanelJobMarkStyle(status string, write bool) tcell.Style {
 // JobsProgressStyles returns progress-bar fill/track/label styles for the jobs list.
 // Paused, canceling and canceled jobs use the inactive palette (grey fill instead of green).
 // Completed jobs use the completed style for both the fill and the label (always a full bar).
-func (t Theme) JobsProgressStyles(status string) (fill, track, labelOnFill, labelOnTrack tcell.Style) {
+func (t *Theme) JobsProgressStyles(status string) (fill, track, labelOnFill, labelOnTrack tcell.Style) {
 	switch status {
 	case "paused", "canceling", "canceled":
 		return t.JobsProgressInactiveFill, t.JobsProgressInactiveTrack,

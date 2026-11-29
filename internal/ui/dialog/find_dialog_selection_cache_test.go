@@ -94,7 +94,8 @@ func TestFindMarkedSelectionSizeLabelPendingDirs(t *testing.T) {
 			return false, 0, false
 		},
 	}
-	working := theme.Default().IconWorking()
+	th := theme.Default()
+	working := th.IconWorking()
 	got, ok := st.MarkedSelectionSizeLabel(false, stubMarkedSelectionPainter{}, working)
 	if !ok {
 		t.Fatal("ok = false, want true")

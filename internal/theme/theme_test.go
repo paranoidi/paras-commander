@@ -768,7 +768,7 @@ func TestResolveColorUsesPalette(t *testing.T) {
 
 func TestPreviewSearchIconStyle(t *testing.T) {
 	row := tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlue)
-	if got := (Theme{}).PreviewSearchIconStyle(row); got != row {
+	if got := (&Theme{}).PreviewSearchIconStyle(row); got != row {
 		t.Errorf("PreviewSearchIconStyle without the key = %v, want the row style", got)
 	}
 	th := Theme{PreviewSearchIcon: tcell.StyleDefault.Foreground(tcell.ColorTeal).Background(tcell.ColorRed)}

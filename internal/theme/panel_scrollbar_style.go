@@ -4,7 +4,7 @@ import "github.com/gdamore/tcell/v2"
 
 // PanelScrollbarStyles returns track and thumb styles for a panel list scrollbar.
 // Inactive or blocked panels use muted foreground colors.
-func (t Theme) PanelScrollbarStyles(fileListActive, chromeBlocked bool) (track, thumb tcell.Style) {
+func (t *Theme) PanelScrollbarStyles(fileListActive, chromeBlocked bool) (track, thumb tcell.Style) {
 	track = t.PanelScrollbarTrack
 	thumb = t.PanelScrollbarThumb
 	if chromeBlocked {

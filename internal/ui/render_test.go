@@ -125,7 +125,8 @@ func TestRenderDrawsOpenInOtherPanelIcon(t *testing.T) {
 	const width, height = 80, 12
 	screen.SetSize(width, height)
 
-	openIcon := theme.Default().FolderIcon(theme.FolderIconOpen)
+	th := theme.Default()
+	openIcon := th.FolderIcon(theme.FolderIconOpen)
 	model := Model{
 		Primary: panel.State{
 			Path: pathloc.MustParse("/tmp"),

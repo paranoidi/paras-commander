@@ -138,7 +138,7 @@ type MetaAlert struct {
 // indicator (Theme.PanelRowIconForeground, so the cursor's icon color wins and it stays legible
 // on the cursor bar; then it is bold, since the row's other cells share that colour). Any other cell
 // keeps info.
-func MetaCellStyle(info tcell.Style, metaCell int, alerts []MetaAlert, cursorStyleKey string, th theme.Theme) tcell.Style {
+func MetaCellStyle(info tcell.Style, metaCell int, alerts []MetaAlert, cursorStyleKey string, th *theme.Theme) tcell.Style {
 	for _, a := range alerts {
 		if metaCell >= a.Start && metaCell < a.End {
 			_, bg, _ := info.Decompose()

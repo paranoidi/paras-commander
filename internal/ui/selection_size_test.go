@@ -160,7 +160,8 @@ func TestSelectionSizeLabelPendingWorkingIcon(t *testing.T) {
 		SelectedPaths: map[string]bool{dir: true},
 	}
 	painter := stubSelectionSizePainter{sizes: map[string]int64{}}
-	working := theme.Default().IconWorking()
+	th := theme.Default()
+	working := th.IconWorking()
 	got, ok := SelectionSizeLabel(&state, false, painter, working)
 	if !ok {
 		t.Fatal("ok = false, want true")

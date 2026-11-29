@@ -75,3 +75,7 @@ A directory rename or removal applied to the disk-usage cache (`flushSweepLocked
 ## "Removed conflicting selections" warning repeated
 
 `setTransientMessage("Removed conflicting selections", ui.MessageUrgencyWarn)` after a conflicting selection change appears at about a dozen sites across `internal/app` and `internal/apphandler/commands`. For: each site is one line. Against: the wording and urgency can drift. The fix is one helper (`warnSelectionConflicts(bool)`, reachable from both `app` and the handler `Host`). Relevance: low.
+
+## `theme.Theme` passed by value
+
+`theme.Theme` is about 18 KB. Its methods take `*Theme` (except `WithAltMnemonics` and `DialogOnPanelChrome`, which return a modified copy), but about 270 render-path parameters and struct fields (`styles theme.Theme`, `PanelStyle.Styles`, `SuffixSpanParams.Theme`, ...) still take it by value, so each call copies it. In `drawPanelRow` that is around ten copies per row, roughly 1 ms per file-list frame. Switching them to `*theme.Theme` is mechanical but touches most of `internal/ui`. Do it when a profile shows those copies again; never pass a `Theme` by value inside a per-cell callback.

@@ -450,7 +450,7 @@ type Theme struct {
 
 // TerminalTextStyle returns the terminal panel body text style, falling back to the panel
 // default text style when the theme omits terminal.text.
-func (t Theme) TerminalTextStyle() tcell.Style {
+func (t *Theme) TerminalTextStyle() tcell.Style {
 	if t.TerminalText != (tcell.Style{}) {
 		return t.TerminalText
 	}
@@ -461,7 +461,7 @@ func (t Theme) TerminalTextStyle() tcell.Style {
 // icon painted inside filter/search input rows. Falls back to base (the row's own style) when
 // the theme omits dialog.search_icon, so themes without it render identically to before this
 // style existed.
-func (t Theme) DialogSearchIconStyle(base tcell.Style) tcell.Style {
+func (t *Theme) DialogSearchIconStyle(base tcell.Style) tcell.Style {
 	if t.DialogSearchIcon != (tcell.Style{}) {
 		return t.DialogSearchIcon
 	}
@@ -472,7 +472,7 @@ func (t Theme) DialogSearchIconStyle(base tcell.Style) tcell.Style {
 // folder icon strip, and file devicons when the matching panel cursor row style
 // defines icon; otherwise the base indicator style foreground is used. (Disk-usage bar styles take
 // per-group colors through DiskUsageBarIconColor instead.)
-func (t Theme) PanelRowIconForeground(cursorStyleKey string, base tcell.Style) tcell.Color {
+func (t *Theme) PanelRowIconForeground(cursorStyleKey string, base tcell.Style) tcell.Color {
 	if c, ok := t.CursorIconForeground(cursorStyleKey); ok {
 		return c
 	}
@@ -482,14 +482,14 @@ func (t Theme) PanelRowIconForeground(cursorStyleKey string, base tcell.Style) t
 
 // RowIconStyle is a row adornment icon's style as the file list paints its suffix icons: base's
 // foreground (the cursor-row override when cursorStyleKey names one) on rowBG, no attributes.
-func (t Theme) RowIconStyle(cursorStyleKey string, base tcell.Style, rowBG tcell.Color) tcell.Style {
+func (t *Theme) RowIconStyle(cursorStyleKey string, base tcell.Style, rowBG tcell.Color) tcell.Style {
 	return tcell.StyleDefault.Foreground(t.PanelRowIconForeground(cursorStyleKey, base)).Background(rowBG)
 }
 
 // CursorIconForeground is the theme's icon color for cursor-row key cursorStyleKey (from
 // PanelListingCursorIconKey); ok is false off the cursor row ("") or when the theme sets none.
 // Every row icon painter reads the cursor override through here.
-func (t Theme) CursorIconForeground(cursorStyleKey string) (tcell.Color, bool) {
+func (t *Theme) CursorIconForeground(cursorStyleKey string) (tcell.Color, bool) {
 	if cursorStyleKey == "" {
 		return tcell.ColorDefault, false
 	}
@@ -498,7 +498,7 @@ func (t Theme) CursorIconForeground(cursorStyleKey string) (tcell.Color, bool) {
 }
 
 // DialogInputPair returns base (row fill + committed text) and placeholder icon styles.
-func (t Theme) DialogInputPair(focused bool) (base, placeholder tcell.Style) {
+func (t *Theme) DialogInputPair(focused bool) (base, placeholder tcell.Style) {
 	if focused {
 		return t.DialogInputActive, t.DialogInputActivePlaceholder
 	}
@@ -508,7 +508,7 @@ func (t Theme) DialogInputPair(focused bool) (base, placeholder tcell.Style) {
 // PreviewSearchIconStyle is the F3 preview search bar's leading icon: row with its foreground
 // replaced by the preview.search_icon foreground (a bg in the key is ignored). Returns row
 // unchanged when the theme omits the key.
-func (t Theme) PreviewSearchIconStyle(row tcell.Style) tcell.Style {
+func (t *Theme) PreviewSearchIconStyle(row tcell.Style) tcell.Style {
 	if t.PreviewSearchIcon == (tcell.Style{}) {
 		return row
 	}
@@ -517,14 +517,14 @@ func (t Theme) PreviewSearchIconStyle(row tcell.Style) tcell.Style {
 }
 
 // TooltipInfoStyle is the tooltip's info icon: the tooltip.info foreground on the tooltip box.
-func (t Theme) TooltipInfoStyle() tcell.Style {
+func (t *Theme) TooltipInfoStyle() tcell.Style {
 	fg, _, _ := t.TooltipInfo.Decompose()
 	return t.TooltipText.Foreground(fg)
 }
 
 // DialogInputBaseStyle returns the row fill + committed text style for a simple one-line input
 // (no placeholder split). When invalid is true, uses dialog.input.*.error styles.
-func (t Theme) DialogInputBaseStyle(focused, invalid bool) tcell.Style {
+func (t *Theme) DialogInputBaseStyle(focused, invalid bool) tcell.Style {
 	if invalid {
 		if focused {
 			return t.DialogInputActiveError
@@ -540,7 +540,7 @@ func (t Theme) DialogInputBaseStyle(focused, invalid bool) tcell.Style {
 // DialogOptionRowStyle returns the resolved style for a checkbox/radio/list option row.
 // Foreground and attributes come from dialog.option.inactive, .active, .selected,
 // or .active.selected; background always matches dialog.surface.
-func (t Theme) DialogOptionRowStyle(focused, selected bool) tcell.Style {
+func (t *Theme) DialogOptionRowStyle(focused, selected bool) tcell.Style {
 	switch {
 	case focused && selected:
 		return mergeForegroundOnSurface(t.DialogOptionActiveSelected, t.DialogSurface)
@@ -556,7 +556,7 @@ func (t Theme) DialogOptionRowStyle(focused, selected bool) tcell.Style {
 // DialogOptionMarkerStyles returns the marker and label styles of a radio/checkbox row: the label
 // follows focus only (dialog.option.active / .inactive), so the cursor row reads the same whether
 // or not it is checked; a checked marker alone takes dialog.option.selected.
-func (t Theme) DialogOptionMarkerStyles(focused, selected bool) (marker, label tcell.Style) {
+func (t *Theme) DialogOptionMarkerStyles(focused, selected bool) (marker, label tcell.Style) {
 	label = t.DialogOptionRowStyle(focused, false)
 	if selected {
 		return t.DialogOptionRowStyle(false, true), label
@@ -566,7 +566,7 @@ func (t Theme) DialogOptionMarkerStyles(focused, selected bool) (marker, label t
 
 // DialogTextSelectStyle returns fg's foreground and attributes on the dialog.text_select
 // background, falling back to the dialog.surface background when the theme omits the key.
-func (t Theme) DialogTextSelectStyle(fg tcell.Style) tcell.Style {
+func (t *Theme) DialogTextSelectStyle(fg tcell.Style) tcell.Style {
 	bg := t.DialogTextSelect
 	if _, b, _ := bg.Decompose(); b == tcell.ColorDefault {
 		bg = t.DialogSurface
@@ -575,18 +575,18 @@ func (t Theme) DialogTextSelectStyle(fg tcell.Style) tcell.Style {
 }
 
 // DialogOptionInvalidStyle returns the resolved style for invalid/missing option rows.
-func (t Theme) DialogOptionInvalidStyle() tcell.Style {
+func (t *Theme) DialogOptionInvalidStyle() tcell.Style {
 	return mergeForegroundOnSurface(t.DialogOptionInvalid, t.DialogSurface)
 }
 
 // DialogOptionDisabledStyle returns the resolved style for a disabled (inert) option row.
-func (t Theme) DialogOptionDisabledStyle() tcell.Style {
+func (t *Theme) DialogOptionDisabledStyle() tcell.Style {
 	return mergeForegroundOnSurface(t.DialogOptionDisabled, t.DialogSurface)
 }
 
 // DialogStatusSelectionSizeStyle returns the find-dialog selection count/size label on a horizontal separator.
 // Foreground comes from dialog.status.selection_size; background always matches dialog.surface.
-func (t Theme) DialogStatusSelectionSizeStyle() tcell.Style {
+func (t *Theme) DialogStatusSelectionSizeStyle() tcell.Style {
 	src := t.DialogStatusSelectionSize
 	if src == (tcell.Style{}) {
 		src = t.PanelStatusSelectionSize
@@ -596,7 +596,7 @@ func (t Theme) DialogStatusSelectionSizeStyle() tcell.Style {
 
 // DialogProgressLabelOnBar returns label foreground/attributes merged onto the fill or track bar cell.
 // Background always comes from dialog.progress.fill or dialog.progress.track (label TOML must not set bg).
-func (t Theme) DialogProgressLabelOnBar(onFill bool) tcell.Style {
+func (t *Theme) DialogProgressLabelOnBar(onFill bool) tcell.Style {
 	if onFill {
 		return mergeForegroundOnBar(t.DialogProgressLabelOnFill, t.DialogProgressFill)
 	}
@@ -604,17 +604,17 @@ func (t Theme) DialogProgressLabelOnBar(onFill bool) tcell.Style {
 }
 
 // CompareHashingOn returns the compare-view hashing-icon foreground merged onto lineStyle's background.
-func (t Theme) CompareHashingOn(lineStyle tcell.Style) tcell.Style {
+func (t *Theme) CompareHashingOn(lineStyle tcell.Style) tcell.Style {
 	return mergeForegroundOnSurface(t.CompareHashing, lineStyle)
 }
 
 // CompareEqualOn returns the compare-view equal-icon foreground merged onto lineStyle's background.
-func (t Theme) CompareEqualOn(lineStyle tcell.Style) tcell.Style {
+func (t *Theme) CompareEqualOn(lineStyle tcell.Style) tcell.Style {
 	return mergeForegroundIfSet(t.CompareEqual, lineStyle)
 }
 
 // CompareContentDiffOn returns the compare-view content-diff-icon foreground merged onto lineStyle's background.
-func (t Theme) CompareContentDiffOn(lineStyle tcell.Style) tcell.Style {
+func (t *Theme) CompareContentDiffOn(lineStyle tcell.Style) tcell.Style {
 	return mergeForegroundIfSet(t.CompareContentDiff, lineStyle)
 }
 
@@ -628,7 +628,7 @@ func mergeForegroundIfSet(src, lineStyle tcell.Style) tcell.Style {
 
 // PanelTabNumberOn returns the slot-digit style of an active or inactive tab painted in tab:
 // the number style's foreground and attributes over tab's background.
-func (t Theme) PanelTabNumberOn(active bool, tab tcell.Style) tcell.Style {
+func (t *Theme) PanelTabNumberOn(active bool, tab tcell.Style) tcell.Style {
 	if active {
 		return mergeForegroundOnSurface(t.PanelTabActiveNumber, tab)
 	}
@@ -683,7 +683,7 @@ const (
 // PanelBottomIndicator returns the style for a file-panel bottom-border segment.
 // id is one of PanelBottomIndicatorKey* constants. When the theme omits a dedicated key,
 // selections falls back to panel title styles; dotfiles_hidden and gitignore fall back to panel frame styles.
-func (t Theme) PanelBottomIndicator(id string, fileListActive, chromeBlocked bool) tcell.Style {
+func (t *Theme) PanelBottomIndicator(id string, fileListActive, chromeBlocked bool) tcell.Style {
 	switch id {
 	case PanelBottomIndicatorKeySelected:
 		if t.PanelStatusSelected != (tcell.Style{}) {
@@ -834,125 +834,125 @@ const (
 )
 
 // IconWorking returns the in-progress icon appended to selection-size indicators.
-func (t Theme) IconWorking() string {
+func (t *Theme) IconWorking() string {
 	return t.icon(IconKeyWorking)
 }
 
 // IconFile returns the generic file icon (e.g. group-select result preview counts) from
 // [icons] file.
-func (t Theme) IconFile() string {
+func (t *Theme) IconFile() string {
 	return t.icon(IconKeyFile)
 }
 
 // IconFolder returns the generic folder icon (e.g. group-select result preview counts) from
 // [icons] folder.
-func (t Theme) IconFolder() string {
+func (t *Theme) IconFolder() string {
 	return t.icon(IconKeyFolder)
 }
 
 // IconHiddenDotfiles returns the dotfiles-hidden bottom-indicator icon from [icons] hidden_dotfiles.
-func (t Theme) IconHiddenDotfiles() string {
+func (t *Theme) IconHiddenDotfiles() string {
 	return t.icon(IconKeyHiddenDotfiles) // nf-md-eye_off_outline (Material Design / Nerd Fonts PUA)
 }
 
 // IconMetaRunning returns the marker shown in size and meta columns while their value is pending.
-func (t Theme) IconMetaRunning() string {
+func (t *Theme) IconMetaRunning() string {
 	return t.icon(IconKeyMetaRunning)
 }
 
 // IconStash returns the selection-stash bottom-indicator icon from [icons] stash.
-func (t Theme) IconStash() string {
+func (t *Theme) IconStash() string {
 	return t.icon(IconKeyStash)
 }
 
 // IconPin returns the menu-bar pin-count badge icon from [icons] pin.
-func (t Theme) IconPin() string {
+func (t *Theme) IconPin() string {
 	return t.icon(IconKeyPin)
 }
 
 // IconPinRune returns IconPin() as a single rune (zero-alloc), for row-suffix icon
 // slots that are always one rune wide.
-func (t Theme) IconPinRune() rune {
+func (t *Theme) IconPinRune() rune {
 	return t.iconRune(IconKeyPin)
 }
 
 // IconGit returns the panel Git column header icon from [icons] git.
-func (t Theme) IconGit() string {
+func (t *Theme) IconGit() string {
 	return t.icon(IconKeyGit) // Font Awesome git (Nerd Fonts)
 }
 
 // IconSelectedMultiLocation returns the icon prepended to the selected strip title
 // when the panel's selections span multiple parent directories.
-func (t Theme) IconSelectedMultiLocation() string {
+func (t *Theme) IconSelectedMultiLocation() string {
 	return t.icon(IconKeySelectedMultiLocation)
 }
 
 // IconFilelistSelectionSubtree returns the directory nested-selection suffix icon.
-func (t Theme) IconFilelistSelectionSubtree() rune {
+func (t *Theme) IconFilelistSelectionSubtree() rune {
 	return t.iconRune(IconKeyFilelistSelectionSubtree) // ○
 }
 
 // IconDedupRelated returns the dedup view suffix icon for rows that are copies of the
 // cursor row's file (same duplicate group), visible even when kept/marked colors win.
-func (t Theme) IconDedupRelated() rune {
+func (t *Theme) IconDedupRelated() rune {
 	return t.iconRune(IconKeyDedupRelated)
 }
 
 // IconDedupRelatedWithin returns the dedup view suffix icon for collapsed folders
 // that contain a related copy (rather than being one).
-func (t Theme) IconDedupRelatedWithin() rune {
+func (t *Theme) IconDedupRelatedWithin() rune {
 	return t.iconRune(IconKeyDedupRelatedWithin)
 }
 
 // IconDedupFullDir returns the dedup view suffix icon for directories that exactly
 // duplicate another directory (the content-only tier reuses IconFilelistRenamed).
-func (t Theme) IconDedupFullDir() rune {
+func (t *Theme) IconDedupFullDir() rune {
 	return t.iconRune(IconKeyDedupFullDir)
 }
 
 // IconDedupHidden returns the dedup view suffix icon warning that a duplicate
 // directory holds entries the scan skipped (hidden, ignored, symlinks, empty dirs).
-func (t Theme) IconDedupHidden() rune {
+func (t *Theme) IconDedupHidden() rune {
 	return t.iconRune(IconKeyDedupHidden)
 }
 
 // IconDedupPotential returns the dedup view suffix icon for a file in a potential duplicate set.
-func (t Theme) IconDedupPotential() rune {
+func (t *Theme) IconDedupPotential() rune {
 	return t.iconRune(IconKeyDedupPotential)
 }
 
 // IconDedupLastCopy returns the dedup view suffix icon for a file whose whole duplicate group is marked for deletion.
-func (t Theme) IconDedupLastCopy() rune {
+func (t *Theme) IconDedupLastCopy() rune {
 	return t.iconRune(IconKeyDedupLastCopy)
 }
 
 // IconDedupKeep returns the dedup view dir-row mark for a subtree holding kept files.
-func (t Theme) IconDedupKeep() rune {
+func (t *Theme) IconDedupKeep() rune {
 	return t.iconRune(IconKeyDedupKeep)
 }
 
 // IconFilelistNew returns the recently-transferred file suffix icon.
-func (t Theme) IconFilelistNew() rune {
+func (t *Theme) IconFilelistNew() rune {
 	return t.iconRune(IconKeyFilelistNew)
 }
 
 // IconFilelistRenamed returns the recently-renamed file suffix icon.
-func (t Theme) IconFilelistRenamed() rune {
+func (t *Theme) IconFilelistRenamed() rune {
 	return t.iconRune(IconKeyFilelistRenamed)
 }
 
 // IconFilelistRangeAnchor returns the suffix icon marking the pending range-select anchor row.
-func (t Theme) IconFilelistRangeAnchor() rune {
+func (t *Theme) IconFilelistRangeAnchor() rune {
 	return t.iconRune(IconKeyFilelistRangeAnchor)
 }
 
 // IconFilelistOtherMatch returns the suffix icon for names also present in the other panel.
-func (t Theme) IconFilelistOtherMatch() rune {
+func (t *Theme) IconFilelistOtherMatch() rune {
 	return t.iconRune(IconKeyFilelistOtherMatch)
 }
 
 // IconFilelistDuplicate returns the suffix icon for files whose content is shown on another row.
-func (t Theme) IconFilelistDuplicate() rune {
+func (t *Theme) IconFilelistDuplicate() rune {
 	return t.iconRune(IconKeyFilelistDuplicate)
 }
 
@@ -961,7 +961,7 @@ const IconKeyFileIndex = "fileindex"
 
 // IconFileIndex is the glyph shown instead of "fileindex" in a displayed fileindex:// path
 // ([icons] fileindex, nf-md-database), or "" without Nerd Font icons (the path is shown in full).
-func (t Theme) IconFileIndex() string {
+func (t *Theme) IconFileIndex() string {
 	if !t.UseNerdfontIcons {
 		return ""
 	}
@@ -970,54 +970,54 @@ func (t Theme) IconFileIndex() string {
 
 // IconFilelistJob returns the file-list job mark icon (role/status colored via
 // Theme.PanelJobMarkStyle; see internal/theme/jobs_style.go).
-func (t Theme) IconFilelistJob() rune {
+func (t *Theme) IconFilelistJob() rune {
 	return t.iconRune(IconKeyFilelistJob)
 }
 
 // IconFilelistMove returns the file-list operation suffix icon for move/flatten jobs
 // (styled via Theme.PanelRowMarkJobMove).
-func (t Theme) IconFilelistMove() rune {
+func (t *Theme) IconFilelistMove() rune {
 	return t.iconRune(IconKeyFilelistMove)
 }
 
 // IconFilelistDelete returns the file-list operation suffix icon for delete jobs
 // (styled via Theme.PanelRowMarkJobDelete).
-func (t Theme) IconFilelistDelete() rune {
+func (t *Theme) IconFilelistDelete() rune {
 	return t.iconRune(IconKeyFilelistDelete)
 }
 
 // IconFilelistMoveRemoving returns the file-list operation suffix icon for a move source being
 // deleted after its copy (styled via Theme.PanelRowMarkJobRemoving).
-func (t Theme) IconFilelistMoveRemoving() rune {
+func (t *Theme) IconFilelistMoveRemoving() rune {
 	return t.iconRune(IconKeyFilelistMoveRemoving)
 }
 
 // IconFilelistWorking returns the row-suffix icon for a directory whose async navigation
 // load has been pending longer than the working-indicator delay (colored via
 // Theme.StatusScanning).
-func (t Theme) IconFilelistWorking() rune {
+func (t *Theme) IconFilelistWorking() rune {
 	return t.iconRune(IconKeyWorking)
 }
 
 // IconFilelistPreviewLoading returns the icon that replaces the leading file icon while a
 // still/video thumb is prefetching (colored via status.scanning).
-func (t Theme) IconFilelistPreviewLoading() rune {
+func (t *Theme) IconFilelistPreviewLoading() rune {
 	return t.iconRune(IconKeyFilelistPreviewLoading)
 }
 
 // IconFilelistNoPermission returns the suffix icon for entries the current user cannot access.
-func (t Theme) IconFilelistNoPermission() rune {
+func (t *Theme) IconFilelistNoPermission() rune {
 	return t.iconRune(IconKeyFilelistNoPermission)
 }
 
 // IconLeaderMenuArrow returns the separator icon between shortcut key and label in the leader menu.
-func (t Theme) IconLeaderMenuArrow() rune {
+func (t *Theme) IconLeaderMenuArrow() rune {
 	return t.iconRune(IconKeyLeaderMenuArrow)
 }
 
 // IconLeaderMenuScreen returns the icon appended to a leader-menu bottom-row link that opens
 // another menu; 0 without Nerd Font icons (decoration only).
-func (t Theme) IconLeaderMenuScreen() rune {
+func (t *Theme) IconLeaderMenuScreen() rune {
 	if !t.UseNerdfontIcons {
 		return 0
 	}
@@ -1026,75 +1026,75 @@ func (t Theme) IconLeaderMenuScreen() rune {
 
 // IconTreeExpand returns the collapsed-node expander icon for tree-style lists
 // (duplicates view; the file-list tree layout later).
-func (t Theme) IconTreeExpand() rune {
+func (t *Theme) IconTreeExpand() rune {
 	return t.iconRune(IconKeyTreeExpand) // ▶
 }
 
 // IconTreeCollapse returns the expanded-node expander icon for tree-style lists.
-func (t Theme) IconTreeCollapse() rune {
+func (t *Theme) IconTreeCollapse() rune {
 	return t.iconRune(IconKeyTreeCollapse) // ▼
 }
 
 // IconTreeLeaf returns the leaf-row gutter icon for tree-style lists.
-func (t Theme) IconTreeLeaf() rune {
+func (t *Theme) IconTreeLeaf() rune {
 	return t.iconRune(IconKeyTreeLeaf) // ·
 }
 
 // IconTreeContinue returns the ancestor continuation icon for tree-style lists.
-func (t Theme) IconTreeContinue() string {
+func (t *Theme) IconTreeContinue() string {
 	return t.icon(IconKeyTreeContinue)
 }
 
 // IconTreeBranch returns the non-last-sibling branch icon for tree-style lists.
-func (t Theme) IconTreeBranch() string {
+func (t *Theme) IconTreeBranch() string {
 	return t.icon(IconKeyTreeBranch)
 }
 
 // IconTreeEnd returns the last-sibling branch icon for tree-style lists.
-func (t Theme) IconTreeEnd() string {
+func (t *Theme) IconTreeEnd() string {
 	return t.icon(IconKeyTreeEnd)
 }
 
 // IconScrollbarThumb returns the panel scrollbar thumb-style position icon.
-func (t Theme) IconScrollbarThumb() rune {
+func (t *Theme) IconScrollbarThumb() rune {
 	return t.iconRune(IconKeyScrollbarThumb) // ●
 }
 
 // IconScrollbarMatch returns the scrollbar rail glyph for rows marked as search matches.
-func (t Theme) IconScrollbarMatch() rune {
+func (t *Theme) IconScrollbarMatch() rune {
 	return t.iconRune(IconKeyScrollbarMatch) // █
 }
 
 // IconMenuProgressDone returns the filled segment icon for the menu-bar progress bar.
-func (t Theme) IconMenuProgressDone() rune {
+func (t *Theme) IconMenuProgressDone() rune {
 	return t.iconRune(IconKeyMenuProgressDone) // ●
 }
 
 // IconMenuProgressRemaining returns the empty segment icon for the menu-bar progress bar.
-func (t Theme) IconMenuProgressRemaining() rune {
+func (t *Theme) IconMenuProgressRemaining() rune {
 	return t.iconRune(IconKeyMenuProgressRemaining) // ○
 }
 
 // IconMenuSpeedLeft returns the left cap icon for the menu-bar transfer-speed pill.
-func (t Theme) IconMenuSpeedLeft() rune {
+func (t *Theme) IconMenuSpeedLeft() rune {
 	return t.iconRune(IconKeyMenuSpeedLeft)
 }
 
 // IconMenuSpeedRight returns the right cap icon for the menu-bar transfer-speed pill.
-func (t Theme) IconMenuSpeedRight() rune {
+func (t *Theme) IconMenuSpeedRight() rune {
 	return t.iconRune(IconKeyMenuSpeedRight)
 }
 
 // IconMenuStatusSeparator returns the glyph drawn between and after status-command segments
 // at the top-left of the menu bar.
-func (t Theme) IconMenuStatusSeparator() rune {
+func (t *Theme) IconMenuStatusSeparator() rune {
 	return t.iconRune(IconKeyMenuStatusSeparator) // ·
 }
 
 // IconMenuJob returns the queue icon for a job status string (e.g. "queued", "running") from
 // [icons] menu.job.<status> (compact glyphs; the jobs-list keys like icons.running are too
 // wide/noisy on the menu bar), a middle dot for a status without one.
-func (t Theme) IconMenuJob(status string) rune {
+func (t *Theme) IconMenuJob(status string) rune {
 	if g := t.iconRune("menu.job." + status); g != 0 {
 		return g
 	}
@@ -1102,7 +1102,7 @@ func (t Theme) IconMenuJob(status string) rune {
 }
 
 // StatusStyle returns the [status] style of a job status string (JobsRow for an unknown one).
-func (t Theme) StatusStyle(status string) tcell.Style {
+func (t *Theme) StatusStyle(status string) tcell.Style {
 	switch status {
 	case "scanning":
 		return t.StatusScanning
@@ -1128,7 +1128,7 @@ func (t Theme) StatusStyle(status string) tcell.Style {
 }
 
 // StatusStyleOn is StatusStyle's foreground and attributes on surface's background.
-func (t Theme) StatusStyleOn(status string, surface tcell.Style) tcell.Style {
+func (t *Theme) StatusStyleOn(status string, surface tcell.Style) tcell.Style {
 	return mergeForegroundOnSurface(t.StatusStyle(status), surface)
 }
 
@@ -2430,7 +2430,7 @@ func buildStyle(spec styleSpec, roles map[string]tcell.Color) (tcell.Style, erro
 
 // ResolveColor resolves a color named outside the theme file (status commands, folder colors):
 // a role name first, then a [palette] name, then "#RRGGBB" or "default".
-func (t Theme) ResolveColor(value string) (tcell.Color, error) {
+func (t *Theme) ResolveColor(value string) (tcell.Color, error) {
 	value = strings.TrimSpace(value)
 	if c, ok := t.roles[value]; ok {
 		return c, nil
@@ -2482,12 +2482,12 @@ func themeLabel(name string) string {
 
 // icon is the [icons] value of key (trimmed); "" when unset, which only a hand-built zero Theme
 // leaves: a loaded theme inherits every key from themes/default.toml.
-func (t Theme) icon(key string) string {
+func (t *Theme) icon(key string) string {
 	return strings.TrimSpace(t.Icons[key])
 }
 
 // iconRune is the first rune of icon(key), 0 when unset.
-func (t Theme) iconRune(key string) rune {
+func (t *Theme) iconRune(key string) rune {
 	for _, r := range t.icon(key) {
 		return r
 	}

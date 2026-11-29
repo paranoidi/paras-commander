@@ -30,7 +30,7 @@ const (
 // IconDialogInfo returns the info marker that prefixes dialog help hints.
 // When UseNerdfontIcons is false, returns IconDialogInfoASCII.
 // Otherwise consults the theme's [icons.dialog] info key or uses the Nerd Font default.
-func (t Theme) IconDialogInfo() string {
+func (t *Theme) IconDialogInfo() string {
 	if !t.UseNerdfontIcons {
 		return IconDialogInfoASCII
 	}
@@ -39,7 +39,7 @@ func (t Theme) IconDialogInfo() string {
 
 // IconMessageSuccess returns the prefix of success toasts from [icons.message] success, or ""
 // when UseNerdfontIcons is false (success messages then carry no prefix).
-func (t Theme) IconMessageSuccess() string {
+func (t *Theme) IconMessageSuccess() string {
 	if !t.UseNerdfontIcons {
 		return ""
 	}
@@ -49,7 +49,7 @@ func (t Theme) IconMessageSuccess() string {
 // IconDialogMissing returns the trailing mark painted on picker rows (history, bookmarks,
 // pin) whose path no longer exists. When UseNerdfontIcons is false, returns "!".
 // Otherwise consults the theme's [icons.dialog] missing key or uses the Nerd Font default.
-func (t Theme) IconDialogMissing() string {
+func (t *Theme) IconDialogMissing() string {
 	if !t.UseNerdfontIcons {
 		return "!"
 	}
@@ -58,7 +58,7 @@ func (t Theme) IconDialogMissing() string {
 
 // IconDialogHistory returns the prefix on History rows from the app's own panel history.
 // When UseNerdfontIcons is false, returns "h".
-func (t Theme) IconDialogHistory() string {
+func (t *Theme) IconDialogHistory() string {
 	if !t.UseNerdfontIcons {
 		return "h"
 	}
@@ -67,7 +67,7 @@ func (t Theme) IconDialogHistory() string {
 
 // IconDialogZoxide returns the prefix on History rows that come from zoxide.
 // When UseNerdfontIcons is false, returns "z".
-func (t Theme) IconDialogZoxide() string {
+func (t *Theme) IconDialogZoxide() string {
 	if !t.UseNerdfontIcons {
 		return "z"
 	}
@@ -76,7 +76,7 @@ func (t Theme) IconDialogZoxide() string {
 
 // IconDialogDepth returns the marker before the find indexing depth in the find dialog
 // title and before the max-depth input. When UseNerdfontIcons is false, returns "Depth".
-func (t Theme) IconDialogDepth() string {
+func (t *Theme) IconDialogDepth() string {
 	if !t.UseNerdfontIcons {
 		return "Depth"
 	}
@@ -85,7 +85,7 @@ func (t Theme) IconDialogDepth() string {
 
 // IconDialogCriteria returns the marker before the find dialog's advanced-criteria summary.
 // When UseNerdfontIcons is false, returns "Criteria:".
-func (t Theme) IconDialogCriteria() string {
+func (t *Theme) IconDialogCriteria() string {
 	if !t.UseNerdfontIcons {
 		return "Criteria:"
 	}
@@ -94,7 +94,7 @@ func (t Theme) IconDialogCriteria() string {
 
 // IconDialogCompletionCreate returns the prefix of the path completion dropdown's "Create
 // directory" row, or "" when UseNerdfontIcons is false (the icon is decoration only).
-func (t Theme) IconDialogCompletionCreate() string {
+func (t *Theme) IconDialogCompletionCreate() string {
 	if !t.UseNerdfontIcons {
 		return ""
 	}
@@ -103,7 +103,7 @@ func (t Theme) IconDialogCompletionCreate() string {
 
 // IconDialogCompletionEnter returns the suffix of the "Create directory" row saying that Enter
 // runs it. When UseNerdfontIcons is false, returns "(Enter)".
-func (t Theme) IconDialogCompletionEnter() string {
+func (t *Theme) IconDialogCompletionEnter() string {
 	if !t.UseNerdfontIcons {
 		return "(Enter)"
 	}
@@ -112,7 +112,7 @@ func (t Theme) IconDialogCompletionEnter() string {
 
 // DialogMissingIconForeground is the missing-path mark color: dialog.option.active on the
 // cursor row (dialog cursor rows keep the dialog surface background), else dialog.option.invalid.
-func (t Theme) DialogMissingIconForeground(cursor bool) tcell.Color {
+func (t *Theme) DialogMissingIconForeground(cursor bool) tcell.Color {
 	style := t.DialogOptionInvalidStyle()
 	if cursor {
 		style = t.DialogOptionRowStyle(true, false)
@@ -124,7 +124,7 @@ func (t Theme) DialogMissingIconForeground(cursor bool) tcell.Color {
 // IconDialogCheckbox returns the checkbox marker icon for the given state.
 // When UseNerdfontIcons is false, returns ASCII markers ([x] / [ ]).
 // Otherwise consults the theme's [icons.dialog.checkbox] section or uses Nerd Font defaults.
-func (t Theme) IconDialogCheckbox(checked bool) string {
+func (t *Theme) IconDialogCheckbox(checked bool) string {
 	if !t.UseNerdfontIcons {
 		if checked {
 			return "[x]"
@@ -139,7 +139,7 @@ func (t Theme) IconDialogCheckbox(checked bool) string {
 
 // IconDialogCheckboxMixed returns the marker of a tri-state checkbox set on only some of its
 // targets. When UseNerdfontIcons is false, returns the ASCII marker [-].
-func (t Theme) IconDialogCheckboxMixed() string {
+func (t *Theme) IconDialogCheckboxMixed() string {
 	if !t.UseNerdfontIcons {
 		return "[-]"
 	}
@@ -149,7 +149,7 @@ func (t Theme) IconDialogCheckboxMixed() string {
 // IconDialogRadio returns the radio marker icon for the given state.
 // When UseNerdfontIcons is false, returns ASCII markers ((*) / ( )).
 // Otherwise consults the theme's [icons.dialog.radio] section or uses Nerd Font defaults.
-func (t Theme) IconDialogRadio(selected bool) string {
+func (t *Theme) IconDialogRadio(selected bool) string {
 	if !t.UseNerdfontIcons {
 		if selected {
 			return "(*)"
@@ -167,7 +167,7 @@ func (t Theme) IconDialogRadio(selected bool) string {
 // button. When UseNerdfontIcons is false, returns the ASCII caps "[ " / " ]", as wide as the
 // default pill caps so the icon setting never changes a button's width (the cap colors are then
 // not applied, DialogButtonCapsStyled).
-func (t Theme) DialogButtonCaps() (start, end string) {
+func (t *Theme) DialogButtonCaps() (start, end string) {
 	if !t.UseNerdfontIcons {
 		return "[ ", " ]"
 	}
@@ -176,7 +176,7 @@ func (t Theme) DialogButtonCaps() (start, end string) {
 
 // DialogButtonCapsStyled reports whether the [dialog.button] <state>.start / .end colors apply:
 // they are tuned for the theme's own caps, not the ASCII fallback.
-func (t Theme) DialogButtonCapsStyled() bool { return t.UseNerdfontIcons }
+func (t *Theme) DialogButtonCapsStyled() bool { return t.UseNerdfontIcons }
 
 // ButtonCapStyles colors the non-space runes of a dialog button's start and end caps: fg and bg
 // each replace the button state's own when set.

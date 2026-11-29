@@ -139,13 +139,14 @@ func TestDraw_markedRowThumb(t *testing.T) {
 	defer screen.Fini()
 	m, _ := ComputeMetrics(50, 5, 0) // thumb at row 0
 	frame := tcell.StyleDefault.Background(tcell.ColorFuchsia)
+	th := theme.Default()
 	Draw(DrawParams{
 		Screen: screen, X: 3, ListTopY: 0, Visible: 5, Metrics: m, Style: StyleThumb,
-		FrameStyle: frame, Theme: theme.Default(),
+		FrameStyle: frame, Theme: th,
 		Marks: []bool{false, false, true}, MarkStyle: tcell.StyleDefault.Foreground(tcell.ColorRed),
 	})
 	cell, st, _ := screen.Get(3, 2)
-	if r, _ := utf8.DecodeRuneInString(cell); r != theme.Default().IconScrollbarMatch() {
+	if r, _ := utf8.DecodeRuneInString(cell); r != th.IconScrollbarMatch() {
 		t.Fatalf("marked row glyph = %q", cell)
 	}
 	if fg, bg, _ := st.Decompose(); fg != tcell.ColorRed || bg != tcell.ColorFuchsia {

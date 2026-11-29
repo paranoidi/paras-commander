@@ -65,7 +65,7 @@ func BarIconGroupForFolder(kind FolderIconKind) BarIconGroup {
 
 // diskUsageBar is the one place that picks the disk-usage bar variant of a row: its style and
 // its theme key.
-func (t Theme) diskUsageBar(fileListActive, cursor, selected bool) (tcell.Style, string) {
+func (t *Theme) diskUsageBar(fileListActive, cursor, selected bool) (tcell.Style, string) {
 	if cursor {
 		if fileListActive {
 			if selected {
@@ -87,7 +87,7 @@ func (t Theme) diskUsageBar(fileListActive, cursor, selected bool) (tcell.Style,
 // DiskUsageBarStyle returns the semantic overlay row used when painting the disk-usage meter columns.
 // Typically only the background color is read while the active row foreground still comes from the underlying panel row style.
 // When panel chrome is blocked (modal/menu focus), the renderer skips this overlay so listing uses panel.blocked.* only.
-func (t Theme) DiskUsageBarStyle(fileListActive, cursor, selected bool) tcell.Style {
+func (t *Theme) DiskUsageBarStyle(fileListActive, cursor, selected bool) tcell.Style {
 	style, _ := t.diskUsageBar(fileListActive, cursor, selected)
 	return style
 }
@@ -95,7 +95,7 @@ func (t Theme) DiskUsageBarStyle(fileListActive, cursor, selected bool) tcell.St
 // DiskUsageBarIconKey returns the bar style key for icons on cells with the bar background, or ""
 // when that bar style lists no icon group. Each paint site looks up its own group with
 // DiskUsageBarIconColor; the key says only that some group may apply.
-func (t Theme) DiskUsageBarIconKey(fileListActive, cursor, selected bool) string {
+func (t *Theme) DiskUsageBarIconKey(fileListActive, cursor, selected bool) string {
 	_, key := t.diskUsageBar(fileListActive, cursor, selected)
 	if len(t.DiskUsageBarIconFG[key]) == 0 {
 		return ""
@@ -106,7 +106,7 @@ func (t Theme) DiskUsageBarIconKey(fileListActive, cursor, selected bool) string
 // DiskUsageBarIconColor returns the color the bar style barKey (from DiskUsageBarIconKey) gives the
 // icon group; ok is false when the style does not list the group (or barKey is ""), and the icon
 // then keeps the color it shows off the bar.
-func (t Theme) DiskUsageBarIconColor(barKey string, group BarIconGroup) (tcell.Color, bool) {
+func (t *Theme) DiskUsageBarIconColor(barKey string, group BarIconGroup) (tcell.Color, bool) {
 	c, ok := t.DiskUsageBarIconFG[barKey][group]
 	return c, ok
 }

@@ -13,7 +13,7 @@ const (
 // PanelTabCaps returns the strings drawn before and after a panel tab's "N" / "N label"
 // ([icons.panel.tab] start / end). They are not trimmed: their spaces are part of the tab. When
 // UseNerdfontIcons is false, both are PanelTabSquareCap.
-func (t Theme) PanelTabCaps() (start, end string) {
+func (t *Theme) PanelTabCaps() (start, end string) {
 	if !t.UseNerdfontIcons {
 		return PanelTabSquareCap, PanelTabSquareCap
 	}
@@ -32,7 +32,7 @@ type PanelChrome struct {
 }
 
 // PanelChrome resolves panel chrome styles from active vs inactive vs blocked state.
-func (t Theme) PanelChrome(active, blocked bool) PanelChrome {
+func (t *Theme) PanelChrome(active, blocked bool) PanelChrome {
 	if blocked {
 		return PanelChrome{
 			Frame:             t.PanelBlockedFrame,

@@ -39,7 +39,7 @@ func IconFileIndexStateKey(state string) string { return "fileindex_state." + st
 
 // IconFileIndexState is the one-cell glyph of a fileindex row state ([icons.fileindex_state]),
 // an ASCII letter without Nerd Font icons; "" for an unknown state.
-func (t Theme) IconFileIndexState(state string) rune {
+func (t *Theme) IconFileIndexState(state string) rune {
 	for _, s := range fileIndexStates {
 		if s.key == state {
 			if !t.UseNerdfontIcons {
@@ -53,7 +53,7 @@ func (t Theme) IconFileIndexState(state string) rune {
 
 // PanelFileIndexStyle is the foreground style of a fileindex row state ([panel.fileindex];
 // StatusScanning for the loading states).
-func (t Theme) PanelFileIndexStyle(state string) tcell.Style {
+func (t *Theme) PanelFileIndexStyle(state string) tcell.Style {
 	if fileIndexStateLoading(state) {
 		return t.StatusScanning
 	}

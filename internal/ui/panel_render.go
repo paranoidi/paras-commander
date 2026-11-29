@@ -609,7 +609,7 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 	primitive.StyledTextCellwise(screen, listContentStart, y, listTextWidth, text, func(ci int) tcell.Style {
 		st := blendCell(leftGutter + gitStrip + iconStrip + treeGutterWidth + ci)
 		if ci >= nameWidth {
-			return panellist.MetaCellStyle(panelStyle.Styles.PanelListingInfoStyle(st, cursorIconKey, cursorRow.Info), ci-panellist.MetaStart(nameWidth), metaAlerts, cursorIconKey, panelStyle.Styles)
+			return panellist.MetaCellStyle(panelStyle.Styles.PanelListingInfoStyle(st, cursorIconKey, cursorRow.Info), ci-panellist.MetaStart(nameWidth), metaAlerts, cursorIconKey, &panelStyle.Styles)
 		}
 		return st
 	}, spans)

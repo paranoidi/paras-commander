@@ -21,7 +21,7 @@ type PanelListingCursorOpts struct {
 
 // PanelListingFolderStyle is PanelListingEntryStyle with a directory tinted by its folder colour
 // (folderColor nil = no tint; blocked chrome is never tinted).
-func (t Theme) PanelListingFolderStyle(entry localfs.Entry, chromeBlocked bool, folderColor func(string) (tcell.Color, bool)) tcell.Style {
+func (t *Theme) PanelListingFolderStyle(entry localfs.Entry, chromeBlocked bool, folderColor func(string) (tcell.Color, bool)) tcell.Style {
 	style := t.PanelListingEntryStyle(entry.Type, chromeBlocked)
 	if entry.Type == localfs.EntryDirectory && folderColor != nil && !chromeBlocked {
 		if c, ok := folderColor(entry.Path); ok {
@@ -32,7 +32,7 @@ func (t Theme) PanelListingFolderStyle(entry localfs.Entry, chromeBlocked bool, 
 }
 
 // PanelListingEntryStyle returns the base row style for a listing entry by type and chrome state.
-func (t Theme) PanelListingEntryStyle(entryType localfs.EntryType, chromeBlocked bool) tcell.Style {
+func (t *Theme) PanelListingEntryStyle(entryType localfs.EntryType, chromeBlocked bool) tcell.Style {
 	if chromeBlocked {
 		switch entryType {
 		case localfs.EntryDirectory:
@@ -56,7 +56,7 @@ func (t Theme) PanelListingEntryStyle(entryType localfs.EntryType, chromeBlocked
 // PanelListingRangeStyle is rowStyle on the panel.row.range background, or panel.row.range.unselect
 // for a range that unselects: a row a pending range covers keeps its foreground, so selected and
 // folder colors stay readable.
-func (t Theme) PanelListingRangeStyle(rowStyle tcell.Style, unselect bool) tcell.Style {
+func (t *Theme) PanelListingRangeStyle(rowStyle tcell.Style, unselect bool) tcell.Style {
 	span := t.PanelRowRange
 	if unselect {
 		span = t.PanelRowRangeUnselect
@@ -66,7 +66,7 @@ func (t Theme) PanelListingRangeStyle(rowStyle tcell.Style, unselect bool) tcell
 }
 
 // PanelListingSelectedStyle returns the row style when an entry is selected but not the cursor.
-func (t Theme) PanelListingSelectedStyle(chromeBlocked bool) tcell.Style {
+func (t *Theme) PanelListingSelectedStyle(chromeBlocked bool) tcell.Style {
 	if chromeBlocked {
 		return t.PanelBlockedRowSelected
 	}
@@ -77,7 +77,7 @@ func (t Theme) PanelListingSelectedStyle(chromeBlocked bool) tcell.Style {
 // base is the row's non-cursor style; when the theme's cursor style leaves fg unset
 // (e.g. panel.inactive.row.cursor = { bg = "black" }), the base foreground and attributes
 // are kept so entry-type colors (directory blue bold, symlink cyan) survive under the cursor.
-func (t Theme) PanelListingCursorStyle(base tcell.Style, opts PanelListingCursorOpts) tcell.Style {
+func (t *Theme) PanelListingCursorStyle(base tcell.Style, opts PanelListingCursorOpts) tcell.Style {
 	cursor := t.panelListingCursorThemeStyle(opts)
 	if fg, _, _ := cursor.Decompose(); fg == tcell.ColorDefault {
 		_, bg, _ := cursor.Decompose()
@@ -96,7 +96,7 @@ type PanelListingCursorRow struct {
 
 // PanelListingCursor resolves the cursor treatment of a row: base is the row's unselected style,
 // style its current one (selected or not).
-func (t Theme) PanelListingCursor(base, style tcell.Style, opts PanelListingCursorOpts) PanelListingCursorRow {
+func (t *Theme) PanelListingCursor(base, style tcell.Style, opts PanelListingCursorOpts) PanelListingCursorRow {
 	return PanelListingCursorRow{
 		Line:    t.PanelListingCursorStyle(style, opts),
 		Info:    t.PanelListingCursorInfoStyle(base, opts),
@@ -106,7 +106,7 @@ func (t Theme) PanelListingCursor(base, style tcell.Style, opts PanelListingCurs
 
 // PanelListingHover is the treatment of the row under the mouse pointer (not the cursor row) in
 // every file listing (file list, Duplicates, Unique files): the inactive panel's cursor.
-func (t Theme) PanelListingHover(base, style tcell.Style, selected bool) PanelListingCursorRow {
+func (t *Theme) PanelListingHover(base, style tcell.Style, selected bool) PanelListingCursorRow {
 	return t.PanelListingCursor(base, style, PanelListingCursorOpts{Selected: selected})
 }
 
@@ -114,7 +114,7 @@ func (t Theme) PanelListingHover(base, style tcell.Style, selected bool) PanelLi
 // rest): the cursor style of base, the row's unselected style, as if the entry were not selected, so
 // the columns never take the selected color. A cursor style without a foreground (the inactive
 // panel's dim bar) keeps panel.row.info on the cursor background, not the entry-type color.
-func (t Theme) PanelListingCursorInfoStyle(base tcell.Style, opts PanelListingCursorOpts) tcell.Style {
+func (t *Theme) PanelListingCursorInfoStyle(base tcell.Style, opts PanelListingCursorOpts) tcell.Style {
 	opts.Selected = false
 	cursor := t.panelListingCursorThemeStyle(opts)
 	if fg, _, _ := cursor.Decompose(); fg == tcell.ColorDefault {
@@ -123,7 +123,7 @@ func (t Theme) PanelListingCursorInfoStyle(base tcell.Style, opts PanelListingCu
 	return cursor
 }
 
-func (t Theme) panelListingCursorThemeStyle(opts PanelListingCursorOpts) tcell.Style {
+func (t *Theme) panelListingCursorThemeStyle(opts PanelListingCursorOpts) tcell.Style {
 	if opts.RangePending {
 		if opts.Selected {
 			return t.PanelCursorRangeSelected
@@ -161,7 +161,7 @@ func (t Theme) panelListingCursorThemeStyle(opts PanelListingCursorOpts) tcell.S
 // On the cursor row (cursorKey is the row's cursor style key, "" off the cursor) the info columns take
 // cursorInfo's foreground and attributes (PanelListingCursorInfoStyle), so they read like an unselected
 // file name on the cursor bar.
-func (t Theme) PanelListingInfoStyle(rowCell tcell.Style, cursorKey string, cursorInfo tcell.Style) tcell.Style {
+func (t *Theme) PanelListingInfoStyle(rowCell tcell.Style, cursorKey string, cursorInfo tcell.Style) tcell.Style {
 	if cursorKey != "" {
 		fg, _, attrs := cursorInfo.Decompose()
 		_, bg, _ := rowCell.Decompose()
@@ -177,7 +177,7 @@ func (t Theme) PanelListingInfoStyle(rowCell tcell.Style, cursorKey string, curs
 }
 
 // PanelListingCursorIconKey returns the theme key for panel.*.row.cursor icon overrides on the cursor row.
-func (t Theme) PanelListingCursorIconKey(opts PanelListingCursorOpts) string {
+func (t *Theme) PanelListingCursorIconKey(opts PanelListingCursorOpts) string {
 	if opts.RangePending {
 		if opts.Selected {
 			return "panel.row.cursor.range.selected"

@@ -61,7 +61,8 @@ func (h *Handler) deleteDialogSummaryFromPruned(p *panel.State, pruned []string)
 	byPath := p.EntriesByPath()
 	remote := !p.Path.HasSubtreeSizes()
 	files, bytes, pending := ui.PathsDeleteImpact(pruned, byPath, remote, h.diskUsage)
-	return ui.FormatDeleteImpactSummary(files, bytes, pending, h.host.Styles().IconWorking())
+	styles := h.host.Styles()
+	return ui.FormatDeleteImpactSummary(files, bytes, pending, styles.IconWorking())
 }
 
 // invalidateDeleteDialogDiskCache forces a fresh walk of the delete selection's roots. Only the

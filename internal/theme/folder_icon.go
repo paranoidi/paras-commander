@@ -15,7 +15,7 @@ const (
 )
 
 // FolderIcon returns the icon-strip icon for the given folder icon kind.
-func (t Theme) FolderIcon(kind FolderIconKind) string {
+func (t *Theme) FolderIcon(kind FolderIconKind) string {
 	switch kind {
 	case FolderIconExcluded:
 		return t.icon(IconKeyFoldersExcluded)
@@ -32,7 +32,7 @@ func (t Theme) FolderIcon(kind FolderIconKind) string {
 
 // FolderIconForeground picks the directory icon-strip color: cursor PanelFileIconFG override,
 // then kind-specific style, then row foreground (for Default and as final fallback).
-func (t Theme) FolderIconForeground(kind FolderIconKind, cursorStyleKey string, rowStyle tcell.Style) tcell.Color {
+func (t *Theme) FolderIconForeground(kind FolderIconKind, cursorStyleKey string, rowStyle tcell.Style) tcell.Color {
 	rowFG, _, _ := rowStyle.Decompose()
 	if c, ok := t.CursorIconForeground(cursorStyleKey); ok {
 		return c
