@@ -56,6 +56,9 @@ type Row struct {
 	// Distinct from pending (!HashDone): queued rows stay pending without Hashing.
 	Hashing bool
 	Err     string
+	// ExtraCopy is set on a Relocated row whose file on that side (NamePrimary/NameSecondary)
+	// is an extra copy: its counterpart on the other side also backs another row.
+	ExtraCopy NameSide
 }
 
 // RowKey identifies a row by its two relative paths; it stays stable across rescans as long

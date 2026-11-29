@@ -76,6 +76,8 @@ func Classify(primary, secondary []FileRecord, pHash, sHash map[string][32]byte,
 		addBucket(buckets, 1, f, h)
 	}
 
+	pAnchor := anchorRels(pHash, pByRel, pErr)
+	sAnchor := anchorRels(sHash, sByRel, sErr)
 	for _, h := range sortedHashes(buckets) {
 		b := buckets[h]
 		slices.SortFunc(b.primary, func(a, b fileMeta) int { return cmp.Compare(a.rel, b.rel) })
@@ -95,36 +97,32 @@ func Classify(primary, secondary []FileRecord, pHash, sHash map[string][32]byte,
 			pConsumed[p.rel] = true
 			sConsumed[s.rel] = true
 		}
+		// Extra copies left over on one side: their content is still on the other side when a
+		// file there (paired by path or relocated) has the same hash.
 		for i := n; i < len(b.primary); i++ {
 			p := b.primary[i]
-			rows = append(rows, Row{
-				Kind:       KindPrimaryOnly,
-				PrimaryRel: p.rel,
-				Size:       p.size,
-				Hash:       h,
-				HashDone:   true,
-			})
+			row := Row{Kind: KindPrimaryOnly, PrimaryRel: p.rel, Size: p.size, Hash: h, HashDone: true}
+			if rel, ok := sAnchor[h]; ok {
+				row.Kind, row.SecondaryRel, row.ExtraCopy = KindRelocated, rel, NamePrimary
+			}
+			rows = append(rows, row)
 			pConsumed[p.rel] = true
 		}
 		for i := n; i < len(b.secondary); i++ {
 			s := b.secondary[i]
-			rows = append(rows, Row{
-				Kind:         KindSecondaryOnly,
-				SecondaryRel: s.rel,
-				Size:         s.size,
-				Hash:         h,
-				HashDone:     true,
-			})
+			row := Row{Kind: KindSecondaryOnly, SecondaryRel: s.rel, Size: s.size, Hash: h, HashDone: true}
+			if rel, ok := pAnchor[h]; ok {
+				row.Kind, row.PrimaryRel, row.ExtraCopy = KindRelocated, rel, NameSecondary
+			}
+			rows = append(rows, row)
 			sConsumed[s.rel] = true
 		}
 	}
 
-	// Unpaired files without a hash yet: still hashing only when a same-size unpaired
-	// peer exists on the other side (hashJobsNeeded). Otherwise hashing was skipped —
-	// mark HashDone so the pending icon does not stick forever (e.g. unique-size or
-	// sole-side empty files).
-	pUnpairedSizes := unpairedSizeSet(pByRel, sByRel, pConsumed)
-	sUnpairedSizes := unpairedSizeSet(sByRel, pByRel, sConsumed)
+	// Unpaired files without a hash yet: still hashing only when a same-size file exists on
+	// the other side (hashJobsNeeded). Otherwise hashing was skipped — mark HashDone so the
+	// pending icon does not stick forever (e.g. unique-size or sole-side empty files).
+	pSizes, sSizes := sizeSet(pByRel), sizeSet(sByRel)
 	for rel, f := range pByRel {
 		if pConsumed[rel] {
 			continue
@@ -132,7 +130,7 @@ func Classify(primary, secondary []FileRecord, pHash, sHash map[string][32]byte,
 		if pErr[rel] != "" {
 			continue
 		}
-		done := !sUnpairedSizes[f.size]
+		done := !sSizes[f.size]
 		rows = append(rows, Row{Kind: KindPrimaryOnly, PrimaryRel: f.rel, Size: f.size, HashDone: done})
 	}
 	for rel, f := range sByRel {
@@ -142,7 +140,7 @@ func Classify(primary, secondary []FileRecord, pHash, sHash map[string][32]byte,
 		if sErr[rel] != "" {
 			continue
 		}
-		done := !pUnpairedSizes[f.size]
+		done := !pSizes[f.size]
 		rows = append(rows, Row{Kind: KindSecondaryOnly, SecondaryRel: f.rel, Size: f.size, HashDone: done})
 	}
 
@@ -168,6 +166,21 @@ func classifySamePath(p, s fileMeta, same, compared bool, errP, errS string) Row
 		return Row{Kind: KindEqual, PrimaryRel: p.rel, SecondaryRel: s.rel, Size: p.size, HashDone: true}
 	}
 	return Row{Kind: KindContentDiff, PrimaryRel: p.rel, SecondaryRel: s.rel, Size: p.size, HashDone: true}
+}
+
+// anchorRels maps each content hash to the smallest rel on one side holding it (errored files
+// excluded): the counterpart an extra copy on the other side is shown against.
+func anchorRels(hashes map[string][32]byte, byRel map[string]fileMeta, errs map[string]string) map[[32]byte]string {
+	out := make(map[[32]byte]string, len(hashes))
+	for rel, h := range hashes {
+		if _, ok := byRel[rel]; !ok || errs[rel] != "" {
+			continue
+		}
+		if cur, ok := out[h]; !ok || rel < cur {
+			out[h] = rel
+		}
+	}
+	return out
 }
 
 func addBucket(buckets map[[32]byte]*hashBucket, side int, f fileMeta, h [32]byte) {

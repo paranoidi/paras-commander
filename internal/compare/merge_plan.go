@@ -199,6 +199,9 @@ func appendMergeRename(plan *MergePlan, snap Snapshot, row Row, opts MergeOption
 		return nil
 	}
 	side := RelocatedNameSide(row, opts.Direction, opts.RelocatedUseSource, opts.RelocatedNames)
+	if row.ExtraCopy != NameDefault {
+		return appendExtraCopy(plan, snap, row, side, opts.Direction)
+	}
 	root, from, to := snap.SecondaryRoot, row.SecondaryRel, row.PrimaryRel
 	if opts.Direction == MergeTowardPrimary {
 		root, from, to = snap.PrimaryRoot, row.PrimaryRel, row.SecondaryRel
@@ -215,6 +218,32 @@ func appendMergeRename(plan *MergePlan, snap Snapshot, row Row, opts MergeOption
 		return err
 	}
 	plan.Renames = append(plan.Renames, MergeCopyItem{Src: src.String(), Dst: dst.String()})
+	return nil
+}
+
+// appendExtraCopy handles a Relocated row whose one side is an extra copy. Its counterpart
+// backs another row, so it is never renamed: when the source's name wins and the extra copy is
+// on the source side, the extra copy is transferred to the destination under that name. An
+// extra copy already on the destination needs nothing (the destination holds the content).
+func appendExtraCopy(plan *MergePlan, snap Snapshot, row Row, side NameSide, direction MergeDirection) error {
+	sourceIsPrimary := direction == MergeTowardSecondary
+	if row.ExtraCopy != side || (side == NamePrimary) != sourceIsPrimary {
+		return nil
+	}
+	src, err := rowSecondaryAbs(snap, row)
+	dstRoot, rel := snap.PrimaryRoot, row.SecondaryRel
+	if sourceIsPrimary {
+		src, err = rowPrimaryAbs(snap, row)
+		dstRoot, rel = snap.SecondaryRoot, row.PrimaryRel
+	}
+	if err != nil {
+		return err
+	}
+	dst, err := JoinRel(dstRoot, rel)
+	if err != nil {
+		return err
+	}
+	plan.addCopy(src, dst.String(), row.Size)
 	return nil
 }
 

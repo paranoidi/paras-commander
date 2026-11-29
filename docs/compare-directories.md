@@ -15,7 +15,7 @@ Two columns, one per side, list the path of each file (only the differing part w
 | Class | Meaning |
 |---|---|
 | Identical | same path and content |
-| Relocated | same content, different path |
+| Relocated | same content, different path; an extra copy within one side is shown against a file with that content on the other side |
 | Only on one side | exists in one tree only |
 | Content differs | same path, different content |
 
@@ -72,7 +72,7 @@ In the browser `F6` stays Move. Rebind these keys in the `[compare]` table of `k
 
 - **Transfer**: copy files missing from the destination, and files whose content differs (overwriting asks through the usual [conflict](jobs.md) prompt).
 - **Operation**: copy, or move (delete the source after transfer).
-- **Relocated files**: a relocated file already exists in the destination under a different path. *Keep destination names* leaves it alone; *Rename to source names* renames the destination's copy to the source's path inside the destination tree (no data is copied, missing directories are created).
+- **Relocated files**: a relocated file already exists in the destination under a different path. *Keep destination names* leaves it alone; *Rename to source names* renames the destination's copy to the source's path inside the destination tree (no data is copied, missing directories are created). An extra copy that exists only in the source is copied to the destination under its source path instead, because the destination's matching file also backs another row; an extra copy already in the destination needs nothing.
 
 To decide per file, put the cursor on a relocated row, focus the column whose name should win and press `M-n` (Actions menu, Name from this column). The row's icon turns into an arrow pointing away from the winning column (`→` left name, `←` right name) and the legend says which name merge uses; pressing it again in the same column returns the row to the dialog's choice. Per-file choices override the dialog and survive a refresh.
 

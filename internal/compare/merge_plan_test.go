@@ -156,3 +156,29 @@ func TestBuildMergePlanRelocatedRenamesInsideDestination(t *testing.T) {
 		})
 	}
 }
+
+// An extra copy's counterpart backs another row, so merge never renames it: the extra copy is
+// transferred when it sits on the source side, and needs nothing when on the destination.
+func TestBuildMergePlanExtraCopyNeverRenamesCounterpart(t *testing.T) {
+	rootA := filepath.Join(t.TempDir(), "orchard")
+	rootB := filepath.Join(t.TempDir(), "willow")
+	snap := compare.Snapshot{
+		PrimaryRoot:   pathloc.MustParse(rootA),
+		SecondaryRoot: pathloc.MustParse(rootB),
+		Rows: []compare.Row{
+			{Kind: compare.KindEqual, PrimaryRel: "lantern.txt", SecondaryRel: "lantern.txt", Size: 4, HashDone: true},
+			{Kind: compare.KindRelocated, PrimaryRel: "backup/lantern.txt", SecondaryRel: "lantern.txt", Size: 4, HashDone: true, ExtraCopy: compare.NamePrimary},
+		},
+	}
+	plan, err := compare.BuildMergePlan(snap, snap.Rows, compare.MergeInput{}, compare.MergeOptions{Direction: compare.MergeTowardSecondary, RelocatedUseSource: true})
+	if err != nil {
+		t.Fatalf("BuildMergePlan: %v", err)
+	}
+	want := compare.MergeCopyItem{Src: filepath.Join(rootA, "backup/lantern.txt"), Dst: filepath.Join(rootB, "backup/lantern.txt")}
+	if len(plan.Renames) != 0 || len(plan.Copies) != 1 || plan.Copies[0] != want {
+		t.Fatalf("plan = %+v, want only copy %+v", plan, want)
+	}
+	if _, err := compare.BuildMergePlan(snap, snap.Rows, compare.MergeInput{}, compare.MergeOptions{Direction: compare.MergeTowardPrimary, RelocatedUseSource: true}); err == nil {
+		t.Fatal("toward the extra copy's side: want nothing-to-do error")
+	}
+}
