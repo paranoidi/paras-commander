@@ -148,8 +148,8 @@ func tabClosedMessage(slot int, gone pathloc.Path) string {
 	return fmt.Sprintf("Tab %d closed: %s no longer exists", slot, gone)
 }
 
-// vanishedTab is a tab whose directory was found missing: the pointer identifies the stored tab
-// the stat pass saw, so a tab entered or replaced since is left alone; nil is the shown tab.
+// vanishedTab is a stored tab whose directory was found missing: the pointer identifies the tab
+// the stat pass saw, so a tab entered or replaced since is left alone.
 type vanishedTab struct {
 	panelID, slot int
 	tab           *panelTab
@@ -163,16 +163,13 @@ type vanishedPayload struct {
 	missing map[string]bool
 }
 
-// pruneVanished closes the tabs (both browser panels) whose directory no longer exists and
+// pruneVanished closes the stored tabs (both browser panels) whose directory no longer exists and
 // unpins the pinned items whose path no longer exists: the paths are checked off the UI thread
 // and the missing ones come back as vanishedPayload.
 func (a *App) pruneVanished() {
 	var tabs []vanishedTab
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
 		inst := a.panelInst(id)
-		if inst.state.Path.IsLocal() {
-			tabs = append(tabs, vanishedTab{panelID: id, slot: inst.activeTab, path: inst.state.Path})
-		}
 		for i, t := range inst.tabs {
 			if t == nil {
 				continue
@@ -215,23 +212,14 @@ func (a *App) pruneVanished() {
 }
 
 // applyVanished drops the stored tabs of p that are still the ones the pass saw and unpins the
-// vanished pinned paths. A shown tab still on its missing directory is refreshed instead: the
-// refresh climbs and the climb closes the tab (closeVanishedTab), or moves the panel's only tab
-// to the nearest existing ancestor. One toast names the closed tabs and the unpinned items.
+// vanished pinned paths. The shown tab is not checked: every trigger re-lists it, and a refresh
+// that climbs closes it (closeVanishedTab). One toast names the closed tabs and the unpinned items.
 func (a *App) applyVanished(p vanishedPayload) {
 	var closed []vanishedTab
 	touched := map[int]bool{}
 	for _, g := range p.gone {
 		inst := a.panelInst(g.panelID)
 		if inst == nil {
-			continue
-		}
-		if g.tab == nil {
-			if inst.activeTab == g.slot && inst.state.Path.Equal(g.path) {
-				if err := inst.state.Refresh(a.panelViewportRows(g.panelID)); err != nil {
-					a.setErrorMessage("List failed", err)
-				}
-			}
 			continue
 		}
 		if inst.tabs[g.slot-1] != g.tab {

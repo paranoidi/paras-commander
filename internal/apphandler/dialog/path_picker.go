@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 	"github.com/paranoidi/paras-commander/internal/bookmarks"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
@@ -360,14 +361,14 @@ func (h *Handler) ApplyPathPickerMissing(p PathsMissingPayload) {
 }
 
 // PathEntryMissing reports whether path (typed relative to panelPath/home) currently resolves
-// to no filesystem entry (pathpick.NotExist: an unreadable path is not missing). Shared by the
+// to no filesystem entry (localfs.NotExist: an unreadable path is not missing). Shared by the
 // path picker, the bookmarks dialog and the vanished tab/pin pass.
 func PathEntryMissing(panelPath, home, path string) bool {
 	if pathloc.HasURIPrefix(path) {
 		return pathpick.TypedDoesNotExist(panelPath, home, path)
 	}
 	_, err := os.Lstat(path)
-	return pathpick.NotExist(err)
+	return localfs.NotExist(err)
 }
 
 // pathPickerListKind selects bookmarks-only vs history-only items for apply-to-field pickers.

@@ -660,29 +660,6 @@ func TestShownTabClosesWhenItsDirectoryIsDeleted(t *testing.T) {
 	}
 }
 
-func TestShownTabClosesWhenThePrunePassFindsItsDirectoryGone(t *testing.T) {
-	app, screen, dir := tabsApp(t)
-	gone := filepath.Join(dir, "orchard")
-	app.selectTab(ui.PrimaryPanel, 2)
-	settleTabLoads(t, app, screen)
-	navigateTab(t, app, screen, ui.PrimaryPanel, gone)
-	if err := os.RemoveAll(gone); err != nil {
-		t.Fatal(err)
-	}
-
-	// Deleted outside pc: only the stat pass notices (no job or dialog refresh runs).
-	app.pruneVanished()
-	applyNextInterruptEvent(t, app, screen)
-	settleTabLoads(t, app, screen)
-
-	if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, []int{1}) {
-		t.Fatalf("slots = %v, want [1]", got)
-	}
-	if got := app.model.Primary.PathString(); got != dir {
-		t.Fatalf("shown path = %q, want the other tab %q", got, dir)
-	}
-}
-
 func TestOnlyTabClimbsWhenItsDirectoryIsDeleted(t *testing.T) {
 	app, screen, dir := tabsApp(t)
 	gone := filepath.Join(dir, "willow")

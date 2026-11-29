@@ -9,7 +9,14 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"syscall"
 )
+
+// NotExist reports whether err says a path is gone: missing, or under a non-directory. An access
+// or backend error is not, so a path that cannot be checked is never treated as deleted.
+func NotExist(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
+}
 
 // pathErrorReason returns pathErr.Err when err is *os.PathError so wrappers that
 // already include the path (via %q) do not repeat it in the message chain.

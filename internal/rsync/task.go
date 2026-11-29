@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +17,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/localfs"
 )
 
 const (
@@ -196,7 +196,7 @@ func checkDest(o Options) error {
 		}
 		return nil
 	}
-	if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) { // ENOTDIR: a file is in the path
+	if !localfs.NotExist(err) { // ENOTDIR: a file is in the path
 		return nil // rsync reports it (permission denied)
 	}
 	parent := filepath.Dir(dest)

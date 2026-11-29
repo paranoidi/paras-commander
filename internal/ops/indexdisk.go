@@ -1,11 +1,9 @@
 package ops
 
 import (
-	"errors"
-	"io/fs"
 	"os"
-	"syscall"
 
+	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
@@ -32,7 +30,7 @@ func OnDisk(loc pathloc.Path) pathloc.Path {
 	if err != nil {
 		return loc
 	}
-	if _, err := os.Lstat(host); notThere(err) {
+	if _, err := os.Lstat(host); localfs.NotExist(err) {
 		return loc
 	}
 	return local
@@ -45,10 +43,4 @@ func OnDiskPaths(locs []pathloc.Path) []pathloc.Path {
 		out[i] = OnDisk(l)
 	}
 	return out
-}
-
-// notThere reports whether an Lstat error means the path does not exist (a missing path or a
-// missing directory above it) as opposed to one that cannot be examined.
-func notThere(err error) bool {
-	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }
