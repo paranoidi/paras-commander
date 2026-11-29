@@ -332,3 +332,48 @@ func TestExpandAllFullyDrivenWhenReloadResolvesLevelFromPrefetch(t *testing.T) {
 		t.Fatalf("cedar=%v quiet=%d auto=%v, want fully expanded and disarmed", s.TreeExpanded[cedar], s.treeExpandQuiet, s.treeExpandAllAuto)
 	}
 }
+
+// An empty directory is loaded once: its empty child list must not read as "never loaded",
+// or every expand-all level and refresh re-fetches it and its loading icon flickers forever.
+func TestEmptyTreeDirLoadsOnce(t *testing.T) {
+	root := t.TempDir()
+	hollow := filepath.Join(root, "hollow")
+	if err := os.Mkdir(hollow, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	touchTreeFile(t, filepath.Join(root, "meadow", "pebble.txt"))
+	st, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &st
+	s.SetListLayout(ListLayoutTree, 10)
+	h := newTreeLoadHarness(t, s)
+	if err := s.ExpandAllTreeFully(10); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	baseline := s.LoadedTreeChildren()
+	if _, ok := baseline[hollow]; !ok {
+		t.Fatal("empty dir missing from loaded children; refresh would see it as changed every tick")
+	}
+	prefetch := make(map[string]TreePrefetchResult, len(baseline))
+	for id, es := range baseline {
+		prefetch[id] = TreePrefetchResult{Entries: es}
+	}
+	h.dispatched = nil
+	h.refresh(prefetch)
+	h.settle()
+	n := 0
+	for _, id := range h.dispatched {
+		if id == hollow {
+			n++
+		}
+	}
+	if n != 0 {
+		t.Fatalf("empty dir re-dispatched %d times on refresh, want 0 (%v)", n, h.dispatched)
+	}
+	if node := findTreeNode(s.TreeRoots, hollow); node == nil || node.Value.Loading {
+		t.Fatalf("empty dir still loading: %+v", node)
+	}
+}

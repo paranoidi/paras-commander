@@ -163,10 +163,9 @@ func (s *State) resyncTreeChildOrder(nodes []treeflat.Node[TreeEntry]) {
 	}
 }
 
+// The result is never nil: a nil Children means "not loaded", so an empty directory must get an
+// empty slice or every refresh and restore treats it as unloaded and fetches it again.
 func treeRootsFromEntries(entries []localfs.Entry) []treeflat.Node[TreeEntry] {
-	if len(entries) == 0 {
-		return nil
-	}
 	roots := make([]treeflat.Node[TreeEntry], len(entries))
 	for i, e := range entries {
 		roots[i] = treeflat.Node[TreeEntry]{ID: e.Path, Value: TreeEntry{Entry: e}}
