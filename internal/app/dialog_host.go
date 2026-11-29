@@ -36,6 +36,8 @@ func (h dialogHost) RefreshEmbeddedPanels(onApplied func(id int) func()) {
 	h.app.refreshEmbeddedPanels(onApplied)
 }
 
+func (h dialogHost) PruneVanishedTabs() { h.app.pruneVanishedTabs() }
+
 func (h dialogHost) IsEmbeddedPanel(id int) bool { return h.app.isEmbeddedPanel(id) }
 
 func (h dialogHost) ClearTransientMessage() { h.app.clearTransientMessage() }

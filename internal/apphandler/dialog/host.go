@@ -27,6 +27,8 @@ type Host interface {
 	// RefreshEmbeddedPanels re-lists every open view panel (dedup browse, Other copies) whose view
 	// is shown, marking the others stale; onApplied(id) is the reload hook of panel id (may be nil).
 	RefreshEmbeddedPanels(onApplied func(id int) func())
+	// PruneVanishedTabs closes the stored panel tabs whose directory no longer exists (async).
+	PruneVanishedTabs()
 	// IsEmbeddedPanel reports whether id is an open view panel.
 	IsEmbeddedPanel(id int) bool
 

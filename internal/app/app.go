@@ -1384,6 +1384,11 @@ func (a *App) handleEarlyInterruptPayload(data any) (eventOutcome, bool) {
 		a.render()
 		return eventOutcome{didRender: true}, true
 	}
+	if p, ok := data.(vanishedTabsPayload); ok {
+		a.applyVanishedTabs(p)
+		a.render()
+		return eventOutcome{didRender: true}, true
+	}
 	if p, ok := data.(folderColorsPayload); ok {
 		a.setErrorMessage("Folder color failed", p.err)
 		a.render()

@@ -1,7 +1,10 @@
 package app
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 
 	"github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -79,6 +82,118 @@ func (a *App) closeTab(panelID int) {
 		return
 	}
 	a.swapTab(panelID, slot, false)
+}
+
+// closeVanishedTab closes panelID's shown tab, whose directory is gone (an ancestor-climbing
+// refresh landed above it), showing the slot closeTab would. It reports false, leaving the climb
+// to apply, when the tab is the panel's only one.
+func (a *App) closeVanishedTab(panelID int) bool {
+	inst := a.panelInst(panelID)
+	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser {
+		return false
+	}
+	slot := closeTabSlot(inst)
+	if slot == 0 {
+		return false
+	}
+	n, gone := inst.activeTab, inst.state.Path
+	a.swapTab(panelID, slot, false)
+	a.setTransientMessage(fmt.Sprintf("Tab %d closed: %s no longer exists", n, gone), ui.MessageUrgencyInfo)
+	return true
+}
+
+// vanishedTab is a tab whose directory was found missing: the pointer identifies the stored tab
+// the stat pass saw, so a tab entered or replaced since is left alone; nil is the shown tab.
+type vanishedTab struct {
+	panelID, slot int
+	tab           *panelTab
+	path          pathloc.Path
+}
+
+// vanishedTabsPayload carries the stat pass of pruneVanishedTabs to the UI thread.
+type vanishedTabsPayload struct{ gone []vanishedTab }
+
+// pruneVanishedTabs closes the tabs (both browser panels) whose directory no longer exists: the
+// paths are stat'ed off the UI thread and the missing ones come back as vanishedTabsPayload.
+func (a *App) pruneVanishedTabs() {
+	var tabs []vanishedTab
+	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
+		inst := a.panelInst(id)
+		if inst.state.Path.IsLocal() {
+			tabs = append(tabs, vanishedTab{panelID: id, slot: inst.activeTab, path: inst.state.Path})
+		}
+		for i, t := range inst.tabs {
+			if t == nil {
+				continue
+			}
+			path := t.state.Path
+			if !t.resume.IsZero() {
+				path = t.resume
+			}
+			// ponytail: local only, SFTP tabs are not stat'ed
+			if path.IsLocal() {
+				tabs = append(tabs, vanishedTab{panelID: id, slot: i + 1, tab: t, path: path})
+			}
+		}
+	}
+	if len(tabs) == 0 {
+		return
+	}
+	go func() {
+		var gone []vanishedTab
+		for _, t := range tabs {
+			host, err := t.path.FilePath()
+			if err != nil {
+				continue
+			}
+			if _, err := os.Stat(host); errors.Is(err, fs.ErrNotExist) {
+				gone = append(gone, t)
+			}
+		}
+		if len(gone) > 0 {
+			postGuaranteedWake(a.screen, vanishedTabsPayload{gone: gone})
+		}
+	}()
+}
+
+// applyVanishedTabs drops the stored tabs of p that are still the ones the stat pass saw. A shown
+// tab still on its missing directory is refreshed instead: the refresh climbs and the climb closes
+// the tab (closeVanishedTab), or moves the panel's only tab to the nearest existing ancestor.
+func (a *App) applyVanishedTabs(p vanishedTabsPayload) {
+	var closed []vanishedTab
+	touched := map[int]bool{}
+	for _, g := range p.gone {
+		inst := a.panelInst(g.panelID)
+		if inst == nil {
+			continue
+		}
+		if g.tab == nil {
+			if inst.activeTab == g.slot && inst.state.Path.Equal(g.path) {
+				if err := inst.state.Refresh(a.panelViewportRows(g.panelID)); err != nil {
+					a.setErrorMessage("List failed", err)
+				}
+			}
+			continue
+		}
+		if inst.tabs[g.slot-1] != g.tab {
+			continue
+		}
+		inst.tabs[g.slot-1] = nil
+		touched[g.panelID] = true
+		closed = append(closed, g)
+	}
+	if len(closed) == 0 {
+		return
+	}
+	for id := range touched {
+		a.syncTabBar(id)
+	}
+	a.ensurePanelsVisible()
+	msg := fmt.Sprintf("%d tabs closed: directories no longer exist", len(closed))
+	if len(closed) == 1 {
+		msg = fmt.Sprintf("Tab %d closed: %s no longer exists", closed[0].slot, closed[0].path)
+	}
+	a.setTransientMessage(msg, ui.MessageUrgencyInfo)
 }
 
 // moveTabToOtherPanel takes the active panel's active tab out of its panel (which shows the tab

@@ -352,6 +352,12 @@ func (a *App) applyOnePanelAsyncLoad(p panelAsyncLoadPayload) bool {
 	if p.req.Loc.Equal(pan.Path) && p.req.ListingEpoch != pan.ListingEpoch {
 		return true
 	}
+	// An ancestor-climbing refresh that landed above a local directory the panel still shows means
+	// that directory is gone: its tab closes (the panel's only tab climbs instead).
+	if !isOverlay && p.req.Loc.IsLocal() && p.req.Loc.Equal(pan.Path) && !p.res.loc.Equal(p.req.Loc) &&
+		p.req.Loc.HasPrefix(p.res.loc) && a.closeVanishedTab(p.panelID) {
+		return true
+	}
 	pan.GitignoreActive = p.res.gitignoreActive
 	pan.DotfilesHiddenActive = p.res.dotfilesHiddenActive
 	if p.req.SkipUnchanged && pan.ListingUnchanged(p.res.loc, p.res.entries) {
