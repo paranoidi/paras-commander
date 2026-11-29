@@ -201,6 +201,8 @@ type App struct {
 	lastTerminalRows    int                 // terminalLayoutRows at the last reconcile; a change re-clamps panel scroll
 	terminalWakePending atomic.Bool         // coalesces terminalWakePayload posts from the PTY reader
 	model               ui.Model
+	// pruneVanishedRunning is set while an existence pass of pruneVanished is in flight.
+	pruneVanishedRunning atomic.Bool
 	// themeAtDialogOpen is the active theme when the theme dialog was opened; Esc restores it after preview.
 	themeAtDialogOpen theme.Theme
 	// themePreviewDebounce delays the theme dialog's live preview until list motion settles.

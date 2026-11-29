@@ -2,6 +2,7 @@ package pin
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -127,10 +128,10 @@ func TestRemovePathsDropsOnlyTheGivenPathsAndReranksTheOpenDialog(t *testing.T) 
 	h.OpenDialog()
 	h.model.PinDialog.Selected = 2
 
-	n := h.RemovePaths(map[string]bool{"/tmp/lagoon": true, "/tmp/glacier": true, "/tmp/other": true})
+	removed := h.RemovePaths(map[string]bool{"/tmp/lagoon": true, "/tmp/glacier": true, "/tmp/other": true})
 
-	if n != 2 {
-		t.Fatalf("removed = %d, want 2", n)
+	if want := []string{"/tmp/lagoon", "/tmp/glacier"}; !slices.Equal(removed, want) {
+		t.Fatalf("removed = %v, want %v", removed, want)
 	}
 	if got := h.model.PinnedItems; len(got) != 1 || got[0].Path != "/tmp/prairie/meadow.txt" {
 		t.Fatalf("pins = %+v, want only the file", got)
@@ -138,7 +139,7 @@ func TestRemovePathsDropsOnlyTheGivenPathsAndReranksTheOpenDialog(t *testing.T) 
 	if got := h.model.PinDialog; len(got.Ranked) != 1 || got.Selected != 0 {
 		t.Fatalf("dialog ranks = %v selected = %d, want one row selected 0", got.Ranked, got.Selected)
 	}
-	if n := h.RemovePaths(map[string]bool{"/tmp/lagoon": true}); n != 0 {
-		t.Fatalf("removed = %d for an unpinned path, want 0", n)
+	if got := h.RemovePaths(map[string]bool{"/tmp/lagoon": true}); len(got) != 0 {
+		t.Fatalf("removed = %v for an unpinned path, want none", got)
 	}
 }

@@ -2,6 +2,7 @@ package pin
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/gdamore/tcell/v2"
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
@@ -158,20 +159,19 @@ func (h *Handler) RemoveSelected() {
 }
 
 // RemovePaths unpins every item whose path is in missing (keyed by path, so pins changed since
-// the caller's scan are safe), re-ranks an open dialog and returns the removed count.
-func (h *Handler) RemovePaths(missing map[string]bool) int {
-	kept := h.model.PinnedItems[:0]
-	for _, it := range h.model.PinnedItems {
-		if !missing[it.Path] {
-			kept = append(kept, it)
+// the caller's scan are safe), re-ranks an open dialog and returns the removed paths.
+func (h *Handler) RemovePaths(missing map[string]bool) (removed []string) {
+	h.model.PinnedItems = slices.DeleteFunc(h.model.PinnedItems, func(it ui.PinnedItem) bool {
+		gone := missing[it.Path]
+		if gone {
+			removed = append(removed, it.Path)
 		}
-	}
-	n := len(h.model.PinnedItems) - len(kept)
-	h.model.PinnedItems = kept
-	if n > 0 {
+		return gone
+	})
+	if len(removed) > 0 {
 		h.SyncDialogRanks()
 	}
-	return n
+	return removed
 }
 
 // RemoveAll unpins every item (Shift+F8) and closes the dialog. No-op if there are no pins.

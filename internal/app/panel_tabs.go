@@ -31,12 +31,21 @@ const noOtherTabMessage = "No other tab"
 // noFreeTabMessage is the toast of moving a tab to a panel whose slots are all in use.
 const noFreeTabMessage = "No free tab in the other panel"
 
+// browserTabInst is panelID's instance when tabs apply to it (a browser panel while the browser
+// view shows), nil otherwise.
+func (a *App) browserTabInst(panelID int) *panelInstance {
+	inst := a.panelInst(panelID)
+	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser {
+		return nil
+	}
+	return inst
+}
+
 // selectTab switches panelID to slot: a used slot is shown, an empty one is opened as a copy of
 // the current tab, the current slot is a no-op. Tabs exist in the browser only.
 func (a *App) selectTab(panelID, slot int) {
-	inst := a.panelInst(panelID)
-	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser ||
-		slot < 1 || slot > config.TabSlots || slot == inst.activeTab {
+	inst := a.browserTabInst(panelID)
+	if inst == nil || slot < 1 || slot > config.TabSlots || slot == inst.activeTab {
 		return
 	}
 	a.swapTab(panelID, slot, true)
@@ -72,13 +81,13 @@ func cycleTabSlot(inst *panelInstance, dir int) int {
 
 // cycleTab shows the next (dir 1) or previous (dir -1) used tab of panelID, wrapping around.
 func (a *App) cycleTab(panelID, dir int) {
-	inst := a.panelInst(panelID)
-	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser {
+	inst := a.browserTabInst(panelID)
+	if inst == nil {
 		return
 	}
 	slot := cycleTabSlot(inst, dir)
 	if slot == 0 {
-		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyWarn)
+		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyInfo)
 		return
 	}
 	a.selectTab(panelID, slot)
@@ -98,34 +107,45 @@ func freeTabSlots(inst *panelInstance) []int {
 // closeTab closes panelID's active tab and shows the nearest lower used slot, else the next
 // higher one. Slots are not renumbered.
 func (a *App) closeTab(panelID int) {
-	inst := a.panelInst(panelID)
-	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser {
+	inst := a.browserTabInst(panelID)
+	if inst == nil {
 		return
 	}
+	if !a.closeActiveTab(panelID, inst) {
+		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyInfo)
+	}
+}
+
+// closeActiveTab closes inst's (panelID's) active tab, showing the slot closeTabSlot picks. It
+// reports false, changing nothing, when the tab is the panel's only one.
+func (a *App) closeActiveTab(panelID int, inst *panelInstance) bool {
 	slot := closeTabSlot(inst)
 	if slot == 0 {
-		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyInfo)
-		return
+		return false
 	}
 	a.swapTab(panelID, slot, false)
+	return true
 }
 
 // closeVanishedTab closes panelID's shown tab, whose directory is gone (an ancestor-climbing
 // refresh landed above it), showing the slot closeTab would. It reports false, leaving the climb
 // to apply, when the tab is the panel's only one.
 func (a *App) closeVanishedTab(panelID int) bool {
-	inst := a.panelInst(panelID)
-	if inst == nil || !ui.IsBrowserPanel(panelID) || a.model.ViewMode != ui.ViewBrowser {
-		return false
-	}
-	slot := closeTabSlot(inst)
-	if slot == 0 {
+	inst := a.browserTabInst(panelID)
+	if inst == nil {
 		return false
 	}
 	n, gone := inst.activeTab, inst.state.Path
-	a.swapTab(panelID, slot, false)
-	a.setTransientMessage(fmt.Sprintf("Tab %d closed: %s no longer exists", n, gone), ui.MessageUrgencyInfo)
+	if !a.closeActiveTab(panelID, inst) {
+		return false
+	}
+	a.setTransientMessage(tabClosedMessage(n, gone), ui.MessageUrgencyInfo)
 	return true
+}
+
+// tabClosedMessage is the toast of a tab closed because its directory is gone.
+func tabClosedMessage(slot int, gone pathloc.Path) string {
+	return fmt.Sprintf("Tab %d closed: %s no longer exists", slot, gone)
 }
 
 // vanishedTab is a tab whose directory was found missing: the pointer identifies the stored tab
@@ -137,10 +157,10 @@ type vanishedTab struct {
 }
 
 // vanishedPayload carries the existence pass of pruneVanished to the UI thread: the tabs whose
-// directory is gone and the pinned paths that no longer exist.
+// directory is gone and the existence of every path checked (PathsMissing: pins are looked up in it).
 type vanishedPayload struct {
 	gone    []vanishedTab
-	pinGone map[string]bool
+	missing map[string]bool
 }
 
 // pruneVanished closes the tabs (both browser panels) whose directory no longer exists and
@@ -167,36 +187,30 @@ func (a *App) pruneVanished() {
 			}
 		}
 	}
-	pins := make([]string, len(a.model.PinnedItems))
-	for i, it := range a.model.PinnedItems {
-		pins[i] = it.Path
+	paths := make([]string, 0, len(a.model.PinnedItems)+len(tabs))
+	for _, it := range a.model.PinnedItems {
+		paths = append(paths, it.Path)
 	}
-	if len(tabs) == 0 && len(pins) == 0 {
+	for _, t := range tabs {
+		paths = append(paths, t.path.String())
+	}
+	// A stalled stat (hung mount) must not pile up a goroutine per refresh: one pass at a time.
+	if len(paths) == 0 || !a.pruneVanishedRunning.CompareAndSwap(false, true) {
 		return
 	}
 	go func() {
-		paths := slices.Clone(pins)
-		for _, t := range tabs {
-			paths = append(paths, t.path.String())
-		}
+		defer a.pruneVanishedRunning.Store(false)
 		missing := dialogctrl.PathsMissing("", "", paths)
-		var p vanishedPayload
+		if !slices.ContainsFunc(paths, func(p string) bool { return missing[p] }) {
+			return
+		}
+		p := vanishedPayload{missing: missing}
 		for _, t := range tabs {
 			if missing[t.path.String()] {
 				p.gone = append(p.gone, t)
 			}
 		}
-		for _, path := range pins {
-			if missing[path] {
-				if p.pinGone == nil {
-					p.pinGone = map[string]bool{}
-				}
-				p.pinGone[path] = true
-			}
-		}
-		if len(p.gone) > 0 || len(p.pinGone) > 0 {
-			postGuaranteedWake(a.screen, p)
-		}
+		postGuaranteedWake(a.screen, p)
 	}()
 }
 
@@ -235,23 +249,16 @@ func (a *App) applyVanished(p vanishedPayload) {
 		a.ensurePanelsVisible()
 		msg := fmt.Sprintf("%d tabs closed: directories no longer exist", len(closed))
 		if len(closed) == 1 {
-			msg = fmt.Sprintf("Tab %d closed: %s no longer exists", closed[0].slot, closed[0].path)
+			msg = tabClosedMessage(closed[0].slot, closed[0].path)
 		}
 		msgs = append(msgs, msg)
 	}
-	if len(p.pinGone) > 0 {
-		var first string
-		for _, it := range a.model.PinnedItems {
-			if p.pinGone[it.Path] {
-				first = it.Path
-				break
-			}
-		}
-		if n := a.pinCtrl.RemovePaths(p.pinGone); n == 1 {
-			msgs = append(msgs, fmt.Sprintf("Unpinned %s (deleted)", pathloc.Base(first)))
-		} else if n > 1 {
-			msgs = append(msgs, fmt.Sprintf("Unpinned %d deleted items", n))
-		}
+	switch unpinned := a.pinCtrl.RemovePaths(p.missing); len(unpinned) {
+	case 0:
+	case 1:
+		msgs = append(msgs, fmt.Sprintf("Unpinned %s (deleted)", pathloc.Base(unpinned[0])))
+	default:
+		msgs = append(msgs, fmt.Sprintf("Unpinned %d deleted items", len(unpinned)))
 	}
 	if len(msgs) > 0 {
 		a.setTransientMessage(strings.Join(msgs, "; "), ui.MessageUrgencyInfo)
