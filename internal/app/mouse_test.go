@@ -669,7 +669,7 @@ func titleSegmentAt(t *testing.T, a *App, id, depth int) (int, int) {
 		t.Fatal("panel not under the pointer")
 	}
 	for x := file.X; x < file.X+file.Width; x++ {
-		if seg, ok := ui.PanelTitleSegmentAt(file, &a.model, id, a.styles, x, file.Y); ok && seg.Depth == depth {
+		if seg, ok := ui.PanelTitleSegmentAt(file, &a.model, id, &a.styles, x, file.Y); ok && seg.Depth == depth {
 			return x, file.Y
 		}
 	}

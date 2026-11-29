@@ -23,7 +23,7 @@ func drawCommandsView(
 	layout Layout,
 	state CommandsViewState,
 	entries []CommandRunEntry,
-	styles theme.Theme,
+	styles *theme.Theme,
 	chromeBlocked bool,
 	userHomeDir string,
 	hover ListRowHover,
@@ -63,7 +63,7 @@ var streamWrapCache struct {
 	byBase map[streamWrapVariant]streamWrapLines
 }
 
-func commandStreamLines(entry CommandRunEntry, textW int, base tcell.Style, styles theme.Theme) streamWrapLines {
+func commandStreamLines(entry CommandRunEntry, textW int, base tcell.Style, styles *theme.Theme) streamWrapLines {
 	key := streamWrapKey{entry.ID, entry.Stdout, entry.Stderr, entry.ErrorMsg, textW}
 	c := &streamWrapCache
 	c.mu.Lock()
@@ -85,7 +85,7 @@ func commandStreamLines(entry CommandRunEntry, textW int, base tcell.Style, styl
 
 // CommandsStreamPanels returns stdout/stderr panel geometry and wrapped output lines for one run entry.
 // The returned slices are shared with the wrap cache and must not be mutated.
-func CommandsStreamPanels(column Rect, entry CommandRunEntry, base tcell.Style, styles theme.Theme) (stdoutRect, stderrRect Rect, stdoutLines, stderrLines [][]AnsiCell) {
+func CommandsStreamPanels(column Rect, entry CommandRunEntry, base tcell.Style, styles *theme.Theme) (stdoutRect, stderrRect Rect, stdoutLines, stderrLines [][]AnsiCell) {
 	textW := column.Width - 4
 	if textW < 1 {
 		textW = 1
@@ -100,14 +100,14 @@ func CommandsStreamPanels(column Rect, entry CommandRunEntry, base tcell.Style, 
 // CommandsStreamMaxScroll returns the largest valid scroll offset of the stdout and stderr
 // panes for entry (the single source for key handling).
 func CommandsStreamMaxScroll(column Rect, entry CommandRunEntry) (stdoutMax, stderrMax int) {
-	stdoutRect, stderrRect, stdoutLines, stderrLines := CommandsStreamPanels(column, entry, tcell.StyleDefault, theme.Theme{})
+	stdoutRect, stderrRect, stdoutLines, stderrLines := CommandsStreamPanels(column, entry, tcell.StyleDefault, &theme.Theme{})
 	return max(0, len(stdoutLines)-JobsPanelContentRows(stdoutRect)),
 		max(0, len(stderrLines)-JobsPanelContentRows(stderrRect))
 }
 
 // drawCommandsListPanel paints the Commands list; every row of the entry under the mouse pointer
 // (hover, an entry index), unless it is the cursor entry, takes the jobs.row.hover background.
-func drawCommandsListPanel(screen tcell.Screen, rect Rect, state CommandsViewState, entries []CommandRunEntry, styles theme.Theme, chromeBlocked bool, userHomeDir string, hover ListRowHover) {
+func drawCommandsListPanel(screen tcell.Screen, rect Rect, state CommandsViewState, entries []CommandRunEntry, styles *theme.Theme, chromeBlocked bool, userHomeDir string, hover ListRowHover) {
 	active := state.FocusPane == 0
 	filterUI := active && state.Filter.UIActive()
 	title := " Commands "
@@ -310,7 +310,7 @@ func commandPhaseMark(e CommandRunEntry) string {
 	}
 }
 
-func commandPhaseStyle(e CommandRunEntry, styles theme.Theme) tcell.Style {
+func commandPhaseStyle(e CommandRunEntry, styles *theme.Theme) tcell.Style {
 	switch e.Phase {
 	case CommandRunPending:
 		return styles.JobsRow
@@ -327,7 +327,7 @@ func commandPhaseStyle(e CommandRunEntry, styles theme.Theme) tcell.Style {
 }
 
 // CommandPanelLines splits command stdout/stderr into wrapped display lines for the Commands view.
-func CommandPanelLines(text string, width int, base tcell.Style, styles theme.Theme) [][]AnsiCell {
+func CommandPanelLines(text string, width int, base tcell.Style, styles *theme.Theme) [][]AnsiCell {
 	if width < 1 {
 		width = 1
 	}
@@ -339,7 +339,7 @@ func CommandPanelLines(text string, width int, base tcell.Style, styles theme.Th
 	return WrapAnsiCells(AnsiStyledCells(t, base), width)
 }
 
-func drawCommandsStreamPanel(screen tcell.Screen, rect Rect, title string, scroll int, lines [][]AnsiCell, styles theme.Theme, chromeBlocked bool, focused bool) {
+func drawCommandsStreamPanel(screen tcell.Screen, rect Rect, title string, scroll int, lines [][]AnsiCell, styles *theme.Theme, chromeBlocked bool, focused bool) {
 	layout := drawAuxPanelChrome(screen, rect, title, "", focused, chromeBlocked, false, styles)
 	body := auxPanelBodyText(styles, chromeBlocked, layout.ContentBG)
 	contentTop := rect.Y + 1

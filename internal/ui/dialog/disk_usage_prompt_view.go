@@ -44,6 +44,6 @@ func DiskUsagePromptView(s DiskUsagePromptState) dlg.Spec {
 }
 
 // DrawDiskUsagePromptDialog paints the disk usage prompt from its widget spec.
-func DrawDiskUsagePromptDialog(screen tcell.Screen, layout Layout, state DiskUsagePromptState, styles theme.Theme) {
+func DrawDiskUsagePromptDialog(screen tcell.Screen, layout Layout, state DiskUsagePromptState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, DiskUsagePromptView(state), state.Focus, styles)
 }

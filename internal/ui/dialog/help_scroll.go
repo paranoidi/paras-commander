@@ -27,7 +27,7 @@ func (st *HelpViewState) EnsureListScroll(listRows int) {
 		return
 	}
 	st.Selected = min(max(st.Selected, 0), n-1)
-	st.ListScroll = helpListItem(*st, listRows, 0, theme.Theme{}).ViewOffset()
+	st.ListScroll = helpListItem(*st, listRows, 0, &theme.Theme{}).ViewOffset()
 }
 
 // helpLandOnEntry adjusts a visual-row index that may have landed on a non-selectable section

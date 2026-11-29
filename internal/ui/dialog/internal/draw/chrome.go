@@ -106,7 +106,7 @@ func DrawDialogHSeparatorWithCenteredLabel(screen tcell.Screen, rect Rect, y int
 
 // DrawSimpleDialogInput paints a full-width input row with dialog input styles (no DialogSurface override)
 // and shows focus with a reversed cell at the given cursor rune position.
-func DrawSimpleDialogInput(screen tcell.Screen, x, y, width int, value string, cursor int, focused, invalid bool, styles theme.Theme) {
+func DrawSimpleDialogInput(screen tcell.Screen, x, y, width int, value string, cursor int, focused, invalid bool, styles *theme.Theme) {
 	if width <= 0 {
 		return
 	}
@@ -377,7 +377,7 @@ func PaintScrollingInputContent(
 	cursor, scroll int,
 	textFocused, invalid, focused, valueAsPlaceholder bool,
 	leadingIcon string,
-	styles theme.Theme,
+	styles *theme.Theme,
 ) (int, int) {
 	if width <= 0 {
 		return cursor, scroll
@@ -500,7 +500,7 @@ const TooltipMaxWidth = 80
 // starts a new line, so a tooltip reads one sentence per line): it returns the lines and
 // the box width (one cell of padding at each end, the info icon before the text column). It
 // returns nil when even one character does not fit.
-func TooltipLines(text string, maxWidth int, styles theme.Theme) (lines []string, width int) {
+func TooltipLines(text string, maxWidth int, styles *theme.Theme) (lines []string, width int) {
 	iconW := runewidth.StringWidth(styles.IconDialogInfo())
 	textW := min(maxWidth, TooltipMaxWidth) - 3 - iconW // " " icon " " text " "
 	if textW < 1 {
@@ -517,7 +517,7 @@ func TooltipLines(text string, maxWidth int, styles theme.Theme) (lines []string
 // PaintTooltip paints a tooltip box of TooltipLines at (x, y), width cells wide: the lines in the
 // tooltip.text style, one cell of padding around them and the info icon at the left of the first
 // line in the tooltip.info style; later lines keep the text column under the icon free.
-func PaintTooltip(screen tcell.Screen, x, y, width int, lines []string, styles theme.Theme) {
+func PaintTooltip(screen tcell.Screen, x, y, width int, lines []string, styles *theme.Theme) {
 	icon := styles.IconDialogInfo()
 	lead := 2 + runewidth.StringWidth(icon) // " " icon " "
 	for i, line := range lines {
@@ -538,7 +538,7 @@ type ScrollingInputState struct {
 }
 
 // DrawScrollingDialogInput paints a dialog input row with horizontal scrolling.
-func DrawScrollingDialogInput(screen tcell.Screen, x, y, width int, input ScrollingInputState, focused, invalid bool, styles theme.Theme) {
+func DrawScrollingDialogInput(screen tcell.Screen, x, y, width int, input ScrollingInputState, focused, invalid bool, styles *theme.Theme) {
 	if width <= 0 {
 		return
 	}
@@ -607,7 +607,7 @@ func CenteredDialogRect(layout Layout, width, height int) Rect {
 // DialogFrame on that background, and paints the title row per docs/agents/dialogs.md (title glyph foreground
 // is DialogTitle's own when the theme sets one, else DialogFrame's; DialogTitle also supplies attributes like bold).
 // Returns borderStyle (for horizontal rules inside the dialog).
-func DrawDialogFrame(screen tcell.Screen, rect Rect, title string, styles theme.Theme) tcell.Style {
+func DrawDialogFrame(screen tcell.Screen, rect Rect, title string, styles *theme.Theme) tcell.Style {
 	titleStyle := styles.DialogTitle
 	if titleFg, _, _ := titleStyle.Decompose(); titleFg == tcell.ColorDefault {
 		frameFg, _, _ := styles.DialogFrame.Decompose()
@@ -641,7 +641,7 @@ func OKCancelButtonSpecs(okFocused, cancelFocused bool) []DialogButtonSpec {
 }
 
 // DrawOKCancelButtonRow draws a centered OK/Cancel button row.
-func DrawOKCancelButtonRow(screen tcell.Screen, rect Rect, y int, okFocused, cancelFocused bool, styles theme.Theme) {
+func DrawOKCancelButtonRow(screen tcell.Screen, rect Rect, y int, okFocused, cancelFocused bool, styles *theme.Theme) {
 	DrawDialogButtonRowCentered(screen, rect, y, OKCancelButtonSpecs(okFocused, cancelFocused), styles)
 }
 
@@ -677,7 +677,7 @@ func ButtonRowXs(rect Rect, labels []string) []int {
 }
 
 // DrawDialogButtonRowCentered draws a row of buttons with fixed gap, centered in rect at row y.
-func DrawDialogButtonRowCentered(screen tcell.Screen, rect Rect, y int, buttons []DialogButtonSpec, styles theme.Theme) {
+func DrawDialogButtonRowCentered(screen tcell.Screen, rect Rect, y int, buttons []DialogButtonSpec, styles *theme.Theme) {
 	labels := make([]string, len(buttons))
 	for i, b := range buttons {
 		labels[i] = b.Label

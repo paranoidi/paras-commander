@@ -11,7 +11,7 @@ type panelScrollPos struct {
 	ListTopY, Visible, Total, Offset int
 }
 
-func drawPanelListScrollbar(screen tcell.Screen, rect Rect, pos panelScrollPos, style uiscrollbar.Style, show, fileListActive, chromeBlocked bool, frameStyle tcell.Style, styles theme.Theme) {
+func drawPanelListScrollbar(screen tcell.Screen, rect Rect, pos panelScrollPos, style uiscrollbar.Style, show, fileListActive, chromeBlocked bool, frameStyle tcell.Style, styles *theme.Theme) {
 	if !show || style == uiscrollbar.StyleNone {
 		return
 	}

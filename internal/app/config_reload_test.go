@@ -33,7 +33,7 @@ func newReloadTestApp(t *testing.T) (*App, config.Paths) {
 		CWD:    func() (string, error) { return dir, nil },
 		Config: config.Default(),
 		Paths:  paths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	return app, paths
 }

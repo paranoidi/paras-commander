@@ -2,6 +2,8 @@
 
 UI theme TOML only; preview syntax highlighting (Chroma) is a separate system (`preview.md`). Add-a-key procedure: `recipes/add-theme-key.md`.
 
+`theme.Theme` (~18 KB) is always passed and stored as `*theme.Theme`; the app owns the single value (`App.styles`, overwritten in place by `App.setStyles`) and everything else takes its address. `WithAltMnemonics` and `DialogOnPanelChrome` return modified copies, whose address is passed on; code that runs off the UI goroutine (a preview request, a PTY worker) takes a value copy (`*Host.Styles()`) instead of holding the pointer.
+
 ## Themes tree
 
 - `themes/default.toml` is the only tracked theme. It uses only the 16 ANSI colors: every `[palette]` value is an index 0–15 or `"default"`, every `[roles]` value is a `[palette]` name (except `bg = "default"`) and no style names a hex color (`themes/embed_test.go`), so it follows the terminal's palette; derived tints belong in imported themes. `themes/embed.go` embeds every `*.toml` at the package root, so themes generated locally into `themes/` are embedded in local builds only; `.gitignore` ignores `/themes/*.toml` except `default.toml` and all of `themes/import/`, so they never reach CI or releases. `TestEveryEmbeddedThemeLoads` parses every embedded file, so generated themes are loaded wherever they exist. Disk themes load from the config themes dir; a declared `name` overrides an embedded theme of the same name.

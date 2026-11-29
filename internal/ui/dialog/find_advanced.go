@@ -219,7 +219,7 @@ func (a FindAdvancedState) summaryTerms() []string {
 
 // Summary is the criteria summary for the separator above the results, fitted to width cells
 // ("" when nothing is set).
-func (a FindAdvancedState) Summary(styles theme.Theme, width int) string {
+func (a FindAdvancedState) Summary(styles *theme.Theme, width int) string {
 	terms := a.summaryTerms()
 	if len(terms) == 0 || width <= 0 {
 		return ""

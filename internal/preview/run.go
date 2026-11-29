@@ -95,7 +95,7 @@ type Request struct {
 	Preview   config.PreviewConfig
 	BaseStyle tcell.Style
 	// Theme supplies panel tree-connector glyphs/styles for archive listings.
-	Theme theme.Theme
+	Theme *theme.Theme
 	// GitDiff, when true, shows git diff output instead of file content.
 	GitDiff   bool
 	GitStatus *gitstatus.Cell // nil when not in a git repo or file is unmodified

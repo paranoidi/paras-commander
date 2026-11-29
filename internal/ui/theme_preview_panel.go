@@ -107,14 +107,14 @@ func themeSamplePanel() (panel.State, map[string]struct{}, []JobPathMark, themeS
 // as the inactive panel (its cursor on an unselected file next to selected ones). A frame is cut
 // short (closed early) above maxY. diskUsage turns on the disk usage bars; rangeSelect adds a
 // pending range select to the active panel and a range unselect drag to the inactive one.
-func drawThemeSamplePanel(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme, model Model, diskUsage, rangeSelect bool) {
+func drawThemeSamplePanel(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme, model Model, diskUsage, rangeSelect bool) {
 	activeRows := dialog.ThemePanelRows - dialog.ThemeInactivePanelRows
 	drawThemeSampleListing(screen, Rect{X: x, Y: y, Width: width, Height: min(maxY-y, activeRows)}, true, styles, model, diskUsage, rangeSelect)
 	y += activeRows
 	drawThemeSampleListing(screen, Rect{X: x, Y: y, Width: width, Height: min(maxY-y, dialog.ThemeInactivePanelRows)}, false, styles, model, diskUsage, rangeSelect)
 }
 
-func drawThemeSampleListing(screen tcell.Screen, rect Rect, active bool, styles theme.Theme, model Model, diskUsage, rangeSelect bool) {
+func drawThemeSampleListing(screen tcell.Screen, rect Rect, active bool, styles *theme.Theme, model Model, diskUsage, rangeSelect bool) {
 	if rect.Width < 12 || rect.Height < 3 {
 		return
 	}

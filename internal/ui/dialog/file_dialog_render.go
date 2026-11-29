@@ -13,7 +13,7 @@ import (
 )
 
 // DeleteRowIconPainter draws file-list devicons for one delete dialog row; nil skips icons.
-type DeleteRowIconPainter func(screen tcell.Screen, x, y int, entry DeleteListEntry, styles theme.Theme)
+type DeleteRowIconPainter func(screen tcell.Screen, x, y int, entry DeleteListEntry, styles *theme.Theme)
 
 // DrawFileDialog paints the open file dialog: the spec FileDialogView describes, then the overlays
 // on its rects (the delete list's devicons, the focused path field's completion dropdown). It
@@ -258,11 +258,11 @@ func fileDialogWidth(screenWidth int, state FileDialogState, deleteListIconLead 
 // validation); drawInputField uses field.InputInvalid.
 // The text area scrolls horizontally to keep the caret visible; overflow markers (◀/▶) appear on
 // the edge text cells when content is hidden in that direction.
-func drawInputField(screen tcell.Screen, x, y, width int, field FileDialogField, focused bool, styles theme.Theme) {
+func drawInputField(screen tcell.Screen, x, y, width int, field FileDialogField, focused bool, styles *theme.Theme) {
 	drawInputFieldInvalid(screen, x, y, width, field, focused, field.InputInvalid, styles)
 }
 
-func drawInputFieldInvalid(screen tcell.Screen, x, y, width int, field FileDialogField, focused, invalid bool, styles theme.Theme) {
+func drawInputFieldInvalid(screen tcell.Screen, x, y, width int, field FileDialogField, focused, invalid bool, styles *theme.Theme) {
 	if width <= 0 {
 		return
 	}
@@ -282,7 +282,7 @@ func drawInputFieldInvalid(screen tcell.Screen, x, y, width int, field FileDialo
 }
 
 // DrawInputField paints a single dialog text input row (shared by file dialogs and inline query bars).
-func DrawInputField(screen tcell.Screen, x, y, width int, field FileDialogField, focused bool, styles theme.Theme) {
+func DrawInputField(screen tcell.Screen, x, y, width int, field FileDialogField, focused bool, styles *theme.Theme) {
 	drawInputField(screen, x, y, width, field, focused, styles)
 }
 

@@ -220,7 +220,7 @@ func massRenameHead(st FileDialogState, ctx FileDialogViewContext) dlg.Spec {
 
 // massRenamePreviewList is the before / after preview: a ScrollOnly list of rows pre-fitted to
 // width cells (the compute error alone when there is one).
-func massRenamePreviewList(st FileDialogState, height, width int, styles theme.Theme) dlg.Item {
+func massRenamePreviewList(st FileDialogState, height, width int, styles *theme.Theme) dlg.Item {
 	_, bg, _ := styles.DialogSurface.Decompose()
 	if errMsg := strings.TrimSpace(st.MassRenameComputeError); errMsg != "" {
 		return scrollList(massRenamePreview, 1, height, 0, func(int) dlg.ListRow {
@@ -258,7 +258,7 @@ func massRenamePreviewColumns(width int) (primaryW, sepW, secondaryW int) {
 // massRenamePreviewRow is preview row i: the before name (removed / replaced / ignored parts
 // styled) and the after name (added parts or the row error styled), each padded to its column in
 // its base style, with the separator between, as one pre-styled row.
-func massRenamePreviewRow(st FileDialogState, i, primaryW, sepW, secondaryW int, bg tcell.Color, styles theme.Theme) dlg.ListRow {
+func massRenamePreviewRow(st FileDialogState, i, primaryW, sepW, secondaryW int, bg tcell.Color, styles *theme.Theme) dlg.ListRow {
 	beforeBase := styles.DialogMassRenameBefore.Background(bg)
 	afterBase := styles.DialogMassRenameAfter.Background(bg)
 	var removed, replaced, added []search.Range

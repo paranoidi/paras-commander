@@ -376,7 +376,7 @@ func (h *Handler) runEntryPTY(ctx context.Context, idx int, argv []string, workD
 	h.registerEntryPTY(panelOwner, sess)
 	markRunning()
 	if panelOwner != 0 {
-		styles := h.host.Styles()
+		styles := *h.host.Styles() // value copy: this runs on a worker goroutine while the UI goroutine can switch themes
 		drawer := &subshell.PanelDrawer{Sub: sub, Feed: feed, Style: styles.TerminalTextStyle()}
 		h.postPanelWakeAndWait(ctx, WakePayload{TerminalPanelDrawer: drawer})
 	}

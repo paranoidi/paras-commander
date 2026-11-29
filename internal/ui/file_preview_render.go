@@ -32,7 +32,7 @@ func filePreviewChromaStyleName(st FilePreviewState) string {
 // preview's filename row — the only menu-bar element that survives in ViewFilePreview, since
 // MenuBarLayoutReserved is false there and no other menu-bar content is painted. Returns false
 // (nothing drawn) when the spinner isn't active or the F9 theme picker is open.
-func drawFullscreenPreviewSpinner(screen tcell.Screen, layout Layout, model Model, styles theme.Theme) bool {
+func drawFullscreenPreviewSpinner(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme) bool {
 	if model.ViewMode != ViewFilePreview || !model.MenuBarActivitySpinner || model.FilePreviewThemePicker.Open {
 		return false
 	}
@@ -58,7 +58,7 @@ func drawFullscreenPreviewSpinner(screen tcell.Screen, layout Layout, model Mode
 // enclosing panel's own border color, since its embedded chrome is otherwise Chroma-tinted and
 // would otherwise mismatch the border column the rail is painted on); pass a zero tcell.Style
 // to use the mode's default (frame color, or a dimmed Chroma "Comment" tint in fullscreen).
-func drawFilePreviewPanel(screen tcell.Screen, rect Rect, st FilePreviewState, styles theme.Theme, chromeBlocked, previewFocused, quickViewChrome, embedded, borderless bool, panelPath, userHomeDir string, scrollbarStyle uiscrollbar.Style, scrollGutterX int, scrollbarRailStyle tcell.Style) {
+func drawFilePreviewPanel(screen tcell.Screen, rect Rect, st FilePreviewState, styles *theme.Theme, chromeBlocked, previewFocused, quickViewChrome, embedded, borderless bool, panelPath, userHomeDir string, scrollbarStyle uiscrollbar.Style, scrollGutterX int, scrollbarRailStyle tcell.Style) {
 	// Use the style stored with the content so border and body always match.
 	chromaStyleName := filePreviewChromaStyleName(st)
 	frame := filePreviewFrameStyle(styles, previewFocused, chromeBlocked, embedded, chromaStyleName)
@@ -89,7 +89,7 @@ func drawFilePreviewPanel(screen tcell.Screen, rect Rect, st FilePreviewState, s
 	})
 }
 
-func filePreviewFrameStyle(styles theme.Theme, previewFocused, chromeBlocked, embedded bool, chromaStyleName string) tcell.Style {
+func filePreviewFrameStyle(styles *theme.Theme, previewFocused, chromeBlocked, embedded bool, chromaStyleName string) tcell.Style {
 	chrome := styles.PanelChrome(previewFocused, chromeBlocked)
 	frame := chrome.Frame
 	if embedded {

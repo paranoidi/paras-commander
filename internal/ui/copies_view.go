@@ -78,7 +78,7 @@ func copiesViewTitle(view *CopiesViewState) string {
 }
 
 // drawCopiesView paints the copies list and the embedded panel.
-func drawCopiesView(screen tcell.Screen, layout Layout, model *Model, styles theme.Theme, chromeBlocked bool) {
+func drawCopiesView(screen tcell.Screen, layout Layout, model *Model, styles *theme.Theme, chromeBlocked bool) {
 	view := &model.CopiesView
 	listRect, panelRect := CopiesRects(layout)
 	drawCopiesList(screen, listRect, view, model, styles, chromeBlocked)
@@ -93,7 +93,7 @@ func copiesListWidth(rect Rect) int { return rect.Width - 4 }
 // as the file list does for a clipped cursor name too wide for its own bottom border (a row is as
 // wide as the border's label, so a path the row shortens never fits the border). It comes after
 // both panes, whose bottom borders it covers.
-func drawCopiesPathHint(screen tcell.Screen, layout Layout, rect Rect, view *CopiesViewState, home string, styles theme.Theme, chromeBlocked bool) {
+func drawCopiesPathHint(screen tcell.Screen, layout Layout, rect Rect, view *CopiesViewState, home string, styles *theme.Theme, chromeBlocked bool) {
 	sel := view.Pane.Selected
 	if view.FocusPanel || chromeBlocked || sel < 0 || sel >= len(view.Files) {
 		return
@@ -109,7 +109,7 @@ func drawCopiesPathHint(screen tcell.Screen, layout Layout, rect Rect, view *Cop
 	}, false)
 }
 
-func drawCopiesList(screen tcell.Screen, rect Rect, view *CopiesViewState, model *Model, styles theme.Theme, chromeBlocked bool) {
+func drawCopiesList(screen tcell.Screen, rect Rect, view *CopiesViewState, model *Model, styles *theme.Theme, chromeBlocked bool) {
 	focused := !view.FocusPanel
 	filterUI := focused && view.Pane.Filter.UIActive()
 	title, endLabel := copiesViewTitle(view), ""

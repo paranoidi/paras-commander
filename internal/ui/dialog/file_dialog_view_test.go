@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"testing"
 
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -41,7 +42,7 @@ func TestFileDialogFrameIsThePlacedSpecRect(t *testing.T) {
 	}
 	for _, st := range states {
 		got, ok := fileDialogFrame(layout, st, 0)
-		p, placed := dlg.Place(layout.Width, layout.Height, FileDialogView(st, FileDialogViewContext{Layout: layout}))
+		p, placed := dlg.Place(layout.Width, layout.Height, FileDialogView(st, FileDialogViewContext{Styles: &theme.Theme{}, Layout: layout}))
 		if !ok || !placed || got != p.Rect {
 			t.Errorf("type %d: painted frame = %+v ok=%v, placed %+v", st.DialogType, got, ok, p.Rect)
 		}
@@ -49,7 +50,7 @@ func TestFileDialogFrameIsThePlacedSpecRect(t *testing.T) {
 }
 
 func TestFileDialogDeleteIsAltOnly(t *testing.T) {
-	ctx := FileDialogViewContext{Layout: Layout{Width: 80, Height: 24}}
+	ctx := FileDialogViewContext{Styles: &theme.Theme{}, Layout: Layout{Width: 80, Height: 24}}
 	del := FileDialogState{Open: true, DialogType: FileDialogDelete, DeleteSummary: "1 file", DeleteEntries: transferGoldenEntries(1)}
 	if !FileDialogView(del, ctx).AltOnly {
 		t.Error("delete dialog: AltOnly not set")

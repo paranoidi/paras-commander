@@ -566,7 +566,7 @@ func LeaderMenuActionAt(layout geom.Layout, state LeaderMenuState, x, y int) (ac
 }
 
 // DrawLeaderMenu paints the bottom function menu above the footer.
-func DrawLeaderMenu(screen tcell.Screen, layout geom.Layout, state LeaderMenuState, styles theme.Theme) {
+func DrawLeaderMenu(screen tcell.Screen, layout geom.Layout, state LeaderMenuState, styles *theme.Theme) {
 	rect, visibleItems, legendLines, ok := leaderMenuPlacement(layout, state)
 	if !ok {
 		return

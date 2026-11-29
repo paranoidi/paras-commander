@@ -24,12 +24,12 @@ const HistoryZoxideMnemonic = 'I'
 // HistoryDialogListRows returns the History dialog's list height on layout, or 0 when the
 // dialog does not fit.
 func HistoryDialogListRows(state HistoryDialogState, layout Layout) int {
-	return fittedListHeight(historyFrame(state, layout, theme.Theme{}, ""), layout, HistoryList)
+	return fittedListHeight(historyFrame(state, layout, &theme.Theme{}, ""), layout, HistoryList)
 }
 
 // historyList is the path list item: the ranked rows with their source icon (own history or
 // zoxide), fuzzy highlights, missing-path variant and the pinned / job marks rowMarks resolves.
-func historyList(state HistoryDialogState, listRows int, styles theme.Theme, rowMarks RowMarksFunc) dlg.Item {
+func historyList(state HistoryDialogState, listRows int, styles *theme.Theme, rowMarks RowMarksFunc) dlg.Item {
 	list := dlg.Item{
 		ID: HistoryList, Kind: dlg.KindList, Driven: true, Fit: dlg.FitMiddle, Scrollbar: true,
 		IconOptionFG: true, MarksAfterText: true,
@@ -70,7 +70,7 @@ func EnsureHistoryListScroll(state *HistoryDialogState, listRows int) {
 // HistoryDialogView describes the History dialog: a filter input that steers the path list
 // below it, the "Include zoxide" checkbox (disabled unless zoxide is installed), and OK / Cancel. rowMarks
 // may be nil (no pinned / job marks).
-func HistoryDialogView(state HistoryDialogState, layout Layout, styles theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) dlg.Spec {
+func HistoryDialogView(state HistoryDialogState, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) dlg.Spec {
 	spec, _ := fillList(historyFrame(state, layout, styles, scrollbarStyle), layout, HistoryList, func(height, _ int) dlg.Item {
 		return historyList(state, height, styles, rowMarks)
 	})
@@ -78,7 +78,7 @@ func HistoryDialogView(state HistoryDialogState, layout Layout, styles theme.The
 }
 
 // historyFrame is the History spec with an empty path list as tall as a picker list wants.
-func historyFrame(state HistoryDialogState, layout Layout, styles theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
+func historyFrame(state HistoryDialogState, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
 	items := []dlg.Item{{
 		ID: HistoryFilter, Kind: dlg.KindInput, Drives: HistoryList, LeadingIcon: styles.IconSearchIcon(),
 		Value: state.Query, Cursor: state.QueryCursor, Scroll: state.QueryScroll,
@@ -100,6 +100,6 @@ func historyFrame(state HistoryDialogState, layout Layout, styles theme.Theme, s
 	}
 }
 
-func DrawHistoryDialog(screen tcell.Screen, layout Layout, state HistoryDialogState, styles theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) {
+func DrawHistoryDialog(screen tcell.Screen, layout Layout, state HistoryDialogState, styles *theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) {
 	dlg.Draw(screen, layout.Width, layout.Height, HistoryDialogView(state, layout, styles, scrollbarStyle, rowMarks), state.Focus, styles)
 }

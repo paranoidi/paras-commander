@@ -62,7 +62,7 @@ func panelIconStripContextFor(display PanelDisplayConfig, ctx PanelContext, stat
 
 // fileDeviconForeground picks the file-icon color: cursor override, else devicon hex, else row FG.
 // When chromeBlocked is true, devicon hex is skipped so icons match panel.blocked.row.* foreground.
-func fileDeviconForeground(rowStyle tcell.Style, deviconHex string, th theme.Theme, cursorStyleKey string, chromeBlocked bool) tcell.Color {
+func fileDeviconForeground(rowStyle tcell.Style, deviconHex string, th *theme.Theme, cursorStyleKey string, chromeBlocked bool) tcell.Color {
 	rowFG, _, _ := rowStyle.Decompose()
 	if c, ok := th.CursorIconForeground(cursorStyleKey); ok {
 		return c
@@ -77,7 +77,7 @@ func fileDeviconForeground(rowStyle tcell.Style, deviconHex string, th theme.The
 
 // previewIconForeground picks the warm/cold prefetch-debug tint color: cursor override, else the
 // theme's panel.icon.preview.{warm,cold} color.
-func previewIconForeground(warm bool, th theme.Theme, cursorStyleKey string) tcell.Color {
+func previewIconForeground(warm bool, th *theme.Theme, cursorStyleKey string) tcell.Color {
 	if warm {
 		return th.PanelRowIconForeground(cursorStyleKey, th.PanelIconPreviewWarm)
 	}
@@ -89,7 +89,7 @@ func paintPanelIconStrip(
 	x, y int,
 	entry localfs.Entry,
 	rowStyle tcell.Style,
-	th theme.Theme,
+	th *theme.Theme,
 	ctx PanelIconStripContext,
 ) {
 	var icon string

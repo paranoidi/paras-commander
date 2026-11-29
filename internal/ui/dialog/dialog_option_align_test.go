@@ -9,7 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 )
 
-func asciiDialogStyles() theme.Theme {
+func asciiDialogStyles() *theme.Theme {
 	styles := theme.Default()
 	styles.UseNerdfontIcons = false
 	return styles

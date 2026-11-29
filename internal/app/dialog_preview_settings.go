@@ -145,5 +145,5 @@ func (a *App) applyPreviewSettingsEvent(ev dlg.Event) {
 
 // previewSettingsView is the Preview settings dialog's spec as drawn.
 func (a *App) previewSettingsView() dlg.Spec {
-	return dialog.PreviewSettingsDialogView(a.model.PreviewSettingsDialog, dlg.MarkerWidth(a.styles))
+	return dialog.PreviewSettingsDialogView(a.model.PreviewSettingsDialog, dlg.MarkerWidth(&a.styles))
 }

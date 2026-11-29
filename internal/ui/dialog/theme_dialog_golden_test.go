@@ -36,7 +36,7 @@ func themeGoldenChoices(n int) []ThemeChoice {
 // golden shows where the samples sit and where the pane cuts them off.
 func themeGoldenSamples() ThemeAppSamples {
 	fill := func(name string, rows int) ThemeSamplePainter {
-		return func(s tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+		return func(s tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 			for i := range rows {
 				if y+i < maxY {
 					primitive.Text(s, x, y+i, width, fmt.Sprintf("%s %d", name, i+1), styles.DialogText)

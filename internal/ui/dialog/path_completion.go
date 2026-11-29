@@ -115,7 +115,7 @@ func (c *PathCompletion) SetCreate(value, host string) {
 
 // createDirRowLabel is the painted text of the "Create directory" row: the create icon, the
 // label and the Enter icon (Enter is the only key that runs it).
-func createDirRowLabel(styles theme.Theme) string {
+func createDirRowLabel(styles *theme.Theme) string {
 	label := PathCompletionCreateDirLabel
 	if icon := styles.IconDialogCompletionCreate(); icon != "" {
 		label = icon + " " + label
@@ -274,7 +274,7 @@ func (c *PathCompletion) choose(value *string, cursor *int) CompletionOutcome {
 // fit in PathCompletionRows, a vertical scrollbar is painted in the box's own rightmost column
 // (the box is widened by one column so names are never overlapped). Draw this at the END of the
 // owning dialog's Draw function so later dialog content does not overdraw it.
-func drawPathCompletionDropdown(screen tcell.Screen, textX, y, scroll int, c PathCompletion, scrollbarStyle uiscrollbar.Style, styles theme.Theme) Rect {
+func drawPathCompletionDropdown(screen tcell.Screen, textX, y, scroll int, c PathCompletion, scrollbarStyle uiscrollbar.Style, styles *theme.Theme) Rect {
 	if !c.Open || len(c.Items) == 0 {
 		return Rect{}
 	}

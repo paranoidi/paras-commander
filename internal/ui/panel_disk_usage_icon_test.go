@@ -131,7 +131,7 @@ func barIconIndexStyle(t *testing.T, screen tcell.Screen, name string) (fg, bg t
 }
 
 // barGroupColor is the color the default theme's bar style barKey gives group.
-func barGroupColor(t *testing.T, th theme.Theme, barKey string, group theme.BarIconGroup) tcell.Color {
+func barGroupColor(t *testing.T, th *theme.Theme, barKey string, group theme.BarIconGroup) tcell.Color {
 	t.Helper()
 	c, ok := th.DiskUsageBarIconColor(barKey, group)
 	if !ok {

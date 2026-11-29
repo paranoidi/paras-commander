@@ -10,7 +10,7 @@ import (
 )
 
 // DrawConflictDialog paints the quick job-blocker modal's screen on top (ConflictDialogState.Screen).
-func DrawConflictDialog(screen tcell.Screen, layout Layout, state ConflictDialogState, styles theme.Theme, userHomeDir string) {
+func DrawConflictDialog(screen tcell.Screen, layout Layout, state ConflictDialogState, styles *theme.Theme, userHomeDir string) {
 	s := state.Screen(userHomeDir)
 	dlg.Draw(screen, layout.Width, layout.Height, s.Spec, *s.Focus, styles)
 }

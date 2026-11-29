@@ -21,7 +21,7 @@ func (a *App) closeIconLegendDialog() {
 func (a *App) handleIconLegendKey(event *tcell.EventKey) {
 	st := &a.model.IconLegendDialog
 	w, h := a.screen.Size()
-	spec, ok := dialog.IconLegendDialogView(*st, a.layoutForTerminalSize(w, h), a.styles)
+	spec, ok := dialog.IconLegendDialogView(*st, a.layoutForTerminalSize(w, h), &a.styles)
 	if !ok {
 		return
 	}
@@ -44,7 +44,7 @@ func (a *App) applyIconLegendEvent(ev dlg.Event) {
 // painters use (panellist suffix styles, FolderIcon colours). Fileindex states have their own
 // legend (fileIndexLegend).
 func (a *App) fileListIconLegend() []primitive.LegendItem {
-	th := a.styles
+	th := &a.styles
 	rows := []struct {
 		icon  string
 		style tcell.Style

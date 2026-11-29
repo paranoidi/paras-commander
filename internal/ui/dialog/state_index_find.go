@@ -50,7 +50,7 @@ func (a *IndexFindAdvanced) Clear() { *a = IndexFindAdvanced{Expanded: a.Expande
 
 // Summary is the settings summary for the separator above the results, fitted to width cells
 // ("" when everything is the default).
-func (a IndexFindAdvanced) Summary(styles theme.Theme, width int) string {
+func (a IndexFindAdvanced) Summary(styles *theme.Theme, width int) string {
 	var terms []string
 	if tag := a.Mode.Tag(); tag != "" {
 		terms = append(terms, tag)

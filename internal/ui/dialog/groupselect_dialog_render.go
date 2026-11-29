@@ -8,7 +8,7 @@ import (
 
 // DrawGroupSelectDialog renders the Select / Unselect group modal, or its saved-pattern picker /
 // save prompt (Screen).
-func DrawGroupSelectDialog(screen tcell.Screen, layout Layout, state GroupSelectState, styles theme.Theme) {
+func DrawGroupSelectDialog(screen tcell.Screen, layout Layout, state GroupSelectState, styles *theme.Theme) {
 	s := state.Screen(layout, styles)
 	dlg.Draw(screen, layout.Width, layout.Height, s.Spec, *s.Focus, styles)
 }

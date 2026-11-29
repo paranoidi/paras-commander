@@ -48,7 +48,7 @@ func (a *App) paintOverlay(kind ui.OverlayKind, paint func(layout ui.Layout) dia
 	if overlayAreaChanged(&a.overlays[kind], paint(layout)) {
 		return false
 	}
-	ui.PaintTransientStatusMessage(a.screen, layout, a.model, a.styles)
+	ui.PaintTransientStatusMessage(a.screen, layout, a.model, &a.styles)
 	a.emitScreenAfterPartialPaint()
 	return true
 }
@@ -69,7 +69,7 @@ func (a *App) paintFindDialogOverlay() bool {
 		return false
 	}
 	return a.paintOverlay(ui.OverlayFind, func(layout ui.Layout) dialog.PaintedArea {
-		return ui.PaintFindDialog(a.screen, layout, &a.model.FindDialog, a.styles, a.model.UseNerdfontIcons, a.model.PanelScrollbar, a.model.DiskUsage, a.model.PinnedItems, a.model.JobPathMarks)
+		return ui.PaintFindDialog(a.screen, layout, &a.model.FindDialog, &a.styles, a.model.UseNerdfontIcons, a.model.PanelScrollbar, a.model.DiskUsage, a.model.PinnedItems, a.model.JobPathMarks)
 	})
 }
 
@@ -83,7 +83,7 @@ func (a *App) paintFileDialogOverlay() bool {
 		if a.model.FileDialog.DialogType == dialog.FileDialogMassRename && a.model.FileDialog.MassRenamePhase == dialog.MassRenamePhaseMain {
 			a.dialogCtrl.RecomputeMassRenamePreview()
 		}
-		return ui.PaintFileDialog(a.screen, layout, a.model.FileDialog, a.styles, a.model.UseNerdfontIcons, a.model.PanelScrollbar)
+		return ui.PaintFileDialog(a.screen, layout, a.model.FileDialog, &a.styles, a.model.UseNerdfontIcons, a.model.PanelScrollbar)
 	})
 }
 
@@ -105,7 +105,7 @@ func (a *App) paintJumpDialogOverlay() bool {
 		return false
 	}
 	return a.paintOverlay(ui.OverlayJump, func(layout ui.Layout) dialog.PaintedArea {
-		return ui.PaintJumpDialog(a.screen, layout, &a.model, a.styles)
+		return ui.PaintJumpDialog(a.screen, layout, &a.model, &a.styles)
 	})
 }
 
@@ -252,12 +252,12 @@ func (a *App) renderBrowserListNavUpdate(panelID int, cursorOnly bool) {
 	if cursorOnly {
 		paint = ui.PaintBrowserCursorMovePanelOnly
 	}
-	if layout.TooSmall || !paint(a.screen, layout, model, a.styles, panelID) {
+	if layout.TooSmall || !paint(a.screen, layout, model, &a.styles, panelID) {
 		a.render()
 		return
 	}
-	ui.DrawMenuBarPermissionTailOnly(a.screen, layout, model, a.styles)
-	ui.PaintTransientStatusMessage(a.screen, layout, model, a.styles)
+	ui.DrawMenuBarPermissionTailOnly(a.screen, layout, model, &a.styles)
+	ui.PaintTransientStatusMessage(a.screen, layout, model, &a.styles)
 	a.emitScreenAfterPartialPaint()
 	if a.diskUsageScanBusy() {
 		a.disk.deferPoll.Store(true)
@@ -312,10 +312,10 @@ func (a *App) paintDiskUsageBrowserUpdate() bool {
 		return false
 	}
 	model := a.snapshotModelForBrowserPaint()
-	if !ui.PaintDiskUsageBrowserPanelsOnly(a.screen, layout, model, a.styles) {
+	if !ui.PaintDiskUsageBrowserPanelsOnly(a.screen, layout, model, &a.styles) {
 		return false
 	}
-	ui.PaintTransientStatusMessage(a.screen, layout, model, a.styles)
+	ui.PaintTransientStatusMessage(a.screen, layout, model, &a.styles)
 	a.emitScreenAfterPartialPaint()
 	return true
 }
@@ -388,7 +388,7 @@ func (a *App) render() {
 	modelSnapshot.CursorNameHintPinOutPrimary = &a.model.Primary.CursorNameHintPinned
 	modelSnapshot.CursorNameHintPinOutSecondary = &a.model.Secondary.CursorNameHintPinned
 	modelSnapshot.HideInactivePanel = a.effectiveHideInactivePanel()
-	a.overlays = ui.Render(a.screen, modelSnapshot, a.styles)
+	a.overlays = ui.Render(a.screen, modelSnapshot, &a.styles)
 	a.syncTerminalPanelCursor()
 	a.emitScreenAfterFullRender()
 	a.armSpinnerRedrawTimer()
@@ -521,7 +521,7 @@ func (a *App) drawMenuBarJobsStripOnly() (painted, lightbarExited bool) {
 	}
 	a.refreshMenuBarJobsStrip()
 	menus := menu.ActiveDefinitions(a.model.MenuDefinitions)
-	painted, lightbarExited = ui.DrawMenuBarJobsGapOnly(a.screen, layout, a.model, menus, a.styles)
+	painted, lightbarExited = ui.DrawMenuBarJobsGapOnly(a.screen, layout, a.model, menus, &a.styles)
 	if !painted {
 		return false, false
 	}

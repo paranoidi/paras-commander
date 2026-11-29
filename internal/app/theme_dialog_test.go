@@ -39,11 +39,11 @@ func TestThemeDialogAppliesThemeImmediately(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  defaultTheme,
+		Theme:  *defaultTheme,
 		Paths:  appPaths,
 		ThemeChoices: []theme.NamedTheme{
-			{Name: defaultTheme.Name, Label: "Default", Theme: defaultTheme},
-			{Name: secondTheme.Name, Label: "Test Theme", Theme: secondTheme},
+			{Name: defaultTheme.Name, Label: "Default", Theme: *defaultTheme},
+			{Name: secondTheme.Name, Label: "Test Theme", Theme: *secondTheme},
 		},
 	})
 
@@ -96,11 +96,11 @@ func TestThemeDialogNavigatePreviewsWithoutPersist(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  defaultTheme,
+		Theme:  *defaultTheme,
 		Paths:  themePaths,
 		ThemeChoices: []theme.NamedTheme{
-			{Name: defaultTheme.Name, Label: "Default", Theme: defaultTheme},
-			{Name: secondTheme.Name, Label: "Test Theme", Theme: secondTheme},
+			{Name: defaultTheme.Name, Label: "Default", Theme: *defaultTheme},
+			{Name: secondTheme.Name, Label: "Test Theme", Theme: *secondTheme},
 		},
 	})
 
@@ -147,11 +147,11 @@ func TestThemeDialogEscRevertsPreview(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  defaultTheme,
+		Theme:  *defaultTheme,
 		Paths:  themePaths,
 		ThemeChoices: []theme.NamedTheme{
-			{Name: defaultTheme.Name, Label: "Default", Theme: defaultTheme},
-			{Name: secondTheme.Name, Label: "Test Theme", Theme: secondTheme},
+			{Name: defaultTheme.Name, Label: "Default", Theme: *defaultTheme},
+			{Name: secondTheme.Name, Label: "Test Theme", Theme: *secondTheme},
 		},
 	})
 
@@ -195,7 +195,7 @@ func newFilePreviewThemePickerTestApp(t *testing.T) (*App, config.Paths) {
 			return dir, nil
 		},
 		Config: cfg,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 		Paths:  appPaths,
 	})
 	app.model.ViewMode = ui.ViewFilePreview
@@ -306,9 +306,9 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  defaultTheme,
+		Theme:  *defaultTheme,
 		ThemeChoices: []theme.NamedTheme{
-			{Name: defaultTheme.Name, Label: "Default", Theme: defaultTheme},
+			{Name: defaultTheme.Name, Label: "Default", Theme: *defaultTheme},
 		},
 	})
 

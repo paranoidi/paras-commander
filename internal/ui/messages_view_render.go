@@ -16,7 +16,7 @@ func drawMessagesView(
 	layout Layout,
 	state MessagesViewState,
 	entries []MessageLogEntry,
-	styles theme.Theme,
+	styles *theme.Theme,
 	chromeBlocked bool,
 	orientation SplitOrientation,
 	hover ListRowHover,

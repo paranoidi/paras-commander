@@ -82,7 +82,7 @@ func TestPaintBrowserCursorMovePanelOnlyScope(t *testing.T) {
 	styles := theme.Default()
 	sentinelX, sentinelY := layout.Secondary.X+3, layout.Secondary.Y+layout.Secondary.Height-3
 
-	run := func(t *testing.T, secondary panel.State, paint func(tcell.Screen, Layout, Model, theme.Theme, int) bool) (survived bool) {
+	run := func(t *testing.T, secondary panel.State, paint func(tcell.Screen, Layout, Model, *theme.Theme, int) bool) (survived bool) {
 		screen := tcell.NewSimulationScreen("UTF-8")
 		if err := screen.Init(); err != nil {
 			t.Fatalf("Init: %v", err)

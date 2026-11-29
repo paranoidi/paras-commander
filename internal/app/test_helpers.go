@@ -110,7 +110,7 @@ func activateFileMenuItem(t *testing.T, app *App, shortcut rune) {
 	}
 }
 
-func loadTestTheme(t *testing.T) (theme.Theme, config.Paths) {
+func loadTestTheme(t *testing.T) (*theme.Theme, config.Paths) {
 	t.Helper()
 	data := theme.TestThemeBytes(t, nil)
 	dir := t.TempDir()
@@ -123,7 +123,7 @@ func loadTestTheme(t *testing.T) (theme.Theme, config.Paths) {
 		t.Fatalf("LoadFile: %v", err)
 	}
 	paths := config.Paths{ThemesDir: dir}.WithResolvedLocations()
-	return th, paths
+	return &th, paths
 }
 
 func testAppMinimal(t *testing.T) *App {

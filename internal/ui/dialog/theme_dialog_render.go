@@ -28,7 +28,7 @@ const (
 // ThemeSamplePainter paints one app sample at x, y, width wide, leaving every row from maxY on
 // alone. The samples draw with the app's own chrome helpers, which package dialog cannot reach, so
 // the caller of DrawThemeDialog supplies them.
-type ThemeSamplePainter func(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme)
+type ThemeSamplePainter func(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme)
 
 // ThemeAppSamples are the samples of the app preview pages; a nil painter leaves its rows blank.
 type ThemeAppSamples struct {
@@ -48,7 +48,7 @@ type themePreviewCtx struct {
 	left, y, width       int
 	rightBorderCol, maxY int
 	app                  ThemeAppSamples
-	styles               theme.Theme
+	styles               *theme.Theme
 	activeInput          draw.Rect
 }
 
@@ -113,7 +113,7 @@ func themeDialogListWidth(state ThemeDialogState) int {
 }
 
 // ThemeDialogListRows returns the theme list's height on layout, or 0 when the dialog does not fit.
-func ThemeDialogListRows(state ThemeDialogState, layout Layout, styles theme.Theme) int {
+func ThemeDialogListRows(state ThemeDialogState, layout Layout, styles *theme.Theme) int {
 	return fittedListHeight(themeFrame(state, layout, styles), layout, ThemeList)
 }
 
@@ -125,7 +125,7 @@ func EnsureThemeListScroll(state *ThemeDialogState, listRows int) {
 // ThemeDialogView describes the theme dialog: a fuzzy filter input steering a radio-marked list
 // (the cursor row's radio is lit) next to a reserved preview pane (painted by DrawThemeDialog),
 // over OK / Cancel, fitted to layout: on a short screen the list and the pane shrink together.
-func ThemeDialogView(state ThemeDialogState, layout Layout, styles theme.Theme) dlg.Spec {
+func ThemeDialogView(state ThemeDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
 	spec, _ := fillList(themeFrame(state, layout, styles), layout, ThemeList, func(height, _ int) dlg.Item {
 		list := dlg.Item{
 			ID: ThemeList, Kind: dlg.KindList, Driven: true, Markers: true,
@@ -147,7 +147,7 @@ func ThemeDialogView(state ThemeDialogState, layout Layout, styles theme.Theme) 
 }
 
 // themeFrame is the theme dialog spec with an empty list as tall as the choices.
-func themeFrame(state ThemeDialogState, layout Layout, styles theme.Theme) dlg.Spec {
+func themeFrame(state ThemeDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
 	const previewWidthMin = 60 // width the right column asks for
 	previewRows := themePreviewRows()
 	listWidth := themeDialogListWidth(state)
@@ -169,7 +169,7 @@ func themeFrame(state ThemeDialogState, layout Layout, styles theme.Theme) dlg.S
 }
 
 // DrawThemeDialog paints the theme dialog; app supplies the samples of the app preview page.
-func DrawThemeDialog(screen tcell.Screen, layout Layout, state ThemeDialogState, styles theme.Theme, app ThemeAppSamples) {
+func DrawThemeDialog(screen tcell.Screen, layout Layout, state ThemeDialogState, styles *theme.Theme, app ThemeAppSamples) {
 	if len(state.Choices) == 0 {
 		return
 	}
@@ -187,7 +187,7 @@ func DrawThemeDialog(screen tcell.Screen, layout Layout, state ThemeDialogState,
 
 // drawThemePreview paints the widget preview in the pane right of the list: the vertical rule
 // (with its tees on the frame) and the samples of preview page index page in the theme being previewed.
-func drawThemePreview(screen tcell.Screen, p dlg.Placement, pane draw.Rect, page int, app ThemeAppSamples, styles theme.Theme) {
+func drawThemePreview(screen tcell.Screen, p dlg.Placement, pane draw.Rect, page int, app ThemeAppSamples, styles *theme.Theme) {
 	rect := p.Rect
 	_, dbg, _ := styles.DialogSurface.Decompose()
 	borderStyle := styles.DialogFrame.Background(dbg)
@@ -313,11 +313,12 @@ func paintThemeInputPage(c *themePreviewCtx) {
 	}
 	previewY += len(themeSampleCompletionItems) + 2 // input row, dropdown rows, blank row
 
+	altStyles := styles.WithAltMnemonics() // dialog.accent_alt: the mnemonic as drawn when it needs Alt
 	if fits(previewY) {
 		draw.DrawDialogCheckbox(screen, previewLeft, previewY, "Selected", 'S', true, false, false, styles)
 		// Shows dialog.accent_alt: the mnemonic as drawn when it needs Alt (focus in an input).
 		x := previewLeft + draw.DialogOptionWidth("Selected") + 2
-		draw.DrawDialogCheckbox(screen, x, previewY, "Unselected", 'U', false, false, false, styles.WithAltMnemonics())
+		draw.DrawDialogCheckbox(screen, x, previewY, "Unselected", 'U', false, false, false, &altStyles)
 	}
 	previewY += 2 // blank row before the buttons
 
@@ -330,7 +331,7 @@ func paintThemeInputPage(c *themePreviewCtx) {
 		btnWidth += btnGap + draw.DialogButtonWidth("Delete")
 	}
 	// Second row, after a blank one: the same buttons with letters that need Alt (accent_alt forms).
-	for _, rowStyles := range []theme.Theme{styles, styles.WithAltMnemonics()} {
+	for _, rowStyles := range []*theme.Theme{styles, &altStyles} {
 		x := max(previewLeft, previewLeft+(previewWidth-btnWidth)/2)
 		if fits(previewY) {
 			draw.DrawDialogButton(screen, x, previewY, "Selected", 'S', true, false, false, rowStyles)

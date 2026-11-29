@@ -24,7 +24,7 @@ func massRenamePatternLabelText(state FileDialogState) string {
 
 // MassRenameMarkerWidth returns the drawn marker width for styles' radio/checkbox icons
 // (mirrors DrawDialogRadio / DrawDialogCheckbox).
-func MassRenameMarkerWidth(styles theme.Theme) int {
+func MassRenameMarkerWidth(styles *theme.Theme) int {
 	m := 0
 	for _, icon := range []string{styles.IconDialogRadio(false), styles.IconDialogRadio(true), styles.IconDialogCheckbox(false), styles.IconDialogCheckbox(true)} {
 		m = max(m, utf8.RuneCountInString(" "+icon+" "))

@@ -50,6 +50,6 @@ func (s *StatusCommandsDialogState) Apply(ev dlg.Event) {
 }
 
 // DrawStatusCommandsDialog paints the status-commands dialog from its widget spec.
-func DrawStatusCommandsDialog(screen tcell.Screen, layout Layout, state StatusCommandsDialogState, styles theme.Theme) {
+func DrawStatusCommandsDialog(screen tcell.Screen, layout Layout, state StatusCommandsDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, StatusCommandsDialogView(state), state.Focus, styles)
 }

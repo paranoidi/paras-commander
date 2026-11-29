@@ -22,7 +22,7 @@ import (
 type fakeHost struct {
 	model                *ui.Model
 	cfg                  config.Config
-	styles               theme.Theme
+	styles               *theme.Theme
 	inactive             int // inactive panel ID
 	messages             []string
 	launchedAsFileViewer bool
@@ -134,7 +134,7 @@ func (f *fakeHost) HandleFileDialogFieldKey(*tcell.EventKey, *dialog.FileDialogF
 	return false
 }
 func (f *fakeHost) Config() config.Config        { return f.cfg }
-func (f *fakeHost) Styles() theme.Theme          { return f.styles }
+func (f *fakeHost) Styles() *theme.Theme         { return f.styles }
 func (f *fakeHost) SetPreviewStyle(style string) { f.cfg.Preview.Style = style }
 func (f *fakeHost) ApplyPreviewStyle(name string) bool {
 	f.cfg.Preview.Style = config.NormalizePreviewStyle(name)

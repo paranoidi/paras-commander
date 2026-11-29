@@ -7,7 +7,7 @@ import (
 )
 
 // DrawConfigDialog paints the Configuration modal, or one of its Yes/No sub-confirms (Screen).
-func DrawConfigDialog(screen tcell.Screen, layout Layout, state ConfigDialogState, styles theme.Theme) {
+func DrawConfigDialog(screen tcell.Screen, layout Layout, state ConfigDialogState, styles *theme.Theme) {
 	s := state.Screen()
 	dlg.Draw(screen, layout.Width, layout.Height, s.Spec, *s.Focus, styles)
 }

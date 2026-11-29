@@ -13,7 +13,7 @@ const filePreviewSearchLabel = "search: "
 // drawFilePreviewSearchBar paints the incremental search query row directly above the footer.
 // noMatch styles the whole row with styles.FuzzyInputNomatch, matching the file-list fuzzy
 // filter's no-results styling, when the query has no matches in the previewed text.
-func drawFilePreviewSearchBar(screen tcell.Screen, rect Rect, field dialog.FileDialogField, noMatch bool, styles theme.Theme) {
+func drawFilePreviewSearchBar(screen tcell.Screen, rect Rect, field dialog.FileDialogField, noMatch bool, styles *theme.Theme) {
 	if rect.Height < 1 || rect.Width < 1 {
 		return
 	}

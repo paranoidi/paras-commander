@@ -19,13 +19,13 @@ const pinMinWidth = 36
 // PinDialogListRows returns the Pin dialog's list height on layout, or 0 when the dialog does not
 // fit.
 func PinDialogListRows(layout Layout) int {
-	return fittedListHeight(pinFrame(PinDialogState{}, layout, theme.Theme{}, ""), layout, PinList)
+	return fittedListHeight(pinFrame(PinDialogState{}, layout, &theme.Theme{}, ""), layout, PinList)
 }
 
 // pinList is the pin list item: the ranked items with their fuzzy highlights, icons and
 // missing-path variant. Rows whose item index is out of range stay blank so row indices keep
 // matching state.Ranked.
-func pinList(state PinDialogState, items []PinDialogItem, listRows int, styles theme.Theme) dlg.Item {
+func pinList(state PinDialogState, items []PinDialogItem, listRows int, styles *theme.Theme) dlg.Item {
 	list := dlg.Item{
 		ID: PinList, Kind: dlg.KindList, Driven: true, Fit: dlg.FitPath, Scrollbar: true,
 		Cursor: state.Selected, Offset: state.ListScroll, Height: listRows,
@@ -54,7 +54,7 @@ func EnsurePinListScroll(state *PinDialogState, listRows int) {
 
 // PinDialogView describes the Pin dialog: a filter input that steers the pin list below it, a
 // blank row and no buttons. The filter always holds focus.
-func PinDialogView(state PinDialogState, items []PinDialogItem, layout Layout, styles theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
+func PinDialogView(state PinDialogState, items []PinDialogItem, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
 	spec, _ := fillList(pinFrame(state, layout, styles, scrollbarStyle), layout, PinList, func(height, _ int) dlg.Item {
 		return pinList(state, items, height, styles)
 	})
@@ -63,7 +63,7 @@ func PinDialogView(state PinDialogState, items []PinDialogItem, layout Layout, s
 
 // pinFrame is the Pin spec with an empty list as tall as a picker list wants. There is no button
 // strip: Esc closes, and the open-in-panel, remove and Enter actions cover what buttons would.
-func pinFrame(state PinDialogState, layout Layout, styles theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
+func pinFrame(state PinDialogState, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
 	filter := dlg.Item{
 		ID: PinFilter, Kind: dlg.KindInput, Drives: PinList, LeadingIcon: styles.IconSearchIcon(),
 		Value: state.Query, Cursor: state.QueryCursor, Scroll: state.QueryScroll,
@@ -81,6 +81,6 @@ func pinFrame(state PinDialogState, layout Layout, styles theme.Theme, scrollbar
 
 // DrawPinDialog paints the Pin dialog: a fuzzy-filterable, most-recently-pinned-first list of
 // pinned files and directories. There are no buttons; Esc closes.
-func DrawPinDialog(screen tcell.Screen, layout Layout, state PinDialogState, items []PinDialogItem, styles theme.Theme, scrollbarStyle uiscrollbar.Style) {
+func DrawPinDialog(screen tcell.Screen, layout Layout, state PinDialogState, items []PinDialogItem, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) {
 	dlg.Draw(screen, layout.Width, layout.Height, PinDialogView(state, items, layout, styles, scrollbarStyle), PinFilter, styles)
 }

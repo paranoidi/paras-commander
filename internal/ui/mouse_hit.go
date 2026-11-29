@@ -26,7 +26,7 @@ func MenuBarMenuAt(layout Layout, model *Model, x, y int) (int, bool) {
 }
 
 // PanelTabAt returns the panel and slot (1-based) of the tab drawn at (x, y).
-func PanelTabAt(layout Layout, model *Model, styles theme.Theme, x, y int) (panelID, slot int, ok bool) {
+func PanelTabAt(layout Layout, model *Model, styles *theme.Theme, x, y int) (panelID, slot int, ok bool) {
 	for _, id := range [...]int{PrimaryPanel, SecondaryPanel} {
 		rect, tabs := model.panelTabBar(layout, styles, id)
 		if !rect.Contains(x, y) {
@@ -83,7 +83,7 @@ func FooterHoverAt(layout Layout, model *Model, x, y int) FooterHover {
 // panelID's file list frame file. It reuses the title painter's layout (newPanelTitleRow), so it
 // is false wherever no segment is drawn and while the title shows the quick filter or a
 // quick-view directory overlay.
-func PanelTitleSegmentAt(file Rect, model *Model, panelID int, styles theme.Theme, x, y int) (PanelTitleSegment, bool) {
+func PanelTitleSegmentAt(file Rect, model *Model, panelID int, styles *theme.Theme, x, y int) (PanelTitleSegment, bool) {
 	if file.Width <= 0 || file.Height <= 0 || y != file.Y {
 		return PanelTitleSegment{}, false
 	}

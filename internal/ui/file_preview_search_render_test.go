@@ -61,7 +61,7 @@ func TestRenderFilePreviewSearchBarNerdfontIcon(t *testing.T) {
 
 func TestRenderFilePreviewSearchBarIconStyle(t *testing.T) {
 	const width, height = 80, 12
-	iconStyle := func(styles theme.Theme) (icon, row tcell.Style) {
+	iconStyle := func(styles *theme.Theme) (icon, row tcell.Style) {
 		screen := tcell.NewSimulationScreen("UTF-8")
 		if err := screen.Init(); err != nil {
 			t.Fatalf("Init() error = %v", err)

@@ -466,10 +466,10 @@ func Place(screenW, screenH int, spec Spec) (Placement, bool) {
 
 // SetButtonCaps makes t's [icons.dialog.button] caps the ones every dialog button is drawn and
 // measured with; the app's single theme-apply path calls it.
-func SetButtonCaps(t theme.Theme) { draw.SetButtonCaps(t) }
+func SetButtonCaps(t *theme.Theme) { draw.SetButtonCaps(t) }
 
 // MarkerWidth is the width of a radio or checkbox marker in the theme's icons, for Spec.MarkerWidth.
-func MarkerWidth(styles theme.Theme) int {
+func MarkerWidth(styles *theme.Theme) int {
 	return max(
 		utf8.RuneCountInString(draw.RadioMarker(styles, false)),
 		utf8.RuneCountInString(draw.CheckboxMarker(styles, false)),
@@ -487,9 +487,10 @@ func liveMnemonic(it Item, inInput bool) rune {
 
 // mnemonicStyles is styles with the shortcut-letter accents swapped for their Alt forms
 // (Theme.WithAltMnemonics) when the letters need Alt.
-func mnemonicStyles(styles theme.Theme, alt bool) theme.Theme {
+func mnemonicStyles(styles *theme.Theme, alt bool) *theme.Theme {
 	if alt {
-		return styles.WithAltMnemonics()
+		alt := styles.WithAltMnemonics()
+		return &alt
 	}
 	return styles
 }
@@ -497,7 +498,7 @@ func mnemonicStyles(styles theme.Theme, alt bool) theme.Theme {
 // Draw paints spec with focus on the widget named by focus (an empty or unknown ID focuses the
 // first widget). It returns the placement it drew, for callers that paint overlays on its rects;
 // ok is false when the dialog does not fit and nothing was drawn.
-func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles theme.Theme) (p Placement, ok bool) {
+func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles *theme.Theme) (p Placement, ok bool) {
 	p, ok = Place(screenW, screenH, spec)
 	if !ok {
 		return p, false
@@ -507,7 +508,8 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 	inInput := found && isInput(spec, cur)
 	styles = mnemonicStyles(styles, needsAlt(spec, inInput))
 	if spec.PanelChrome {
-		styles = styles.DialogOnPanelChrome()
+		chrome := styles.DialogOnPanelChrome()
+		styles = &chrome
 	}
 	borderStyle := draw.DrawDialogFrame(screen, p.Rect, spec.Title, styles)
 	_, surface, _ := styles.DialogSurface.Decompose()
@@ -584,7 +586,7 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 }
 
 // drawButtonStrip paints the separator above the buttons (with ButtonsLabel) and the strip.
-func drawButtonStrip(screen tcell.Screen, spec Spec, p Placement, focus ID, borderStyle tcell.Style, styles theme.Theme) {
+func drawButtonStrip(screen tcell.Screen, spec Spec, p Placement, focus ID, borderStyle tcell.Style, styles *theme.Theme) {
 	if spec.ButtonsLabel == "" {
 		draw.DrawDialogHSeparator(screen, p.Rect, p.SepY, borderStyle)
 	} else {
@@ -603,7 +605,7 @@ func drawButtonStrip(screen tcell.Screen, spec Spec, p Placement, focus ID, bord
 
 // drawTooltip paints the focused widget's Tooltip box (see PaintTooltipFor). It returns the box's
 // rect; a box that fits nowhere is not drawn (empty rect).
-func drawTooltip(screen tcell.Screen, p Placement, it Item, styles theme.Theme) Rect {
+func drawTooltip(screen tcell.Screen, p Placement, it Item, styles *theme.Theme) Rect {
 	pi, ok := p.Item(it.ID)
 	if !ok {
 		return Rect{}
@@ -617,7 +619,7 @@ func drawTooltip(screen tcell.Screen, p Placement, it Item, styles theme.Theme) 
 // the box's rect; a box that fits nowhere is not drawn (empty rect). It is also the tooltip delay
 // gate: nothing is painted (empty rect) until the same tooltip has been asked for across redraws
 // for styles.TooltipDelay, when a wake-up redraw is posted to screen.
-func PaintTooltipFor(screen tcell.Screen, p Placement, widget Rect, text string, styles theme.Theme) Rect {
+func PaintTooltipFor(screen tcell.Screen, p Placement, widget Rect, text string, styles *theme.Theme) Rect {
 	if !theTooltipGate.due(tooltipKey{p.Rect, widget, text}, time.Now(), styles.TooltipDelay, wakeScreen(screen)) {
 		return Rect{}
 	}
@@ -642,7 +644,7 @@ func PaintTooltipFor(screen tcell.Screen, p Placement, widget Rect, text string,
 	return Rect{}
 }
 
-func drawInput(screen tcell.Screen, r Rect, it Item, focused bool, styles theme.Theme) {
+func drawInput(screen tcell.Screen, r Rect, it Item, focused bool, styles *theme.Theme) {
 	if it.Simple {
 		draw.DrawSimpleDialogInput(screen, r.X, r.Y, r.Width, it.Value, it.Cursor, focused, it.Invalid, styles)
 		return
@@ -701,7 +703,7 @@ func listFocused(spec Spec, focus, id ID) bool {
 }
 
 // drawList paints the visible rows of a list (pi is its placement) and its scrollbar.
-func drawList(screen tcell.Screen, dialogRect Rect, pi PlacedItem, it Item, focused bool, sbStyle uiscrollbar.Style, borderStyle tcell.Style, styles theme.Theme) {
+func drawList(screen tcell.Screen, dialogRect Rect, pi PlacedItem, it Item, focused bool, sbStyle uiscrollbar.Style, borderStyle tcell.Style, styles *theme.Theme) {
 	r := pi.Rect
 	_, surface, _ := styles.DialogSurface.Decompose()
 	for row := 0; row < r.Height; row++ {
@@ -750,7 +752,7 @@ func drawList(screen tcell.Screen, dialogRect Rect, pi PlacedItem, it Item, focu
 
 // drawMarkerRow paints marker and the fitted text of rw in an option row of width w: a row of a
 // Markers list or one cell of a CellColumns list. checked lights the marker.
-func drawMarkerRow(screen tcell.Screen, x, y, w int, marker string, rw ListRow, it Item, isCursor, checked bool, styles theme.Theme) {
+func drawMarkerRow(screen tcell.Screen, x, y, w int, marker string, rw ListRow, it Item, isCursor, checked bool, styles *theme.Theme) {
 	markerStyle, style := styles.DialogOptionMarkerStyles(isCursor, checked)
 	if it.Inert {
 		style = styles.DialogOptionDisabledStyle()
@@ -771,7 +773,7 @@ func drawMarkerRow(screen tcell.Screen, x, y, w int, marker string, rw ListRow, 
 // drawPlainRow paints one row of a list without Markers: the optional icon, the fitted text with
 // its fuzzy highlights over its own spans and the trailing marks, in the header, cursor, invalid
 // or plain row style.
-func drawPlainRow(screen tcell.Screen, x, y, w int, rw ListRow, it Item, isCursor bool, styles theme.Theme) {
+func drawPlainRow(screen tcell.Screen, x, y, w int, rw ListRow, it Item, isCursor bool, styles *theme.Theme) {
 	_, surface, _ := styles.DialogSurface.Decompose()
 	base := styles.DialogText.Background(surface)
 	match := styles.FuzzyHighlight

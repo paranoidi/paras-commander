@@ -13,7 +13,7 @@ import (
 // buttonCaps is [start, end] of the applied theme ([icons.dialog.button]). Layout measures
 // buttons without a theme in hand, so the app sets the caps once per theme apply (SetButtonCaps)
 // and drawing reads the same pair: measured and drawn widths always agree.
-// ponytail: process-wide like SetListScroll; thread theme.Theme through dlg.Place if two themes
+// ponytail: process-wide like SetListScroll; thread *theme.Theme through dlg.Place if two themes
 // ever need to be laid out at once.
 var buttonCaps atomic.Pointer[capSet]
 
@@ -23,7 +23,7 @@ type capSet struct {
 	styled     bool
 }
 
-func capSetOf(t theme.Theme) *capSet {
+func capSetOf(t *theme.Theme) *capSet {
 	start, end := t.DialogButtonCaps()
 	return &capSet{start: start, end: end, styled: t.DialogButtonCapsStyled()}
 }
@@ -32,7 +32,7 @@ var defaultButtonCaps = sync.OnceValue(func() *capSet { return capSetOf(theme.De
 
 // SetButtonCaps makes t's [icons.dialog.button] caps the ones every dialog button is drawn and
 // measured with.
-func SetButtonCaps(t theme.Theme) { buttonCaps.Store(capSetOf(t)) }
+func SetButtonCaps(t *theme.Theme) { buttonCaps.Store(capSetOf(t)) }
 
 func activeButtonCaps() *capSet {
 	if p := buttonCaps.Load(); p != nil {
@@ -82,7 +82,7 @@ func drawCap(screen tcell.Screen, x, y int, s string, base, cap tcell.Style) int
 // shortcut is the letter inside label to highlight (e.g. 'O' for "OK").
 // Output shape: start cap, label, end cap ([icons.dialog.button]), all on the state's background.
 // Returns the rendered width in rune columns.
-func DrawDialogButton(screen tcell.Screen, x, y int, label string, shortcut rune, focused, destructive, disabled bool, styles theme.Theme) int {
+func DrawDialogButton(screen tcell.Screen, x, y int, label string, shortcut rune, focused, destructive, disabled bool, styles *theme.Theme) int {
 	// The focused button's letter takes its own accent (the face may be light), an unfocused one
 	// dialog.accent; Theme.WithAltMnemonics swaps in the Alt forms of both.
 	baseStyle, caps, accent := styles.DialogButtonInactive, styles.DialogButtonInactiveCaps, styles.DialogAccent

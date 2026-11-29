@@ -1413,14 +1413,14 @@ var builtInThemeLabels = map[string]string{
 	defaultName: "Default",
 }
 
-// Default returns the embedded default theme. The embedded asset is expected to
+// Default returns a fresh copy of the embedded default theme. The embedded asset is expected to
 // be valid; a panic here means the binary was built with a broken built-in theme.
-func Default() Theme {
+func Default() *Theme {
 	value, err := LoadBuiltIn(defaultName)
 	if err != nil {
 		panic(err)
 	}
-	return value
+	return &value
 }
 
 // ponytail: cached Themes share their inner maps (Icons, PanelFileIconFG, DiskUsageBarIconFG, palette); callers treat them read-only.

@@ -7,7 +7,7 @@ import (
 )
 
 // DrawHostKeyDialog paints the host key prompt from its widget spec (see HostKeyView).
-func DrawHostKeyDialog(screen tcell.Screen, layout Layout, state HostKeyDialogState, styles theme.Theme) {
+func DrawHostKeyDialog(screen tcell.Screen, layout Layout, state HostKeyDialogState, styles *theme.Theme) {
 	if !state.Open {
 		return
 	}

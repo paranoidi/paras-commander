@@ -229,7 +229,7 @@ func moveFocusInButtonGrid(grid [][]int, focus int, key tcell.Key) (int, bool) {
 	}
 }
 
-func drawJobsConflictPanel(screen tcell.Screen, rect Rect, state JobsViewState, sel JobEntry, styles theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
+func drawJobsConflictPanel(screen tcell.Screen, rect Rect, state JobsViewState, sel JobEntry, styles *theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
 	b := sel.PendingBlocker
 	if b == nil || rect.Height < 3 {
 		return
@@ -243,7 +243,7 @@ func drawJobsConflictPanel(screen tcell.Screen, rect Rect, state JobsViewState, 
 	}
 }
 
-func drawJobsDiskSpacePanel(screen tcell.Screen, rect Rect, state JobsViewState, b *jobs.BlockerDetails, styles theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
+func drawJobsDiskSpacePanel(screen tcell.Screen, rect Rect, state JobsViewState, b *jobs.BlockerDetails, styles *theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
 	d := b.DiskSpace
 	if d == nil {
 		return
@@ -314,7 +314,7 @@ func drawJobsDiskSpacePanel(screen tcell.Screen, rect Rect, state JobsViewState,
 	}
 }
 
-func drawJobsFileConflictPanel(screen tcell.Screen, rect Rect, state JobsViewState, c *jobs.ConflictEvent, styles theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
+func drawJobsFileConflictPanel(screen tcell.Screen, rect Rect, state JobsViewState, c *jobs.ConflictEvent, styles *theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
 	layout := drawAuxPanelChrome(screen, rect, " File exists ", "", focused, chromeBlocked, false, styles)
 	borderStyle := layout.Chrome.Frame
 	body := auxPanelBodyText(styles, chromeBlocked, layout.ContentBG)

@@ -52,7 +52,7 @@ func TestGitNotModifiedForegroundUnderDiskMeter(t *testing.T) {
 
 	cases := []struct {
 		name   string
-		styles theme.Theme
+		styles *theme.Theme
 		wantFG tcell.Color
 	}{
 		{"bar icon color", withIcon, withIcon.DiskUsageBarIconFG["panel.usage.normal"][theme.BarIconGit]},
@@ -76,7 +76,7 @@ func TestGitNotModifiedForegroundUnderDiskMeter(t *testing.T) {
 	}
 }
 
-func gitNotModifiedCellUnderMeter(t *testing.T, styles theme.Theme) (fg, bg tcell.Color) {
+func gitNotModifiedCellUnderMeter(t *testing.T, styles *theme.Theme) (fg, bg tcell.Color) {
 	t.Helper()
 	screen := tcell.NewSimulationScreen("UTF-8")
 	if err := screen.Init(); err != nil {

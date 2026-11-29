@@ -8,7 +8,7 @@ import (
 
 // PaintJumpDialog paints the jump-to-directory dialog of model (the full render and the partial
 // repaint share it) and returns the area it painted (zero when nothing was).
-func PaintJumpDialog(screen tcell.Screen, layout Layout, model *Model, styles theme.Theme) dialog.PaintedArea {
+func PaintJumpDialog(screen tcell.Screen, layout Layout, model *Model, styles *theme.Theme) dialog.PaintedArea {
 	st := &model.JumpDialog
 	if !st.Open {
 		return dialog.PaintedArea{}

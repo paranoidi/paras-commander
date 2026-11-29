@@ -23,7 +23,7 @@ func Screen(t *testing.T, w, h int) tcell.SimulationScreen {
 }
 
 // Theme returns the built-in default theme.
-func Theme(t *testing.T) theme.Theme {
+func Theme(t *testing.T) *theme.Theme {
 	t.Helper()
 	return theme.Default()
 }

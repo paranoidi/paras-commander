@@ -22,7 +22,7 @@ const (
 // filter drives it; section titles are Header rows, the key column a span) and a Close button,
 // fitted to the layout. listH is the list's height; ok is false when the dialog does not fit the
 // layout with at least helpMinListRows of them.
-func HelpDialogView(state HelpViewState, layout Layout, styles theme.Theme) (spec dlg.Spec, listH int, ok bool) {
+func HelpDialogView(state HelpViewState, layout Layout, styles *theme.Theme) (spec dlg.Spec, listH int, ok bool) {
 	prefW, height := helpDialogSize(layout)
 	title := state.Title
 	if title == "" {
@@ -50,7 +50,7 @@ func HelpDialogView(state HelpViewState, layout Layout, styles theme.Theme) (spe
 // entries formatted by FormatHelpRow to width, with their match ranges and the key column as a
 // span) with the cursor on the selected entry. With width <= 0 the rows carry only their Header
 // flags, enough for the viewport (HelpViewState.EnsureListScroll).
-func helpListItem(st HelpViewState, height, width int, styles theme.Theme) dlg.Item {
+func helpListItem(st HelpViewState, height, width int, styles *theme.Theme) dlg.Item {
 	visual := BuildHelpVisualRows(st.Entries, st.Ranked)
 	_, bg, _ := styles.DialogSurface.Decompose()
 	keyStyle := styles.DialogHelpKey.Background(bg)
@@ -87,7 +87,7 @@ func helpListItem(st HelpViewState, height, width int, styles theme.Theme) dlg.I
 
 // DrawHelpDialog renders the centered help dialog with fuzzy shortcut search from its widget spec,
 // with the entry list's scrollbar in scrollbarStyle.
-func DrawHelpDialog(screen tcell.Screen, layout Layout, state HelpViewState, styles theme.Theme, scrollbarStyle uiscrollbar.Style) {
+func DrawHelpDialog(screen tcell.Screen, layout Layout, state HelpViewState, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) {
 	if spec, _, fits := HelpDialogView(state, layout, styles); fits {
 		spec.ScrollbarStyle = scrollbarStyle
 		dlg.Draw(screen, layout.Width, layout.Height, spec, state.Focus, styles)

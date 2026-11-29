@@ -103,7 +103,7 @@ func TestCarouselForcesPanelZoomRegardlessOfConfigAndWidth(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.model.Primary.CarouselMode = true

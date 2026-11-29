@@ -10,7 +10,7 @@ import (
 )
 
 // DrawFilePreviewThemePicker paints the right-side theme list in F3 file view.
-func DrawFilePreviewThemePicker(screen tcell.Screen, rect geom.Rect, state FilePreviewThemePickerState, styles theme.Theme) {
+func DrawFilePreviewThemePicker(screen tcell.Screen, rect geom.Rect, state FilePreviewThemePickerState, styles *theme.Theme) {
 	if !state.Open || len(state.Choices) == 0 || rect.Width < 8 || rect.Height < 8 {
 		return
 	}

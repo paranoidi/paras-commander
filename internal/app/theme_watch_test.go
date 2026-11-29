@@ -114,10 +114,10 @@ func newThemeWatchTestApp(t *testing.T, themesDir string) *App {
 	return newTestApp(t, screen, Options{
 		CWD:    func() (string, error) { return dir, nil },
 		Config: config.Default(),
-		Theme:  defaultTheme,
+		Theme:  *defaultTheme,
 		Paths:  config.Paths{ThemesDir: themesDir}.WithResolvedLocations(),
 		ThemeChoices: []theme.NamedTheme{
-			{Name: defaultTheme.Name, Label: "Default", Theme: defaultTheme},
+			{Name: defaultTheme.Name, Label: "Default", Theme: *defaultTheme},
 		},
 	})
 }

@@ -12,7 +12,7 @@ import (
 
 // drawRows draws item as the driven list of the SFTP-shaped spec (the filter holds focus, so the
 // cursor row is lit) and returns the screen, the list's placement and the styles used.
-func drawRows(t *testing.T, item Item) (tcell.SimulationScreen, PlacedItem, theme.Theme) {
+func drawRows(t *testing.T, item Item) (tcell.SimulationScreen, PlacedItem, *theme.Theme) {
 	t.Helper()
 	screen := tcell.NewSimulationScreen("UTF-8")
 	if err := screen.Init(); err != nil {
@@ -74,7 +74,7 @@ func TestListRowIcon(t *testing.T) {
 	}
 }
 
-func bgOf(styles theme.Theme) tcell.Color {
+func bgOf(styles *theme.Theme) tcell.Color {
 	_, bg, _ := styles.DialogSurface.Decompose()
 	return bg
 }

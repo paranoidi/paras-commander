@@ -8,7 +8,7 @@ import (
 
 // DrawArchivePasswordDialog paints the encrypted-archive password prompt from its widget spec
 // (see ArchivePasswordView).
-func DrawArchivePasswordDialog(screen tcell.Screen, layout Layout, state ArchivePasswordDialogState, styles theme.Theme) {
+func DrawArchivePasswordDialog(screen tcell.Screen, layout Layout, state ArchivePasswordDialogState, styles *theme.Theme) {
 	if !state.Open {
 		return
 	}

@@ -374,7 +374,7 @@ func compareViewColumnCoords(t *testing.T, app *App) (leftX, rightX, lineY int) 
 	return contentX, rightX, rect.Y + 2
 }
 
-func compareColumnHasCursorBG(screen tcell.SimulationScreen, styles theme.Theme, x, y int) bool {
+func compareColumnHasCursorBG(screen tcell.SimulationScreen, styles *theme.Theme, x, y int) bool {
 	_, activeBG, _ := styles.PanelCursorActive.Decompose()
 	for dx := 0; dx < 8; dx++ {
 		ch, st, _ := screen.Get(x+dx, y)

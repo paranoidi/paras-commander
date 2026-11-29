@@ -16,7 +16,7 @@ const (
 // tag, the new-tags input, the Recursive checkbox when a target is a directory and OK / Cancel. The
 // jump text shows at the left of the top border. AltOnly holds only while the grid has focus, where
 // plain letters are type-to-jump.
-func IndexTagsDialogView(st *IndexTagsDialogState, layout Layout, styles theme.Theme) dlg.Spec {
+func IndexTagsDialogView(st *IndexTagsDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
 	var items []dlg.Item
 	if len(st.Tags) == 0 {
 		items = append(items, dlg.Item{Kind: dlg.KindLabel, Label: "No tags yet"})
@@ -47,6 +47,6 @@ func IndexTagsDialogView(st *IndexTagsDialogState, layout Layout, styles theme.T
 }
 
 // DrawIndexTagsDialog paints the tag editor.
-func DrawIndexTagsDialog(screen tcell.Screen, layout Layout, st IndexTagsDialogState, styles theme.Theme) {
+func DrawIndexTagsDialog(screen tcell.Screen, layout Layout, st IndexTagsDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, IndexTagsDialogView(&st, layout, styles), st.Focus, styles)
 }

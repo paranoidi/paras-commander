@@ -39,7 +39,7 @@ type IconLegendDialogState struct {
 // IconLegendDialogView is the legend's widget spec: a ScrollOnly list with one row per entry (the
 // icon in its own style, then the label) above a Close button, as tall as the entries unless the
 // screen is shorter. ok is false when the dialog does not fit the layout.
-func IconLegendDialogView(state IconLegendDialogState, layout Layout, styles theme.Theme) (spec dlg.Spec, ok bool) {
+func IconLegendDialogView(state IconLegendDialogState, layout Layout, styles *theme.Theme) (spec dlg.Spec, ok bool) {
 	_, bg, _ := styles.DialogOnPanelChrome().DialogSurface.Decompose()
 	w := 0
 	for _, it := range state.Items {
@@ -67,7 +67,7 @@ func IconLegendDialogView(state IconLegendDialogState, layout Layout, styles the
 }
 
 // DrawIconLegendDialog renders the icon legend modal from its widget spec.
-func DrawIconLegendDialog(screen tcell.Screen, layout Layout, state IconLegendDialogState, styles theme.Theme, scrollbarStyle uiscrollbar.Style) {
+func DrawIconLegendDialog(screen tcell.Screen, layout Layout, state IconLegendDialogState, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) {
 	if !state.Open {
 		return
 	}

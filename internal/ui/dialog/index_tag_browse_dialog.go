@@ -21,7 +21,7 @@ const indexTagBrowseRadioGap = 2
 // of every tag, the Match radios (All / Any), the View radios (Flat / Structure) and OK / Cancel.
 // The jump text shows at the left of the top border. AltOnly holds only while the grid has focus,
 // where plain letters are type-to-jump.
-func IndexTagBrowseDialogView(st *IndexTagBrowseDialogState, layout Layout, styles theme.Theme) dlg.Spec {
+func IndexTagBrowseDialogView(st *IndexTagBrowseDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
 	var items []dlg.Item
 	if len(st.Tags) == 0 {
 		items = append(items, dlg.Item{Kind: dlg.KindLabel, Label: "No tags yet"})
@@ -60,6 +60,6 @@ func IndexTagBrowseDialogView(st *IndexTagBrowseDialogState, layout Layout, styl
 }
 
 // DrawIndexTagBrowseDialog paints Browse by tags.
-func DrawIndexTagBrowseDialog(screen tcell.Screen, layout Layout, st IndexTagBrowseDialogState, styles theme.Theme) {
+func DrawIndexTagBrowseDialog(screen tcell.Screen, layout Layout, st IndexTagBrowseDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, IndexTagBrowseDialogView(&st, layout, styles), st.Focus, styles)
 }

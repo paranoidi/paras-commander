@@ -75,7 +75,7 @@ func (h fileindexHost) PanelByID(panelID int) *panel.State { return h.app.panelB
 
 func (h fileindexHost) PanelViewportRows(panelID int) int { return h.app.panelViewportRows(panelID) }
 
-func (h fileindexHost) Styles() theme.Theme { return h.app.styles }
+func (h fileindexHost) Styles() *theme.Theme { return &h.app.styles }
 
 func (h fileindexHost) OpenFullscreenFilePreviewAt(path string, isDir bool) error {
 	return h.app.previewCtrl.OpenFullscreenFilePreviewAt(path, isDir)

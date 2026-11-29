@@ -125,7 +125,7 @@ func MessageDialogView(state MessageDialogState, layout Layout) dlg.Spec {
 }
 
 // DrawMessageDialog paints the message dialog from its widget spec (see MessageDialogView).
-func DrawMessageDialog(screen tcell.Screen, layout Layout, state MessageDialogState, styles theme.Theme) {
+func DrawMessageDialog(screen tcell.Screen, layout Layout, state MessageDialogState, styles *theme.Theme) {
 	if !state.Open {
 		return
 	}

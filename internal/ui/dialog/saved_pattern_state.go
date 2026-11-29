@@ -315,12 +315,12 @@ func (s GroupSelectState) SavedPattern(name, description string) filterpattern.P
 func (s *GroupSelectState) LoadPattern(p filterpattern.Pattern) { s.patternFields().load(p) }
 
 // Screen is the Filter dialog's screen on top: a saved-pattern sub-screen, else the main screen.
-func (s *FilterDialogState) Screen(layout Layout, styles theme.Theme) DialogScreen {
+func (s *FilterDialogState) Screen(layout Layout, styles *theme.Theme) DialogScreen {
 	return s.screen("filter", FilterDialogView(*s, layout, styles), &s.Focus, layout.Height, styles.IconSearchIcon())
 }
 
 // Screen is the Select group dialog's screen on top: a saved-pattern sub-screen, else the main
 // screen.
-func (s *GroupSelectState) Screen(layout Layout, styles theme.Theme) DialogScreen {
+func (s *GroupSelectState) Screen(layout Layout, styles *theme.Theme) DialogScreen {
 	return s.screen("pattern", GroupSelectView(*s, layout, styles), &s.Focus, layout.Height, styles.IconSearchIcon())
 }

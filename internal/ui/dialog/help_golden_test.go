@@ -80,7 +80,7 @@ func helpGoldenFiltered(st HelpViewState, layout Layout, query string) HelpViewS
 func TestHelpGoldenRender(t *testing.T) {
 	goldenBandRows["help"] = 40
 	var cases []simpleGolden
-	add := func(name string, w, h int, st HelpViewState, styles theme.Theme) {
+	add := func(name string, w, h int, st HelpViewState, styles *theme.Theme) {
 		cases = append(cases, simpleGolden{fmt.Sprintf("%dx%d_%s", w, h, name), w, h, func(s tcell.Screen, l Layout) {
 			DrawHelpDialog(s, l, st, styles, uiscrollbar.StyleThumb)
 		}})

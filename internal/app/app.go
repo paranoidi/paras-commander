@@ -680,7 +680,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 	// Registry IDs follow allocation order: 0 = ui.PrimaryPanel, 1 = ui.SecondaryPanel.
 	app.openPanel(&app.model.Primary)
 	app.openPanel(&app.model.Secondary)
-	app.setStyles(styles) // the one path that applies a theme: startup and every switch
+	app.setStyles(&styles) // the one path that applies a theme: startup and every switch
 	applyConfigToModel(&app.model, cfg)
 	app.syncCarouselQuickViewOrdering()
 	// Live config: the settings dialog replaces app.config in place, so read it on every call.
@@ -1007,7 +1007,7 @@ func resolveKeymapBundle(opts Options) (*keymap.Bundle, error) {
 func resolveThemes(opts Options) (styles theme.Theme, availableThemes map[string]theme.Theme, themeChoices []theme.NamedTheme, err error) {
 	styles = opts.Theme
 	if styles.Name == "" {
-		styles = theme.Default()
+		styles = *theme.Default()
 	}
 	themeChoices = opts.ThemeChoices
 	if len(themeChoices) == 0 {
@@ -1016,23 +1016,23 @@ func resolveThemes(opts Options) (styles theme.Theme, availableThemes map[string
 			return theme.Theme{}, nil, nil, fmt.Errorf("load theme choices: %w", err)
 		}
 	}
-	availableThemes, themeChoices = themeRegistry(styles, themeChoices)
+	availableThemes, themeChoices = themeRegistry(&styles, themeChoices)
 	return styles, availableThemes, themeChoices, nil
 }
 
 // themeRegistry indexes themeChoices by name and registers the active theme as a choice when it
 // is not one already (e.g. a config-only custom theme).
-func themeRegistry(active theme.Theme, choices []theme.NamedTheme) (map[string]theme.Theme, []theme.NamedTheme) {
+func themeRegistry(active *theme.Theme, choices []theme.NamedTheme) (map[string]theme.Theme, []theme.NamedTheme) {
 	available := map[string]theme.Theme{}
 	for _, choice := range choices {
 		available[choice.Name] = choice.Theme
 	}
 	if _, ok := available[active.Name]; active.Name != "" && !ok {
-		available[active.Name] = active
+		available[active.Name] = *active
 		choices = append(choices, theme.NamedTheme{
 			Name:  active.Name,
 			Label: active.Name,
-			Theme: active,
+			Theme: *active,
 		})
 	}
 	return available, choices
@@ -1317,7 +1317,7 @@ func (a *App) handleSpinnerTick() (rendered bool) {
 	if a.menuBarSpinnerBusy() {
 		a.model.SpinPhase++
 		w, h := a.screen.Size()
-		painted = ui.DrawMenuBarSpinnerOnly(a.screen, a.layoutForTerminalSize(w, h), a.model, a.styles)
+		painted = ui.DrawMenuBarSpinnerOnly(a.screen, a.layoutForTerminalSize(w, h), a.model, &a.styles)
 		rendered = true
 	}
 	if a.config.Jobs.ProgressLightbar && a.model.MenuBarJobs.HasProgress &&
@@ -1521,11 +1521,12 @@ func (a *App) handlePreviewInterruptPayload(data any) (eventOutcome, bool) {
 // setStyles is the single path that applies a theme (startup, picker preview and apply, config
 // reload): it stamps the UseNerdfontIcons and Tooltips config onto it, sets the screen's base
 // background (frameScreen), the path display prefixes and the dialog button caps.
-func (a *App) setStyles(t theme.Theme) {
+func (a *App) setStyles(next *theme.Theme) {
+	a.styles = *next // overwritten in place: pointers to a.styles stay valid across a switch
+	t := &a.styles
 	t.UseNerdfontIcons = a.config.UI.UseNerdfontIcons
 	t.HideTooltips = !a.config.UI.Tooltips
 	t.TooltipDelay = config.DefaultTooltipDelayMS * time.Millisecond
-	a.styles = t
 	// The theme's bg role is the base background of every cell without its own (frameScreen).
 	bg, _ := t.ResolveColor("bg") // a zero Theme has no roles: ColorDefault, the terminal's own
 	a.screen.SetStyle(tcell.StyleDefault.Background(bg))
@@ -1535,7 +1536,7 @@ func (a *App) setStyles(t theme.Theme) {
 
 // syncPathDisplayPrefixes shows fileindex:// paths as the theme's fileindex icon + " " when
 // Nerd Font icons are on (primitive.PathWithHomeTilde; tag views get the icon too), else in full.
-func syncPathDisplayPrefixes(t theme.Theme) {
+func syncPathDisplayPrefixes(t *theme.Theme) {
 	m := map[string]string{}
 	if icon := t.IconFileIndex(); icon != "" {
 		m[pathloc.FileIndexPrefix] = icon + " "

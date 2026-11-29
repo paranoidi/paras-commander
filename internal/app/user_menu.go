@@ -180,7 +180,7 @@ func (a *App) loadUserMenuVisible(menuPath string) (visible []usermenu.MenuEntry
 // (leaving the whole menu, not just one level) and runs it.
 func (a *App) openUserMenuLevel(entries []usermenu.MenuEntry) {
 	a.userMenuVisible = entries
-	items := userMenuLeaderMenuItems(entries, a.styles)
+	items := userMenuLeaderMenuItems(entries, &a.styles)
 	opened := a.openLeaderMenuStrip(items, ui.LeaderMenuUser, "User menu", func(i int) bool {
 		if i < 0 || i >= len(a.userMenuVisible) {
 			return false
@@ -215,7 +215,7 @@ func (a *App) openUserMenuLevel(entries []usermenu.MenuEntry) {
 // userMenuLeaderMenuItems maps visible user-menu entries to leader-menu rows. Submenu rows
 // get the tree-expand icon appended to their label so they're visually distinguishable
 // from runnable ones.
-func userMenuLeaderMenuItems(entries []usermenu.MenuEntry, styles theme.Theme) []ui.LeaderMenuItem {
+func userMenuLeaderMenuItems(entries []usermenu.MenuEntry, styles *theme.Theme) []ui.LeaderMenuItem {
 	items := make([]ui.LeaderMenuItem, len(entries))
 	for i, e := range entries {
 		label := e.Title

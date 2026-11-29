@@ -20,7 +20,7 @@ func (h jumpHost) NavigatePanelToPath(panelID int, path, selectName string) erro
 	return h.app.navigatePanelToDirectory(panelID, path, selectName)
 }
 
-func (h jumpHost) Styles() theme.Theme { return h.app.styles }
+func (h jumpHost) Styles() *theme.Theme { return &h.app.styles }
 
 func (h jumpHost) GitignoreCache() *gitignore.Cache { return h.app.gitignoreCache }
 

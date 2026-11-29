@@ -106,6 +106,6 @@ func (s *JobsResultFilterDialogState) Apply(ev dlg.Event) {
 }
 
 // DrawJobsResultFilterDialog paints the result picker from its widget spec.
-func DrawJobsResultFilterDialog(screen tcell.Screen, layout Layout, state JobsResultFilterDialogState, styles theme.Theme) {
+func DrawJobsResultFilterDialog(screen tcell.Screen, layout Layout, state JobsResultFilterDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, JobsResultFilterView(state), state.Focus, styles)
 }

@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"testing"
 
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -35,7 +36,7 @@ func TestRenameWhitespaceWarning(t *testing.T) {
 		st := FileDialogState{
 			DialogType: FileDialogRename, Fields: []FileDialogField{{Label: "Name", Value: c.v}}, Focus: c.focus,
 		}
-		items := FileDialogView(st, FileDialogViewContext{Layout: Layout{Width: 80, Height: 24}}).Groups[0].Columns[0]
+		items := FileDialogView(st, FileDialogViewContext{Styles: &theme.Theme{}, Layout: Layout{Width: 80, Height: 24}}).Groups[0].Columns[0]
 		if got := items[2].Label; got != c.want {
 			t.Errorf("%q focus=%q: warning row %q, want %q", c.v, c.focus, got, c.want)
 		}

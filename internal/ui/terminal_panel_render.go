@@ -37,7 +37,7 @@ type TerminalPanelState struct {
 
 // drawTerminalPanel paints the terminal panel strip: content rows (blank, or painted by
 // state.Drawer when set).
-func drawTerminalPanel(screen tcell.Screen, rect Rect, state TerminalPanelState, styles theme.Theme) {
+func drawTerminalPanel(screen tcell.Screen, rect Rect, state TerminalPanelState, styles *theme.Theme) {
 	if rect.Width <= 0 || rect.Height <= 0 {
 		return
 	}

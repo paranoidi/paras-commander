@@ -117,7 +117,7 @@ func TestParseAdvancedFlagsInvalidFields(t *testing.T) {
 	if h.criteria.Active() || h.scanGen != gen {
 		t.Fatalf("invalid fields must not apply: criteria %+v, scanGen %d -> %d", h.criteria, gen, h.scanGen)
 	}
-	if a.Summary(theme.Theme{}, 200) != "" {
+	if a.Summary(&theme.Theme{}, 200) != "" {
 		t.Fatal("invalid fields must not show in the summary")
 	}
 }

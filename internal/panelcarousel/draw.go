@@ -31,7 +31,7 @@ type BodyParams struct {
 	Center                panel.State
 	Parent                Column
 	Child                 Column
-	Styles                theme.Theme
+	Styles                *theme.Theme
 	ChromeBlocked         bool
 	FileListActive        bool
 	ShowIcons             bool
@@ -381,7 +381,7 @@ type carouselRowPaintState struct {
 	Text          string
 	Spans         []primitive.Span
 	MetaAlerts    []panellist.MetaAlert
-	Styles        theme.Theme
+	Styles        *theme.Theme
 }
 
 // drawCarouselRowIconAndText paints the icon gutter (if enabled) and the cellwise-styled row
@@ -413,7 +413,7 @@ func drawCarouselRowIconAndText(screen tcell.Screen, cp carouselColumnParams, rp
 	primitive.StyledTextCellwise(screen, rp.ListStart, rp.Y, rp.ListW, rp.Text, func(ci int) tcell.Style {
 		st := rp.BlendCell(rp.NameColOffset + ci)
 		if ci >= rp.NameWidth {
-			return panellist.MetaCellStyle(rp.Styles.PanelListingInfoStyle(st, rp.CursorKey, rp.CursorInfo), ci-panellist.MetaStart(rp.NameWidth), rp.MetaAlerts, rp.CursorKey, &rp.Styles)
+			return panellist.MetaCellStyle(rp.Styles.PanelListingInfoStyle(st, rp.CursorKey, rp.CursorInfo), ci-panellist.MetaStart(rp.NameWidth), rp.MetaAlerts, rp.CursorKey, rp.Styles)
 		}
 		return st
 	}, rp.Spans)

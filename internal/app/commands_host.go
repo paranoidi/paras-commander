@@ -40,7 +40,7 @@ func (h commandsHost) RefreshAfterBackgroundCommand() { h.app.refreshAfterBackgr
 
 func (h commandsHost) FilterOptions() quickfilter.Options { return h.app.quickFilterOptions() }
 
-func (h commandsHost) Styles() theme.Theme { return h.app.styles }
+func (h commandsHost) Styles() *theme.Theme { return &h.app.styles }
 
 // handleCommandsViewKey gives an open list-pane type-to-jump filter the key before the
 // Esc-closes-view and vi-motion handling in commandsCtrl.HandleViewKey, like Dedup.

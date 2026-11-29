@@ -187,7 +187,7 @@ func DedupStripTreeNodes(snap comparepkg.DedupSnapshot, view DedupViewState) []t
 }
 
 // drawDedupStrip paints the Selected strip of marked files.
-func drawDedupStrip(screen tcell.Screen, rect Rect, model Model, styles theme.Theme, chromeBlocked bool) {
+func drawDedupStrip(screen tcell.Screen, rect Rect, model Model, styles *theme.Theme, chromeBlocked bool) {
 	view := model.DedupView
 	if rect.Height <= 0 || model.DedupSnapshot.Phase != comparepkg.DedupDone {
 		return

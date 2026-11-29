@@ -48,7 +48,7 @@ func DialogListIconLeadingWidth(showIcons bool) int {
 // PaintDialogRowIcon draws the same devicon strip as the panel file list (no cursor/selection tint).
 // Find and delete dialog lists pass a zero PanelIconStripContext so directories always use the
 // default closed-folder icon and color—no other-panel, mount, or disk-usage icon semantics.
-func PaintDialogRowIcon(screen tcell.Screen, x, y int, entry localfs.Entry, styles theme.Theme) {
+func PaintDialogRowIcon(screen tcell.Screen, x, y int, entry localfs.Entry, styles *theme.Theme) {
 	typeStyle := styles.PanelListingEntryStyle(entry.Type, false)
 	typeFG, _, _ := typeStyle.Decompose()
 	_, surfBg, _ := styles.DialogSurface.Decompose()
@@ -58,7 +58,7 @@ func PaintDialogRowIcon(screen tcell.Screen, x, y int, entry localfs.Entry, styl
 
 // PaintFindDialogRowIcon draws file-list devicons for one find dialog row; disabled draws them
 // in the disabled option style (the blocked-chrome icon colours of the panel strip).
-func PaintFindDialogRowIcon(screen tcell.Screen, x, y int, entry dialog.FindEntry, disabled bool, styles theme.Theme) {
+func PaintFindDialogRowIcon(screen tcell.Screen, x, y int, entry dialog.FindEntry, disabled bool, styles *theme.Theme) {
 	if disabled {
 		paintPanelIconStrip(screen, x, y, findEntryLocalfs(entry), styles.DialogOptionDisabledStyle(), styles, PanelIconStripContext{ChromeBlocked: true})
 		return
@@ -67,12 +67,12 @@ func PaintFindDialogRowIcon(screen tcell.Screen, x, y int, entry dialog.FindEntr
 }
 
 // PaintDeleteDialogRowIcon draws file-list devicons for one delete dialog row.
-func PaintDeleteDialogRowIcon(screen tcell.Screen, x, y int, entry dialog.DeleteListEntry, styles theme.Theme) {
+func PaintDeleteDialogRowIcon(screen tcell.Screen, x, y int, entry dialog.DeleteListEntry, styles *theme.Theme) {
 	PaintDialogRowIcon(screen, x, y, deleteListEntryLocalfs(entry), styles)
 }
 
 // PaintDirRowIcon draws the closed-folder devicon for a dialog list row naming directory dir
 // (dialog.DirRowIconPainter: Jump to directory, the remove-empty-directories confirmation).
-func PaintDirRowIcon(screen tcell.Screen, x, y int, dir string, styles theme.Theme) {
+func PaintDirRowIcon(screen tcell.Screen, x, y int, dir string, styles *theme.Theme) {
 	PaintDialogRowIcon(screen, x, y, localfs.Entry{Name: filepath.Base(dir), Path: dir, Type: localfs.EntryDirectory}, styles)
 }

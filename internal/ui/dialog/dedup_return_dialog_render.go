@@ -8,7 +8,7 @@ import (
 
 // DrawDedupReturnDialog paints the "kept results" modal from its widget spec (see
 // DedupReturnView).
-func DrawDedupReturnDialog(screen tcell.Screen, layout Layout, state DedupReturnDialogState, styles theme.Theme, spec dlg.Spec) {
+func DrawDedupReturnDialog(screen tcell.Screen, layout Layout, state DedupReturnDialogState, styles *theme.Theme, spec dlg.Spec) {
 	if !state.Open {
 		return
 	}

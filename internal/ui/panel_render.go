@@ -69,7 +69,7 @@ func truncateHeaderRunes(max int, s string) string {
 
 // PanelStyleConfig carries visual-presentation inputs to drawPanel.
 type PanelStyleConfig struct {
-	Styles             theme.Theme
+	Styles             *theme.Theme
 	ScrollbarStyle     uiscrollbar.Style
 	PreviewChromaStyle string
 }
@@ -343,7 +343,7 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 // drawPanelQuickViewIndicator paints the cursor row's border-overlap arrow icon pointing
 // toward the quick-view preview panel. It paints last — after the scrollbar, which shares the
 // same border column for every visible row — so its track/thumb icon never overdraws it.
-func drawPanelQuickViewIndicator(screen tcell.Screen, rect Rect, state panel.State, ctx PanelContext, styles theme.Theme, borderStyle tcell.Style, visibleRows int) {
+func drawPanelQuickViewIndicator(screen tcell.Screen, rect Rect, state panel.State, ctx PanelContext, styles *theme.Theme, borderStyle tcell.Style, visibleRows int) {
 	entry, _, ok := state.VisibleEntry(state.Cursor)
 	if !ok {
 		return
@@ -609,7 +609,7 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 	primitive.StyledTextCellwise(screen, listContentStart, y, listTextWidth, text, func(ci int) tcell.Style {
 		st := blendCell(leftGutter + gitStrip + iconStrip + treeGutterWidth + ci)
 		if ci >= nameWidth {
-			return panellist.MetaCellStyle(panelStyle.Styles.PanelListingInfoStyle(st, cursorIconKey, cursorRow.Info), ci-panellist.MetaStart(nameWidth), metaAlerts, cursorIconKey, &panelStyle.Styles)
+			return panellist.MetaCellStyle(panelStyle.Styles.PanelListingInfoStyle(st, cursorIconKey, cursorRow.Info), ci-panellist.MetaStart(nameWidth), metaAlerts, cursorIconKey, panelStyle.Styles)
 		}
 		return st
 	}, spans)
@@ -618,7 +618,7 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 // panelRowStyle resolves the row's file/selected/cursor style, moved out of drawPanelRow's
 // per-entry style-resolution block.
 // cursorRow is the cursor (or hover) treatment of the row, zero elsewhere.
-func panelRowStyle(entry localfs.Entry, entryIndex int, state panel.State, ctx PanelContext, styles theme.Theme) (style tcell.Style, selected bool, cursorRow theme.PanelListingCursorRow) {
+func panelRowStyle(entry localfs.Entry, entryIndex int, state panel.State, ctx PanelContext, styles *theme.Theme) (style tcell.Style, selected bool, cursorRow theme.PanelListingCursorRow) {
 	base := styles.PanelListingFolderStyle(entry, ctx.ChromeBlocked, ctx.FolderColor)
 	style = base
 	selected = state.IsSelected(entry)
@@ -959,7 +959,7 @@ type panelTitleStyles struct {
 
 // indexTitlePrefix is the fileindex icon ahead of the title path while the panel browses with
 // fileindex ("" otherwise, and without Nerd Font icons).
-func indexTitlePrefix(state panel.State, styles theme.Theme) string {
+func indexTitlePrefix(state panel.State, styles *theme.Theme) string {
 	if icon := styles.IconFileIndex(); state.WithIndex && icon != "" {
 		return icon + " "
 	}
@@ -980,7 +980,7 @@ type panelTitleRow struct {
 
 // newPanelTitleRow lays out rect's top border title; endOverride replaces the volume overview
 // (PanelContext.TitleEndLabel) when non-empty.
-func newPanelTitleRow(rect Rect, state panel.State, styles theme.Theme, endOverride, volumeInfo string) panelTitleRow {
+func newPanelTitleRow(rect Rect, state panel.State, styles *theme.Theme, endOverride, volumeInfo string) panelTitleRow {
 	r := panelTitleRow{X: rect.X + 2, InnerRight: rect.X + rect.Width - 2, PathPrefix: indexTitlePrefix(state, styles)}
 	r.ContentCols = max(r.InnerRight-r.X+1, 1)
 	r.EndLabel = panelVolumeFreeSpaceTitle(volumeInfo, state.VolumeSpaceOK, state.VolumeAvailBytes, state.VolumeTotalBytes)
@@ -1250,7 +1250,7 @@ type panelRowOpts struct {
 	SizePending bool
 }
 
-func formatEntry(entry localfs.Entry, width int, opts panelRowOpts, styles theme.Theme, painter DiskUsagePainter, metaText string) string {
+func formatEntry(entry localfs.Entry, width int, opts panelRowOpts, styles *theme.Theme, painter DiskUsagePainter, metaText string) string {
 	nameWidth := panelRowNameWidth(width, opts.Columns, opts.NameOnly, opts.ShowMeta, opts.MetaColW)
 	display := panellist.EntryDisplayRunes(entry, nameWidth, opts.ShowIcons, opts.Suffix, styles)
 	name := string(panellist.RunesFromDisplay(display))
@@ -1295,7 +1295,7 @@ func fileColumnCell(entry localfs.Entry, spec panel.ColumnSpec) string {
 	return primitive.TruncateRight(text, spec.Width)
 }
 
-func matchSpans(entry localfs.Entry, rowWidth int, ranges []search.Range, highlightCursor bool, styles theme.Theme, opts panelRowOpts, nameBGAt func(displayIndex int) tcell.Style) []primitive.Span {
+func matchSpans(entry localfs.Entry, rowWidth int, ranges []search.Range, highlightCursor bool, styles *theme.Theme, opts panelRowOpts, nameBGAt func(displayIndex int) tcell.Style) []primitive.Span {
 	if len(ranges) == 0 {
 		return nil
 	}
@@ -1437,7 +1437,7 @@ func formatTime(value time.Time) string {
 
 // drawQuickFilterTitle paints "> query" with a caret while editing, in the fuzzy-input
 // styles (no-match variant when the active query matched nothing).
-func drawQuickFilterTitle(screen tcell.Screen, x, y, w int, f quickfilter.Filter, styles theme.Theme) {
+func drawQuickFilterTitle(screen tcell.Screen, x, y, w int, f quickfilter.Filter, styles *theme.Theme) {
 	inputStyle := styles.FuzzyInput
 	if f.Active && !f.HasMatches() {
 		inputStyle = styles.FuzzyInputNomatch

@@ -231,7 +231,7 @@ func PanelMetaFitAt(file Rect, model *Model, panelID int, hideInactive bool) Pan
 }
 
 // CarouselMeta builds the carousel center column's meta segment from FitCarouselMetaColumns.
-func CarouselMeta(layouts []MetaColumnLayout, totalWidth int, styles theme.Theme) panelcarousel.Meta {
+func CarouselMeta(layouts []MetaColumnLayout, totalWidth int, styles *theme.Theme) panelcarousel.Meta {
 	if len(layouts) == 0 {
 		return panelcarousel.Meta{}
 	}
@@ -274,7 +274,7 @@ func MetaRowText(layouts []MetaColumnLayout, path string) string {
 
 // MetaRowAlerts returns the alerting columns of one file row as cell ranges in the MetaRowText
 // segment; nil when none alerts.
-func MetaRowAlerts(layouts []MetaColumnLayout, path string, styles theme.Theme) []panellist.MetaAlert {
+func MetaRowAlerts(layouts []MetaColumnLayout, path string, styles *theme.Theme) []panellist.MetaAlert {
 	var alerts []panellist.MetaAlert
 	start := 0
 	for _, lay := range layouts {
@@ -286,7 +286,7 @@ func MetaRowAlerts(layouts []MetaColumnLayout, path string, styles theme.Theme) 
 	return alerts
 }
 
-func metaAlertStyle(level panel.MetaAlertLevel, styles theme.Theme) tcell.Style {
+func metaAlertStyle(level panel.MetaAlertLevel, styles *theme.Theme) tcell.Style {
 	if level == panel.MetaAlertCritical {
 		return styles.PanelMetaCritical
 	}

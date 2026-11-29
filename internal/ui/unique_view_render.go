@@ -21,7 +21,7 @@ const (
 	uniqueLegendMarkedSubtree = "contains marked files"
 )
 
-func uniqueViewTitle(view *UniqueViewState, styles theme.Theme) string {
+func uniqueViewTitle(view *UniqueViewState, styles *theme.Theme) string {
 	title := " Unique files"
 	if view.Loaded {
 		title += " (" + strconv.Itoa(len(view.VisibleFiles()))
@@ -60,7 +60,7 @@ func uniqueScopeHeader(view *UniqueViewState, homeDir string) string {
 }
 
 // drawUniqueView paints the results tree and the destination panel.
-func drawUniqueView(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, chromeBlocked bool) {
+func drawUniqueView(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, chromeBlocked bool) {
 	view := &model.UniqueView
 	treeRect, destRect := UniqueRects(layout, model.ActivePanel)
 	drawUniqueTree(screen, treeRect, view, model.UniqueList, uniqueTreeParams{
@@ -98,7 +98,7 @@ func uniqueRowDetailTexts(d *UniqueRowData) (size, count string) {
 	return formatByteSizeListed(d.Size), strconv.Itoa(d.Count)
 }
 
-func drawUniqueTree(screen tcell.Screen, rect Rect, view *UniqueViewState, rows []UniqueRow, p uniqueTreeParams, styles theme.Theme) {
+func drawUniqueTree(screen tcell.Screen, rect Rect, view *UniqueViewState, rows []UniqueRow, p uniqueTreeParams, styles *theme.Theme) {
 	filterUI := p.Focused && view.Pane.Filter.UIActive()
 	title, endLabel := uniqueViewTitle(view, styles), panelSelectionSizePadded(uniqueEndLabel(view))
 	if filterUI {
@@ -176,7 +176,7 @@ func drawUniqueTree(screen tcell.Screen, rect Rect, view *UniqueViewState, rows 
 
 // drawUniquePathColumn paints the tree connector, folder icon, fitted name, the trailing pin / job
 // marks, the marked-subtree mark and the unverified icon of one row.
-func drawUniquePathColumn(screen tcell.Screen, styles theme.Theme, p uniqueTreeParams, view *UniqueViewState, entry UniqueRow, markedBelow int, cols dedupListColumns, lineY int, lineStyle tcell.Style, cursorStyleKey string, idx int, matchCursor bool) {
+func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTreeParams, view *UniqueViewState, entry UniqueRow, markedBelow int, cols dedupListColumns, lineY int, lineStyle tcell.Style, cursorStyleKey string, idx int, matchCursor bool) {
 	d := entry.Value
 	connector := dedupConnectorPrefix(styles, entry.Depth, entry.LastChild, entry.AncestorHasNext)
 	gutter, gutterStyle := "", lineStyle
@@ -247,7 +247,7 @@ func drawUniquePathColumn(screen tcell.Screen, styles theme.Theme, p uniqueTreeP
 }
 
 // uniqueRowLegend lists "<icon> <meaning>" for the icons on the cursor row, in paint order.
-func uniqueRowLegend(styles theme.Theme, d *UniqueRowData, markedBelow int, rowMarks dialog.RowMarksFunc) string {
+func uniqueRowLegend(styles *theme.Theme, d *UniqueRowData, markedBelow int, rowMarks dialog.RowMarksFunc) string {
 	var parts []string
 	add := func(icon rune, text string) { parts = append(parts, string(icon)+" "+text) }
 	if rowMarks != nil {

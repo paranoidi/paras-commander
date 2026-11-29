@@ -47,7 +47,7 @@ type Host interface {
 	PanelByID(panelID int) *panel.State
 	PanelViewportRows(panelID int) int
 	// Styles is the live theme (the find dialog's spec depends on its icons).
-	Styles() theme.Theme
+	Styles() *theme.Theme
 	// OpenGroupSelectDialog opens the select / unselect group dialog for the find-in-index results.
 	OpenGroupSelectDialog(mode findctrl.GroupSelectMode)
 	// PinTogglePath pins or unpins path and shows the status message (name: display basename).

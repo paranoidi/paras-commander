@@ -25,7 +25,7 @@ type Host interface {
 	host.LayoutHost
 	host.PanelShowHost
 	// Styles is the live theme (the dialog spec's icon widths depend on it).
-	Styles() theme.Theme
+	Styles() *theme.Theme
 	GitignoreCache() *gitignore.Cache
 	// PinTogglePath pins/unpins path (add-or-remove) and shows a transient "Pinned"/"Unpinned"
 	// status message using name.

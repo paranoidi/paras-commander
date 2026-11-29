@@ -12,7 +12,7 @@ import (
 )
 
 // entryDisplayNameTruncated reports whether the listing name column would shorten the entry name.
-func entryDisplayNameTruncated(entry localfs.Entry, nameWidth int, showFileIcons bool, suffix panellist.RowSuffix, styles theme.Theme) bool {
+func entryDisplayNameTruncated(entry localfs.Entry, nameWidth int, showFileIcons bool, suffix panellist.RowSuffix, styles *theme.Theme) bool {
 	if nameWidth <= 0 {
 		return false
 	}
@@ -211,7 +211,7 @@ func drawPanelBottomCursorNameHint(
 	showIcons bool,
 	nameWidth int,
 	suffix panellist.RowSuffix,
-	styles theme.Theme,
+	styles *theme.Theme,
 	fallbackOut *CursorNameHintFallback,
 	pinnedOut *string,
 ) {

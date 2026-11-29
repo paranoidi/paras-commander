@@ -12,7 +12,7 @@ import (
 // fall back to ui.Render: non-browser view, terminal too small, or no panel in scan scope
 // (a scan outside the Disk Usage view still changes list cells such as the size column's
 // pending marker, which only a full render repaints; Render draws the spinner itself).
-func PaintDiskUsageBrowserPanelsOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme) bool {
+func PaintDiskUsageBrowserPanelsOnly(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme) bool {
 	if model.ViewMode != ViewBrowser {
 		return false
 	}
@@ -33,7 +33,7 @@ func paintBrowserPanelsInScope(
 	screen tcell.Screen,
 	layout Layout,
 	model Model,
-	styles theme.Theme,
+	styles *theme.Theme,
 	inScope func(panelID int) bool,
 ) bool {
 	if !inScope(PrimaryPanel) && !inScope(SecondaryPanel) {
@@ -189,7 +189,7 @@ func browserNavPanelPaintable(layout Layout, model Model, panelID int) bool {
 // when visible) without touching the rest of the frame. The other twin panel is repainted too when
 // the match marks are on or both panels browse with the fileindex, since a listing change in
 // panelID changes which of its rows are marked.
-func PaintBrowserListNavPanelOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, panelID int) bool {
+func PaintBrowserListNavPanelOnly(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, panelID int) bool {
 	if !browserNavPanelPaintable(layout, model, panelID) {
 		return false
 	}
@@ -208,7 +208,7 @@ func bothPanelsBrowseIndex(model Model) bool {
 // PaintBrowserCursorMovePanelOnly is PaintBrowserListNavPanelOnly for a cursor-only move: the
 // other panel is repainted only when otherPanelMarksFollowCursor holds or both panels browse with the
 // fileindex.
-func PaintBrowserCursorMovePanelOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, panelID int) bool {
+func PaintBrowserCursorMovePanelOnly(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, panelID int) bool {
 	if !browserNavPanelPaintable(layout, model, panelID) {
 		return false
 	}

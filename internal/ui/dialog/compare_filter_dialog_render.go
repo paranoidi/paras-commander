@@ -8,6 +8,6 @@ import (
 
 // DrawCompareFilterDialog paints the compare category filter picker modal from its widget spec
 // (see CompareFilterView).
-func DrawCompareFilterDialog(screen tcell.Screen, layout Layout, state CompareFilterDialogState, styles theme.Theme) {
+func DrawCompareFilterDialog(screen tcell.Screen, layout Layout, state CompareFilterDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, CompareFilterView(state), state.Focus, styles)
 }

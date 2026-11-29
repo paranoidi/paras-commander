@@ -26,7 +26,7 @@ func init() {
 }
 
 // fileGoldenDeleteIcon stands in for the devicon painter: one marker glyph per row.
-func fileGoldenDeleteIcon(screen tcell.Screen, x, y int, e DeleteListEntry, styles theme.Theme) {
+func fileGoldenDeleteIcon(screen tcell.Screen, x, y int, e DeleteListEntry, styles *theme.Theme) {
 	glyph := '#'
 	if e.Type == localfs.EntryDirectory {
 		glyph = '+'

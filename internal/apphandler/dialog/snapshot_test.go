@@ -67,7 +67,7 @@ func (f *identityTestHost) PathVolumeContendsWithActiveJob(string) bool { return
 func (f *identityTestHost) CloseJobsView()                              {}
 func (f *identityTestHost) ClearTransientMessage()                      {}
 func (f *identityTestHost) Config() config.Config                       { return f.cfg }
-func (f *identityTestHost) Styles() theme.Theme                         { return theme.Default() }
+func (f *identityTestHost) Styles() *theme.Theme                        { return theme.Default() }
 func (f *identityTestHost) OpenMessageDialog(string, string)            {}
 func (f *identityTestHost) InQuickFilterUI() bool                       { return false }
 func (f *identityTestHost) ForgetComparePaths([]string)                 {}

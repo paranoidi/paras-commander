@@ -68,7 +68,7 @@ type tabCaps struct{ start, end string }
 // squareTabCaps are the caps of the " N " tab the layout falls back to before it drops tabs.
 var squareTabCaps = tabCaps{theme.PanelTabSquareCap, theme.PanelTabSquareCap}
 
-func tabCapsOf(styles theme.Theme) tabCaps {
+func tabCapsOf(styles *theme.Theme) tabCaps {
 	start, end := styles.PanelTabCaps()
 	return tabCaps{start, end}
 }
@@ -91,7 +91,7 @@ func (m *Model) TabPath(panelID, slot int) pathloc.Path {
 // tabLabel is the label of slot (1-based) of panelID's bar: the directory name, "/" at a root. A
 // tag view shows the database icon (with Nerd Font icons) and its tags ("beach|holiday"), and
 // in structure mode the last path element after them ("beach&holiday /summer").
-func (m *Model) tabLabel(styles theme.Theme, panelID, slot int) string {
+func (m *Model) tabLabel(styles *theme.Theme, panelID, slot int) string {
 	loc := m.TabPath(panelID, slot)
 	if loc.IsZero() {
 		return ""
@@ -231,7 +231,7 @@ func dropTabsToFit(spans []tabSpan, width, active int) []tabSpan {
 
 // panelTabBar returns panelID's tab-bar row and its laid-out tabs, none when the panel shows no
 // bar. The one source for the painter and the click hit test.
-func (m *Model) panelTabBar(layout Layout, styles theme.Theme, panelID int) (Rect, []tabSpan) {
+func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (Rect, []tabSpan) {
 	rect := layout.PrimaryTabs
 	if panelID == SecondaryPanel {
 		rect = layout.SecondaryTabs
@@ -259,7 +259,7 @@ func (m *Model) tabKeysInsertPath(panelID int) bool {
 
 // drawPanelTabs paints the tab bar of every panel in scope that has more than one tab, in the
 // row geom reserved for it. A pane without tabs leaves its row as the screen background.
-func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, chromeBlocked bool, inScope func(panelID int) bool) {
+func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, chromeBlocked bool, inScope func(panelID int) bool) {
 	for _, id := range [...]int{PrimaryPanel, SecondaryPanel} {
 		if !inScope(id) {
 			continue

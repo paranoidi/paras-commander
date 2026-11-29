@@ -50,7 +50,7 @@ func (f *fakeMassRenamePatternHost) CloseJobsView()                             
 func (f *fakeMassRenamePatternHost) ClearTransientMessage()                        {}
 func (f *fakeMassRenamePatternHost) PathVolumeContendsWithActiveJob(string) bool   { return false }
 func (f *fakeMassRenamePatternHost) Config() config.Config                         { return f.cfg }
-func (f *fakeMassRenamePatternHost) Styles() theme.Theme                           { return theme.Theme{} }
+func (f *fakeMassRenamePatternHost) Styles() *theme.Theme                          { return &theme.Theme{} }
 func (f *fakeMassRenamePatternHost) OpenMessageDialog(string, string)              {}
 func (f *fakeMassRenamePatternHost) InQuickFilterUI() bool                         { return false }
 func (f *fakeMassRenamePatternHost) ForgetComparePaths([]string)                   {}

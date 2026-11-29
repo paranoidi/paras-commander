@@ -54,7 +54,7 @@ func IndexFindAdvScopeOf(id dlg.ID) (IndexFindScope, bool) {
 // IndexFindViewContext is what IndexFindDialogView needs besides the state.
 type IndexFindViewContext struct {
 	Layout         Layout
-	Styles         theme.Theme
+	Styles         *theme.Theme
 	ShowIcons      bool
 	ScrollbarStyle uiscrollbar.Style
 	// RowMarks resolves pin / job marks by a row's fileindex:// path (nil = none).
@@ -65,10 +65,11 @@ type IndexFindViewContext struct {
 // error line take rows from the list) on layout (0 when the dialog does not fit).
 func IndexFindListRows(st IndexFindDialogState, layout Layout) int {
 	st.Results = nil
-	return fittedListHeight(IndexFindDialogView(&st, IndexFindViewContext{Layout: layout}), layout, IndexFindList)
+	// Geometry only: the zero theme stands in for the styles the caller does not have.
+	return fittedListHeight(IndexFindDialogView(&st, IndexFindViewContext{Layout: layout, Styles: &theme.Theme{}}), layout, IndexFindList)
 }
 
-func indexFindTitle(st *IndexFindDialogState, styles theme.Theme) string {
+func indexFindTitle(st *IndexFindDialogState, styles *theme.Theme) string {
 	title := "Find in index"
 	if st.Err == "" && st.Query != "" && !st.Searching {
 		suffix := ""

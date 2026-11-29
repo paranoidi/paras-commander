@@ -37,7 +37,7 @@ func testUserMenuAppConfig(t *testing.T, dir, cfgDir string, cfg config.Config) 
 	app := newTestApp(t, screen, Options{
 		CWD:    func() (string, error) { return dir, nil },
 		Config: cfg,
-		Theme:  th,
+		Theme:  *th,
 		Paths:  config.Paths{ConfigDir: cfgDir},
 	})
 	if err := app.model.Primary.Load(dir); err != nil {

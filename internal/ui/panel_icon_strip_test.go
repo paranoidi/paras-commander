@@ -111,7 +111,7 @@ func TestPaintPanelIconStripFileStillUsesDevicon(t *testing.T) {
 	}
 }
 
-func paintBrokenLinkIcon(t *testing.T, th theme.Theme, entry localfs.Entry, ctx PanelIconStripContext) (string, tcell.Color) {
+func paintBrokenLinkIcon(t *testing.T, th *theme.Theme, entry localfs.Entry, ctx PanelIconStripContext) (string, tcell.Color) {
 	t.Helper()
 	screen := tcell.NewSimulationScreen("UTF-8")
 	if err := screen.Init(); err != nil {

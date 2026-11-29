@@ -139,7 +139,7 @@ func (g *IndexTagGrid) CycleJump(delta int) {
 func (g *IndexTagGrid) ClearJump() { g.JumpQuery, g.JumpIndex = "", 0 }
 
 // Width is the dialog width that shows the longest tag in both columns.
-func (g *IndexTagGrid) Width(styles theme.Theme) int {
+func (g *IndexTagGrid) Width(styles *theme.Theme) int {
 	longest := 0
 	for _, t := range g.Tags {
 		longest = max(longest, runewidth.StringWidth(t.Name))

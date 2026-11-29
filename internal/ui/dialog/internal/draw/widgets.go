@@ -12,18 +12,18 @@ import (
 // RadioMarker is the padded radio marker (" ( ) " in the theme's icons) every radio row and
 // Markers list paints from DialogOptionX: the leading space fills the margin cell so the glyph
 // lands on DialogTextX.
-func RadioMarker(styles theme.Theme, selected bool) string {
+func RadioMarker(styles *theme.Theme, selected bool) string {
 	return " " + styles.IconDialogRadio(selected) + " "
 }
 
 // CheckboxMarker is the padded checkbox marker (" [ ] " in the theme's icons), laid out like
 // RadioMarker.
-func CheckboxMarker(styles theme.Theme, checked bool) string {
+func CheckboxMarker(styles *theme.Theme, checked bool) string {
 	return " " + styles.IconDialogCheckbox(checked) + " "
 }
 
 // TriStateCheckboxMarker is CheckboxMarker for a tri-state checkbox: mixed wins over checked.
-func TriStateCheckboxMarker(styles theme.Theme, checked, mixed bool) string {
+func TriStateCheckboxMarker(styles *theme.Theme, checked, mixed bool) string {
 	if mixed {
 		return " " + styles.IconDialogCheckboxMixed() + " "
 	}
@@ -59,7 +59,7 @@ func DrawDialogCheckbox(
 	checked bool,
 	focused bool,
 	disabled bool,
-	styles theme.Theme,
+	styles *theme.Theme,
 ) {
 	markerStyle, style := styles.DialogOptionMarkerStyles(focused, checked)
 	accent := styles.DialogAccent
@@ -81,7 +81,7 @@ func DrawDialogRadio(
 	selected bool,
 	focused bool,
 	disabled bool,
-	styles theme.Theme,
+	styles *theme.Theme,
 ) {
 	markerStyle, style := styles.DialogOptionMarkerStyles(focused, selected)
 	accent := styles.DialogAccent

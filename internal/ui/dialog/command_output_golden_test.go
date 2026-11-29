@@ -39,7 +39,7 @@ func TestCommandOutputGoldenRender(t *testing.T) {
 	goldenBandRows["command_output"] = 40
 	var cases []simpleGolden
 	selected := func(p string) bool { return strings.HasSuffix(p, "harbor.txt") }
-	add := func(name string, w, h int, st CommandOutputDialogState, styles theme.Theme) {
+	add := func(name string, w, h int, st CommandOutputDialogState, styles *theme.Theme) {
 		cases = append(cases, simpleGolden{fmt.Sprintf("%dx%d_%s", w, h, name), w, h, func(s tcell.Screen, l Layout) {
 			DrawCommandOutputDialog(s, l, st, styles, uiscrollbar.StyleThumb, selected)
 		}})

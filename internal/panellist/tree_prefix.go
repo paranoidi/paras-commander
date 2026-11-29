@@ -10,7 +10,7 @@ import (
 // depth/lastChild/ancestorHasNext shape treeflat.Row already carries. Lifted verbatim from
 // dedup's tree renderer (internal/ui/dedup_view_render.go, dedupTreeConnectorPrefix) since the
 // algorithm only touches tree shape, not dedup-specific row data.
-func TreeConnectorPrefix(depth int, lastChild bool, ancestorHasNext []bool, styles theme.Theme) string {
+func TreeConnectorPrefix(depth int, lastChild bool, ancestorHasNext []bool, styles *theme.Theme) string {
 	if depth == 0 {
 		return ""
 	}

@@ -76,7 +76,7 @@ func pickerGoldenState(n, selected, scroll int, bookmarks bool, focus string) Pa
 func TestPathPickerGoldenRender(t *testing.T) {
 	goldenBandRows["path_picker"] = 30
 	var cases []simpleGolden
-	add := func(name string, w, h int, st PathPickerState, styles theme.Theme, marks RowMarksFunc) {
+	add := func(name string, w, h int, st PathPickerState, styles *theme.Theme, marks RowMarksFunc) {
 		cases = append(cases, simpleGolden{fmt.Sprintf("%dx%d_%s", w, h, name), w, h, func(s tcell.Screen, l Layout) {
 			DrawPathPickerDialog(s, l, st, styles, uiscrollbar.StyleThumb, marks)
 		}})

@@ -21,7 +21,7 @@ type Rect struct {
 
 // DrawParams configures preview panel chrome and body styling.
 type DrawParams struct {
-	Theme           theme.Theme
+	Theme           *theme.Theme
 	ChromeBlocked   bool
 	PreviewFocused  bool
 	QuickViewChrome bool
@@ -120,7 +120,7 @@ func TakeFrameImage() *ImagePlacement {
 }
 
 // BodyStyle is the base text style for preview body rows.
-func BodyStyle(styles theme.Theme, chromeBlocked bool) tcell.Style {
+func BodyStyle(styles *theme.Theme, chromeBlocked bool) tcell.Style {
 	bg := auxPanelContentBG(styles, chromeBlocked)
 	if chromeBlocked {
 		return styles.PanelBlockedText.Background(bg)
@@ -128,7 +128,7 @@ func BodyStyle(styles theme.Theme, chromeBlocked bool) tcell.Style {
 	return styles.PanelText.Background(bg)
 }
 
-func auxPanelContentBG(styles theme.Theme, chromeBlocked bool) tcell.Color {
+func auxPanelContentBG(styles *theme.Theme, chromeBlocked bool) tcell.Color {
 	if chromeBlocked {
 		_, bg, _ := styles.PanelBlockedSurface.Decompose()
 		return bg
@@ -387,7 +387,7 @@ func Draw(screen tcell.Screen, rect Rect, st State, p DrawParams) {
 // plain "Sixel" one (styles.PanelStatusImageSixel), making a known risk visible instead of
 // silent. Caller only invokes this for a boxed panel (not Embedded/Borderless): those have no
 // border row outside the image's own drawn area to paint into without overlapping the image.
-func paintImageProtocolIndicator(screen tcell.Screen, rect Rect, protocol ImageProtocol, inTmux bool, th theme.Theme) {
+func paintImageProtocolIndicator(screen tcell.Screen, rect Rect, protocol ImageProtocol, inTmux bool, th *theme.Theme) {
 	if protocol != ImageProtocolSixel {
 		return
 	}

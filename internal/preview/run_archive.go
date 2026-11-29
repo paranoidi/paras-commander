@@ -83,7 +83,7 @@ func runArchiveList(ctx context.Context, req Request, f archive.Format) Result {
 	}
 }
 
-func renderArchiveTree(paths []string, th theme.Theme, base tcell.Style) []previewpanel.AnsiCell {
+func renderArchiveTree(paths []string, th *theme.Theme, base tcell.Style) []previewpanel.AnsiCell {
 	roots := archiveRoots(paths)
 	rows := treeflat.Flatten(roots, nil)
 	bold := base.Bold(true)
@@ -111,7 +111,7 @@ func renderArchiveTree(paths []string, th theme.Theme, base tcell.Style) []previ
 // appendArchiveTreeIcon renders one entry's devicon/folder-icon into a fixed
 // archiveTreeIconCells-wide column, matching paintPanelIconStrip's budget
 // (internal/ui/panel_icon_strip.go).
-func appendArchiveTreeIcon(cells []previewpanel.AnsiCell, entry archiveEntry, th theme.Theme, base tcell.Style) []previewpanel.AnsiCell {
+func appendArchiveTreeIcon(cells []previewpanel.AnsiCell, entry archiveEntry, th *theme.Theme, base tcell.Style) []previewpanel.AnsiCell {
 	var icon string
 	var fg tcell.Color
 	if entry.IsDir {

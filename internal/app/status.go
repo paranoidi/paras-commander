@@ -150,7 +150,7 @@ func (a *App) applyStatusMessagePayload(p statusMessagePayload) {
 		a.model.MessageSweepStart = time.Time{}
 	}
 	w, h := a.screen.Size()
-	ui.PaintTransientStatusMessage(a.screen, a.layoutForTerminalSize(w, h), a.model, a.styles)
+	ui.PaintTransientStatusMessage(a.screen, a.layoutForTerminalSize(w, h), a.model, &a.styles)
 	a.emitScreenAfterPartialPaint()
 }
 

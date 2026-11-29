@@ -123,7 +123,7 @@ func TestShortenNameDirectoryHasNoExtension(t *testing.T) {
 
 func TestEntryDisplayRunesShortensSymlinkKeepingMarkers(t *testing.T) {
 	entry := localfs.Entry{Name: "lantern-harbor-whisper-compass.txt", Type: localfs.EntrySymlink}
-	got := string(RunesFromDisplay(EntryDisplayRunes(entry, 20, true, RowSuffix{}, theme.Theme{})))
+	got := string(RunesFromDisplay(EntryDisplayRunes(entry, 20, true, RowSuffix{}, &theme.Theme{})))
 	if want := " lantern…comp.txt@"; got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}

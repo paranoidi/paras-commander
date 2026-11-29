@@ -9,7 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
-func fuzzySpans(entry localfs.Entry, colWidth int, ranges []search.Range, highlightCursor bool, styles theme.Theme, showIcons bool, showSize bool, suffix panellist.RowSuffix, scrollbarReserve int, metaW int, nameBGAt func(displayIndex int) tcell.Style) []primitive.Span {
+func fuzzySpans(entry localfs.Entry, colWidth int, ranges []search.Range, highlightCursor bool, styles *theme.Theme, showIcons bool, showSize bool, suffix panellist.RowSuffix, scrollbarReserve int, metaW int, nameBGAt func(displayIndex int) tcell.Style) []primitive.Span {
 	if len(ranges) == 0 {
 		return nil
 	}

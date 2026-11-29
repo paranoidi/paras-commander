@@ -35,17 +35,17 @@ func themeKeyApp(t *testing.T, dir string, n int) *App {
 	t.Helper()
 	themesDir := t.TempDir()
 	def := theme.Default()
-	choices := []theme.NamedTheme{{Name: def.Name, Label: "Default Theme", Theme: def}}
+	choices := []theme.NamedTheme{{Name: def.Name, Label: "Default Theme", Theme: *def}}
 	for i := 1; i < n; i++ {
 		w := listGoldenWords[i%len(listGoldenWords)]
 		name := fmt.Sprintf("%s-%d", w, i)
 		if err := os.WriteFile(filepath.Join(themesDir, name+".toml"), theme.TestThemeBytesNamed(t, name, nil, nil), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		choices = append(choices, theme.NamedTheme{Name: name, Label: strings.ToUpper(w[:1]) + w[1:] + " Theme", Theme: def})
+		choices = append(choices, theme.NamedTheme{Name: name, Label: strings.ToUpper(w[:1]) + w[1:] + " Theme", Theme: *def})
 	}
 	opts := testOptions(dir)
-	opts.Theme = def
+	opts.Theme = *def
 	opts.ThemeChoices = choices
 	opts.Paths = config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-theme"), ThemesDir: themesDir}.WithResolvedLocations()
 	app := newTestApp(t, newScreen(t, 80, 24), opts)

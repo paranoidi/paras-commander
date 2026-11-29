@@ -22,7 +22,7 @@ const (
 	SecondaryPanel
 )
 
-func dialogRenderContext(model Model, styles theme.Theme) dialog.DialogRenderContext {
+func dialogRenderContext(model Model, styles *theme.Theme) dialog.DialogRenderContext {
 	return dialog.DialogRenderContext{
 		Styles:         styles,
 		UserHomeDir:    model.UserHomeDir,
@@ -848,7 +848,7 @@ type RenderedOverlays [overlayKindCount]dialog.PaintedArea
 
 // Render paints model into the screen's logical cell buffer. The caller must invoke
 // screen.Show() (or screen.Sync()) to flush to the terminal.
-func Render(screen tcell.Screen, model Model, styles theme.Theme) (out RenderedOverlays) {
+func Render(screen tcell.Screen, model Model, styles *theme.Theme) (out RenderedOverlays) {
 	width, height := screen.Size()
 	// Fullscreen file preview hides the menu entirely and reclaims its row (filename sits there, borderless).
 	reserveMenu := model.MenuBarLayoutReserved()
@@ -1037,7 +1037,7 @@ func viMotionStripActive(model Model, panelID int) bool {
 // drawBrowserPanel paints one twin column (file list or file preview) plus its selected strip
 // for the browser view. Called once per side (PrimaryPanel, SecondaryPanel) with the side-specific
 // rects/flags precomputed by drawBrowserView; the two calls are mirror images of each other.
-func drawBrowserPanel(screen tcell.Screen, model Model, styles theme.Theme, syncDriver, quickViewDriver int, pinnedPaths map[string]struct{}, cursorNameHintFallback *CursorNameHintFallback, side browserPanelSide) {
+func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syncDriver, quickViewDriver int, pinnedPaths map[string]struct{}, cursorNameHintFallback *CursorNameHintFallback, side browserPanelSide) {
 	ownState := model.Primary
 	if side.PanelID == SecondaryPanel {
 		ownState = model.Secondary
@@ -1099,7 +1099,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles theme.Theme, sync
 
 // drawBrowserView paints the twin file-list panels (or file-preview panes), selected strips,
 // terminal panel strip, and cursor-name-hint fallback for the default (browser) view mode.
-func drawBrowserView(screen tcell.Screen, layout geom.Layout, model Model, styles theme.Theme, chromeBlocked bool) {
+func drawBrowserView(screen tcell.Screen, layout geom.Layout, model Model, styles *theme.Theme, chromeBlocked bool) {
 	primaryFileListFocus := model.ActivePanel == PrimaryPanel && model.renderSubFocus() == SubFocusFileList
 	secondaryFileListFocus := model.ActivePanel == SecondaryPanel && model.renderSubFocus() == SubFocusFileList
 
@@ -1162,7 +1162,7 @@ func drawBrowserView(screen tcell.Screen, layout geom.Layout, model Model, style
 	drawCursorNameHintScreenFallback(screen, layout, &cursorNameHintFallback, model.TerminalPanel.Visible)
 }
 
-func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, menus []menu.Definition, styles theme.Theme) (out RenderedOverlays) {
+func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, menus []menu.Definition, styles *theme.Theme) (out RenderedOverlays) {
 	if model.Menu.Open && model.MenuBarInteractive() {
 		drawPulldownMenu(screen, layout, model.Menu, menus, styles)
 	}

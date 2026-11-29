@@ -52,7 +52,7 @@ func (h dialogHost) RefreshCompare() { h.app.compareCtrl.Refresh() }
 
 func (h dialogHost) Config() config.Config { return h.app.config }
 
-func (h dialogHost) Styles() theme.Theme { return h.app.styles }
+func (h dialogHost) Styles() *theme.Theme { return &h.app.styles }
 
 func (h dialogHost) ExecuteSFTPPassword() {
 	var pw string

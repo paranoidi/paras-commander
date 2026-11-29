@@ -24,7 +24,7 @@ const pathPickerMinWidth = 36
 // PathPickerListRows is how many list rows the path picker shows on layout, or 0 when the dialog
 // does not fit.
 func PathPickerListRows(state PathPickerState, layout Layout) int {
-	return fittedListHeight(pathPickerFrame(state, layout, theme.Theme{}, ""), layout, PathPickerList)
+	return fittedListHeight(pathPickerFrame(state, layout, &theme.Theme{}, ""), layout, PathPickerList)
 }
 
 // pathPickerFindExtraRows is the 2 rows the Find dialog spends on its options row and the separator
@@ -89,7 +89,7 @@ func EnsurePathPickerListScroll(state *PathPickerState, listRows int) {
 // PathPickerView describes the path picker: a filter input (with filesystem completion drawn by
 // the caller) that steers the item list below it, and OK / Cancel (Cancel only when the picker
 // navigates, since Enter already confirms). rowMarks may be nil (no pinned / job marks).
-func PathPickerView(state PathPickerState, layout Layout, styles theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) dlg.Spec {
+func PathPickerView(state PathPickerState, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) dlg.Spec {
 	spec, _ := fillList(pathPickerFrame(state, layout, styles, scrollbarStyle), layout, PathPickerList, func(height, _ int) dlg.Item {
 		width, _ := pathPickerSize(state, layout)
 		return pathPickerList(state, height, width-4, rowMarks)
@@ -98,7 +98,7 @@ func PathPickerView(state PathPickerState, layout Layout, styles theme.Theme, sc
 }
 
 // pathPickerFrame is the path picker spec with an empty list as tall as a picker list wants.
-func pathPickerFrame(state PathPickerState, layout Layout, styles theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
+func pathPickerFrame(state PathPickerState, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
 	title := state.Title
 	if title == "" {
 		title = "Choose path"
@@ -129,7 +129,7 @@ func pathPickerFrame(state PathPickerState, layout Layout, styles theme.Theme, s
 	}
 }
 
-func DrawPathPickerDialog(screen tcell.Screen, layout Layout, state PathPickerState, styles theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) {
+func DrawPathPickerDialog(screen tcell.Screen, layout Layout, state PathPickerState, styles *theme.Theme, scrollbarStyle uiscrollbar.Style, rowMarks RowMarksFunc) {
 	spec := PathPickerView(state, layout, styles, scrollbarStyle, rowMarks)
 	p, ok := dlg.Draw(screen, layout.Width, layout.Height, spec, state.Focus, styles)
 	if !ok {

@@ -39,7 +39,7 @@ func PaintFindDialog(
 	screen tcell.Screen,
 	layout Layout,
 	state *dialog.FindDialogState,
-	styles theme.Theme,
+	styles *theme.Theme,
 	showIcons bool,
 	scrollbarStyle uiscrollbar.Style,
 	painter DiskUsagePainter,

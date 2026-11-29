@@ -35,7 +35,7 @@ func WrapAnsiCells(cells []AnsiCell, width int) [][]AnsiCell {
 }
 
 // FilePreviewBodyStyle is the base text style for preview body rows.
-func FilePreviewBodyStyle(styles theme.Theme, chromeBlocked bool) tcell.Style {
+func FilePreviewBodyStyle(styles *theme.Theme, chromeBlocked bool) tcell.Style {
 	bg := auxPanelContentBG(styles, chromeBlocked)
 	return auxPanelBodyText(styles, chromeBlocked, bg)
 }

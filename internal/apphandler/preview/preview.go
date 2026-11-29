@@ -1265,6 +1265,7 @@ func (h *Handler) ReconcileQuickViewPreview() {
 
 func (h *Handler) previewRequest(path string, textW, contentH int, workDir string, chromeBlocked bool, gitStatus *gitstatus.Cell, target previewTarget, isDir bool) previewrun.Request {
 	h.previewLastWidth[target] = textW
+	reqTheme := *h.host.Styles() // value copy: the request is read by a preview worker while the UI goroutine can switch themes
 	req := previewrun.Request{
 		Path:         path,
 		TextWidth:    textW,
@@ -1272,7 +1273,7 @@ func (h *Handler) previewRequest(path string, textW, contentH int, workDir strin
 		WorkDir:      workDir,
 		Preview:      h.host.Config().Preview,
 		BaseStyle:    ui.FilePreviewBodyStyle(h.host.Styles(), chromeBlocked),
-		Theme:        h.host.Styles(),
+		Theme:        &reqTheme,
 		IsDir:        isDir,
 	}
 	// Computed unconditionally (not just for image/media paths) so a [[preview.commands]] rule

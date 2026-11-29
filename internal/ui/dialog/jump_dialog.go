@@ -26,7 +26,7 @@ const JumpDialogTitle = "Jump to directory"
 // JumpViewContext is what JumpDialogView needs besides the state.
 type JumpViewContext struct {
 	Layout Layout
-	Styles theme.Theme
+	Styles *theme.Theme
 	// IconLead is the cells each row keeps free before its text for the devicon DrawJumpDialog
 	// paints there (0 = no icons).
 	IconLead       int
@@ -38,10 +38,11 @@ type JumpViewContext struct {
 // JumpListRows is the result list's visible row count on layout (0 when the dialog does not fit).
 func JumpListRows(layout Layout, st *JumpDialogState) int {
 	shape := JumpDialogState{Source: st.Source, Err: st.Err}
-	return fittedListHeight(JumpDialogView(&shape, JumpViewContext{Layout: layout}), layout, JumpList)
+	// Geometry only: the zero theme stands in for the styles the caller does not have.
+	return fittedListHeight(JumpDialogView(&shape, JumpViewContext{Layout: layout, Styles: &theme.Theme{}}), layout, JumpList)
 }
 
-func jumpDialogTitle(st *JumpDialogState, styles theme.Theme) string {
+func jumpDialogTitle(st *JumpDialogState, styles *theme.Theme) string {
 	const name = JumpDialogTitle
 	switch {
 	case st.Scanning:

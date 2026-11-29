@@ -373,5 +373,5 @@ func (a *App) applyHistoryEvent(ev dlg.Event) {
 // handler (the renderer builds the same spec with the pinned / job marks resolver).
 func (a *App) historyView() dlg.Spec {
 	w, h := a.screen.Size()
-	return dialog.HistoryDialogView(a.model.HistoryDialog, a.layoutForTerminalSize(w, h), a.styles, a.model.PanelScrollbar, nil)
+	return dialog.HistoryDialogView(a.model.HistoryDialog, a.layoutForTerminalSize(w, h), &a.styles, a.model.PanelScrollbar, nil)
 }

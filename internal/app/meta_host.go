@@ -44,7 +44,7 @@ func (h metaHost) PanelMetaFit(panelID int) (ui.PanelMetaFit, bool) {
 }
 
 func (h metaHost) IconMetaRunning() string { return h.app.styles.IconMetaRunning() }
-func (h metaHost) DialogMarkerWidth() int  { return dlg.MarkerWidth(h.app.styles) }
+func (h metaHost) DialogMarkerWidth() int  { return dlg.MarkerWidth(&h.app.styles) }
 
 func (h metaHost) OpenFileInExternalEditor(path string) error {
 	return h.app.openFileInExternalEditor(path)

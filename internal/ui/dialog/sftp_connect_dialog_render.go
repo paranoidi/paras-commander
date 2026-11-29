@@ -20,7 +20,7 @@ const sftpConnectMinWidth = 40
 // SFTPConnectListRows is how many host rows the dialog shows on layout (the list grows with the
 // terminal, up to 12 rows).
 func SFTPConnectListRows(layout Layout) int {
-	return fittedListHeight(sftpConnectFrame(SFTPConnectDialogState{}, layout, theme.Theme{}), layout, SFTPHosts)
+	return fittedListHeight(sftpConnectFrame(SFTPConnectDialogState{}, layout, &theme.Theme{}), layout, SFTPHosts)
 }
 
 // sftpHostList is the host list item: the ranked display lines with their fuzzy highlights.
@@ -49,7 +49,7 @@ func EnsureSFTPConnectListScroll(state *SFTPConnectDialogState, listRows int) {
 
 // SFTPConnectView describes the SFTP dialog: a filter input that steers the host list below it,
 // the location input and OK / Cancel.
-func SFTPConnectView(state SFTPConnectDialogState, layout Layout, styles theme.Theme) dlg.Spec {
+func SFTPConnectView(state SFTPConnectDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
 	spec, _ := fillList(sftpConnectFrame(state, layout, styles), layout, SFTPHosts, func(height, _ int) dlg.Item {
 		return sftpHostList(state, height)
 	})
@@ -58,7 +58,7 @@ func SFTPConnectView(state SFTPConnectDialogState, layout Layout, styles theme.T
 
 // sftpConnectFrame is the SFTP spec with an empty host list as tall as it wants (3..12 rows,
 // leaving a margin around the dialog); on a screen too short for that the list shrinks first.
-func sftpConnectFrame(state SFTPConnectDialogState, layout Layout, styles theme.Theme) dlg.Spec {
+func sftpConnectFrame(state SFTPConnectDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
 	filter := dlg.Item{
 		ID: SFTPFilter, Kind: dlg.KindInput, Drives: SFTPHosts, LeadingIcon: styles.IconSearchIcon(),
 		Value: state.Query, Cursor: state.QueryCursor, Scroll: state.QueryScroll,
@@ -77,7 +77,7 @@ func sftpConnectFrame(state SFTPConnectDialogState, layout Layout, styles theme.
 	}
 }
 
-func DrawSFTPConnectDialog(screen tcell.Screen, layout Layout, state SFTPConnectDialogState, styles theme.Theme) {
+func DrawSFTPConnectDialog(screen tcell.Screen, layout Layout, state SFTPConnectDialogState, styles *theme.Theme) {
 	if min(78, layout.Width-4) < sftpConnectMinWidth {
 		return
 	}

@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"strings"
 	"testing"
 
@@ -20,7 +21,7 @@ func fileDialogFrame(layout Layout, state FileDialogState, deleteIconLead int) (
 	}
 	defer screen.Fini()
 	screen.SetSize(layout.Width, layout.Height)
-	area := DrawFileDialog(screen, layout, state, DialogRenderContext{IconLead: deleteIconLead}, nil)
+	area := DrawFileDialog(screen, layout, state, DialogRenderContext{Styles: &theme.Theme{}, IconLead: deleteIconLead}, nil)
 	return area.Frame, area.Frame != Rect{}
 }
 

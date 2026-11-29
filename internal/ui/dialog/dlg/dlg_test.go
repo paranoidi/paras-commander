@@ -868,7 +868,7 @@ func TestInputTextWidth(t *testing.T) {
 }
 
 // mnemonicFG draws spec with focus and returns the foreground of the first cell showing r.
-func mnemonicFG(t *testing.T, spec Spec, focus ID, styles theme.Theme, r rune) tcell.Color {
+func mnemonicFG(t *testing.T, spec Spec, focus ID, styles *theme.Theme, r rune) tcell.Color {
 	t.Helper()
 	screen := tcell.NewSimulationScreen("UTF-8")
 	if err := screen.Init(); err != nil {

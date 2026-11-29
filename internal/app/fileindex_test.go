@@ -567,12 +567,12 @@ func TestFileIndexOutdatedIndexAsksToUpgrade(t *testing.T) {
 func TestFileIndexPathShownWithIconPrefix(t *testing.T) {
 	a := newHelpEntriesApp(t)
 	a.config.UI.UseNerdfontIcons = true
-	a.setStyles(a.styles)
+	a.setStyles(&a.styles)
 	if got := ui.PanelTitlePath("fileindex:///srv/orchard", "", 40); got != a.styles.IconFileIndex()+" /srv/orchard" {
 		t.Fatalf("with icons = %q", got)
 	}
 	a.config.UI.UseNerdfontIcons = false
-	a.setStyles(a.styles)
+	a.setStyles(&a.styles)
 	if got := ui.PanelTitlePath("fileindex:///srv/orchard", "", 40); got != "fileindex:///srv/orchard" {
 		t.Fatalf("without icons = %q", got)
 	}

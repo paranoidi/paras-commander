@@ -1,6 +1,7 @@
 package previewpanel
 
 import (
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -84,7 +85,7 @@ func TestDrawReversesOnlySelectedTextCells(t *testing.T) {
 	base := tcell.StyleDefault
 	st.Selection.Anchor = st.CellOffsetAt(0, 3, 10, base)
 	st.Selection.Head = st.CellOffsetAt(1, 4, 10, base)
-	Draw(scr, Rect{Width: 11, Height: 5}, st, DrawParams{Borderless: true, BodyStyle: base})
+	Draw(scr, Rect{Width: 11, Height: 5}, st, DrawParams{Theme: &theme.Theme{}, Borderless: true, BodyStyle: base})
 	reversed := func(x, y int) bool {
 		_, s, _ := scr.Get(x, y)
 		_, _, attrs := s.Decompose()

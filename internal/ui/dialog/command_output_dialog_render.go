@@ -25,7 +25,7 @@ const (
 
 // CommandOutputViewContext is what CommandOutputDialogView needs besides the layout and state.
 type CommandOutputViewContext struct {
-	Styles         theme.Theme
+	Styles         *theme.Theme
 	ScrollbarStyle uiscrollbar.Style
 	// IsSelected reports whether a detected path is selected in the active panel (nil: none is).
 	IsSelected func(path string) bool
@@ -139,7 +139,7 @@ func CommandOutputDialogView(layout Layout, state CommandOutputDialogState, ctx 
 
 // outputRow is output line i as a list row: its ANSI colors and the detected path highlights
 // (cursor and selection states) as spans over the plain text.
-func outputRow(state CommandOutputDialogState, i int, lineStyle tcell.Style, styles theme.Theme, isSelected func(string) bool) dlg.ListRow {
+func outputRow(state CommandOutputDialogState, i int, lineStyle tcell.Style, styles *theme.Theme, isSelected func(string) bool) dlg.ListRow {
 	// ponytail: per-line SGR parse; a color left open across \n does not carry to the next line.
 	// Parse the whole output once into cell rows if a tool needs that.
 	cells := previewpanel.AnsiStyledCells(state.Lines[i], lineStyle)
@@ -191,7 +191,8 @@ func commandOutputButtons(running bool) []dlg.Button {
 
 // ComputeCommandOutputDialogMetrics calculates dialog geometry from layout and state.
 func ComputeCommandOutputDialogMetrics(layout Layout, state CommandOutputDialogState) (m CommandOutputDialogMetrics, ok bool) {
-	spec, listH, fits := CommandOutputDialogView(layout, state, CommandOutputViewContext{})
+	// Geometry only: the zero theme stands in for the styles the caller does not have.
+	spec, listH, fits := CommandOutputDialogView(layout, state, CommandOutputViewContext{Styles: &theme.Theme{}})
 	if !fits {
 		return m, false
 	}
@@ -213,7 +214,7 @@ func CommandOutputDialogListH(layout Layout, state CommandOutputDialogState) int
 }
 
 // DrawCommandOutputDialog renders the command output modal overlay from its widget spec.
-func DrawCommandOutputDialog(screen tcell.Screen, layout Layout, state CommandOutputDialogState, styles theme.Theme, scrollbarStyle uiscrollbar.Style, isSelected func(string) bool) {
+func DrawCommandOutputDialog(screen tcell.Screen, layout Layout, state CommandOutputDialogState, styles *theme.Theme, scrollbarStyle uiscrollbar.Style, isSelected func(string) bool) {
 	if !state.Open {
 		return
 	}

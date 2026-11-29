@@ -129,7 +129,7 @@ func GhostExtPattern(name string, isDir bool) string {
 // patternPreviewText formats the live match-count preview shown on the Pattern row:
 // "<files> <file-icon> <folders> <folder-icon>", omitting either count when it's zero. Empty when
 // the preview is hidden or both counts are zero.
-func patternPreviewText(show bool, files, folders int, styles theme.Theme) string {
+func patternPreviewText(show bool, files, folders int, styles *theme.Theme) string {
 	if !show {
 		return ""
 	}

@@ -162,7 +162,7 @@ func TestDrawMenuBarJobsGapRemovingUsesRemoveGradient(t *testing.T) {
 	styles.MenuProgressDeleteGfx = delGfx
 	styles.MenuProgressRemoveGfx = nil // as a theme without remove.gfx keys
 
-	headAndTrail := func(styles theme.Theme) (tcell.Style, tcell.Style) {
+	headAndTrail := func(styles *theme.Theme) (tcell.Style, tcell.Style) {
 		t.Helper()
 		screen := tcell.NewSimulationScreen("UTF-8")
 		if err := screen.Init(); err != nil {

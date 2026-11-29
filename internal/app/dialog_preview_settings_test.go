@@ -75,7 +75,7 @@ func TestOptionsMenuOpensPreviewSettingsDialog(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.dispatch(keymap.ActionAppOpenMenu)
@@ -144,7 +144,7 @@ func TestPreviewSettingsOpenAndSavePreservesCapabilityTriState(t *testing.T) {
 					},
 					Config: cfg,
 					Paths:  appPaths,
-					Theme:  theme.Default(),
+					Theme:  *theme.Default(),
 				})
 
 				app.openPreviewSettingsDialog()
@@ -212,7 +212,7 @@ func TestPreviewSettingsDialogCanPersistCapabilityNo(t *testing.T) {
 				},
 				Config: config.Default(),
 				Paths:  appPaths,
-				Theme:  theme.Default(),
+				Theme:  *theme.Default(),
 			})
 
 			app.openPreviewSettingsDialog()
@@ -257,7 +257,7 @@ func TestPreviewSettingsDialogApplyPersists(t *testing.T) {
 		},
 		Config: config.Default(),
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.openPreviewSettingsDialog()

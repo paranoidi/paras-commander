@@ -109,7 +109,7 @@ func (a *App) toggleThemeAutoReload() {
 
 func (a *App) themeDialogView() dlg.Spec {
 	w, h := a.screen.Size()
-	return dialog.ThemeDialogView(a.model.ThemeDialog, a.layoutForTerminalSize(w, h), a.styles)
+	return dialog.ThemeDialogView(a.model.ThemeDialog, a.layoutForTerminalSize(w, h), &a.styles)
 }
 
 // syncThemeDialogRanks re-ranks the theme choices against the filter query, clamps the selection
@@ -123,7 +123,7 @@ func (a *App) syncThemeDialogRanks() {
 	td.Ranked, td.MatchRanges = filterlist.SyncRanks(lines, td.Query, len(lines), a.config.Filter.CaseInsensitive)
 	filterlist.ClampSelection(&td.Selected, len(td.Ranked))
 	w, h := a.screen.Size()
-	dialog.EnsureThemeListScroll(td, dialog.ThemeDialogListRows(*td, a.layoutForTerminalSize(w, h), a.styles))
+	dialog.EnsureThemeListScroll(td, dialog.ThemeDialogListRows(*td, a.layoutForTerminalSize(w, h), &a.styles))
 }
 
 func (a *App) openThemeDialog() {
@@ -154,7 +154,7 @@ func (a *App) closeThemeDialog() {
 // cancelThemeDialog restores the theme active before the dialog was opened and closes it.
 func (a *App) cancelThemeDialog() {
 	a.closeThemeDialog()
-	a.setStyles(a.themeAtDialogOpen)
+	a.setStyles(&a.themeAtDialogOpen)
 }
 
 // armThemeDialogPreview previews the selected theme once list motion settles: resolving and
@@ -204,13 +204,13 @@ func (a *App) previewThemeByName(name string) {
 	if err != nil {
 		a.setTransientMessage(textutil.FirstLine(err.Error()), ui.MessageUrgencyCritical)
 		if cached, ok := a.themes[name]; ok {
-			a.setStyles(cached)
+			a.setStyles(&cached)
 		}
 		return
 	}
 	a.closeMessageDialog()
 	a.clearTransientMessage()
-	a.setStyles(next)
+	a.setStyles(&next)
 	a.themes[name] = next
 }
 
@@ -246,7 +246,7 @@ func (a *App) applyTheme(name string) bool {
 		a.openMessageDialog("Theme failed", err.Error())
 		return false
 	}
-	a.setStyles(nextTheme)
+	a.setStyles(&nextTheme)
 	a.themes[name] = nextTheme
 	a.config.Theme = name
 	a.model.ThemeDialog.CurrentName = name

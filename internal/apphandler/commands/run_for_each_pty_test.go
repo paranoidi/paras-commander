@@ -431,7 +431,7 @@ func (ptyHostStub) SetErrorMessage(string, error)                               
 func (p ptyHostStub) FocusedPanel() *panel.State                                { return p.panel }
 func (ptyHostStub) DestinationPanel() *panel.State                              { return &panel.State{} }
 func (ptyHostStub) FilterOptions() quickfilter.Options                          { return quickfilter.Options{} }
-func (ptyHostStub) Styles() theme.Theme                                         { return theme.Theme{} }
+func (ptyHostStub) Styles() *theme.Theme                                        { return &theme.Theme{} }
 func (ptyHostStub) BrowserMenuDefinitions() []menu.Definition                   { return nil }
 func (ptyHostStub) SetTransientMessageBanner(string, string, ui.MessageUrgency) {}
 func (ptyHostStub) ClearTransientMessage()                                      {}

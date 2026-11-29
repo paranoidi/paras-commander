@@ -54,7 +54,7 @@ type Host interface {
 	// at runtime from the settings and theme dialogs, so the handler must re-read them on every
 	// use rather than caching a copy from construction time.
 	Config() config.Config
-	Styles() theme.Theme
+	Styles() *theme.Theme
 
 	// OpenMessageDialog opens the generic centered message dialog (single OK button), used for
 	// surfacing errors that don't fit a transient status-line message (e.g. extract-plan failures).

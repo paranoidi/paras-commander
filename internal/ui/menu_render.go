@@ -97,7 +97,7 @@ func StatusCommandWidth(segs []StatusCommandSegment) int {
 // rect: each text in its segment style, gaps in menu.status, the separator glyph between
 // segments in menu.status.separator. Under the mouse pointer (hover) the whole area is drawn in
 // menu.bar.selected, like a hovered menu title, since a click opens the Status commands dialog.
-func drawMenuBarStatusCommands(screen tcell.Screen, rect Rect, segs []StatusCommandSegment, styles theme.Theme, hover bool) {
+func drawMenuBarStatusCommands(screen tcell.Screen, rect Rect, segs []StatusCommandSegment, styles *theme.Theme, hover bool) {
 	sep := string(styles.IconMenuStatusSeparator())
 	x, end := rect.X, rect.X+rect.Width
 	put := func(s string, style tcell.Style) {
@@ -123,7 +123,7 @@ func drawMenuBarStatusCommands(screen tcell.Screen, rect Rect, segs []StatusComm
 // drawMenuBarJobsGapWithPinBadge draws the pin-count badge (if any) at the start of the gap
 // region, then the jobs queue/progress strip in whatever span remains. Returns lightbarExited
 // from the inner DrawMenuBarJobsGap call (see its doc comment).
-func drawMenuBarJobsGapWithPinBadge(screen tcell.Screen, y, gapStart, gapWidth int, jobsStrip MenuBarJobsStrip, pinCount int, styles theme.Theme) bool {
+func drawMenuBarJobsGapWithPinBadge(screen tcell.Screen, y, gapStart, gapWidth int, jobsStrip MenuBarJobsStrip, pinCount int, styles *theme.Theme) bool {
 	if gapWidth <= 0 {
 		return false
 	}
@@ -132,7 +132,7 @@ func drawMenuBarJobsGapWithPinBadge(screen tcell.Screen, y, gapStart, gapWidth i
 }
 
 // drawMenuBarBlank fills the menu row with menu background and no labels (modal overlays block the menu).
-func drawMenuBarBlank(screen tcell.Screen, rect Rect, styles theme.Theme, jobsStrip MenuBarJobsStrip, attention, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
+func drawMenuBarBlank(screen tcell.Screen, rect Rect, styles *theme.Theme, jobsStrip MenuBarJobsStrip, attention, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
 	primitive.Text(screen, rect.X, rect.Y, rect.Width, "", styles.MenuBarInactive)
 	tailW := menuBarRightTailRuneCount(attention, perm, showMenuBarSpinner)
 	clipExclusive := menuBarMenusClipExclusive(rect, tailW)
@@ -144,7 +144,7 @@ func drawMenuBarBlank(screen tcell.Screen, rect Rect, styles theme.Theme, jobsSt
 
 // drawMenuBar paints the top menu row; a title under the mouse pointer (hover) is drawn like the
 // open menu's title.
-func drawMenuBar(screen tcell.Screen, rect Rect, state menu.State, hover MenuHover, menus []menu.Definition, styles theme.Theme, jobsStrip MenuBarJobsStrip, attention, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
+func drawMenuBar(screen tcell.Screen, rect Rect, state menu.State, hover MenuHover, menus []menu.Definition, styles *theme.Theme, jobsStrip MenuBarJobsStrip, attention, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
 	x := rect.X
 	barStyle := styles.MenuBarInactive
 	if state.Open {
@@ -221,7 +221,7 @@ func menuBarMenusEndX(rect Rect, menus []menu.Definition, permissionTailRunes in
 // DrawMenuBarJobsGapOnly repaints the jobs queue/progress gap between menu labels and the right tail.
 // It does not redraw menu labels, the tail, or the rest of the frame — use after job progress updates.
 // Returns painted (whether anything was drawn) and lightbarExited (see DrawMenuBarJobsGap).
-func DrawMenuBarJobsGapOnly(screen tcell.Screen, layout Layout, model Model, menus []menu.Definition, styles theme.Theme) (painted, lightbarExited bool) {
+func DrawMenuBarJobsGapOnly(screen tcell.Screen, layout Layout, model Model, menus []menu.Definition, styles *theme.Theme) (painted, lightbarExited bool) {
 	if !model.MenuBarLayoutReserved() || layout.Menu.Width <= 0 {
 		return false, false
 	}
@@ -245,7 +245,7 @@ func DrawMenuBarJobsGapOnly(screen tcell.Screen, layout Layout, model Model, men
 
 // DrawMenuBarPermissionTailOnly repaints the jobs-attention, permission, and spinner tail on the
 // menu row (used after file-list navigation updates the active row mode string).
-func DrawMenuBarPermissionTailOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme) bool {
+func DrawMenuBarPermissionTailOnly(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme) bool {
 	if !model.MenuBarLayoutReserved() || layout.Menu.Width <= 0 {
 		return false
 	}
@@ -269,7 +269,7 @@ func DrawMenuBarPermissionTailOnly(screen tcell.Screen, layout Layout, model Mod
 }
 
 // DrawMenuBarSpinnerOnly updates the single activity-spinner cell on the menu row without a full repaint.
-func DrawMenuBarSpinnerOnly(screen tcell.Screen, layout Layout, model Model, styles theme.Theme) bool {
+func DrawMenuBarSpinnerOnly(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme) bool {
 	if model.ViewMode == ViewFilePreview {
 		return drawFullscreenPreviewSpinner(screen, layout, model, styles)
 	}
@@ -408,7 +408,7 @@ func pulldownRect(layout Layout, state menu.State, menus []menu.Definition) (Rec
 	return rect, true
 }
 
-func drawPulldownMenu(screen tcell.Screen, layout Layout, state menu.State, menus []menu.Definition, styles theme.Theme) {
+func drawPulldownMenu(screen tcell.Screen, layout Layout, state menu.State, menus []menu.Definition, styles *theme.Theme) {
 	rect, ok := pulldownRect(layout, state, menus)
 	if !ok {
 		return

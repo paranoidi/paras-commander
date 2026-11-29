@@ -85,7 +85,7 @@ func footerHit(rect Rect, fkeys []menu.FunctionKey, x, y int) (FooterHover, menu
 // drawFooter paints the footer row. The entry under the mouse pointer (hover) is drawn in
 // footer.hover, and the part a click there would press in footer.hover.active: the
 // Shift-alternative word, or the key label and main hint.
-func drawFooter(screen tcell.Screen, rect Rect, styles theme.Theme, fkeys []menu.FunctionKey, hover FooterHover) {
+func drawFooter(screen tcell.Screen, rect Rect, styles *theme.Theme, fkeys []menu.FunctionKey, hover FooterHover) {
 	for col := rect.X; col < rect.X+rect.Width; col++ {
 		screen.SetContent(col, rect.Y, ' ', nil, styles.FooterLabel)
 	}

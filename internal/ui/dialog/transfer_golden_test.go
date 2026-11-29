@@ -120,7 +120,7 @@ func setTransferGoldenFocus(st *TransferDialogState, focus string) {
 }
 
 // transferGoldenIconPainter stands in for the devicon painter: one marker glyph per row.
-func transferGoldenIconPainter(screen tcell.Screen, x, y int, e DeleteListEntry, styles theme.Theme) {
+func transferGoldenIconPainter(screen tcell.Screen, x, y int, e DeleteListEntry, styles *theme.Theme) {
 	glyph := '#'
 	if e.Type == localfs.EntryDirectory {
 		glyph = '+'

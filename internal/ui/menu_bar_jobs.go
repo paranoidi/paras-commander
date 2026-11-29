@@ -53,7 +53,7 @@ const menuBarSpeedSlotWidth = 1 + 1 + menuBarSpeedTextMaxWidth + 1 + 1
 
 // MenuBarJobsGroupsWidth measures the cell width of the rendered group strip: each group is
 // "<icon> <count>", groups separated by one space.
-func MenuBarJobsGroupsWidth(groups []MenuBarJobGroup, styles theme.Theme) int {
+func MenuBarJobsGroupsWidth(groups []MenuBarJobGroup, styles *theme.Theme) int {
 	w := 0
 	for i, g := range groups {
 		if i > 0 {
@@ -114,7 +114,7 @@ func LayoutMenuBarJobsStrip(totalWidth, stripWidth int, wantProgress bool) (queu
 // It returns lightbarExited: the light-bar gradient has completed its pass (slid past the done
 // edge, or bounced back to cell 0 when indeterminate); the caller resets LightbarHead to 0 and
 // repaints.
-func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip MenuBarJobsStrip, styles theme.Theme) bool {
+func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip MenuBarJobsStrip, styles *theme.Theme) bool {
 	if totalWidth <= 0 {
 		return false
 	}
@@ -234,7 +234,7 @@ func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip Me
 // drawMenuBarSpeedPill draws the transfer-speed pill filling the whole slotW-wide slot at slotX
 // (hugging the progress bar). The text is left-padded to menuBarSpeedTextMaxWidth inside the
 // pill, so the pill never changes width as the speed fluctuates (e.g. 99MB/s vs 100MB/s).
-func drawMenuBarSpeedPill(screen tcell.Screen, slotX, y int, speed string, styles theme.Theme) {
+func drawMenuBarSpeedPill(screen tcell.Screen, slotX, y int, speed string, styles *theme.Theme) {
 	text := runewidth.FillLeft(runewidth.Truncate(speed, menuBarSpeedTextMaxWidth, ""), menuBarSpeedTextMaxWidth)
 	capStyle := styles.MenuSpeedCap
 	textStyle := styles.MenuSpeedText

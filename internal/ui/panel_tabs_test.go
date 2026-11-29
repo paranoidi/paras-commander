@@ -41,7 +41,7 @@ var (
 )
 
 // capTheme is the default theme with Nerd Font icons on and the given tab caps.
-func capTheme(start, end string) theme.Theme {
+func capTheme(start, end string) *theme.Theme {
 	th := theme.Default()
 	th.UseNerdfontIcons = true
 	th.Icons = maps.Clone(th.Icons)
@@ -222,7 +222,7 @@ func TestTabRowsOnlyForPanelsWithMoreThanOneTab(t *testing.T) {
 }
 
 func TestPanelTabAtMatchesDrawnSpans(t *testing.T) {
-	for _, styles := range []theme.Theme{theme.Default(), capTheme(slantStart, slantEnd), capTheme("\ue0b6 ", " \ue0b4")} {
+	for _, styles := range []*theme.Theme{theme.Default(), capTheme(slantStart, slantEnd), capTheme("\ue0b6 ", " \ue0b4")} {
 		model, layout := tabsModel(80)
 		if layout.PrimaryTabs.Width == 0 {
 			t.Fatal("primary has tabs but no row")
@@ -512,7 +512,7 @@ func TestTabLabelOfTagView(t *testing.T) {
 	plain.UseNerdfontIcons = false
 	tests := []struct {
 		name, path string
-		styles     theme.Theme
+		styles     *theme.Theme
 		want       string
 	}{
 		{"flat list", "fileindex@(beach|holiday):///", withIcon, icon + " beach|holiday"},

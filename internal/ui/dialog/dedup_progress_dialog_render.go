@@ -16,7 +16,7 @@ func DrawDedupProgressDialog(
 	layout Layout,
 	state DedupProgressDialogState,
 	snap comparepkg.DedupSnapshot,
-	styles theme.Theme,
+	styles *theme.Theme,
 	userHomeDir string,
 ) {
 	if !state.Open {

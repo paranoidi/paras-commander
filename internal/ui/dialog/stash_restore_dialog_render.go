@@ -8,6 +8,6 @@ import (
 
 // DrawStashRestoreDialog paints the stash restore dialog from its widget spec (see
 // StashRestoreView).
-func DrawStashRestoreDialog(screen tcell.Screen, layout Layout, state StashRestoreDialogState, styles theme.Theme) {
+func DrawStashRestoreDialog(screen tcell.Screen, layout Layout, state StashRestoreDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, StashRestoreView(state), state.Focus, styles)
 }

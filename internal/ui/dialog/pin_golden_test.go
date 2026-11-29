@@ -42,7 +42,7 @@ func pinGoldenState(n, selected, scroll int) (PinDialogState, []PinDialogItem) {
 func TestPinGoldenRender(t *testing.T) {
 	goldenBandRows["pin"] = 30
 	var cases []simpleGolden
-	add := func(name string, w, h int, sb uiscrollbar.Style, styles theme.Theme, st PinDialogState, items []PinDialogItem) {
+	add := func(name string, w, h int, sb uiscrollbar.Style, styles *theme.Theme, st PinDialogState, items []PinDialogItem) {
 		cases = append(cases, simpleGolden{fmt.Sprintf("%dx%d_%s", w, h, name), w, h, func(s tcell.Screen, l Layout) {
 			DrawPinDialog(s, l, st, items, styles, sb)
 		}})

@@ -24,14 +24,14 @@ const (
 )
 
 // messageWithUrgencyIcon prefixes the success icon (when icons are on) to a success message.
-func messageWithUrgencyIcon(styles theme.Theme, u MessageUrgency, msg string) string {
+func messageWithUrgencyIcon(styles *theme.Theme, u MessageUrgency, msg string) string {
 	if icon := styles.IconMessageSuccess(); u == MessageUrgencySuccess && icon != "" {
 		return icon + " " + msg
 	}
 	return msg
 }
 
-func messageUrgencyStyle(styles theme.Theme, u MessageUrgency) tcell.Style {
+func messageUrgencyStyle(styles *theme.Theme, u MessageUrgency) tcell.Style {
 	switch u {
 	case MessageUrgencyWarn:
 		return styles.MessageWarn
@@ -46,7 +46,7 @@ func messageUrgencyStyle(styles theme.Theme, u MessageUrgency) tcell.Style {
 
 // messageUrgencyListStyle styles a Messages view row's text with the on-surface
 // message.*_text style for its urgency.
-func messageUrgencyListStyle(styles theme.Theme, u MessageUrgency, bg tcell.Color) tcell.Style {
+func messageUrgencyListStyle(styles *theme.Theme, u MessageUrgency, bg tcell.Color) tcell.Style {
 	switch u {
 	case MessageUrgencyWarn:
 		return styles.MessageWarnText.Background(bg)
@@ -62,7 +62,7 @@ func messageUrgencyListStyle(styles theme.Theme, u MessageUrgency, bg tcell.Colo
 // PaintTransientStatusMessage redraws the status row above the footer when a banner is active.
 // It owns the row choice: normally the row immediately above the footer, relocated onto the
 // terminal panel's separator row when that panel is visible (message wins over the panel label).
-func PaintTransientStatusMessage(screen tcell.Screen, layout Layout, model Model, styles theme.Theme) {
+func PaintTransientStatusMessage(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme) {
 	msg := strings.TrimSpace(model.Message)
 	if msg == "" || layout.Footer.Height <= 0 {
 		return
@@ -86,7 +86,7 @@ const ToastSweepDuration = 200 * time.Millisecond
 // It paints only the message cells and does not erase the rest of the row (panel chrome remains visible outside the text).
 // sweep in [0,1) reveals only that leading fraction of the cells, the last revealed one in
 // message.sweep (the sweep's leading edge); sweep >= 1 paints the whole message.
-func drawStatusMessageOverlay(screen tcell.Screen, rect Rect, message string, urgency MessageUrgency, styles theme.Theme, sweep float64) {
+func drawStatusMessageOverlay(screen tcell.Screen, rect Rect, message string, urgency MessageUrgency, styles *theme.Theme, sweep float64) {
 	if strings.TrimSpace(message) == "" || rect.Width <= 0 || rect.Height <= 0 {
 		return
 	}

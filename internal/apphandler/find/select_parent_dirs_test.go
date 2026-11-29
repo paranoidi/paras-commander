@@ -43,7 +43,7 @@ func (f *fakeFindHost) FindDialogScrollingQuery(*dialog.FindDialogState, int, fu
 	return ScrollingQueryEdit{}
 }
 func (f *fakeFindHost) FindDialogQueryWidth() int                      { return 0 }
-func (f *fakeFindHost) Styles() theme.Theme                            { return theme.Default() }
+func (f *fakeFindHost) Styles() *theme.Theme                           { return theme.Default() }
 func (f *fakeFindHost) GitignoreCache() *gitignore.Cache               { return nil }
 func (f *fakeFindHost) PanelViewportRows(int) int                      { return 0 }
 func (f *fakeFindHost) OpenGroupSelectDialog(GroupSelectMode, bool)    {}

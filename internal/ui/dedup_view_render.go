@@ -95,7 +95,7 @@ func DedupSecondaryRects(sec Rect) (copies, browse Rect) {
 
 // drawDedupBrowsePanel paints the browse panel under Copies: a real file-list panel
 // (Model.DedupPanel) that follows the source row (see internal/app/dedup_browse.go).
-func drawDedupBrowsePanel(screen tcell.Screen, layout Layout, model Model, styles theme.Theme, chromeBlocked bool) {
+func drawDedupBrowsePanel(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, chromeBlocked bool) {
 	if model.DedupSnapshot.Phase != comparepkg.DedupDone {
 		return
 	}
@@ -105,7 +105,7 @@ func drawDedupBrowsePanel(screen tcell.Screen, layout Layout, model Model, style
 
 // drawEmbeddedPanel paints a view's embedded file-list panel p (registry ID id) in rect; focus
 // gives it the active chrome and cursor row.
-func drawEmbeddedPanel(screen tcell.Screen, rect Rect, p *panel.State, id int, focus bool, model *Model, styles theme.Theme, chromeBlocked bool) {
+func drawEmbeddedPanel(screen tcell.Screen, rect Rect, p *panel.State, id int, focus bool, model *Model, styles *theme.Theme, chromeBlocked bool) {
 	if rect.Width <= 0 || rect.Height <= 0 {
 		return
 	}
@@ -135,7 +135,7 @@ func drawDedupView(
 	snap comparepkg.DedupSnapshot,
 	list []DedupRow,
 	copies []DedupRow,
-	styles theme.Theme,
+	styles *theme.Theme,
 	chromeBlocked bool,
 	userHomeDir string,
 	orientation SplitOrientation,
@@ -258,7 +258,7 @@ func drawDedupTreePane(
 	p dedupPaneParams,
 	snap comparepkg.DedupSnapshot,
 	view DedupViewState,
-	styles theme.Theme,
+	styles *theme.Theme,
 	chromeBlocked bool,
 ) {
 	filterUI := p.Focused && p.Pane.Filter.UIActive()
@@ -377,7 +377,7 @@ func (f dedupRowFlags) ownCursorStyle(focused bool) bool {
 
 // dedupRowStyle picks the row's line style from precomputed per-row flags and, on the cursor or
 // hovered row, the file list's cursor treatment (theme.PanelListingCursorRow; zero elsewhere).
-func dedupRowStyle(styles theme.Theme, p dedupPaneParams, d *DedupRowData, entry DedupRow, f dedupRowFlags, chromeBlocked, hovered bool, base tcell.Style, bg tcell.Color) (tcell.Style, theme.PanelListingCursorRow) {
+func dedupRowStyle(styles *theme.Theme, p dedupPaneParams, d *DedupRowData, entry DedupRow, f dedupRowFlags, chromeBlocked, hovered bool, base tcell.Style, bg tcell.Color) (tcell.Style, theme.PanelListingCursorRow) {
 	rowBase := base
 	if dedupRowHinted(p, d, entry, f.RowSelected) {
 		rowBase = styles.PanelHint.Background(bg)
@@ -446,7 +446,7 @@ func dedupRowAbsPath(snap comparepkg.DedupSnapshot, d *DedupRowData) string {
 // trailing pin/in-progress-job marks, and subtree-mark suffix for one row, moved out of
 // drawDedupTreePane's per-row path column block. Pin/job marks are painted before the subtree
 // icon, matching panellist's job/pin-before-subtree suffix ordering.
-func drawDedupPathColumn(screen tcell.Screen, styles theme.Theme, p dedupPaneParams, snap comparepkg.DedupSnapshot, d *DedupRowData, entry DedupRow, lineY, pathX, pathW int, lineStyle tcell.Style, cursorStyleKey string, chromeBlocked, hinted, groupAllMarked bool, matchRanges []search.Range, matchCursor bool) {
+func drawDedupPathColumn(screen tcell.Screen, styles *theme.Theme, p dedupPaneParams, snap comparepkg.DedupSnapshot, d *DedupRowData, entry DedupRow, lineY, pathX, pathW int, lineStyle tcell.Style, cursorStyleKey string, chromeBlocked, hinted, groupAllMarked bool, matchRanges []search.Range, matchCursor bool) {
 	connectorPrefix := dedupTreeConnectorPrefix(styles, entry)
 	gutter, gutterStyle := treeRowGutter(styles, entry.Value.Kind == DedupRowDir, entry.HasChildren, entry.Expanded, lineStyle, cursorStyleKey, chromeBlocked)
 	prefix := connectorPrefix
@@ -553,7 +553,7 @@ type dedupSuffixIcon struct {
 
 // dedupRowSuffixIcons is the single source for a row's duplicate-dir, skipped-items,
 // potential-duplicate, last-copy and (always last) related-copy icons, in paint order; drawDedupPathColumn paints it and dedupRowLegend explains it.
-func dedupRowSuffixIcons(styles theme.Theme, p dedupPaneParams, d *DedupRowData, hinted, groupAllMarked bool) []dedupSuffixIcon {
+func dedupRowSuffixIcons(styles *theme.Theme, p dedupPaneParams, d *DedupRowData, hinted, groupAllMarked bool) []dedupSuffixIcon {
 	var out []dedupSuffixIcon
 	if d.DirDup != comparepkg.DirNone {
 		ic := dedupSuffixIcon{Icon: styles.IconDedupFullDir(), Style: styles.PanelDedupFullDir, Legend: dedupLegendExact}
@@ -583,7 +583,7 @@ func dedupRowSuffixIcons(styles theme.Theme, p dedupPaneParams, d *DedupRowData,
 
 // dedupRowLegend lists "<icon> <meaning>" for each explainable icon on the row, in paint order
 // (job, pin, subtree mark, suffix icons), comma-separated.
-func dedupRowLegend(styles theme.Theme, p dedupPaneParams, snap comparepkg.DedupSnapshot, d *DedupRowData, hinted, groupAllMarked bool) string {
+func dedupRowLegend(styles *theme.Theme, p dedupPaneParams, snap comparepkg.DedupSnapshot, d *DedupRowData, hinted, groupAllMarked bool) string {
 	var parts []string
 	add := func(icon rune, text string) { parts = append(parts, string(icon)+" "+text) }
 	if p.RowMarks != nil {
@@ -667,7 +667,7 @@ func dedupViewTitle(snap comparepkg.DedupSnapshot, outside bool, ignoredEmpty, r
 // treeDetailStyle is a tree view's Size/Count column style (Duplicates, Unique files): the file
 // list's info columns on the cursor or hovered row (cursorRow set), lineStyle on an emphasized
 // (marked / kept) row, dim otherwise.
-func treeDetailStyle(styles theme.Theme, lineStyle, dim tcell.Style, cursorRow theme.PanelListingCursorRow, emphasized bool) tcell.Style {
+func treeDetailStyle(styles *theme.Theme, lineStyle, dim tcell.Style, cursorRow theme.PanelListingCursorRow, emphasized bool) tcell.Style {
 	switch {
 	case cursorRow.IconKey != "":
 		return styles.PanelListingInfoStyle(lineStyle, cursorRow.IconKey, cursorRow.Info)
@@ -680,7 +680,7 @@ func treeDetailStyle(styles theme.Theme, lineStyle, dim tcell.Style, cursorRow t
 // treeListRowStyle is the line style of one row of the Find unique files / Other copies lists and the
 // cursor row behind it (zero off the cursor and hover rows). Cursor, hover and selection follow the
 // main file list (panelRowStyle).
-func treeListRowStyle(styles theme.Theme, base tcell.Style, bg tcell.Color, selected, isCursor, hovered bool, opts theme.PanelListingCursorOpts) (tcell.Style, theme.PanelListingCursorRow) {
+func treeListRowStyle(styles *theme.Theme, base tcell.Style, bg tcell.Color, selected, isCursor, hovered bool, opts theme.PanelListingCursorOpts) (tcell.Style, theme.PanelListingCursorRow) {
 	lineStyle := base
 	if selected {
 		lineStyle = styles.PanelListingSelectedStyle(opts.ChromeBlocked).Background(bg)
@@ -700,7 +700,7 @@ func treeListRowStyle(styles theme.Theme, base tcell.Style, bg tcell.Color, sele
 
 // treeRowGutter is the expander of one tree row of the aux tree views (Dedup, Unique files).
 // cursorStyleKey is the cursor row's icon key ("" off the cursor row), as in the main file list.
-func treeRowGutter(styles theme.Theme, isDir, hasChildren, expanded bool, lineStyle tcell.Style, cursorStyleKey string, chromeBlocked bool) (string, tcell.Style) {
+func treeRowGutter(styles *theme.Theme, isDir, hasChildren, expanded bool, lineStyle tcell.Style, cursorStyleKey string, chromeBlocked bool) (string, tcell.Style) {
 	if hasChildren {
 		if isDir {
 			// Dedup tree rows use jobs.row as line text; folder icons use directory blue
@@ -726,15 +726,15 @@ func treeRowGutter(styles theme.Theme, isDir, hasChildren, expanded bool, lineSt
 	return "", lineStyle
 }
 
-func dedupTreeConnectorPrefix(styles theme.Theme, entry DedupRow) string {
+func dedupTreeConnectorPrefix(styles *theme.Theme, entry DedupRow) string {
 	return dedupConnectorPrefix(styles, entry.Depth, entry.LastChild, entry.AncestorHasNext)
 }
 
-func dedupConnectorPrefix(styles theme.Theme, depth int, lastChild bool, ancestorHasNext []bool) string {
+func dedupConnectorPrefix(styles *theme.Theme, depth int, lastChild bool, ancestorHasNext []bool) string {
 	return panellist.TreeConnectorPrefix(depth, lastChild, ancestorHasNext, styles)
 }
 
-func dedupTreePrefix(styles theme.Theme, row DedupRow) string {
+func dedupTreePrefix(styles *theme.Theme, row DedupRow) string {
 	gutter, _ := treeRowGutter(styles, row.Value.Kind == DedupRowDir, row.HasChildren, row.Expanded, tcell.StyleDefault, "", true)
 	connector := dedupTreeConnectorPrefix(styles, row)
 	if gutter == "" {

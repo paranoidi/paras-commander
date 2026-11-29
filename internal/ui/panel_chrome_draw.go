@@ -22,7 +22,7 @@ type AuxPanelChromeLayout struct {
 // drawAuxPanelChrome paints border, surface fill, and title overlay for an auxiliary panel.
 // When endLabel is non-empty, the top row uses a split layout (title left, endLabel right).
 // viMotion selects the vi-motion accent frame on the active, unblocked panel (selected strip).
-func drawAuxPanelChrome(screen tcell.Screen, rect Rect, title, endLabel string, active, blocked, viMotion bool, styles theme.Theme) AuxPanelChromeLayout {
+func drawAuxPanelChrome(screen tcell.Screen, rect Rect, title, endLabel string, active, blocked, viMotion bool, styles *theme.Theme) AuxPanelChromeLayout {
 	chrome := styles.PanelChrome(active, blocked)
 	borderStyle := chrome.Frame
 	if viMotion && active && !blocked {
@@ -55,7 +55,7 @@ func drawAuxPanelChrome(screen tcell.Screen, rect Rect, title, endLabel string, 
 	}
 }
 
-func auxPanelContentBG(styles theme.Theme, blocked bool) tcell.Color {
+func auxPanelContentBG(styles *theme.Theme, blocked bool) tcell.Color {
 	if blocked {
 		_, bg, _ := styles.PanelBlockedSurface.Decompose()
 		return bg
@@ -64,7 +64,7 @@ func auxPanelContentBG(styles theme.Theme, blocked bool) tcell.Color {
 	return bg
 }
 
-func auxPanelBodyText(styles theme.Theme, blocked bool, contentBG tcell.Color) tcell.Style {
+func auxPanelBodyText(styles *theme.Theme, blocked bool, contentBG tcell.Color) tcell.Style {
 	if blocked {
 		return styles.PanelBlockedText
 	}
@@ -168,7 +168,7 @@ type styledSegment struct {
 // auxPanelListHeaderStyle is the Queue column-header row style: jobs.header (or
 // jobs.header.inactive when the pane is not focused) on the panel background, or the blocked
 // header when the chrome is blocked.
-func auxPanelListHeaderStyle(styles theme.Theme, chrome theme.PanelChrome, blocked, active bool, contentBG tcell.Color) tcell.Style {
+func auxPanelListHeaderStyle(styles *theme.Theme, chrome theme.PanelChrome, blocked, active bool, contentBG tcell.Color) tcell.Style {
 	if blocked {
 		return chrome.Header
 	}
@@ -179,8 +179,8 @@ func auxPanelListHeaderStyle(styles theme.Theme, chrome theme.PanelChrome, block
 }
 
 // auxPanelListRowStyle resolves a jobs/commands/messages list row's style: rowBase normally,
-// or the shared cursor style (theme.Theme.PanelListingCursorStyle) when the row is selected.
-func auxPanelListRowStyle(styles theme.Theme, rowBase tcell.Style, selected, chromeBlocked, active bool) tcell.Style {
+// or the shared cursor style (*theme.Theme.PanelListingCursorStyle) when the row is selected.
+func auxPanelListRowStyle(styles *theme.Theme, rowBase tcell.Style, selected, chromeBlocked, active bool) tcell.Style {
 	if !selected {
 		return rowBase
 	}
@@ -192,7 +192,7 @@ func auxPanelListRowStyle(styles theme.Theme, rowBase tcell.Style, selected, chr
 
 // auxListRowStyle is auxPanelListRowStyle for row of a Jobs, Commands or Messages list, with the
 // row under the mouse pointer (hover) in jobs.row.hover unless it is the cursor row.
-func auxListRowStyle(styles theme.Theme, rowBase tcell.Style, selected, chromeBlocked, active bool, hover ListRowHover, row int) tcell.Style {
+func auxListRowStyle(styles *theme.Theme, rowBase tcell.Style, selected, chromeBlocked, active bool, hover ListRowHover, row int) tcell.Style {
 	if !selected && !chromeBlocked && hover.Active && hover.Row == row {
 		return styles.JobsRowHover
 	}

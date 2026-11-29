@@ -62,6 +62,7 @@ func TestPanelBottomEndEdgeReservedStartReservesSyncOnLeftDriver(t *testing.T) {
 	t.Parallel()
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 10}
 	ctx := PanelBottomIndicatorContext{
+		Styles:                 &theme.Theme{},
 		PanelID:                PrimaryPanel,
 		SyncDriverPanelID:      PrimaryPanel,
 		QuickViewDriverPanelID: -1,

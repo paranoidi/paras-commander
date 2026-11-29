@@ -96,7 +96,7 @@ func (s *suffixSlots) push(icon rune) {
 }
 
 // suffixIcons returns the row's trailing suffix icons that fit in width, in display order.
-func suffixIcons(width int, suffix RowSuffix, entry localfs.Entry, th theme.Theme) suffixSlots {
+func suffixIcons(width int, suffix RowSuffix, entry localfs.Entry, th *theme.Theme) suffixSlots {
 	s := suffixSlots{width: width}
 	for _, icon := range [...]rune{suffix.JobIcon, suffix.JobQueuedIcon, suffix.JobOpIcon} {
 		if s.fits(icon != 0) {
@@ -134,12 +134,12 @@ func suffixIcons(width int, suffix RowSuffix, entry localfs.Entry, th theme.Them
 }
 
 // SuffixDecorationLen returns how many trailing runes are reserved for row suffix indicators.
-func SuffixDecorationLen(width int, suffix RowSuffix, entry localfs.Entry, th theme.Theme) int {
+func SuffixDecorationLen(width int, suffix RowSuffix, entry localfs.Entry, th *theme.Theme) int {
 	return suffixIcons(width, suffix, entry, th).n * SuffixSlotCells
 }
 
 // EntryDisplayRunes builds the display rune slice for an entry name, including decorations and suffix icons.
-func EntryDisplayRunes(entry localfs.Entry, width int, showFileIcons bool, suffix RowSuffix, th theme.Theme) []DisplayRune {
+func EntryDisplayRunes(entry localfs.Entry, width int, showFileIcons bool, suffix RowSuffix, th *theme.Theme) []DisplayRune {
 	slots := suffixIcons(width, suffix, entry, th)
 	suffixLen := slots.n * SuffixSlotCells
 	innerW := width - suffixLen
@@ -221,7 +221,7 @@ func takeCellsLeft(d []DisplayRune, width int) int {
 // pinIconRune returns th.IconPinRune() for row-suffix icon slots, which are always one
 // rune wide (IconPin itself is a string since it is shared with the multi-rune-capable
 // menubar pin badge).
-func pinIconRune(th theme.Theme) rune {
+func pinIconRune(th *theme.Theme) rune {
 	return th.IconPinRune()
 }
 
@@ -235,7 +235,7 @@ func RunesFromDisplay(display []DisplayRune) []rune {
 }
 
 // SuffixSpanStyle returns foreground style for one suffix icon rune.
-func SuffixSpanStyle(r rune, suffix RowSuffix, entry localfs.Entry, jobStatus, cursorStyleKey string, th theme.Theme, chromeBlocked bool) (tcell.Style, bool) {
+func SuffixSpanStyle(r rune, suffix RowSuffix, entry localfs.Entry, jobStatus, cursorStyleKey string, th *theme.Theme, chromeBlocked bool) (tcell.Style, bool) {
 	switch {
 	case r == suffix.JobIcon && suffix.JobIcon != 0:
 		base := th.PanelJobMarkStyle(jobStatus, suffix.JobWrite)
@@ -299,7 +299,7 @@ type SuffixSpanParams struct {
 	ShowIcons      bool
 	Suffix         RowSuffix
 	JobStatus      string
-	Theme          theme.Theme
+	Theme          *theme.Theme
 	ChromeBlocked  bool
 	CursorStyleKey string
 	NameBGAt       func(displayIndex int) tcell.Style

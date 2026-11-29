@@ -9,7 +9,7 @@ import (
 
 // DrawFlattenDialog paints the flatten confirmation modal from its widget spec (see FlattenView),
 // then the destination's completion dropdown anchored under the input row.
-func DrawFlattenDialog(screen tcell.Screen, layout Layout, state FlattenDialogState, styles theme.Theme, scrollbarStyle uiscrollbar.Style) {
+func DrawFlattenDialog(screen tcell.Screen, layout Layout, state FlattenDialogState, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) {
 	spec := FlattenView(state)
 	p, ok := dlg.Draw(screen, layout.Width, layout.Height, spec, state.Focus, styles)
 	if !ok {

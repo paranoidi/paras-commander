@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -36,6 +37,7 @@ type bannerHost struct {
 
 func (b *bannerHost) SetTransientMessageBanner(string, string, ui.MessageUrgency) { b.banners++ }
 func (b *bannerHost) RefreshAfterBackgroundCommand()                              {}
+func (b *bannerHost) Styles() *theme.Theme                                        { return &theme.Theme{} }
 func (b *bannerHost) FocusedPanel() *panel.State                                  { return b.pnl }
 func (b *bannerHost) DestinationPanel() *panel.State                              { return nil }
 func (b *bannerHost) LayoutForTerminalSize(w, h int) ui.Layout {

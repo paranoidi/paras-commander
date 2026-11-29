@@ -69,7 +69,7 @@ func formatIndexedCount(n int) string {
 	return fmt.Sprintf("%.2fM", float64(n)/1e6)
 }
 
-func findDialogTitle(state FindDialogState, styles theme.Theme) string {
+func findDialogTitle(state FindDialogState, styles *theme.Theme) string {
 	const name = "Find"
 	title := name
 	count := formatIndexedCount(state.IndexedCount)
@@ -96,7 +96,7 @@ const (
 	findDialogDepthGap        = 1
 )
 
-func findDialogDepthFieldWidth(styles theme.Theme) int {
+func findDialogDepthFieldWidth(styles *theme.Theme) int {
 	return draw.LeadingIconCols(styles.IconDialogDepth()) + findDialogDepthInputCells
 }
 
@@ -106,7 +106,7 @@ const findDialogPreferredWidth = 125
 
 // FindRowIconPainter draws file-list devicons for one find dialog row (in the disabled style
 // when disabled); nil skips icons.
-type FindRowIconPainter func(screen tcell.Screen, x, y int, entry FindEntry, disabled bool, styles theme.Theme)
+type FindRowIconPainter func(screen tcell.Screen, x, y int, entry FindEntry, disabled bool, styles *theme.Theme)
 
 // DrawFindDialog paints the find dialog from its widget spec (FindDialogView), then the row
 // devicons over the leading cells each list row reserves for them (the overlay escape hatch:

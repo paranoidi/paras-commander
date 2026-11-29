@@ -32,7 +32,7 @@ type Host interface {
 	Config() config.Config
 
 	// Styles returns the active theme, which the dialog's key view needs to build its spec.
-	Styles() theme.Theme
+	Styles() *theme.Theme
 
 	// SyncFilteredListRanks / ClampFilteredListSelection forward to internal/app's shared
 	// fuzzy-list ranking/selection helpers (filtered_list.go), also used by

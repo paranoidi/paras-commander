@@ -61,7 +61,7 @@ type PanelBottomIndicatorContext struct {
 	ShowIcons              bool
 	ChromeBlocked          bool
 	BorderStyle            tcell.Style
-	Styles                 theme.Theme
+	Styles                 *theme.Theme
 	// SelectionSizeLabel is the padded bottom-row text (leading/trailing space included).
 	SelectionSizeLabel string
 	// SelectionSizeWidth is the rune width of SelectionSizeLabel (0 when unset).
@@ -184,7 +184,7 @@ func panelBottomIndicatorLabel(id PanelBottomIndicatorID, ctx PanelBottomIndicat
 	}
 }
 
-func panelDotfilesHiddenChromePadded(styles theme.Theme) string {
+func panelDotfilesHiddenChromePadded(styles *theme.Theme) string {
 	return " " + styles.IconHiddenDotfiles() + " "
 }
 

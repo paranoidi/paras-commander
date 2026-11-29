@@ -21,6 +21,6 @@ func HelpKeyPromptView() dlg.Spec {
 }
 
 // DrawHelpKeyPrompt renders the prompt from its widget spec.
-func DrawHelpKeyPrompt(screen tcell.Screen, layout Layout, styles theme.Theme) {
+func DrawHelpKeyPrompt(screen tcell.Screen, layout Layout, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, HelpKeyPromptView(), "", styles)
 }

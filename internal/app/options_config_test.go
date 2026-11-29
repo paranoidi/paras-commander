@@ -63,7 +63,7 @@ func TestNewWithOptionsAppliesProvidedTheme(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  styles,
+		Theme:  *styles,
 	})
 
 	if app.styles.Name != "custom" {
@@ -89,7 +89,7 @@ func TestNewWithOptionsSetsUseNerdfontIconsFromConfig(t *testing.T) {
 			return dir, nil
 		},
 		Config: cfg,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	if app.model.UseNerdfontIcons {
 		t.Fatal("UseNerdfontIcons = true, want false from config")
@@ -117,7 +117,7 @@ func TestNewWithOptionsAppliesDefaultColumnProfileFromConfig(t *testing.T) {
 			return dir, nil
 		},
 		Config: cfg,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	if app.model.Primary.Columns != panel.ColumnsBrief || app.model.Secondary.Columns != panel.ColumnsBrief {
 		t.Fatalf("panel columns = %v/%v, want brief", app.model.Primary.Columns.Names(), app.model.Secondary.Columns.Names())
@@ -148,7 +148,7 @@ func TestNewWithOptionsAppliesFilterCycleMatchesToPanels(t *testing.T) {
 			return dir, nil
 		},
 		Config: cfg,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	if !app.model.Primary.FilterOptions().CycleRanked {
 		t.Fatal("Left FilterOptions().CycleRanked = false, want true")
@@ -183,7 +183,7 @@ func TestOptionsMenuOpensConfigurationDialog(t *testing.T) {
 			return dir, nil
 		},
 		Config: cfg,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.dispatch(keymap.ActionAppOpenMenu)
@@ -226,7 +226,7 @@ func TestConfigDialogApplyPersistsUseNerdfontIcons(t *testing.T) {
 		},
 		Config: config.Default(),
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.openConfigDialog()
@@ -274,7 +274,7 @@ func TestConfigDialogApplyPersistsZoomActivePanel(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.openConfigDialog()
@@ -316,7 +316,7 @@ func TestConfigDialogApplyPersistsPaneSplitOrientation(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.openConfigDialog()
@@ -357,7 +357,7 @@ func TestConfigDialogApplyPersistsScrollMode(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	if app.model.Primary.ScrollMode != panel.ScrollModeEdge {
 		t.Fatalf("Left.ScrollMode = %q, want edge from config default", app.model.Primary.ScrollMode)
@@ -402,9 +402,9 @@ func TestOptionsMenuOpensThemeDialog(t *testing.T) {
 			return dir, nil
 		},
 		Config: config.Default(),
-		Theme:  defaultTheme,
+		Theme:  *defaultTheme,
 		ThemeChoices: []theme.NamedTheme{
-			{Name: defaultTheme.Name, Label: "Default", Theme: defaultTheme},
+			{Name: defaultTheme.Name, Label: "Default", Theme: *defaultTheme},
 		},
 	})
 
@@ -444,7 +444,7 @@ func TestConfigDialogApplyCarouselSplit(t *testing.T) {
 		CWD:    func() (string, error) { return dir, nil },
 		Config: config.Default(),
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	typeInto := func(idx int, text string) {
 		st := &app.model.ConfigDialog
@@ -506,7 +506,7 @@ func TestStartupProfileActivatesItsMetaColumnsAndSavedFile(t *testing.T) {
 		CWD:    func() (string, error) { return dir, nil },
 		Config: cfg,
 		Paths:  config.Paths{ConfigDir: cfgDir},
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	want := panel.ColumnsBrief.With(panel.ColumnOwner)
 	if app.model.Primary.Columns != want || app.model.Secondary.Columns != want || app.model.Primary.ColumnProfile != "orchard" {
@@ -530,7 +530,7 @@ func TestUnknownStartupProfileWarnsAndFallsBack(t *testing.T) {
 	app := newTestApp(t, screen, Options{
 		CWD:    func() (string, error) { return dir, nil },
 		Config: cfg,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	if app.model.Primary.ColumnProfile != config.DefaultColumnProfile || app.model.Primary.Columns != panel.ColumnsBrief {
 		t.Fatalf("profile = %q, columns = %v", app.model.Primary.ColumnProfile, app.model.Primary.Columns.Names())

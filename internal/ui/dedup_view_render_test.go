@@ -1847,7 +1847,7 @@ type treeRowStateCase struct {
 }
 
 // treeRowStateCases is the single list of tree row states; each tree view runs all of them.
-func treeRowStateCases(t *testing.T, styles theme.Theme) []treeRowStateCase {
+func treeRowStateCases(t *testing.T, styles *theme.Theme) []treeRowStateCase {
 	t.Helper()
 	folderFG := func(key string) tcell.Color {
 		return styles.FolderIconForeground(theme.FolderIconDefault, key, styles.PanelRowDirectory)

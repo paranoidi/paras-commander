@@ -687,7 +687,7 @@ func (a *App) handleHelpDialogKey(event *tcell.EventKey) bool {
 // helpView is the help dialog's spec for the current screen.
 func (a *App) helpView() dlg.Spec {
 	w, h := a.screen.Size()
-	spec, _, _ := dialog.HelpDialogView(a.model.HelpView, a.layoutForTerminalSize(w, h), a.styles)
+	spec, _, _ := dialog.HelpDialogView(a.model.HelpView, a.layoutForTerminalSize(w, h), &a.styles)
 	return spec
 }
 

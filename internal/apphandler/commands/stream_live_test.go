@@ -10,6 +10,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -18,6 +19,8 @@ type layoutHost struct{ Host }
 func (layoutHost) LayoutForTerminalSize(w, h int) ui.Layout {
 	return ui.Layout{Width: w, Height: h, Secondary: ui.Rect{X: 40, Y: 1, Width: 40, Height: 24}}
 }
+
+func (layoutHost) Styles() *theme.Theme { return &theme.Theme{} }
 
 func manyLines(n int) []string {
 	out := make([]string, n)

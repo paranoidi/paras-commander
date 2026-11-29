@@ -56,10 +56,10 @@ func (a *App) reloadConfiguration() {
 	if a.model.ViewMode == ui.ViewBrowser {
 		a.model.MenuDefinitions = a.browserMenuDefinitions()
 	}
-	a.themes, next.choices = themeRegistry(next.styles, next.choices)
+	a.themes, next.choices = themeRegistry(&next.styles, next.choices)
 	a.model.ThemeDialog.Choices = uiThemeChoices(next.choices)
 	a.model.ThemeDialog.CurrentName = next.styles.Name
-	a.setStyles(next.styles)
+	a.setStyles(&next.styles)
 	a.setReloadedMessage("Configuration reloaded", restart)
 }
 
@@ -91,7 +91,7 @@ func (a *App) applyLiveConfig() {
 	a.applyMouseConfig()
 	a.applyDiskUsageConfig()
 	a.applyIndexPendingMarkerDelay()
-	a.setStyles(a.styles) // re-stamp the config-driven theme flags (icons, tooltips)
+	a.setStyles(&a.styles) // re-stamp the config-driven theme flags (icons, tooltips)
 	a.ensurePanelsVisible()
 }
 

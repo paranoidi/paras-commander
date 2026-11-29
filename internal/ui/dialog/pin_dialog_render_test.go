@@ -95,7 +95,7 @@ func TestPinDialogListRowsFitTheDialog(t *testing.T) {
 	for layoutHeight := 11; layoutHeight <= 60; layoutHeight++ {
 		layout := Layout{Width: 80, Height: layoutHeight}
 		listH := PinDialogListRows(layout)
-		p, ok := dlg.Place(layout.Width, layout.Height, PinDialogView(PinDialogState{}, nil, layout, theme.Theme{}, uiscrollbar.StyleNone))
+		p, ok := dlg.Place(layout.Width, layout.Height, PinDialogView(PinDialogState{}, nil, layout, &theme.Theme{}, uiscrollbar.StyleNone))
 		if !ok {
 			t.Fatalf("layoutHeight=%d: dialog does not fit", layoutHeight)
 		}

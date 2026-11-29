@@ -34,4 +34,4 @@ func (h pinHost) ClampFilteredListSelection(selected *int, rankedLen int) {
 	clampFilteredListSelection(selected, rankedLen)
 }
 
-func (h pinHost) Styles() theme.Theme { return h.app.styles }
+func (h pinHost) Styles() *theme.Theme { return &h.app.styles }

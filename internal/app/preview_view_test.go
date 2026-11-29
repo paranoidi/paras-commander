@@ -31,7 +31,7 @@ func TestFilePreviewFocusScrollAndTabReturnsToActivePanelFileList(t *testing.T) 
 		},
 		Config: config.Default(),
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.commandsMu.Lock()

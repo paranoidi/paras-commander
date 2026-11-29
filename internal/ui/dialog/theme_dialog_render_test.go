@@ -10,7 +10,7 @@ func TestThemeDialogListHeight(t *testing.T) {
 	t.Parallel()
 	state := ThemeDialogState{Choices: make([]ThemeChoice, 100)}
 	rows := func(layout Layout) int {
-		list, _ := ThemeDialogView(state, layout, theme.Theme{}).Item(ThemeList)
+		list, _ := ThemeDialogView(state, layout, &theme.Theme{}).Item(ThemeList)
 		return list.Height
 	}
 	if got := rows(Layout{Width: 80, Height: 24}); got != 17 {

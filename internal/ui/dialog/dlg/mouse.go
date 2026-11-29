@@ -103,7 +103,7 @@ func HoveredListRow(spec Spec, screenW, screenH int, focus ID, x, y int) (Rect, 
 
 // DrawListRowHover repaints the cells of row r (from HoveredListRow; zero width draws nothing)
 // on the jobs.row.hover background, keeping their text and foreground.
-func DrawListRowHover(screen tcell.Screen, r Rect, styles theme.Theme) {
+func DrawListRowHover(screen tcell.Screen, r Rect, styles *theme.Theme) {
 	_, bg, _ := styles.JobsRowHover.Decompose()
 	for x := r.X; x < r.X+r.Width; x++ {
 		str, st, _ := screen.Get(x, r.Y)
@@ -181,7 +181,7 @@ func HoveredButton(spec Spec, focus ID, screenW, screenH, x, y int) ButtonHover 
 
 // DrawButtonHover repaints the hovered button h in the focused button style, over the strip Draw
 // painted; focus itself does not move.
-func DrawButtonHover(screen tcell.Screen, h ButtonHover, styles theme.Theme) {
+func DrawButtonHover(screen tcell.Screen, h ButtonHover, styles *theme.Theme) {
 	if !h.Active {
 		return
 	}

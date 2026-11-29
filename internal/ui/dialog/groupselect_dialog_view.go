@@ -8,7 +8,7 @@ import (
 // GroupSelectView is the Select / Unselect group dialog's widget spec; the layout and the shared
 // body come from patternSpec (the Filter dialog's twin, FilterDialogView). Match whole path is
 // shown in the find and output contexts only, Invert never.
-func GroupSelectView(s GroupSelectState, layout Layout, styles theme.Theme) dlg.Spec {
+func GroupSelectView(s GroupSelectState, layout Layout, styles *theme.Theme) dlg.Spec {
 	title := "Unselect group"
 	if s.Mode == "select" {
 		title = "Select group"

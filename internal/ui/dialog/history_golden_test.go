@@ -73,7 +73,7 @@ func historyGoldenState(n, z, selected, scroll int, zoxide bool, focus string) H
 func TestHistoryGoldenRender(t *testing.T) {
 	goldenBandRows["history"] = 30
 	var cases []simpleGolden
-	add := func(name string, w, h int, st HistoryDialogState, styles theme.Theme) {
+	add := func(name string, w, h int, st HistoryDialogState, styles *theme.Theme) {
 		cases = append(cases, simpleGolden{fmt.Sprintf("%dx%d_%s", w, h, name), w, h, func(s tcell.Screen, l Layout) {
 			DrawHistoryDialog(s, l, st, styles, uiscrollbar.StyleThumb, historyGoldenMarks)
 		}})

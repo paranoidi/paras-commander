@@ -49,7 +49,7 @@ func gitStatusDimOnUsageBar(st gitstatus.Status) bool {
 // bar) selects the bar style whose git group, when listed, overrides the color on a disk-usage bar
 // cell, on the cursor row too. Without a git group, unmodified and ignored cells take the bar
 // style's foreground.
-func gitStatusCellStyle(st gitstatus.Status, rowStyle tcell.Style, styles theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) tcell.Style {
+func gitStatusCellStyle(st gitstatus.Status, rowStyle tcell.Style, styles *theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) tcell.Style {
 	rowFG, rowBG, rowAttrs := rowStyle.Decompose()
 	var fg tcell.Color
 	var attrs tcell.AttrMask
@@ -69,7 +69,7 @@ func gitStatusCellStyle(st gitstatus.Status, rowStyle tcell.Style, styles theme.
 	return tcell.StyleDefault.Foreground(fg).Background(rowBG).Attributes(attrs)
 }
 
-func paintGitColumn(screen tcell.Screen, x, y int, cell gitstatus.Cell, rowStyle tcell.Style, styles theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) {
+func paintGitColumn(screen tcell.Screen, x, y int, cell gitstatus.Cell, rowStyle tcell.Style, styles *theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) {
 	for i, st := range []gitstatus.Status{cell.Staged, cell.Unstaged} {
 		s := gitStatusCellStyle(st, rowStyle, styles, cursorRow, diskUsageOverlay, usageAccent, barIconKey)
 		screen.SetContent(x+i, y, st.Rune(), nil, s)
@@ -105,7 +105,7 @@ func indexRowState(entry localfs.Entry, jobMarks []JobPathMark, driftPending boo
 // with fileindex; the second cell stays blank. While panel chrome is blocked the icon takes the
 // [panel.blocked] text colour instead of its state colour. barIconKey (Theme.DiskUsageBarIconKey,
 // "" off the bar) overrides the icon colour on a disk-usage bar cell.
-func paintIndexColumn(screen tcell.Screen, x, y int, state string, rowStyle tcell.Style, styles theme.Theme, cursorRow, chromeBlocked bool, barIconKey string) {
+func paintIndexColumn(screen tcell.Screen, x, y int, state string, rowStyle tcell.Style, styles *theme.Theme, cursorRow, chromeBlocked bool, barIconKey string) {
 	_, rowBG, rowAttrs := rowStyle.Decompose()
 	icon := ' '
 	s := tcell.StyleDefault.Background(rowBG).Attributes(rowAttrs)
@@ -133,7 +133,7 @@ func paintGitGap(screen tcell.Screen, x, y int, style tcell.Style) {
 	screen.SetContent(x+panelListGitCells, y, ' ', nil, style)
 }
 
-func paintGitHeader(screen tcell.Screen, x, y int, headerStyle tcell.Style, styles theme.Theme, withIndex bool) {
+func paintGitHeader(screen tcell.Screen, x, y int, headerStyle tcell.Style, styles *theme.Theme, withIndex bool) {
 	icon := styles.IconGit()
 	if withIndex {
 		if icon = styles.IconFileIndex(); icon == "" {

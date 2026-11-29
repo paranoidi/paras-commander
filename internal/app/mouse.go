@@ -226,7 +226,7 @@ func (a *App) panelTitleHit(layout ui.Layout, x, y int) (panelID int, seg ui.Pan
 	if !ok {
 		return 0, ui.PanelTitleSegment{}, false
 	}
-	seg, ok = ui.PanelTitleSegmentAt(file, &a.model, id, a.styles, x, y)
+	seg, ok = ui.PanelTitleSegmentAt(file, &a.model, id, &a.styles, x, y)
 	return id, seg, ok
 }
 
@@ -646,7 +646,7 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 			return false, false
 		}
 	}
-	if id, slot, ok := ui.PanelTabAt(layout, &a.model, a.styles, x, y); ok && pressed&tcell.Button1 != 0 {
+	if id, slot, ok := ui.PanelTabAt(layout, &a.model, &a.styles, x, y); ok && pressed&tcell.Button1 != 0 {
 		a.focusPanelByMouse(id)
 		a.selectTab(id, slot)
 		a.render()

@@ -7,6 +7,6 @@ import (
 )
 
 // DrawUndoConfirmDialog paints the undo confirmation from its widget spec (see UndoConfirmView).
-func DrawUndoConfirmDialog(screen tcell.Screen, layout Layout, state UndoConfirmState, styles theme.Theme) {
+func DrawUndoConfirmDialog(screen tcell.Screen, layout Layout, state UndoConfirmState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, UndoConfirmView(state), state.Focus, styles)
 }

@@ -7,7 +7,7 @@ import (
 )
 
 // DrawElevateDialog paints the "retry as root" prompt from its widget spec (see ElevateView).
-func DrawElevateDialog(screen tcell.Screen, layout Layout, state ElevateDialogState, styles theme.Theme) {
+func DrawElevateDialog(screen tcell.Screen, layout Layout, state ElevateDialogState, styles *theme.Theme) {
 	if !state.Open {
 		return
 	}

@@ -78,7 +78,7 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 	case InputModeCommandOutputDialog:
 		ok, cancel, esc := a.commandsCtrl.OutputDialogButtons()
 		return found(func() (dlg.Spec, bool) {
-			spec, _, fit := dialog.CommandOutputDialogView(layout(), m.CommandOutputDialog, dialog.CommandOutputViewContext{Styles: a.styles})
+			spec, _, fit := dialog.CommandOutputDialogView(layout(), m.CommandOutputDialog, dialog.CommandOutputViewContext{Styles: &a.styles})
 			return spec, fit
 		}, &m.CommandOutputDialog.Focus, noQuit(a.commandsCtrl.ApplyOutputDialogEvent), dialogButtons{OK: ok, Cancel: cancel, Esc: esc})
 	case InputModeMessageDialog:
@@ -120,14 +120,14 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 			dialogButtons{OK: a.metaCtrl.DialogOK, Cancel: a.metaCtrl.DialogCancel})
 	case InputModeHelpView:
 		return found(func() (dlg.Spec, bool) {
-			spec, _, fit := dialog.HelpDialogView(m.HelpView, layout(), a.styles)
+			spec, _, fit := dialog.HelpDialogView(m.HelpView, layout(), &a.styles)
 			return spec, fit
 		}, &m.HelpView.Focus, a.applyHelpEvent, dialogButtons{OK: a.closeHelpDialog, Cancel: a.closeHelpDialog, Esc: a.helpEsc})
 	case InputModeHelpKeyPrompt:
 		return found(fits(dialog.HelpKeyPromptView), scratch(""), noQuit(func(dlg.Event) {}), dialogButtons{})
 	case InputModeIconLegendDialog:
 		return found(func() (dlg.Spec, bool) {
-			return dialog.IconLegendDialogView(m.IconLegendDialog, layout(), a.styles)
+			return dialog.IconLegendDialogView(m.IconLegendDialog, layout(), &a.styles)
 		}, &m.IconLegendDialog.Focus, noQuit(a.applyIconLegendEvent), dialogButtons{OK: a.closeIconLegendDialog, Cancel: a.closeIconLegendDialog})
 	case InputModeThemeDialog:
 		return found(fits(a.themeDialogView), &m.ThemeDialog.Focus, noQuit(a.applyThemeDialogEvent),

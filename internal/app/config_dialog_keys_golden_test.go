@@ -79,7 +79,7 @@ func configKeyDialog(name string, withFile bool) keyGoldenDialog {
 				CWD:    func() (string, error) { return dir, nil },
 				Config: cfg,
 				Paths:  paths,
-				Theme:  theme.Default(),
+				Theme:  *theme.Default(),
 			})
 			app.config.Shell.Persistent = false
 			app.model.Message = ""

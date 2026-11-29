@@ -54,7 +54,7 @@ func drawCompareView(
 	layout Layout,
 	view CompareViewState,
 	data compareViewData,
-	styles theme.Theme,
+	styles *theme.Theme,
 	chromeBlocked bool,
 	userHomeDir string,
 	orientation SplitOrientation,
@@ -259,7 +259,7 @@ func entrySecondaryAbs(snap comparepkg.Snapshot, row comparepkg.Row) string {
 	return pathloc.Clean(loc.String())
 }
 
-func comparePathCellStyle(pathBase tcell.Style, colFocused, rowCursor, pathSelected bool, styles theme.Theme, chromeBlocked bool, bg tcell.Color, rangePending bool) tcell.Style {
+func comparePathCellStyle(pathBase tcell.Style, colFocused, rowCursor, pathSelected bool, styles *theme.Theme, chromeBlocked bool, bg tcell.Color, rangePending bool) tcell.Style {
 	if colFocused && rowCursor {
 		return styles.PanelListingCursorStyle(pathBase, theme.PanelListingCursorOpts{
 			ChromeBlocked:  chromeBlocked,
@@ -274,7 +274,7 @@ func comparePathCellStyle(pathBase tcell.Style, colFocused, rowCursor, pathSelec
 	return pathBase
 }
 
-func drawCompareBottomLegend(screen tcell.Screen, rect Rect, chrome AuxPanelChromeLayout, legend string, styles theme.Theme) {
+func drawCompareBottomLegend(screen tcell.Screen, rect Rect, chrome AuxPanelChromeLayout, legend string, styles *theme.Theme) {
 	if legend == "" {
 		return
 	}
@@ -332,7 +332,7 @@ func compareIconCentered(icon string) string {
 // compareIconStyle colors the pending disk icon while a worker is actively
 // hashing that row, and the settled equal / content-diff icons; everything else
 // keeps the ordinary row style.
-func compareIconStyle(styles theme.Theme, row comparepkg.Row, base tcell.Style) tcell.Style {
+func compareIconStyle(styles *theme.Theme, row comparepkg.Row, base tcell.Style) tcell.Style {
 	if comparepkg.RowPending(row) {
 		if row.Hashing {
 			return styles.CompareHashingOn(base)
@@ -352,7 +352,7 @@ func compareIconStyle(styles theme.Theme, row comparepkg.Row, base tcell.Style) 
 	}
 }
 
-func compareRowIcon(styles theme.Theme, row comparepkg.Row) string {
+func compareRowIcon(styles *theme.Theme, row comparepkg.Row) string {
 	if comparepkg.RowPending(row) {
 		return styles.IconComparePending()
 	}
@@ -377,7 +377,7 @@ func compareRowIcon(styles theme.Theme, row comparepkg.Row) string {
 
 // compareStatusIcon is compareRowIcon with a Relocated row's per-row merge name choice shown
 // as an arrow pointing from the column whose path wins.
-func compareStatusIcon(styles theme.Theme, row comparepkg.Row, names map[comparepkg.RowKey]comparepkg.NameSide) string {
+func compareStatusIcon(styles *theme.Theme, row comparepkg.Row, names map[comparepkg.RowKey]comparepkg.NameSide) string {
 	if row.Kind == comparepkg.KindRelocated {
 		switch names[row.Key()] {
 		case comparepkg.NamePrimary:

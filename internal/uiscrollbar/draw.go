@@ -16,7 +16,7 @@ type DrawParams struct {
 	Active     bool
 	Blocked    bool
 	FrameStyle tcell.Style
-	Theme      theme.Theme
+	Theme      *theme.Theme
 	// Marks flags visible rows (index = row) to paint with the scrollbar.match icon in MarkStyle's
 	// foreground; may be nil/short.
 	Marks     []bool

@@ -46,7 +46,7 @@ func dedupGoldenState(n int, long bool, focus string) DedupEmptyDirsConfirmState
 	return st
 }
 
-func dedupGoldenIconPainter(screen tcell.Screen, x, y int, _ string, styles theme.Theme) {
+func dedupGoldenIconPainter(screen tcell.Screen, x, y int, _ string, styles *theme.Theme) {
 	screen.SetContent(x, y, '#', nil, styles.DialogText)
 }
 

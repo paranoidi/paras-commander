@@ -141,7 +141,7 @@ func (h previewHost) HandleFileDialogFieldKey(ev *tcell.EventKey, f *dialog.File
 
 func (h previewHost) Config() config.Config { return h.app.config }
 
-func (h previewHost) Styles() theme.Theme { return h.app.styles }
+func (h previewHost) Styles() *theme.Theme { return &h.app.styles }
 
 func (h previewHost) SetPreviewStyle(style string) { h.app.config.Preview.Style = style }
 

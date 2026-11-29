@@ -78,7 +78,7 @@ func (a *App) sftpConnectListRows() int {
 
 func (a *App) sftpConnectView() dlg.Spec {
 	w, h := a.screen.Size()
-	return dialog.SFTPConnectView(a.model.SFTPConnectDialog, a.layoutForTerminalSize(w, h), a.styles)
+	return dialog.SFTPConnectView(a.model.SFTPConnectDialog, a.layoutForTerminalSize(w, h), &a.styles)
 }
 
 func (a *App) applySFTPConnectHostToLocation() {

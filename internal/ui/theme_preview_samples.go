@@ -19,13 +19,13 @@ func themeAppSamples(model Model) dialog.ThemeAppSamples {
 		MenuBar:  drawThemeSampleMenuBar,
 		Jobs:     drawThemeSampleJobs,
 		Progress: drawThemeSampleProgress,
-		Panel: func(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+		Panel: func(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 			drawThemeSamplePanel(screen, x, y, width, maxY, styles, model, false, false)
 		},
-		PanelUsage: func(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+		PanelUsage: func(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 			drawThemeSamplePanel(screen, x, y, width, maxY, styles, model, true, false)
 		},
-		PanelRange: func(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+		PanelRange: func(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 			drawThemeSamplePanel(screen, x, y, width, maxY, styles, model, false, true)
 		},
 	}
@@ -49,7 +49,7 @@ const themeSampleProgressLabelWidth = 11
 
 // drawThemeSampleMenuBar draws a menu bar with two titles, the first pulled down over two entries
 // with the first selected.
-func drawThemeSampleMenuBar(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+func drawThemeSampleMenuBar(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 	menus := []menu.Definition{
 		{Label: "Example 1", Shortcut: 'E', Items: []menu.Item{
 			{Label: "Entry 1", Shortcut: 'E'},
@@ -66,14 +66,14 @@ func drawThemeSampleMenuBar(screen tcell.Screen, x, y, width, maxY int, styles t
 
 // drawThemeSampleQueueHeader draws the Queue column-header row as the focused (active) or
 // unfocused pane shows it.
-func drawThemeSampleQueueHeader(screen tcell.Screen, x, y, width int, styles theme.Theme, active bool) {
+func drawThemeSampleQueueHeader(screen tcell.Screen, x, y, width int, styles *theme.Theme, active bool) {
 	bg := auxPanelContentBG(styles, false)
 	primitive.Text(screen, x, y, width, jobsListHeader, auxPanelListHeaderStyle(styles, theme.PanelChrome{}, false, active, bg))
 }
 
 // drawThemeSampleJobs draws the focused Queue header, then one Jobs list row per job status,
 // without the progress column.
-func drawThemeSampleJobs(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+func drawThemeSampleJobs(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 	if width < themeSampleJobWidth || y >= maxY {
 		return
 	}
@@ -100,7 +100,7 @@ func drawThemeSampleJobs(screen tcell.Screen, x, y, width, maxY int, styles them
 
 // drawThemeSampleProgress draws the unfocused Queue header, then the progress bar of a running
 // job, of a paused one (the inactive palette) and of a completed one.
-func drawThemeSampleProgress(screen tcell.Screen, x, y, width, maxY int, styles theme.Theme) {
+func drawThemeSampleProgress(screen tcell.Screen, x, y, width, maxY int, styles *theme.Theme) {
 	if y >= maxY {
 		return
 	}

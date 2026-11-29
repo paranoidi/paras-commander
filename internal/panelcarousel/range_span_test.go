@@ -16,7 +16,7 @@ func TestResolveColumnEntryRangeSpan(t *testing.T) {
 	}}
 	styles := theme.Theme{PanelRowRange: tcell.StyleDefault.Background(tcell.ColorOlive)}
 	cp := carouselColumnParams{
-		Body:      BodyParams{Center: state, Styles: styles},
+		Body:      BodyParams{Center: state, Styles: &styles},
 		C:         Column{Active: true},
 		RangeSpan: state.PendingRange(),
 	}

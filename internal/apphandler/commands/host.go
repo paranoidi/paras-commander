@@ -21,7 +21,7 @@ type Host interface {
 	// Styles returns the current theme snapshot, read fresh on every use (the settings/theme
 	// dialogs mutate it in place after construction) — needed for the run-for-each PTY
 	// session's terminal text style in the bottom terminal panel.
-	Styles() theme.Theme
+	Styles() *theme.Theme
 
 	// FilterOptions returns the live quick-filter settings (case folding, cycle order).
 	FilterOptions() quickfilter.Options

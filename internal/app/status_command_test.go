@@ -142,7 +142,7 @@ func TestStatusCommandJobsStripStableAcrossPartialPaint(t *testing.T) {
 		CWD:    func() (string, error) { return dir, nil },
 		Config: config.Default(),
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	app.statusCmds = []*statusCmdRunner{{
 		def:  statuscmds.Def{Name: "harbor", MaxWidth: maxWidth},

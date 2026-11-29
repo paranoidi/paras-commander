@@ -88,7 +88,7 @@ type Host interface {
 	// runtime from the settings and theme dialogs, so the handler must re-read them on every use
 	// rather than caching a copy from construction time.
 	Config() config.Config
-	Styles() theme.Theme
+	Styles() *theme.Theme
 	// SetPreviewStyle mutates the live config's preview.style in place (no persist, no message);
 	// used for the style picker's live-preview-while-navigating and Esc-revert behavior.
 	SetPreviewStyle(style string)

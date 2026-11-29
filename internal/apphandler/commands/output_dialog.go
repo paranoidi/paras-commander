@@ -63,7 +63,7 @@ func (h *Handler) HandleOutputDialogKey(event *tcell.EventKey) {
 // handling (styles only shape the drawing).
 func (h *Handler) outputDialogView() dlg.Spec {
 	w, ht := h.screen.Size()
-	spec, _, _ := dialog.CommandOutputDialogView(h.host.LayoutForTerminalSize(w, ht), h.model.CommandOutputDialog, dialog.CommandOutputViewContext{})
+	spec, _, _ := dialog.CommandOutputDialogView(h.host.LayoutForTerminalSize(w, ht), h.model.CommandOutputDialog, dialog.CommandOutputViewContext{Styles: h.host.Styles()})
 	return spec
 }
 

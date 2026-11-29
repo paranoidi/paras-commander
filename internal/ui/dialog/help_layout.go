@@ -28,7 +28,7 @@ func helpDialogSize(layout Layout) (prefW, height int) {
 // widths FormatHelpRow formats entries to and the visible rows. When ok is false, the help dialog would not render a
 // usable list at this terminal size.
 func ComputeHelpDialogListMetrics(layout Layout) (m HelpDialogListMetrics, ok bool) {
-	spec, listH, fits := HelpDialogView(HelpViewState{}, layout, theme.Theme{})
+	spec, listH, fits := HelpDialogView(HelpViewState{}, layout, &theme.Theme{})
 	if !fits {
 		return m, false
 	}

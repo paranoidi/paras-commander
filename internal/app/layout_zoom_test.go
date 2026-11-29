@@ -48,7 +48,7 @@ inactive_percent = 30
 		},
 		Config: cfg,
 		Paths:  appPaths,
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	layBefore := app.layoutForTerminalSize(100, 30)
@@ -108,7 +108,7 @@ func TestLayoutForTerminalSizeIgnoresZoomInAuxiliaryViews(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	layBrowser := app.layoutForTerminalSize(100, 30)
@@ -177,7 +177,7 @@ func TestLayoutForTerminalSizeDisablesZoomWhileFilePreviewOpen(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	layZoomed := app.layoutForTerminalSize(100, 30)
@@ -241,7 +241,7 @@ func newZoomAppWithFile(t *testing.T, width int, name string) *App {
 		},
 		Config: cfg,
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 	app.model.UseNerdfontIcons = true
 	return app
@@ -388,7 +388,7 @@ func TestPanelToggleZoomNoOpWhileFilePreviewOpen(t *testing.T) {
 		},
 		Config: cfg,
 		Paths:  config.Paths{}.WithResolvedLocations(),
-		Theme:  theme.Default(),
+		Theme:  *theme.Default(),
 	})
 
 	app.commandsMu.Lock()

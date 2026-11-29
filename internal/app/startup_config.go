@@ -44,7 +44,7 @@ func builtInStartupConfig() (startupConfig, error) {
 	if err := conf.Validate(); err != nil {
 		return startupConfig{}, fmt.Errorf("validate built-in config: %w", err)
 	}
-	styles := theme.Default()
+	styles := *theme.Default()
 	themeChoices, err := theme.BuiltInThemes()
 	if err != nil {
 		return startupConfig{}, fmt.Errorf("load built-in themes: %w", err)

@@ -137,7 +137,7 @@ type jobOperationLine struct {
 // Rows run newest first from the top, or with newestLast oldest first so the newest is the last
 // line (a short list stays at the top). wrap word-wraps rows (maximized pane) instead of
 // fitting them to one line; scrolling stays by row.
-func drawJobsOperationsPanel(screen tcell.Screen, rect Rect, state JobsViewState, win JobsOpsWindow, sourceLabel string, styles theme.Theme, chromeBlocked, focused, wrap, newestLast bool) {
+func drawJobsOperationsPanel(screen tcell.Screen, rect Rect, state JobsViewState, win JobsOpsWindow, sourceLabel string, styles *theme.Theme, chromeBlocked, focused, wrap, newestLast bool) {
 	f := state.OpsFilter
 	queryOpen := f.Query != "" || f.Editing
 	title := " Operations "
@@ -220,7 +220,7 @@ func drawJobsOperationsPanel(screen tcell.Screen, rect Rect, state JobsViewState
 
 // jobOperationActiveLine is the row of the item the job is working on: the running status icon
 // (icons.jobs.list.running, as in the queue) and its path-fitted label.
-func jobOperationActiveLine(label string, lineW int, styles theme.Theme, body tcell.Style, chromeBlocked bool) jobOperationLine {
+func jobOperationActiveLine(label string, lineW int, styles *theme.Theme, body tcell.Style, chromeBlocked bool) jobOperationLine {
 	iconStyle := body
 	if !chromeBlocked {
 		iconStyle = styles.StatusStyleOn("running", body)
@@ -230,7 +230,7 @@ func jobOperationActiveLine(label string, lineW int, styles theme.Theme, body tc
 
 // jobOperationRowLines is a record row's lines: one fitted line, or with wrap its word-wrapped
 // text, the result icon on the first.
-func jobOperationRowLines(r JobOperationRow, lineW int, wrap bool, styles theme.Theme, body, matchStyle tcell.Style, chromeBlocked bool) []jobOperationLine {
+func jobOperationRowLines(r JobOperationRow, lineW int, wrap bool, styles *theme.Theme, body, matchStyle tcell.Style, chromeBlocked bool) []jobOperationLine {
 	resultStyle := body
 	if !chromeBlocked {
 		resultStyle = styles.JobsOperationOn(JobOperationResultKey(r.Op.Result), body)
@@ -297,7 +297,7 @@ func fitJobOperation(op JobOperation, w int) (text string, labelEnd int, labelWh
 
 // drawJobsOperationsFilterLabel paints the result filter (unless All) and "filtering…" while
 // the fuzzy query is still being matched centered on the bottom border, joined by " · ".
-func drawJobsOperationsFilterLabel(screen tcell.Screen, rect Rect, state JobsViewState, win JobsOpsWindow, styles theme.Theme, chromeBlocked, focused bool) {
+func drawJobsOperationsFilterLabel(screen tcell.Screen, rect Rect, state JobsViewState, win JobsOpsWindow, styles *theme.Theme, chromeBlocked, focused bool) {
 	indicator := styles.PanelBottomIndicator(theme.PanelBottomIndicatorKeySelectionSize, focused, chromeBlocked)
 	var segs []styledSegment
 	if shown := state.OpsResultShown(); shown != dialog.JobResultAll {

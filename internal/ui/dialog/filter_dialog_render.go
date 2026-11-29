@@ -7,7 +7,7 @@ import (
 )
 
 // DrawFilterDialog renders the panel Filter modal, or its picker / save prompt (Screen).
-func DrawFilterDialog(screen tcell.Screen, layout Layout, state FilterDialogState, styles theme.Theme) {
+func DrawFilterDialog(screen tcell.Screen, layout Layout, state FilterDialogState, styles *theme.Theme) {
 	s := state.Screen(layout, styles)
 	dlg.Draw(screen, layout.Width, layout.Height, s.Spec, *s.Focus, styles)
 }

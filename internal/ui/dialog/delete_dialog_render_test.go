@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"github.com/paranoidi/paras-commander/internal/theme"
 	"strings"
 	"testing"
 
@@ -34,7 +35,7 @@ func TestFileDialogOuterTitleDanglingDirsDelete(t *testing.T) {
 func deleteListRows(t *testing.T, layoutH int, state FileDialogState) int {
 	t.Helper()
 	state.DialogType = FileDialogDelete
-	list, ok := FileDialogView(state, FileDialogViewContext{Layout: Layout{Width: 80, Height: layoutH}}).Item(fileDeleteList)
+	list, ok := FileDialogView(state, FileDialogViewContext{Styles: &theme.Theme{}, Layout: Layout{Width: 80, Height: layoutH}}).Item(fileDeleteList)
 	if !ok {
 		t.Fatal("no delete list")
 	}
@@ -84,7 +85,7 @@ func TestDeleteListHeightCapsAt80Percent(t *testing.T) {
 		}
 		const layoutH = 20
 		maxH := layoutH * 80 / 100 // 16
-		spec := FileDialogView(state, FileDialogViewContext{Layout: Layout{Width: 80, Height: layoutH}})
+		spec := FileDialogView(state, FileDialogViewContext{Styles: &theme.Theme{}, Layout: Layout{Width: 80, Height: layoutH}})
 		p, ok := dlg.Place(80, layoutH, spec)
 		if !ok {
 			t.Fatal("delete dialog does not fit")

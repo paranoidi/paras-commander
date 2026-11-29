@@ -17,7 +17,7 @@ func BarFilledCols(width int, frac float64) int {
 
 // drawBar paints a KindBar: fill / track carried by the cell background with the already fitted
 // label overlaid (blank label cells stay plain bar).
-func drawBar(screen tcell.Screen, r Rect, label string, frac float64, styles theme.Theme) {
+func drawBar(screen tcell.Screen, r Rect, label string, frac float64, styles *theme.Theme) {
 	filled := BarFilledCols(r.Width, frac)
 	labelRunes := []rune(label)
 	for col := 0; col < r.Width; col++ {

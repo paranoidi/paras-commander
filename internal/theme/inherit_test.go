@@ -76,7 +76,7 @@ func TestDefaultDefinesEverySchemaKey(t *testing.T) {
 	}
 }
 
-func styleOf(t *testing.T, th Theme, key string) tcell.Style {
+func styleOf(t *testing.T, th *Theme, key string) tcell.Style {
 	t.Helper()
 	switch key {
 	case "footer.key":
@@ -97,12 +97,12 @@ func TestParseInheritsEverythingFromDefault(t *testing.T) {
 	}
 	want := Default()
 	want.Name = "bare"
-	assertThemesEqual(t, got, want)
+	assertThemesEqual(t, &got, want)
 }
 
-func dumpTheme(th Theme) string { return fmt.Sprintf("%+v", th) }
+func dumpTheme(th *Theme) string { return fmt.Sprintf("%+v", th) }
 
-func assertThemesEqual(t *testing.T, got, want Theme) {
+func assertThemesEqual(t *testing.T, got, want *Theme) {
 	t.Helper()
 	if g, w := dumpTheme(got), dumpTheme(want); g != w {
 		t.Fatalf("themes differ:\n got %s\nwant %s", g, w)
@@ -120,14 +120,14 @@ dropdown = { fg = "ink" }
 		t.Fatalf("parse: %v", err)
 	}
 	def := Default()
-	if _, _, attrs := styleOf(t, got, "footer.key").Decompose(); attrs&tcell.AttrBold != 0 {
+	if _, _, attrs := styleOf(t, &got, "footer.key").Decompose(); attrs&tcell.AttrBold != 0 {
 		t.Fatal("footer.key kept the default's bold: a style replaces the inherited one whole")
 	}
-	if _, bg, _ := styleOf(t, got, "menu.dropdown").Decompose(); bg != tcell.ColorDefault {
+	if _, bg, _ := styleOf(t, &got, "menu.dropdown").Decompose(); bg != tcell.ColorDefault {
 		t.Fatalf("menu.dropdown bg = %v, want none (whole replacement)", bg)
 	}
 	// menu.dropdown is both a leaf and a parent: its children stay inherited.
-	assertStyleEqual(t, "menu.dropdown.accent", styleOf(t, got, "menu.dropdown.accent"), styleOf(t, def, "menu.dropdown.accent"))
+	assertStyleEqual(t, "menu.dropdown.accent", styleOf(t, &got, "menu.dropdown.accent"), styleOf(t, def, "menu.dropdown.accent"))
 }
 
 func TestParseOverlayBaseSetsParentStyle(t *testing.T) {
@@ -139,10 +139,10 @@ dropdown.base = { fg = "ink" }
 		t.Fatalf("parse: %v", err)
 	}
 	def := Default()
-	if _, bg, _ := styleOf(t, got, "menu.dropdown").Decompose(); bg != tcell.ColorDefault {
+	if _, bg, _ := styleOf(t, &got, "menu.dropdown").Decompose(); bg != tcell.ColorDefault {
 		t.Fatalf("menu.dropdown bg = %v, want none: .base replaces the style whole", bg)
 	}
-	assertStyleEqual(t, "menu.dropdown.accent", styleOf(t, got, "menu.dropdown.accent"), styleOf(t, def, "menu.dropdown.accent"))
+	assertStyleEqual(t, "menu.dropdown.accent", styleOf(t, &got, "menu.dropdown.accent"), styleOf(t, def, "menu.dropdown.accent"))
 }
 
 func TestParseOverlayPaletteRolesAndIcons(t *testing.T) {
@@ -172,7 +172,7 @@ branch = "+-"
 	}
 }
 
-func mustColor(t *testing.T, th Theme, name string) tcell.Color {
+func mustColor(t *testing.T, th *Theme, name string) tcell.Color {
 	t.Helper()
 	c, err := th.ResolveColor(name)
 	if err != nil {

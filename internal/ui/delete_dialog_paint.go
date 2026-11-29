@@ -16,7 +16,7 @@ func PaintFileDialog(
 	screen tcell.Screen,
 	layout Layout,
 	state dialog.FileDialogState,
-	styles theme.Theme,
+	styles *theme.Theme,
 	showIcons bool,
 	scrollbarStyle uiscrollbar.Style,
 ) dialog.PaintedArea {

@@ -41,7 +41,7 @@ func (fakePinHost) ClampFilteredListSelection(selected *int, rankedLen int) {
 		*selected = rankedLen - 1
 	}
 }
-func (fakePinHost) Styles() theme.Theme { return theme.Default() }
+func (fakePinHost) Styles() *theme.Theme { return theme.Default() }
 
 func newPinTestHandler(t *testing.T) *Handler {
 	t.Helper()

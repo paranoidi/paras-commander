@@ -20,7 +20,7 @@ func TestDevMenuShowInfoToast(t *testing.T) {
 	app := newTestApp(t, screen, Options{
 		CWD:     func() (string, error) { return t.TempDir(), nil },
 		Config:  config.Default(),
-		Theme:   styles,
+		Theme:   *styles,
 		Paths:   paths,
 		DevMode: true,
 	})

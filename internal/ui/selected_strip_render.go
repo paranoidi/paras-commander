@@ -23,7 +23,7 @@ const (
 
 // SelectedStripOpts carries display configuration for drawSelectedStrip.
 type SelectedStripOpts struct {
-	Styles                          theme.Theme
+	Styles                          *theme.Theme
 	UserHomeDir                     string
 	Painter                         DiskUsagePainter
 	DiskUsageDescendIntoMountPoints bool

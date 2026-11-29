@@ -44,7 +44,7 @@ func TestRenderArchiveTreeIcons(t *testing.T) {
 		"readme.txt",
 	}
 	var plainTheme theme.Theme
-	plain := renderArchiveTree(paths, plainTheme, tcell.StyleDefault)
+	plain := renderArchiveTree(paths, &plainTheme, tcell.StyleDefault)
 
 	iconTheme := theme.Default()
 	iconTheme.UseNerdfontIcons = true

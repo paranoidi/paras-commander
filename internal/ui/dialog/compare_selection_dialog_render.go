@@ -8,6 +8,6 @@ import (
 
 // DrawCompareSelectionDialog paints the compare selection dialog from its widget spec (see
 // CompareSelectionView).
-func DrawCompareSelectionDialog(screen tcell.Screen, layout Layout, state CompareSelectionDialogState, styles theme.Theme) {
+func DrawCompareSelectionDialog(screen tcell.Screen, layout Layout, state CompareSelectionDialogState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, CompareSelectionView(state), state.Focus, styles)
 }

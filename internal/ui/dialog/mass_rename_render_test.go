@@ -160,7 +160,7 @@ func TestMassRenamePreviewHeightMatchesRenderedRows(t *testing.T) {
 			state.MassRenamePreviewAfter = after
 
 			layout := Layout{Width: 80, Height: 24}
-			preview, _ := FileDialogView(state, FileDialogViewContext{Layout: layout}).Item(massRenamePreview)
+			preview, _ := FileDialogView(state, FileDialogViewContext{Styles: &theme.Theme{}, Layout: layout}).Item(massRenamePreview)
 			vp := preview.Height
 			state.MassRenamePreviewScroll = n - vp // scroll to the reported true last page
 

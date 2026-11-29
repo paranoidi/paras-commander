@@ -157,7 +157,7 @@ func (a *App) applyConfigDialog() {
 	scrollMode := panel.ScrollModeTOMLValue(a.model.ConfigDialog.ScrollMode)
 	sb := uiscrollbar.TOMLValue(a.model.ConfigDialog.PanelScrollbar)
 	a.config.UI.UseNerdfontIcons = val
-	a.setStyles(a.styles)
+	a.setStyles(&a.styles)
 	a.config.UI.Zoom.ActivePanel = zoom
 	a.config.UI.Zoom.Orientation = paneSplit
 	a.config.UI.Scroll.Mode = scrollMode
@@ -706,7 +706,7 @@ func (a *App) applyGroupCountPayload(p findctrl.GroupCountPayload) bool {
 // groupSelectView is the group select dialog's widget spec for the current terminal size.
 func (a *App) groupSelectView() dlg.Spec {
 	termW, termH := a.screen.Size()
-	return dialog.GroupSelectView(a.model.GroupSelect, dialog.Layout{Width: termW, Height: termH}, a.styles)
+	return dialog.GroupSelectView(a.model.GroupSelect, dialog.Layout{Width: termW, Height: termH}, &a.styles)
 }
 
 func (a *App) tryRejectGroupSelectOK() bool {

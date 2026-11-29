@@ -34,7 +34,7 @@ const (
 // FindViewContext is what FindDialogView needs besides the state.
 type FindViewContext struct {
 	Layout         Layout
-	Styles         theme.Theme
+	Styles         *theme.Theme
 	IconLead       int // cells before each row's text for its devicon; 0 = no icons
 	ScrollbarStyle uiscrollbar.Style
 	// SelectionLabel is the marked-selection size shown in the rule above the buttons ("" = none).

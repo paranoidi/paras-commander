@@ -136,7 +136,7 @@ type jobsViewRender struct {
 	ListHover              ListRowHover
 }
 
-func drawJobsView(screen tcell.Screen, layout Layout, v jobsViewRender, styles theme.Theme, now time.Time, chromeBlocked bool) {
+func drawJobsView(screen tcell.Screen, layout Layout, v jobsViewRender, styles *theme.Theme, now time.Time, chromeBlocked bool) {
 	state, jobs := v.State, v.Jobs
 	var sel JobEntry
 	if state.Selected >= 0 && state.Selected < len(jobs) {
@@ -190,7 +190,7 @@ func formatRateLimitLabel(bps int64) string {
 
 // drawJobsListPanel paints the Queue pane; the row under the mouse pointer (hover), unless it is
 // the cursor row, takes the jobs.row.hover background under its own status colors.
-func drawJobsListPanel(screen tcell.Screen, rect Rect, state JobsViewState, jobs []JobEntry, styles theme.Theme, now time.Time, chromeBlocked bool, rateLimitBPS int64, hover ListRowHover) {
+func drawJobsListPanel(screen tcell.Screen, rect Rect, state JobsViewState, jobs []JobEntry, styles *theme.Theme, now time.Time, chromeBlocked bool, rateLimitBPS int64, hover ListRowHover) {
 	active := state.FocusPane == 0
 	layout := drawAuxPanelChrome(screen, rect, " Queue ", formatRateLimitLabel(rateLimitBPS), active, chromeBlocked, false, styles)
 	bg := layout.ContentBG
@@ -261,7 +261,7 @@ func jobsListOnRow(st, lineStyle tcell.Style, selected bool) tcell.Style {
 
 // jobsListIconStyle is a Queue status icon's style on a row: the icon's foreground and
 // attributes, or the whole selected-row style on the cursor row.
-func jobsListIconStyle(styles theme.Theme, status string, lineStyle tcell.Style, selected bool) tcell.Style {
+func jobsListIconStyle(styles *theme.Theme, status string, lineStyle tcell.Style, selected bool) tcell.Style {
 	if selected {
 		return lineStyle
 	}
@@ -270,14 +270,14 @@ func jobsListIconStyle(styles theme.Theme, status string, lineStyle tcell.Style,
 
 // jobsListTypeLabel is the Type cell text: the job type, then the expander icon for a job
 // with source sub-rows.
-func jobsListTypeLabel(entry JobEntry, expanded bool, styles theme.Theme) string {
+func jobsListTypeLabel(entry JobEntry, expanded bool, styles *theme.Theme) string {
 	if !JobEntryHasSources(entry) {
 		return entry.Type
 	}
 	return entry.Type + " " + styles.IconJobsListSources(expanded)
 }
 
-func drawJobsListJobRow(screen tcell.Screen, contentX, y, xProg, barW int, entry JobEntry, expanded bool, lineStyle tcell.Style, selected bool, styles theme.Theme, now time.Time) {
+func drawJobsListJobRow(screen tcell.Screen, contentX, y, xProg, barW int, entry JobEntry, expanded bool, lineStyle tcell.Style, selected bool, styles *theme.Theme, now time.Time) {
 	statusStyle := jobsListOnRow(styles.StatusStyle(entry.Status), lineStyle, selected)
 	primitive.Text(screen, contentX, y, jobsListColIcon, styles.IconJobsList(entry.Status), jobsListIconStyle(styles, entry.Status, lineStyle, selected))
 	line := fmt.Sprintf("%-*s ", jobsListColTypeRunes, primitive.TruncateRight(jobsListTypeLabel(entry, expanded, styles), jobsListColTypeRunes))
@@ -296,7 +296,7 @@ func drawJobsListJobRow(screen tcell.Screen, contentX, y, xProg, barW int, entry
 // connector in the icon column, the source's status icon and label across Type..Speed, and
 // its done / failed / skipped counts in the Progress column. The counts draw on rowBase, like the
 // job row's progress bar, so the cursor background stops at the Speed column.
-func drawJobsListSourceRow(screen tcell.Screen, contentX, y, xProg, countsW int, entry JobEntry, src int, label string, last bool, lineStyle, rowBase tcell.Style, selected, chromeBlocked bool, styles theme.Theme) {
+func drawJobsListSourceRow(screen tcell.Screen, contentX, y, xProg, countsW int, entry JobEntry, src int, label string, last bool, lineStyle, rowBase tcell.Style, selected, chromeBlocked bool, styles *theme.Theme) {
 	connector := jobsListOnRow(styles.PanelRowTreeConnector, lineStyle, selected)
 	primitive.Text(screen, contentX, y, jobsListColIcon, panellist.TreeConnectorPrefix(1, last, nil, styles), connector)
 	status := jobSourceStatus(entry, src)
@@ -336,7 +336,7 @@ func drawJobsListSourceRow(screen tcell.Screen, contentX, y, xProg, countsW int,
 	}
 }
 
-func drawJobsDetailPanel(screen tcell.Screen, rect Rect, state JobsViewState, jobs []JobEntry, styles theme.Theme, now time.Time, chromeBlocked bool, focused bool, userHomeDir string, throughputChartEnabled bool) {
+func drawJobsDetailPanel(screen tcell.Screen, rect Rect, state JobsViewState, jobs []JobEntry, styles *theme.Theme, now time.Time, chromeBlocked bool, focused bool, userHomeDir string, throughputChartEnabled bool) {
 	layout := drawAuxPanelChrome(screen, rect, " Details ", "", focused, chromeBlocked, false, styles)
 	body := auxPanelBodyText(styles, chromeBlocked, layout.ContentBG)
 	contentTop := rect.Y + 1
@@ -402,7 +402,7 @@ func drawJobsDetailPanel(screen tcell.Screen, rect Rect, state JobsViewState, jo
 // drawJobsMessagesPanel draws the job's warnings from index scroll: one middle-truncated line
 // each, or with wrap (maximized pane) every warning word-wrapped, the selected one highlighted on
 // all its lines.
-func drawJobsMessagesPanel(screen tcell.Screen, rect Rect, scroll, selected int, warnings []string, styles theme.Theme, chromeBlocked, focused, wrap bool) {
+func drawJobsMessagesPanel(screen tcell.Screen, rect Rect, scroll, selected int, warnings []string, styles *theme.Theme, chromeBlocked, focused, wrap bool) {
 	layout := drawAuxPanelChrome(screen, rect, fmt.Sprintf(" Messages (%d) ", len(warnings)), "", focused, chromeBlocked, false, styles)
 	body := auxPanelBodyText(styles, chromeBlocked, layout.ContentBG)
 	if !chromeBlocked {
@@ -556,7 +556,7 @@ func jobResultCountsParts(st oplog.Stats, prefix string) []jobFilesPart {
 }
 
 // jobFilesLineSpans colors the failed and skipped counts of the Details Files line.
-func jobFilesLineSpans(j JobEntry, styles theme.Theme, body tcell.Style) []primitive.Span {
+func jobFilesLineSpans(j JobEntry, styles *theme.Theme, body tcell.Style) []primitive.Span {
 	return jobFilesPartSpans(jobFilesLineParts(j), styles, body)
 }
 
@@ -570,7 +570,7 @@ func jobFilesPartsText(parts []jobFilesPart) string {
 }
 
 // jobFilesPartSpans colors the parts that carry a result key.
-func jobFilesPartSpans(parts []jobFilesPart, styles theme.Theme, body tcell.Style) []primitive.Span {
+func jobFilesPartSpans(parts []jobFilesPart, styles *theme.Theme, body tcell.Style) []primitive.Span {
 	var spans []primitive.Span
 	pos := 0
 	for _, p := range parts {

@@ -51,7 +51,7 @@ func RowMarksWidth(m RowMarks) int {
 // (Theme.IconPin, styled via Theme.PanelRowMarkPinned) within maxWidth. Job-before-pin
 // matches panellist.EntryDisplayRunes's suffix order exactly, so the look is identical to the
 // main panel's row marks. Returns cells used.
-func DrawRowMarksSuffix(screen tcell.Screen, x, y, maxWidth int, m RowMarks, bg tcell.Color, styles theme.Theme) int {
+func DrawRowMarksSuffix(screen tcell.Screen, x, y, maxWidth int, m RowMarks, bg tcell.Color, styles *theme.Theme) int {
 	if maxWidth <= 0 {
 		return 0
 	}

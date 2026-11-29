@@ -58,7 +58,7 @@ type FileDialogViewContext struct {
 	Layout   Layout
 	IconLead int
 	// Styles supplies the theme's search icon for the picker sub-screens.
-	Styles theme.Theme
+	Styles *theme.Theme
 	// ScrollbarStyle draws the delete list's and the mass rename preview's scrollbars.
 	ScrollbarStyle uiscrollbar.Style
 }

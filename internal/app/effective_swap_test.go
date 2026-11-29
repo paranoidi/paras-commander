@@ -154,7 +154,7 @@ func TestForcedQuickViewOrderRenderUnchanged(t *testing.T) {
 
 			render := func(m ui.Model) []tcell.SimCell {
 				screen := uitest.Screen(t, 120, 30)
-				ui.Render(screen, m, app.styles)
+				ui.Render(screen, m, &app.styles)
 				cells, _, _ := screen.GetContents()
 				return append([]tcell.SimCell(nil), cells...)
 			}

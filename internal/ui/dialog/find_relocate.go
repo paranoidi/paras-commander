@@ -43,6 +43,6 @@ func FindRelocateView(s FindRelocateState) dlg.Spec {
 }
 
 // DrawFindRelocateDialog paints the relocate question from its widget spec.
-func DrawFindRelocateDialog(screen tcell.Screen, layout Layout, state FindRelocateState, styles theme.Theme) {
+func DrawFindRelocateDialog(screen tcell.Screen, layout Layout, state FindRelocateState, styles *theme.Theme) {
 	dlg.Draw(screen, layout.Width, layout.Height, FindRelocateView(state), state.Focus, styles)
 }
