@@ -3,9 +3,12 @@ package pathpick
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -88,12 +91,18 @@ func TypedDoesNotExist(panelPath, home, raw string) bool {
 			return true
 		}
 		_, err = fsbackend.Default().Stat(context.Background(), loc)
-		return err != nil
+		return NotExist(err)
 	}
 	if !QueryLooksPathlike(raw) {
 		return false
 	}
 	resolved := ResolveQuery(panelPath, home, raw)
 	_, err := os.Lstat(resolved)
-	return err != nil
+	return NotExist(err)
+}
+
+// NotExist reports whether err says a path is gone: missing, or under a non-directory. An access
+// or backend error is not, so a path that cannot be checked is never treated as deleted.
+func NotExist(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }

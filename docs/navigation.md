@@ -24,7 +24,7 @@ If [zoxide](https://github.com/ajeetdsouza/zoxide) is installed, an **Include zo
 
 `M-Insert` pins or unpins the file or directory under the cursor; a pinned entry shows a pin icon and the menu bar shows a pin count. The same key pins the highlighted row in the Find, History, Bookmarks, Compare and Duplicates views. `M-n` (Esc then `N`) opens the pinned list.
 
-Pins last for the session and are not saved to disk. In the pin dialog Enter opens the entry in the active panel, `S-←` / `S-→` open it in a panel and keep the dialog open, `F3` previews it fullscreen and returns to the dialog on close, `F8` unpins and `S-F8` clears all.
+Pins last for the session and are not saved to disk. A pinned file or directory that gets deleted is unpinned automatically. In the pin dialog Enter opens the entry in the active panel, `S-←` / `S-→` open it in a panel and keep the dialog open, `F3` previews it fullscreen and returns to the dialog on close, `F8` unpins and `S-F8` clears all.
 
 ## Latched panel sync
 

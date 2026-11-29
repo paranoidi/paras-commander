@@ -1384,8 +1384,8 @@ func (a *App) handleEarlyInterruptPayload(data any) (eventOutcome, bool) {
 		a.render()
 		return eventOutcome{didRender: true}, true
 	}
-	if p, ok := data.(vanishedTabsPayload); ok {
-		a.applyVanishedTabs(p)
+	if p, ok := data.(vanishedPayload); ok {
+		a.applyVanished(p)
 		a.render()
 		return eventOutcome{didRender: true}, true
 	}

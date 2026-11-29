@@ -116,3 +116,29 @@ func TestPinDialogMissingScanAppliesAndIgnoresStaleGen(t *testing.T) {
 		t.Fatal("payload applied after dialog closed, want ignored")
 	}
 }
+
+func TestRemovePathsDropsOnlyTheGivenPathsAndReranksTheOpenDialog(t *testing.T) {
+	h := newPinTestHandler(t)
+	h.model.PinnedItems = []ui.PinnedItem{
+		{Path: "/tmp/lagoon", IsDir: true},
+		{Path: "/tmp/prairie/meadow.txt"},
+		{Path: "/tmp/glacier", IsDir: true},
+	}
+	h.OpenDialog()
+	h.model.PinDialog.Selected = 2
+
+	n := h.RemovePaths(map[string]bool{"/tmp/lagoon": true, "/tmp/glacier": true, "/tmp/other": true})
+
+	if n != 2 {
+		t.Fatalf("removed = %d, want 2", n)
+	}
+	if got := h.model.PinnedItems; len(got) != 1 || got[0].Path != "/tmp/prairie/meadow.txt" {
+		t.Fatalf("pins = %+v, want only the file", got)
+	}
+	if got := h.model.PinDialog; len(got.Ranked) != 1 || got.Selected != 0 {
+		t.Fatalf("dialog ranks = %v selected = %d, want one row selected 0", got.Ranked, got.Selected)
+	}
+	if n := h.RemovePaths(map[string]bool{"/tmp/lagoon": true}); n != 0 {
+		t.Fatalf("removed = %d for an unpinned path, want 0", n)
+	}
+}

@@ -1,11 +1,11 @@
 package app
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
-	"os"
+	"slices"
+	"strings"
 
+	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	"github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/config"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
@@ -110,12 +110,17 @@ type vanishedTab struct {
 	path          pathloc.Path
 }
 
-// vanishedTabsPayload carries the stat pass of pruneVanishedTabs to the UI thread.
-type vanishedTabsPayload struct{ gone []vanishedTab }
+// vanishedPayload carries the existence pass of pruneVanished to the UI thread: the tabs whose
+// directory is gone and the pinned paths that no longer exist.
+type vanishedPayload struct {
+	gone    []vanishedTab
+	pinGone map[string]bool
+}
 
-// pruneVanishedTabs closes the tabs (both browser panels) whose directory no longer exists: the
-// paths are stat'ed off the UI thread and the missing ones come back as vanishedTabsPayload.
-func (a *App) pruneVanishedTabs() {
+// pruneVanished closes the tabs (both browser panels) whose directory no longer exists and
+// unpins the pinned items whose path no longer exists: the paths are checked off the UI thread
+// and the missing ones come back as vanishedPayload.
+func (a *App) pruneVanished() {
 	var tabs []vanishedTab
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
 		inst := a.panelInst(id)
@@ -130,36 +135,50 @@ func (a *App) pruneVanishedTabs() {
 			if !t.resume.IsZero() {
 				path = t.resume
 			}
-			// ponytail: local only, SFTP tabs are not stat'ed
+			// ponytail: local only, SFTP tabs are not checked
 			if path.IsLocal() {
 				tabs = append(tabs, vanishedTab{panelID: id, slot: i + 1, tab: t, path: path})
 			}
 		}
 	}
-	if len(tabs) == 0 {
+	pins := make([]string, len(a.model.PinnedItems))
+	for i, it := range a.model.PinnedItems {
+		pins[i] = it.Path
+	}
+	if len(tabs) == 0 && len(pins) == 0 {
 		return
 	}
 	go func() {
-		var gone []vanishedTab
+		paths := slices.Clone(pins)
 		for _, t := range tabs {
-			host, err := t.path.FilePath()
-			if err != nil {
-				continue
-			}
-			if _, err := os.Stat(host); errors.Is(err, fs.ErrNotExist) {
-				gone = append(gone, t)
+			paths = append(paths, t.path.String())
+		}
+		missing := dialogctrl.PathsMissing("", "", paths)
+		var p vanishedPayload
+		for _, t := range tabs {
+			if missing[t.path.String()] {
+				p.gone = append(p.gone, t)
 			}
 		}
-		if len(gone) > 0 {
-			postGuaranteedWake(a.screen, vanishedTabsPayload{gone: gone})
+		for _, path := range pins {
+			if missing[path] {
+				if p.pinGone == nil {
+					p.pinGone = map[string]bool{}
+				}
+				p.pinGone[path] = true
+			}
+		}
+		if len(p.gone) > 0 || len(p.pinGone) > 0 {
+			postGuaranteedWake(a.screen, p)
 		}
 	}()
 }
 
-// applyVanishedTabs drops the stored tabs of p that are still the ones the stat pass saw. A shown
-// tab still on its missing directory is refreshed instead: the refresh climbs and the climb closes
-// the tab (closeVanishedTab), or moves the panel's only tab to the nearest existing ancestor.
-func (a *App) applyVanishedTabs(p vanishedTabsPayload) {
+// applyVanished drops the stored tabs of p that are still the ones the pass saw and unpins the
+// vanished pinned paths. A shown tab still on its missing directory is refreshed instead: the
+// refresh climbs and the climb closes the tab (closeVanishedTab), or moves the panel's only tab
+// to the nearest existing ancestor. One toast names the closed tabs and the unpinned items.
+func (a *App) applyVanished(p vanishedPayload) {
 	var closed []vanishedTab
 	touched := map[int]bool{}
 	for _, g := range p.gone {
@@ -182,18 +201,35 @@ func (a *App) applyVanishedTabs(p vanishedTabsPayload) {
 		touched[g.panelID] = true
 		closed = append(closed, g)
 	}
-	if len(closed) == 0 {
-		return
+	var msgs []string
+	if len(closed) > 0 {
+		for id := range touched {
+			a.syncTabBar(id)
+		}
+		a.ensurePanelsVisible()
+		msg := fmt.Sprintf("%d tabs closed: directories no longer exist", len(closed))
+		if len(closed) == 1 {
+			msg = fmt.Sprintf("Tab %d closed: %s no longer exists", closed[0].slot, closed[0].path)
+		}
+		msgs = append(msgs, msg)
 	}
-	for id := range touched {
-		a.syncTabBar(id)
+	if len(p.pinGone) > 0 {
+		var first string
+		for _, it := range a.model.PinnedItems {
+			if p.pinGone[it.Path] {
+				first = it.Path
+				break
+			}
+		}
+		if n := a.pinCtrl.RemovePaths(p.pinGone); n == 1 {
+			msgs = append(msgs, fmt.Sprintf("Unpinned %s (deleted)", pathloc.Base(first)))
+		} else if n > 1 {
+			msgs = append(msgs, fmt.Sprintf("Unpinned %d deleted items", n))
+		}
 	}
-	a.ensurePanelsVisible()
-	msg := fmt.Sprintf("%d tabs closed: directories no longer exist", len(closed))
-	if len(closed) == 1 {
-		msg = fmt.Sprintf("Tab %d closed: %s no longer exists", closed[0].slot, closed[0].path)
+	if len(msgs) > 0 {
+		a.setTransientMessage(strings.Join(msgs, "; "), ui.MessageUrgencyInfo)
 	}
-	a.setTransientMessage(msg, ui.MessageUrgencyInfo)
 }
 
 // moveTabToOtherPanel takes the active panel's active tab out of its panel (which shows the tab

@@ -671,7 +671,7 @@ func TestShownTabClosesWhenThePrunePassFindsItsDirectoryGone(t *testing.T) {
 	}
 
 	// Deleted outside pc: only the stat pass notices (no job or dialog refresh runs).
-	app.pruneVanishedTabs()
+	app.pruneVanished()
 	applyNextInterruptEvent(t, app, screen)
 	settleTabLoads(t, app, screen)
 
@@ -714,7 +714,7 @@ func TestStoredTabClosesWhenItsDirectoryIsDeleted(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	app.pruneVanishedTabs()
+	app.pruneVanished()
 	applyNextInterruptEvent(t, app, screen)
 
 	if app.panelInst(ui.PrimaryPanel).tabs[1] != nil {
@@ -751,9 +751,30 @@ func TestVanishedStoredTabReplacedBeforeThePayloadIsKept(t *testing.T) {
 		t.Fatalf("slot 2 = %p, want a tab other than the one scanned (%p)", kept, seen)
 	}
 
-	app.applyVanishedTabs(vanishedTabsPayload{gone: []vanishedTab{{panelID: ui.PrimaryPanel, slot: 2, tab: seen}}})
+	app.applyVanished(vanishedPayload{gone: []vanishedTab{{panelID: ui.PrimaryPanel, slot: 2, tab: seen}}})
 
 	if app.panelInst(ui.PrimaryPanel).tabs[1] != kept {
 		t.Fatal("the stale payload closed a tab it never saw")
+	}
+}
+
+func TestPrunePassUnpinsOnlyTheDeletedPins(t *testing.T) {
+	app, screen, dir := tabsApp(t)
+	file := filepath.Join(dir, "harbor.txt")
+	gone := filepath.Join(dir, "lantern")
+	app.pinCtrl.Toggle(file, false)
+	app.pinCtrl.Toggle(gone, true)
+	if err := os.RemoveAll(gone); err != nil {
+		t.Fatal(err)
+	}
+
+	app.pruneVanished()
+	applyNextInterruptEvent(t, app, screen)
+
+	if got := app.model.PinnedItems; len(got) != 1 || got[0].Path != file {
+		t.Fatalf("pins = %+v, want only %q", got, file)
+	}
+	if want := "Unpinned lantern (deleted)"; app.model.Message != want {
+		t.Fatalf("toast = %q, want %q", app.model.Message, want)
 	}
 }

@@ -157,6 +157,23 @@ func (h *Handler) RemoveSelected() {
 	h.host.SetTransientMessage(fmt.Sprintf("Unpinned %s", pathloc.Base(removed.Path)), ui.MessageUrgencyInfo)
 }
 
+// RemovePaths unpins every item whose path is in missing (keyed by path, so pins changed since
+// the caller's scan are safe), re-ranks an open dialog and returns the removed count.
+func (h *Handler) RemovePaths(missing map[string]bool) int {
+	kept := h.model.PinnedItems[:0]
+	for _, it := range h.model.PinnedItems {
+		if !missing[it.Path] {
+			kept = append(kept, it)
+		}
+	}
+	n := len(h.model.PinnedItems) - len(kept)
+	h.model.PinnedItems = kept
+	if n > 0 {
+		h.SyncDialogRanks()
+	}
+	return n
+}
+
 // RemoveAll unpins every item (Shift+F8) and closes the dialog. No-op if there are no pins.
 func (h *Handler) RemoveAll() {
 	count := len(h.model.PinnedItems)

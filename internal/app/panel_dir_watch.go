@@ -55,7 +55,7 @@ func (a *App) handleDirWatchWake() {
 		a.dirWatcher.Set(a.desiredWatchDirs())
 	}
 	if len(dirs) > 0 {
-		a.pruneVanishedTabs()
+		a.pruneVanished()
 	}
 	if len(dirs) == 0 || a.model.ViewMode != ui.ViewBrowser || a.model.ModalDialogOpen() {
 		return

@@ -100,7 +100,7 @@ func (h *Handler) RefreshBothPanels() {
 	_ = h.model.Primary.RefreshWithHook(viewportRows, onApplied)
 	_ = h.model.Secondary.RefreshWithHook(viewportRows, onApplied)
 	h.host.RefreshEmbeddedPanels(func(int) func() { return nil })
-	h.host.PruneVanishedTabs()
+	h.host.PruneVanished()
 	// Immediate attempt for the (still common) case where nothing is actually async — e.g. no
 	// scheduler wired. When the reload above is async, this attempt is a harmless no-op (entries
 	// are still stale) and OnApplied / ReconcilePendingPanelFocus retries once the reload lands.
@@ -140,7 +140,7 @@ func (h *Handler) RefreshBothPanelsWithFocus(panelID int, onApplied func()) {
 	_ = h.model.Primary.RefreshWithHook(viewportRows, hook(ui.PrimaryPanel, plain))
 	_ = h.model.Secondary.RefreshWithHook(viewportRows, hook(ui.SecondaryPanel, plain))
 	h.host.RefreshEmbeddedPanels(func(id int) func() { return hook(id, noop) })
-	h.host.PruneVanishedTabs()
+	h.host.PruneVanished()
 	h.preview.ApplyQuickViewPreviewImmediately()
 }
 
