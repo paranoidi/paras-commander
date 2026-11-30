@@ -425,6 +425,9 @@ const (
 	// DefaultMouse is the built-in [ui].mouse value. Mouse reporting takes over the terminal's own text
 	// selection (Shift+drag selects instead) and needs `set -g mouse on` in tmux.
 	DefaultMouse = true
+	// DefaultViMotion is the built-in [ui].vi_motion value: the vi-motion toggle key switches the
+	// mode on and off. When false the key does nothing (in the browser and in every view).
+	DefaultViMotion = true
 
 	// DefaultTooltips is the built-in [ui].tooltips value: dialogs show the focused widget's
 	// tooltip (the find dialog's advanced fields explain their syntax).

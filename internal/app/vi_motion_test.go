@@ -9,8 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
 
-// TestViMotionToggleEsc verifies Esc toggles vi-motion mode on/off in a plain browser view.
-func TestViMotionToggleEsc(t *testing.T) {
+// TestViMotionToggleBacktick verifies ` toggles vi-motion mode on/off in a plain browser view.
+func TestViMotionToggleBacktick(t *testing.T) {
 	dir := t.TempDir()
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, dir)
@@ -18,15 +18,15 @@ func TestViMotionToggleEsc(t *testing.T) {
 	if app.model.ViMotionMode {
 		t.Fatal("ViMotionMode should start false")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)); quit {
-		t.Fatal("handleKey(Esc) quit = true, want false")
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone)); quit {
+		t.Fatal("handleKey(`) quit = true, want false")
 	}
 	if !app.model.ViMotionMode {
-		t.Fatal("Esc should toggle ViMotionMode on")
+		t.Fatal("` should toggle ViMotionMode on")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone))
 	if app.model.ViMotionMode {
-		t.Fatal("second Esc should toggle ViMotionMode back off")
+		t.Fatal("second ` should toggle ViMotionMode back off")
 	}
 }
 

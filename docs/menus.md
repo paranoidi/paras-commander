@@ -26,7 +26,7 @@ Press `:` (press again to close), or right click on the footer or on a file list
 
 ## Vi-motion mode
 
-`Esc` in the browser toggles a persistent mode, shown by a yellow border. Plain `h`/`j`/`k`/`l` act as arrow keys and the leader letters fire their action directly, with the footer showing them. Press `Esc` again to leave. The mode carries over into the Jobs, Commands, Messages, Compare and Duplicates views. In Commands bare `k` moves the cursor, so reach Kill via `:`, `F9` or `S-F8`.
+`` ` `` (or `§`, the same key on Nordic layouts) toggles a persistent mode, shown by a yellow border. Plain `h`/`j`/`k`/`l` act as arrow keys and the leader letters fire their action directly, with the footer showing them. Press the key again to leave. The mode carries over into the Jobs, Commands, Messages, Compare, Duplicates, Find unique files and Other copies views and the fullscreen file viewer, and the key toggles it there too; `Esc` still closes the view. Set `vi_motion = false` under [`[ui]`](config.md#ui) to disable the mode: the key then does nothing. In Commands bare `k` moves the cursor, so reach Kill via `:`, `F9` or `S-F8`.
 
 ## Per-view menus
 
@@ -34,4 +34,4 @@ The Jobs, Commands, Messages, Compare and Duplicates views each have their own `
 
 ## User menu
 
-`F2` (or `§` or `;`) opens your own command list from `menu.toml`, with submenus, optional hotkeys and conditions. `F4` inside it edits the file and reloads. When `menu.toml` has an error (or no entries to show), the menu still opens showing the full error in place of the entries, so `F4` can fix the file. Entries and fields are described in [Commands](commands.md) and [`[user_menu]`](config.md#user_menu).
+`F2` (or `;`) opens your own command list from `menu.toml`, with submenus, optional hotkeys and conditions. `F4` inside it edits the file and reloads. When `menu.toml` has an error (or no entries to show), the menu still opens showing the full error in place of the entries, so `F4` can fix the file. Entries and fields are described in [Commands](commands.md) and [`[user_menu]`](config.md#user_menu).

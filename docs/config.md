@@ -56,7 +56,7 @@ These live alongside `config.toml` in the same config directory but are
 | File | Purpose | Referenced from config.toml via |
 |---|---|---|
 | `keybindings.toml` | Keyboard shortcuts. **Warning:** it has its own `[jobs]` and `[dialog.input]` tables that are unrelated to config.toml's `[jobs]` table — same table name, different file, different purpose. | — |
-| `menu.toml` | User menu (F2, `§` or `;`) command definitions. | `[user_menu].file` |
+| `menu.toml` | User menu (F2 or `;`) command definitions. | `[user_menu].file` |
 | `meta.toml` | Meta column command definitions. | `[meta].file` |
 | `pools.toml` | Worker pool definitions. | `[pools].file` |
 | `patterns.toml` | Saved mass-rename find/replace patterns. | `[mass_rename].file` |
@@ -182,6 +182,7 @@ General interface layout, timing, and rendering behavior.
 | `show_menu_bar` | bool | `true` | Show the top menu bar. |
 | `use_nerdfont_icons` | bool | `true` | Enable Nerd Font icons: shows file-type icons in panel listings and uses Nerd Font markers in dialogs (checkboxes, radios). When off, forces ASCII markers in dialogs and hides file icons. |
 | `mouse` | bool | `true` | Enable mouse support (see [mouse.md](mouse.md)): in the file browser, click focuses a panel and moves its cursor, double click opens, right click opens the leader menu, dragging selects a range (or unselects it when the first row is already selected), and the wheel scrolls the panel under the pointer; menu titles, pulldown items and footer entries are clickable. While on, the terminal's own text selection needs Shift+drag (or the terminal's own modifier), and inside tmux it needs `set -g mouse on`. Toggle it in the Configuration dialog (Mouse support) or here; applies immediately when the configuration is reloaded. |
+| `vi_motion` | bool | `true` | Enable vi-motion mode (see [menus.md](menus.md#vi-motion-mode)). The toggle key (`` ` `` and `§` by default, rebindable under `[main]`) switches the mode on and off in the file browser and in every view (Jobs, Messages, Commands, Compare, Dedup, Find unique files, Other copies, the F3 viewer). When false the key does nothing and the mode is always off. Applies immediately when the configuration is reloaded. |
 | `leader_menu_show_direct_keys` | bool | `true` | Show the preferred keybind after each action name in the leader menu, in every view (e.g. `Copy F5`), and the `:` fullscreen-preview menu. Toggle with **F3** while either menu is open. Hints are left out when the terminal is too small to fit them all. Does not apply to the F2 user menu or the `"` copy-path menu. |
 | `narrow_panels_name_only` | bool | `true` | When a panel becomes too narrow for its listing columns, show only the name column instead of truncating everything. A panel whose name column would be under 10 cells shows only names even when this is off. |
 | `tab_labels` | bool | `true` | Show each panel tab's directory name (the tags for a tag view) after its slot number in the tab bar (see [tabs.md](tabs.md)). Off shows the slot numbers only. Colors: the `[panel.tab]` theme section. |

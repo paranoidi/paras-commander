@@ -20,6 +20,7 @@ func (filterHost) FilterOptions() quickfilter.Options {
 }
 func (filterHost) ActionFromKeyEvent(*tcell.EventKey) string { return "" }
 func (filterHost) DispatchLeaderLetter(*tcell.EventKey) bool { return false }
+func (filterHost) ToggleViMotionKey(*tcell.EventKey) bool    { return false }
 
 func TestCommandsQuickFilterJumpsToMacroTarget(t *testing.T) {
 	h, _ := newOutputDialogHandler(t)

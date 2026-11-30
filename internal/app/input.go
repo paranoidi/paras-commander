@@ -1139,10 +1139,9 @@ func (a *App) quickFilterRetainsKey(event *tcell.EventKey, resolvedAction string
 	case tcell.KeyUp, tcell.KeyDown, tcell.KeyInsert, tcell.KeyHome, tcell.KeyEnd:
 		return true
 	case tcell.KeyEsc:
-		// Esc always means "cancel the quick filter" here, even though it's globally
-		// bound to panel.vi-motion-toggle — without this, handleFilterLeaderKey's
-		// "bound actions dismiss the filter and dispatch normally" path would also
-		// flip vi-motion mode as a side effect of just cancelling a filter.
+		// Esc always means "cancel the quick filter" here, even if a user binds it globally:
+		// handleFilterLeaderKey's "bound actions dismiss the filter and dispatch normally"
+		// path would otherwise also run that action as a side effect of cancelling.
 		return true
 	}
 	if keymap.IsPlainPrintableRune(event) {
@@ -1447,7 +1446,7 @@ func (a *App) dispatch(actionID string) bool {
 	case keymap.ActionUIStatusCommands:
 		a.openStatusCommandsDialog()
 	case keymap.ActionPanelViMotionToggle:
-		a.model.ViMotionMode = !a.model.ViMotionMode
+		a.toggleViMotion()
 	case keymap.ActionMenuFileChattr:
 		a.setUnsupportedMessage("Chattr")
 	case keymap.ActionDevShowInfo:

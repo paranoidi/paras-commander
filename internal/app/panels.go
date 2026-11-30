@@ -30,6 +30,9 @@ func (a *App) syncScrollFromConfig() {
 	a.model.Primary.ScrollEdgeMargin = margin
 	a.model.Secondary.ScrollEdgeMargin = margin
 	ui.SetListScroll(mode, margin) // Jobs, Messages, Compare and Dedup lists
+	if !a.config.UI.ViMotion {
+		a.model.ViMotionMode = false
+	}
 }
 
 func (a *App) switchPanel() {
@@ -837,9 +840,8 @@ func (a *App) tryDispatchSelectedStrip(actionID string) bool {
 		// Handled by dispatch(); they act on the panel selection, which is non-empty here.
 		return false
 	case keymap.ActionPanelViMotionToggle:
-		// Esc (panel.vi-motion-toggle) must still flip vi-motion mode while the strip
-		// is focused — same as the file list. Strip filter Esc cancels the filter first
-		// via InputModeFilter / quickFilterRetainsKey and never reaches here.
+		// panel.vi-motion-toggle must still flip vi-motion mode while the strip is focused,
+		// same as the file list.
 		return false
 	case keymap.ActionFileView, keymap.ActionFileEdit:
 		// Same handlers as the file list (OpenFilePreviewFullscreen / EditActiveFile),

@@ -262,6 +262,9 @@ func (h *Handler) HandleFilePreviewViewKey(event *tcell.EventKey) (quit bool) {
 			return false
 		}
 	}
+	if h.host.ToggleViMotionKey(event) {
+		return false
+	}
 
 	switch event.Key() {
 	case tcell.KeyEsc:

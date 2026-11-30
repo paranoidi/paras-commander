@@ -152,7 +152,7 @@ func DefaultActionSpecs() []ActionSpec {
 			Views:        helpAllButPreview,
 			Title:        "User menu",
 			Section:      "App",
-			DefaultKeys:  []string{"F2", "§", ";"},
+			DefaultKeys:  []string{"F2", ";"},
 			PreferredKey: "F2",
 			Keywords:     []string{"menu.toml", "custom commands"},
 			LeaderKey:    "X",
@@ -367,10 +367,10 @@ func DefaultActionSpecs() []ActionSpec {
 		},
 		{
 			ID:          ActionPanelViMotionToggle,
-			Views:       HelpBrowser,
+			Views:       helpAllViews,
 			Title:       "Toggle vi-motion mode",
 			Section:     "Navigation",
-			DefaultKeys: []string{"esc"},
+			DefaultKeys: []string{"`", "§"}, // same physical key on US and Nordic layouts
 			Keywords:    []string{"vim", "vi", "hjkl", "modal", "normal mode"},
 			LeaderKey:   "z",
 		},

@@ -466,6 +466,9 @@ type UIConfig struct {
 	// Mouse enables terminal mouse reporting (click, double click, wheel, right click on the file
 	// panels). Default DefaultMouse.
 	Mouse bool `toml:"mouse"`
+	// ViMotion enables vi-motion mode (hjkl, leader letters). When false the toggle key does
+	// nothing and the mode is forced off. Default DefaultViMotion.
+	ViMotion bool `toml:"vi_motion"`
 	// LeaderMenuShowDirectKeys shows the preferred global keybind after each action name in the Esc function menu.
 	LeaderMenuShowDirectKeys bool `toml:"leader_menu_show_direct_keys"`
 	// NarrowPanelsNameOnly: when true, narrow panels hide trailing listing columns and show only names
@@ -752,6 +755,7 @@ func Default() Config {
 			ShowMenuBar:                 true,
 			UseNerdfontIcons:            true,
 			Mouse:                       DefaultMouse,
+			ViMotion:                    DefaultViMotion,
 			LeaderMenuShowDirectKeys:    DefaultLeaderMenuShowDirectKeys,
 			NarrowPanelsNameOnly:        DefaultNarrowPanelsNameOnly,
 			TabLabels:                   DefaultTabLabels,

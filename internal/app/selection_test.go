@@ -282,23 +282,23 @@ func TestViMotionHJKLSelectedStripWhenFocused(t *testing.T) {
 	}
 }
 
-func TestViMotionToggleEscWhileSelectedStripFocused(t *testing.T) {
+func TestViMotionToggleWhileSelectedStripFocused(t *testing.T) {
 	app, _ := setupSelectedStripFocusTest(t)
 	if app.model.ViMotionMode {
 		t.Fatal("ViMotionMode should start false")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)); quit {
-		t.Fatal("handleKey(Esc) quit = true, want false")
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone)); quit {
+		t.Fatal("handleKey(`) quit = true, want false")
 	}
 	if !app.model.ViMotionMode {
-		t.Fatal("Esc with selected strip focused should toggle ViMotionMode on")
+		t.Fatal("` with selected strip focused should toggle ViMotionMode on")
 	}
 	if app.model.ActiveSubFocus != ui.SubFocusSelectedStrip {
 		t.Fatalf("ActiveSubFocus = %d, want selected strip", app.model.ActiveSubFocus)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone))
 	if app.model.ViMotionMode {
-		t.Fatal("second Esc should toggle ViMotionMode back off")
+		t.Fatal("second ` should toggle ViMotionMode back off")
 	}
 	if app.model.ActiveSubFocus != ui.SubFocusSelectedStrip {
 		t.Fatalf("ActiveSubFocus = %d, want selected strip after toggle off", app.model.ActiveSubFocus)

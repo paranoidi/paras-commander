@@ -21,6 +21,9 @@ type Host interface {
 	HandleQuitImmediate() bool
 	Dispatch(actionID string)
 	ActionFromKeyEvent(ev *tcell.EventKey) string
+	// ToggleViMotionKey flips vi-motion when ev is the vi-motion toggle key and [ui] vi_motion
+	// is on (Esc then toggles instead of closing the viewer). True when it consumed ev.
+	ToggleViMotionKey(ev *tcell.EventKey) bool
 	// ActionForPreviewMenuKey reverse-looks-up the action bound to `:` preview-menu letter r, for
 	// vi-motion mode's "every preview-menu letter fires directly" shortcut.
 	ActionForPreviewMenuKey(r rune) (string, bool)

@@ -48,4 +48,8 @@ type ShellHost interface {
 	// (no-op) when vi-motion mode is off, event isn't a plain letter, or no action in this
 	// view's leader menu is bound to it.
 	DispatchLeaderLetter(event *tcell.EventKey) bool
+	// ToggleViMotionKey flips vi-motion when event is the vi-motion toggle key and [ui]
+	// vi_motion is on; views call it where that key would otherwise close them. Returns true
+	// when it consumed event.
+	ToggleViMotionKey(event *tcell.EventKey) bool
 }

@@ -282,6 +282,9 @@ func (a *App) handleCompareViewKey(event *tcell.EventKey) bool {
 		a.compareCtrl.HandleMergeDialogKey(event)
 		return false
 	}
+	if a.viMotionToggleKey(event) {
+		return false
+	}
 	if a.model.ViMotionMode {
 		event = keymap.RemapViMotionKey(event)
 	}

@@ -65,6 +65,6 @@ Inside the app, Options -> Configuration edits settings, and `F4` there opens `c
 - The top row is the [menu bar](menus.md) (`F9`); the bottom row shows function-key hints.
 - `Tab` switches the active panel. Arrow keys move; typing letters fuzzy-filters the current listing.
 - `F1` or `?` opens context-aware help that lists every key for the current view, searchable. See [Messages and help](messages.md#help).
-- `:` opens the function menu, a letter-driven list of all commands. `Esc` toggles persistent vi-motion mode. See [Menus](menus.md).
+- `:` opens the function menu, a letter-driven list of all commands. `` ` `` (or `§`) toggles persistent vi-motion mode (also inside views; `[ui] vi_motion = false` turns the mode off). See [Menus](menus.md).
 - Long-running work (copy, move, delete) runs as background [jobs](jobs.md).
 - Default shortcuts: [Shortcuts](shortcuts.md).

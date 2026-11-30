@@ -134,6 +134,9 @@ func (a *App) selectMessagesEdge(toEnd bool) {
 }
 
 func (a *App) handleMessagesViewKey(event *tcell.EventKey) bool {
+	if a.viMotionToggleKey(event) {
+		return false
+	}
 	if a.model.ViMotionMode {
 		event = keymap.RemapViMotionKey(event)
 	}

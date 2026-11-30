@@ -185,6 +185,9 @@ func (a *App) handleCopiesViewKey(event *tcell.EventKey) bool {
 			return false
 		}
 	}
+	if a.viMotionToggleKey(event) {
+		return false
+	}
 	if a.model.ViMotionMode {
 		event = keymap.RemapViMotionKey(event)
 	}

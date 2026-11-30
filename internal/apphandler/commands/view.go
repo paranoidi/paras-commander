@@ -241,6 +241,9 @@ func (h *Handler) setSelection(sel int) {
 // input.go's quit convention for view key handlers.
 func (h *Handler) HandleViewKey(event *tcell.EventKey) bool {
 	h.clampFocusPane()
+	if h.host.ToggleViMotionKey(event) {
+		return false
+	}
 	switch event.Key() {
 	case tcell.KeyEsc:
 		h.CloseView()
