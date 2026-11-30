@@ -364,15 +364,14 @@ type App struct {
 	lastScreenContentHash uint64
 	// runLoopActive is set by Run; nav paint coalescing (shouldDeferNavPaint) only applies inside it.
 	runLoopActive bool
-	// navPaintDeferred marks a cursor-only nav move applied without a paint because more events
-	// were queued; navPaintDeferredPanel is the panel to repaint, lastNavPaintAt the end of the
-	// last paint. See shouldDeferNavPaint / flushDeferredNavPaint.
-	navPaintDeferred     bool
-	navPaintDeferredFull bool // the skipped paint needs a full render (a second panel or non-row hover)
-	// hoversFresh: handleMouse just refreshed the pointer hovers, so the next render skips that.
-	hoversFresh           bool
+	// navPaintDeferred marks a cursor-only nav move or hover change applied without a paint because
+	// more events were queued; navPaintDeferredPanel is the file list to repaint (noRowPanel: a full
+	// render), lastNavPaintAt the end of the last paint. See deferNavPaint / flushDeferredNavPaint.
+	navPaintDeferred      bool
 	navPaintDeferredPanel int
-	lastNavPaintAt        time.Time
+	// hoversFresh: handleMouse just refreshed the pointer hovers, so the next render skips that.
+	hoversFresh    bool
+	lastNavPaintAt time.Time
 	// pendingCursor is the hardware-cursor state set by syncTerminalPanelCursor for the
 	// current frame; lastFlushedCursor is what the last Show flushed. Cursor-only moves
 	// (arrow keys in the terminal panel) change no cells, so the hash cache must also

@@ -446,7 +446,7 @@ func (a *App) refreshPointerHovers(layout ui.Layout) (changed bool, rowPanel int
 	return changed, rowPanel
 }
 
-// noRowPanel is refreshPointerHovers' rowPanel when a change needs more than one panel's repaint.
+// noRowPanel is a repaint scope wider than one panel's file list: a full render.
 const noRowPanel = -1
 
 // paintPointerHoverChange paints a hover change handleMouse found. A change confined to one
@@ -454,15 +454,14 @@ const noRowPanel = -1
 // full. While events are queued the paint waits for the flush (deferNavPaint), so a slow terminal
 // skips the intermediate frames instead of replaying every one. It reports whether it painted now.
 func (a *App) paintPointerHoverChange(rowPanel int) bool {
-	partial := rowPanel != noRowPanel && a.inputMode() == InputModeNormal && a.browserListNavPartialRenderEligible()
+	if a.inputMode() != InputModeNormal || !a.browserListNavPartialRenderEligible() {
+		rowPanel = noRowPanel
+	}
 	switch {
 	case a.shouldDeferNavPaint():
-		if !partial {
-			rowPanel = noRowPanel
-		}
 		a.deferNavPaint(rowPanel)
 		return false
-	case partial:
+	case rowPanel != noRowPanel:
 		a.renderBrowserListNavUpdate(rowPanel, true)
 	default:
 		a.hoversFresh = true // render need not recompute what handleMouse just did
@@ -615,8 +614,7 @@ func (a *App) handlePanelDrag(layout ui.Layout, y int, buttons tcell.ButtonMask)
 // (handleDialogMouse). Everything else (other panes and views, the quick filter) swallows it.
 func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 	buttons := ev.Buttons()
-	if x, y := ev.Position(); a.mouse.pointer && !a.mouse.keyed && !a.mouse.drag.armed && !a.mouse.drag.active && x == a.mouse.x && y == a.mouse.y &&
-		buttons == a.mouse.buttons {
+	if x, y := ev.Position(); a.mouse.hovers() && !a.mouse.drag.armed && x == a.mouse.x && y == a.mouse.y && buttons == a.mouse.buttons {
 		return false, false // same cell, same buttons (a wheel bit never matches): nothing new; a drag steps per report
 	}
 	pressed := buttons &^ a.mouse.buttons

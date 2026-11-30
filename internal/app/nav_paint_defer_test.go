@@ -207,9 +207,9 @@ func TestMouseRowHoverDeferredWhenEventsQueued(t *testing.T) {
 	if _, rendered := app.handleMouse(mouseEv(x, y, tcell.ButtonNone)); rendered {
 		t.Fatal("deferred hover reported a paint")
 	}
-	if !app.navPaintDeferred || app.navPaintDeferredFull || app.navPaintDeferredPanel != ui.PrimaryPanel {
-		t.Fatalf("deferred=%v full=%v panel=%d, want a partial deferral of the primary panel",
-			app.navPaintDeferred, app.navPaintDeferredFull, app.navPaintDeferredPanel)
+	if !app.navPaintDeferred || app.navPaintDeferredPanel != ui.PrimaryPanel {
+		t.Fatalf("deferred=%v panel=%d, want a partial deferral of the primary panel",
+			app.navPaintDeferred, app.navPaintDeferredPanel)
 	}
 	if ui.HashScreenLogical(screen) != before {
 		t.Fatal("screen changed while the hover paint was deferred")
@@ -217,12 +217,12 @@ func TestMouseRowHoverDeferredWhenEventsQueued(t *testing.T) {
 	// a hover on the other panel needs both lists repainted: the flush renders in full
 	x2, y2 := cellOf(t, app, ui.SecondaryPanel, 2)
 	app.handleMouse(mouseEv(x2, y2, tcell.ButtonNone))
-	if !app.navPaintDeferredFull {
+	if app.navPaintDeferredPanel != noRowPanel {
 		t.Fatal("a deferral spanning two panels did not ask for a full render")
 	}
 	drainPendingEvents(screen)
 	app.flushDeferredNavPaint()
-	if app.navPaintDeferred || app.navPaintDeferredFull {
+	if app.navPaintDeferred {
 		t.Fatal("flush left the hover paint deferred")
 	}
 	if ui.HashScreenLogical(screen) == before {

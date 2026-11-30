@@ -966,7 +966,7 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 	if handler, ok := inputModeKeyHandlers[mode]; ok {
 		quit := handler(a, event)
 		if !quit && mode == InputModeJobsView && a.jobsCtrl.ScrollKey(event) && a.shouldDeferNavPaint() {
-			a.navPaintDeferred = true // not eligible for a partial paint, so the flush renders
+			a.deferNavPaint(noRowPanel)
 			return false, true
 		}
 		a.render()
