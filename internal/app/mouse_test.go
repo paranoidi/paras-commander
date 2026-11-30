@@ -1165,6 +1165,7 @@ func fullscreenTextPreviewApp(t *testing.T, lines int) *App {
 	prevWriter := clipboard.OSWriter
 	clipboard.OSWriter = func(string) error { return nil }
 	t.Cleanup(func() { clipboard.OSWriter = prevWriter; clipboard.Reset() })
+	clipboard.Reset() // copy_menu tests leave their last copy behind
 	app, dir := mouseTestApp(t)
 	app.model.ViewMode = ui.ViewFilePreview
 	st := ui.FilePreviewState{

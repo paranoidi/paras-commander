@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -386,14 +387,14 @@ func TestQuickFilterKeymapActionClosesFilterAndOpensDirInOtherPanel(t *testing.T
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
 	}
-	applyNextInterruptEvent(t, app, screen) // async load, Secondary opens subdir
+	want := filepath.Clean(sub)
+	// Async load: other interrupts (git, meta) may land before Secondary's listing.
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
+		return filepath.Clean(app.model.Secondary.Path.String()) == want
+	})
 	if app.model.Primary.Filter.Editing || app.model.Primary.Filter.Active || app.model.Primary.Filter.Query != "" {
 		t.Fatalf("filter should be cleared, got editing=%v active=%v query=%q",
 			app.model.Primary.Filter.Editing, app.model.Primary.Filter.Active, app.model.Primary.Filter.Query)
-	}
-	want := filepath.Clean(sub)
-	if got := filepath.Clean(app.model.Secondary.Path.String()); got != want {
-		t.Fatalf("right panel path=%q want %q", got, want)
 	}
 }
 

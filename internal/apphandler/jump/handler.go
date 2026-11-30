@@ -220,6 +220,7 @@ func (h *Handler) commitDepth() {
 		return
 	}
 	if next != 0 && (old == 0 || next < old) {
+		st.Searching = true      // results are stale until the IndexReplaced re-rank lands
 		h.scan.SetMaxDepth(next) // prunes deeper directories; IndexReplaced re-ranks
 		return
 	}

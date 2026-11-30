@@ -222,7 +222,11 @@ type App struct {
 	fileindexCtrl *fileindexctrl.Handler
 	// fileIndex is the shared fileindex database handle behind fileindex://, the tags column
 	// and the scan/prune tasks (internal/fileindex).
-	fileIndex      *fileindex.Index
+	fileIndex *fileindex.Index
+	// listingFetches counts raceAsyncListingFetch goroutines still running, so tests can wait for
+	// them: fileindex:// resolves the registered index at fetch time, and a late fetch would
+	// otherwise open the next test's index.
+	listingFetches sync.WaitGroup
 	commandsCtrl   *commandsctrl.Handler
 	compareCtrl    *comparectrl.Handler
 	dedupCtrl      *dedupctrl.Handler

@@ -204,7 +204,7 @@ func (a *App) raceAsyncListingFetch(snap panel.ListingRefreshSnapshot, timeout t
 	timer.Store(time.AfterFunc(timeout, func() {
 		post(asyncListingResult{err: fmt.Errorf("listing timed out after %s", timeout)})
 	}))
-	go func() {
+	a.listingFetches.Go(func() {
 		entries, loc, gitignoreActive, dotfilesHiddenActive, err := fetchListingForAsyncLoad(context.Background(), snap)
 		res := asyncListingResult{loc: loc, entries: entries, gitignoreActive: gitignoreActive, dotfilesHiddenActive: dotfilesHiddenActive, err: err, collapseMissing: navBudget > 0}
 		if err == nil && withProbes {
@@ -221,7 +221,7 @@ func (a *App) raceAsyncListingFetch(snap panel.ListingRefreshSnapshot, timeout t
 			}
 		}
 		post(res)
-	}()
+	})
 }
 
 // probeListingPath runs panel.ProbeListingPath for loc off the UI goroutine, skipping the heavy

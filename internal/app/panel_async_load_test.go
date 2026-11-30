@@ -45,8 +45,9 @@ func TestAsyncLoadSchedulerTimesOutStuckFetch(t *testing.T) {
 	block := make(chan struct{})
 	t.Cleanup(func() { close(block) })
 	started := make(chan struct{})
+	var startOnce sync.Once // a second listing load (e.g. a watcher refresh) reuses the seam
 	swapFetchListingForAsyncLoad(t, func(ctx context.Context, snap panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
-		close(started)
+		startOnce.Do(func() { close(started) })
 		<-block // never returns before the test's cleanup unblocks it
 		return nil, pathloc.Path{}, false, false, nil
 	})
@@ -95,8 +96,9 @@ func TestDirLoadingIndicatorArmsAfterDelayThenClears(t *testing.T) {
 
 	block := make(chan struct{})
 	started := make(chan struct{})
+	var startOnce sync.Once // a second listing load (e.g. a watcher refresh) reuses the seam
 	swapFetchListingForAsyncLoad(t, func(ctx context.Context, snap panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
-		close(started)
+		startOnce.Do(func() { close(started) })
 		<-block
 		return nil, loc, false, false, nil
 	})

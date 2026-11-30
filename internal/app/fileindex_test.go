@@ -1894,7 +1894,11 @@ func TestFileIndexShowResultsFromJobsView(t *testing.T) {
 		return it.Path == filepath.Join(dir, "willow.txt")
 	})
 	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.ViewMode == ui.ViewBrowser })
+	// The panel lands on the file once its async listing applies, after the view switch.
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
+		e, ok := a.focusedPanel().CurrentEntry()
+		return a.model.ViewMode == ui.ViewBrowser && ok && e.Name == "willow.txt"
+	})
 	if a.model.PathPicker.Open {
 		t.Fatal("the picker stayed open after confirming")
 	}

@@ -18,6 +18,7 @@ import (
 func testCopyMenuApp(t *testing.T) (*App, string) {
 	t.Helper()
 	clipboard.Reset()
+	t.Cleanup(clipboard.Reset)
 	prevWriter := clipboard.OSWriter
 	clipboard.OSWriter = func(string) error { return nil }
 	t.Cleanup(func() { clipboard.OSWriter = prevWriter })
@@ -169,6 +170,7 @@ func gitMenuItem(app *App) ui.LeaderMenuItem {
 func testCopyMenuGitApp(t *testing.T) *App {
 	t.Helper()
 	clipboard.Reset()
+	t.Cleanup(clipboard.Reset)
 	prevWriter := clipboard.OSWriter
 	clipboard.OSWriter = func(string) error { return nil }
 	t.Cleanup(func() { clipboard.OSWriter = prevWriter })
@@ -313,6 +315,7 @@ func TestCopyMenuFileContentsBrowserCursor(t *testing.T) {
 		t.Fatalf("clipboard = %q", got)
 	}
 	clipboard.Reset()
+	t.Cleanup(clipboard.Reset)
 }
 
 func TestCopyMenuFileContentsFullscreenTextPreview(t *testing.T) {
@@ -332,6 +335,7 @@ func TestCopyMenuFileContentsFullscreenTextPreview(t *testing.T) {
 	}
 
 	clipboard.Reset()
+	t.Cleanup(clipboard.Reset)
 	if err := os.WriteFile(filePath, []byte("pebble\x00crane"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -346,6 +350,7 @@ func TestCopyMenuFileContentsFullscreenTextPreview(t *testing.T) {
 func testCopyMenuTreeGitApp(t *testing.T) (*App, string) {
 	t.Helper()
 	clipboard.Reset()
+	t.Cleanup(clipboard.Reset)
 	prevWriter := clipboard.OSWriter
 	clipboard.OSWriter = func(string) error { return nil }
 	t.Cleanup(func() { clipboard.OSWriter = prevWriter })
@@ -409,6 +414,7 @@ func TestCopyMenuGitSelectionAcrossFolders(t *testing.T) {
 	}
 	// Only outside the repo: refused.
 	clipboard.Reset()
+	t.Cleanup(clipboard.Reset)
 	app.model.Primary.SelectedPaths = map[string]bool{filepath.Join(root, "willow.txt"): true}
 	app.toggleCopyMenu()
 	if !gitMenuItem(app).Disabled {

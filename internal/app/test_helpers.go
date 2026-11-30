@@ -160,7 +160,10 @@ func newTestApp(t *testing.T, screen tcell.SimulationScreen, opts Options) *App 
 		t.Fatalf("NewWithOptions: %v", err)
 	}
 	settleStartupPanelListings(t, app)
-	t.Cleanup(app.stopWorker)
+	t.Cleanup(func() {
+		app.stopWorker()
+		app.listingFetches.Wait()
+	})
 	return app
 }
 
