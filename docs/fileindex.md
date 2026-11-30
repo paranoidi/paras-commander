@@ -572,7 +572,8 @@ the cursor, else the current directory. It lists every tag in the database as
 checkboxes in two columns, with the tags the entries already carry checked. A
 tag that only some of the selected entries carry shows as mixed (`[-]`).
 
-Nothing is written until OK; Cancel or Esc discards the edits. To see what carries
+Nothing is written until OK, which also clears the selection; Cancel or Esc
+discards the edits and keeps it. To see what carries
 a tag, use [Browse by tags](#browsing-by-tags).
 
 - **Checkboxes:** the list comes first and has focus when the dialog opens.

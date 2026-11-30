@@ -152,8 +152,8 @@ func (h *Handler) TagDialogEsc() {
 // CloseTagDialog closes the tag editor and drops its staged edits.
 func (h *Handler) CloseTagDialog() { h.model.IndexTagsDialog = dialog.IndexTagsDialogState{} }
 
-// TagDialogOK stages what is still in the input, closes the editor and writes the staged edits off
-// the UI thread. With no edits it just closes.
+// TagDialogOK stages what is still in the input, closes the editor, clears the panel selection and
+// writes the staged edits off the UI thread. With no edits it just closes.
 func (h *Handler) TagDialogOK() {
 	h.commitTagInput()
 	st := h.model.IndexTagsDialog
@@ -162,6 +162,7 @@ func (h *Handler) TagDialogOK() {
 	if len(add) == 0 && len(remove) == 0 {
 		return
 	}
+	h.host.FocusedPanel().ClearSelection()
 	go func() {
 		p := TagsPayload{Added: add, Removed: remove, Recursive: st.Recursive}
 		if len(add) > 0 {
