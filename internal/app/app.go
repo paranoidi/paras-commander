@@ -367,7 +367,10 @@ type App struct {
 	// navPaintDeferred marks a cursor-only nav move applied without a paint because more events
 	// were queued; navPaintDeferredPanel is the panel to repaint, lastNavPaintAt the end of the
 	// last paint. See shouldDeferNavPaint / flushDeferredNavPaint.
-	navPaintDeferred      bool
+	navPaintDeferred     bool
+	navPaintDeferredFull bool // the skipped paint needs a full render (a second panel or non-row hover)
+	// hoversFresh: handleMouse just refreshed the pointer hovers, so the next render skips that.
+	hoversFresh           bool
 	navPaintDeferredPanel int
 	lastNavPaintAt        time.Time
 	// pendingCursor is the hardware-cursor state set by syncTerminalPanelCursor for the

@@ -268,7 +268,7 @@ func (a *App) renderBrowserListNavUpdate(panelID int, cursorOnly bool) {
 // markNavPainted records that the frame is current: clears a deferred nav paint and stamps the end
 // of the paint (after the blocking Show) so a slow terminal's write time is not counted as staleness.
 func (a *App) markNavPainted() {
-	a.navPaintDeferred = false
+	a.navPaintDeferred, a.navPaintDeferredFull = false, false
 	a.lastNavPaintAt = time.Now()
 }
 
@@ -280,12 +280,28 @@ func (a *App) shouldDeferNavPaint() bool {
 		time.Since(a.lastNavPaintAt) < config.NavPaintMaxStale
 }
 
+// deferNavPaint records a skipped paint of panelID's file list, or of more than a list with
+// noRowPanel. A skipped paint for a second panel also needs a full render.
+func (a *App) deferNavPaint(panelID int) {
+	if !a.navPaintDeferred {
+		a.navPaintDeferredFull = false
+	}
+	if panelID == noRowPanel || (a.navPaintDeferred && a.navPaintDeferredPanel != panelID) {
+		a.navPaintDeferredFull = true
+	}
+	a.navPaintDeferred = true
+	if panelID != noRowPanel {
+		a.navPaintDeferredPanel = panelID
+	}
+}
+
 // flushDeferredNavPaint paints a skipped nav frame once the queue drains or the frame went stale.
-// The deferred frame is cursor-only, so it takes the narrow partial paint; both paint paths clear
+// The deferred frame is cursor-only or a row hover, so it takes the narrow partial paint unless
+// navPaintDeferredFull asks for the whole screen; both paint paths clear
 // navPaintDeferred (markNavPainted), so an async apply landing in between supersedes it.
 func (a *App) flushDeferredNavPaint() {
 	if a.navPaintDeferred && (!a.screen.HasPendingEvent() || time.Since(a.lastNavPaintAt) >= config.NavPaintMaxStale) {
-		if a.browserListNavPartialRenderEligible() {
+		if !a.navPaintDeferredFull && a.browserListNavPartialRenderEligible() {
 			a.renderBrowserListNavUpdate(a.navPaintDeferredPanel, true)
 		} else {
 			a.render()
@@ -374,11 +390,14 @@ func (a *App) render() {
 	if a.model.FileDialog.Open && a.model.FileDialog.DialogType == dialog.FileDialogMassRename && a.model.FileDialog.MassRenamePhase == dialog.MassRenamePhaseMain {
 		a.dialogCtrl.RecomputeMassRenamePreview()
 	}
-	var hoverLayout ui.Layout // the hover hit tests read it only while the pointer hovers
-	if a.mouse.hovers() {
-		hoverLayout = a.layoutForTerminalSize(w, h)
+	if !a.hoversFresh { // else handleMouse refreshed them an instant ago
+		var hoverLayout ui.Layout // the hover hit tests read it only while the pointer hovers
+		if a.mouse.hovers() {
+			hoverLayout = a.layoutForTerminalSize(w, h)
+		}
+		a.refreshPointerHovers(hoverLayout)
 	}
-	a.refreshPointerHovers(hoverLayout)
+	a.hoversFresh = false
 	// Copy a.model under commandsMu: passing it by value into ui.Render otherwise reads
 	// every field (including CarouselFilePreview/FilePreview/FullscreenFilePreview, which
 	// background preview goroutines mutate under this same lock) without synchronization.

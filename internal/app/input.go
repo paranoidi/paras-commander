@@ -1085,8 +1085,7 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 	if rendered {
 		if a.browserListNavPartialRenderEligibleFor(nextAction) {
 			if listNavAction(nextAction) && a.shouldDeferNavPaint() {
-				a.navPaintDeferred = true
-				a.navPaintDeferredPanel = a.model.ActivePanel
+				a.deferNavPaint(a.model.ActivePanel)
 				return quit, rendered
 			}
 			a.renderBrowserListNavUpdate(a.model.ActivePanel, listNavAction(nextAction))

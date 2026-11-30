@@ -412,25 +412,63 @@ func (a *App) panelRowHover(layout ui.Layout) ui.PanelRowHover {
 // and list rows,
 // menu titles, the status commands, footer entries, leader menu entries, file list rows, Jobs, Commands and Messages rows) and reports
 // whether one changed. render calls it, so they track the screen as it changes under a still
-// pointer; motion calls it and renders on a change. layout is the current screen layout, computed
+// pointer; motion calls it and paints on a change. layout is the current screen layout, computed
 // once by the caller for every hit test; it is only read while the pointer hovers, so a caller may
-// pass the zero Layout otherwise.
-func (a *App) refreshPointerHovers(layout ui.Layout) bool {
+// pass the zero Layout otherwise. rowPanel is the panel to repaint when the file list row hover
+// was the only change and it stayed within one panel, else noRowPanel.
+func (a *App) refreshPointerHovers(layout ui.Layout) (changed bool, rowPanel int) {
 	button, dialogRow := a.dialogHovers()
 	menuTitle, footer := a.menuBarHover(layout), a.footerHover(layout)
 	status, row, listRow := a.statusCommandsHover(layout), a.panelRowHover(layout), a.auxListHover(layout)
 	leader := a.leaderMenuHover(layout)
 	prev := a.model.DialogButtonHover
-	changed := button.Active != prev.Active || button.ID != prev.ID || button.Rect != prev.Rect ||
+	prevRow := a.model.PanelRowHover
+	otherChanged := button.Active != prev.Active || button.ID != prev.ID || button.Rect != prev.Rect ||
 		menuTitle != a.model.MenuBarHover || footer != a.model.FooterHover ||
-		status != a.model.StatusCommandsHover || row != a.model.PanelRowHover ||
+		status != a.model.StatusCommandsHover ||
 		listRow != a.model.AuxListHover || dialogRow != a.model.DialogListHover ||
 		leader != a.model.LeaderMenu.Hover
+	rowChanged := row != prevRow
+	changed = otherChanged || rowChanged
+	rowPanel = noRowPanel
+	if rowChanged && !otherChanged {
+		switch {
+		case row.Active && (!prevRow.Active || prevRow.Panel == row.Panel):
+			rowPanel = row.Panel
+		case !row.Active:
+			rowPanel = prevRow.Panel
+		}
+	}
 	a.model.DialogButtonHover, a.model.DialogListHover = button, dialogRow
 	a.model.LeaderMenu.Hover = leader
 	a.model.MenuBarHover, a.model.FooterHover = menuTitle, footer
 	a.model.StatusCommandsHover, a.model.PanelRowHover, a.model.AuxListHover = status, row, listRow
-	return changed
+	return changed, rowPanel
+}
+
+// noRowPanel is refreshPointerHovers' rowPanel when a change needs more than one panel's repaint.
+const noRowPanel = -1
+
+// paintPointerHoverChange paints a hover change handleMouse found. A change confined to one
+// browser panel's row hover repaints that file list column only; any other change renders in
+// full. While events are queued the paint waits for the flush (deferNavPaint), so a slow terminal
+// skips the intermediate frames instead of replaying every one. It reports whether it painted now.
+func (a *App) paintPointerHoverChange(rowPanel int) bool {
+	partial := rowPanel != noRowPanel && a.inputMode() == InputModeNormal && a.browserListNavPartialRenderEligible()
+	switch {
+	case a.shouldDeferNavPaint():
+		if !partial {
+			rowPanel = noRowPanel
+		}
+		a.deferNavPaint(rowPanel)
+		return false
+	case partial:
+		a.renderBrowserListNavUpdate(rowPanel, true)
+	default:
+		a.hoversFresh = true // render need not recompute what handleMouse just did
+		a.render()
+	}
+	return true
 }
 
 // clearPanelTitleHover drops the title path highlight; it reports whether one was shown.
@@ -577,6 +615,10 @@ func (a *App) handlePanelDrag(layout ui.Layout, y int, buttons tcell.ButtonMask)
 // (handleDialogMouse). Everything else (other panes and views, the quick filter) swallows it.
 func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 	buttons := ev.Buttons()
+	if x, y := ev.Position(); a.mouse.pointer && !a.mouse.keyed && !a.mouse.drag.armed && !a.mouse.drag.active && x == a.mouse.x && y == a.mouse.y &&
+		buttons == a.mouse.buttons {
+		return false, false // same cell, same buttons (a wheel bit never matches): nothing new; a drag steps per report
+	}
 	pressed := buttons &^ a.mouse.buttons
 	a.mouse.buttons = buttons &^ (tcell.WheelUp | tcell.WheelDown | tcell.WheelLeft | tcell.WheelRight)
 	a.mouse.pointer, a.mouse.keyed = true, false
@@ -606,10 +648,12 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 		}
 		// Each one updates its own state, so all of them run before deciding to render.
 		moved := a.selectPulldownItemUnderPointer(layout, x, y)
-		hovers := a.refreshPointerHovers(layout)
-		if title := a.updatePanelTitleHover(layout, x, y); moved || hovers || title {
-			a.render()
-			return false, true
+		hovers, rowPanel := a.refreshPointerHovers(layout)
+		if a.updatePanelTitleHover(layout, x, y) || moved {
+			hovers, rowPanel = true, noRowPanel
+		}
+		if hovers {
+			return false, a.paintPointerHoverChange(rowPanel)
 		}
 		return false, false
 	}
