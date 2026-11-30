@@ -11,11 +11,12 @@ import (
 //
 //	1,234,567  45%  12.3MB/s  0:01:02 (xfr#12, to-chk=34/100)
 //
+// rsync 3.5 appends a B unit to the byte count (1,234,567B).
 // The byte count carries the locale's thousands separators (any of . , ' and the no-break
 // spaces), the rate its decimal mark and unit, so only the digits of the first field are read.
 // The parenthesized part is missing from the first line of a run.
 var progressRe = regexp.MustCompile(
-	`^\s*(\d[\d.,'\s\x{00a0}\x{202f}]*)\s+(\d{1,3})%\s+\S+\s+\d+:\d\d:\d\d(?:\s+\((?:xfr#\d+,\s*)?(?:to|ir)-chk=(\d+)/(\d+)\))?\s*$`)
+	`^\s*(\d[\d.,'\s\x{00a0}\x{202f}]*)B?\s+(\d{1,3})%\s+\S+\s+\d+:\d\d:\d\d(?:\s+\((?:xfr#\d+,\s*)?(?:to|ir)-chk=(\d+)/(\d+)\))?\s*$`)
 
 // progressLine is one parsed progress2 line.
 type progressLine struct {

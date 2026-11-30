@@ -18,6 +18,7 @@ func TestParseProgress(t *testing.T) {
 		{"first line has no file counts", "              3   0%    0.00kB/s    0:00:00  ", progressLine{Bytes: 3}, true},
 		{"locale separators", "      3.000.003  99%    1,40GB/s    0:00:00 (xfr#2, to-chk=2/5)", progressLine{3000003, 99, 5, 3}, true},
 		{"no-break space separators", "  1 234 567 100%  1,0MB/s  10:00:02 (xfr#9, to-chk=0/9)", progressLine{1234567, 100, 9, 9}, true},
+		{"rsync 3.5 byte unit", "        205,000B 100%  172.66MB/s    0:00:00 (xfr#2, to-chk=0/4)", progressLine{205000, 100, 4, 4}, true},
 		{"incremental recursion", "  4,096  10%  1.0kB/s  0:00:01 (xfr#1, ir-chk=1004/1010)", progressLine{4096, 10, 1010, 6}, true},
 		{"file name", "lantern/willow.txt", progressLine{}, false},
 		{"file name with a percent", "harbor 50% done 0:00:01.txt", progressLine{}, false},
