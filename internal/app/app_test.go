@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/jobs"
@@ -28,6 +29,23 @@ func TestMenuBarPermissionHiddenInJobsView(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	if got := app.menuBarPermissionText(); got == "" {
 		t.Fatal("browser view: menuBarPermissionText should show mode for selected entry")
+	}
+}
+
+func TestMenuBarPermissionHeldDuringNavDebounce(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "x.txt"))
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, dir)
+
+	app.model.MenuBarPermission = "held"
+	app.cursorNameHintNav.Arm(time.Hour, func() {})
+	if got := app.menuBarPermissionText(); got != "held" {
+		t.Fatalf("held: menuBarPermissionText() = %q, want previous value", got)
+	}
+	app.cursorNameHintNav.Clear()
+	if got := app.menuBarPermissionText(); got == "held" || got == "" {
+		t.Fatalf("released: menuBarPermissionText() = %q, want cursor entry mode", got)
 	}
 }
 

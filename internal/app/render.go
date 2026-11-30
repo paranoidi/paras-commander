@@ -563,6 +563,9 @@ func (a *App) menuBarPermissionText() string {
 	if ui.IsAuxiliaryView(a.model.ViewMode) {
 		return ""
 	}
+	if a.cursorNameHintNav.Held() {
+		return a.model.MenuBarPermission // keep the last value until the nav debounce settles
+	}
 	entry, ok := a.activeBrowserPanel().CurrentEntry()
 	if !ok {
 		return ""
