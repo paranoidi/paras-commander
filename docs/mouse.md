@@ -11,9 +11,8 @@ In the file browser:
 | Left click on a row | Focuses that panel and moves its cursor to the row. |
 | Left click elsewhere in a panel | Focuses the panel. |
 | Double click on a row | Opens it, like Enter. |
-| Drag with the left button | Tints the rows between the pressed row and the pointer, and adds them to the selection on release. See [Drag select](#drag-select). |
-| Drag with the right button | The same with a red tint, and removes the rows from the selection on release. |
-| Right click on a row | Focuses the panel and moves the cursor on press, and toggles the row's selection on release. |
+| Drag with the left button | Tints the rows between the pressed row and the pointer, and adds them to the selection on release; when the pressed row is selected, the tint is red and release removes them instead. See [Drag select](#drag-select). |
+| Right click on a row or on the empty space below the rows | Opens the leader menu, like a right click on the footer. The cursor, the selection and the focus do not change. A right click while it is open closes it. |
 | Wheel | Scrolls the panel under the pointer by a few rows. Focus does not change. |
 | Wheel over quick view | Scrolls the file preview, or moves through the directory listing, by a few rows. Focus and the highlighted entry in the other panel do not change. |
 | Pointer over a row | Highlights the row in the inactive panel's cursor colors. The cursor does not move. A key press hides the highlight until the mouse moves again. |
@@ -33,7 +32,7 @@ Panels in tree view behave the same as flat ones. Panels in carousel mode are de
 
 Press the left button on a row and move the pointer to another row. The cursor follows the pointer and the rows in between are tinted. Releasing the button adds those rows to the selection, the same as range select from the keyboard: rows already selected stay selected, and `..` is skipped. The cursor stays on the row where you let go.
 
-Dragging with the right button unselects instead. The rows in between get a red tint, and releasing removes them from the selection; rows that were not selected are left as they are. A right button released on the row it was pressed on is a plain right click.
+When the row you pressed on is already selected, the drag unselects instead. The rows in between get a red tint, and releasing removes them from the selection; rows that were not selected are left as they are.
 
 - Moving past the top or bottom of the list scrolls one row per pointer movement. The wheel also extends the range.
 - The drag stays with the panel it started in, even when the pointer crosses into the other panel. The menus and the footer do not react until you release.
@@ -48,12 +47,13 @@ A panel in carousel mode (parent, current and child columns) takes the same mous
 | Action | Result |
 |---|---|
 | Left click on a row in the current (middle) column | Focuses the panel and moves its cursor to the row. |
-| Double click, drag, right click and right drag on a row in the current column | The same as in the classic list. |
+| Double click and drag on a row in the current column | The same as in the classic list. |
 | Left click on a row in the parent column | Opens the parent directory with the cursor on the entry you clicked. |
 | Left click on a row in the child column (when it lists a directory) | Opens the directory under the cursor with the cursor on the entry you clicked. |
 | Left click on a column title in the current column (Name, Size, a meta column) | Sorts by that column, or reverses it when it is already the sorted one. The meta column you sort by shows its sort arrow. |
 | Left click elsewhere on the column header row | Opens the Sort order dialog. |
 | Right click on the top border or the column header row | Opens the [Columns](columns.md) dialog. |
+| Right click on a row or empty space in any of the three columns | Opens the leader menu. |
 | Wheel over the current column | Moves the cursor by a few rows. |
 | Wheel over the parent or child column | Scrolls that column's listing by a few rows. Its highlighted entry and the focus do not change. |
 | Wheel over the child column showing a file preview | Scrolls the preview. |

@@ -163,12 +163,36 @@ func TestMouseWheelScrollsPanelUnderPointerWithoutFocus(t *testing.T) {
 	}
 }
 
-func TestMouseRightClickTogglesSelection(t *testing.T) {
+func TestMouseRightClickOnRowOpensLeaderMenu(t *testing.T) {
 	app, _ := mouseTestApp(t)
 	x, y := cellOf(t, app, ui.PrimaryPanel, 5)
 	click(app, x, y, tcell.Button2)
-	if n := app.model.Primary.SelectedPathCount(); n != 1 {
-		t.Fatalf("selected = %d want 1", n)
+	if !app.leaderMenuOpen(ui.LeaderMenuBuiltin) {
+		t.Fatal("right click on a row should open the leader menu")
+	}
+	if n := app.model.Primary.SelectedPathCount(); n != 0 || app.model.Primary.Cursor != 0 {
+		t.Fatalf("selected = %d cursor = %d want 0/0", n, app.model.Primary.Cursor)
+	}
+	app.closeLeaderMenu()
+	click(app, x, y, tcell.Button2)
+	click(app, x, y, tcell.Button2)
+	if app.model.LeaderMenu.Open {
+		t.Fatal("second right click should close the leader menu")
+	}
+}
+
+func TestMouseRightClickOnEmptyListAreaOpensLeaderMenu(t *testing.T) {
+	app, _ := mouseTestApp(t)
+	// An empty secondary panel is all list area with no rows.
+	app.model.Secondary.Entries = nil
+	app.render()
+	x, y := cellOf(t, app, ui.SecondaryPanel, 3)
+	click(app, x, y, tcell.Button2)
+	if !app.leaderMenuOpen(ui.LeaderMenuBuiltin) {
+		t.Fatal("right click on the empty list area should open the leader menu")
+	}
+	if app.model.ActivePanel != ui.PrimaryPanel || app.model.Secondary.SelectedPathCount() != 0 {
+		t.Fatalf("active = %d: the right click must not focus or select", app.model.ActivePanel)
 	}
 }
 

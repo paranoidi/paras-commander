@@ -70,7 +70,8 @@ func TestMouseDragAddsToExistingSelection(t *testing.T) {
 	app, _ := mouseTestApp(t)
 	p := &app.model.Primary
 	x, y := cellOf(t, app, ui.PrimaryPanel, 3)
-	click(app, x, y, tcell.Button2) // selects 3
+	click(app, x, y, tcell.Button1)
+	app.tryDispatchSelectionActions(keymap.ActionPanelSelectToggle) // selects 3
 	x, y = cellOf(t, app, ui.PrimaryPanel, 2)
 	app.handleMouse(mouseEv(x, y, tcell.Button1))
 	x, y = cellOf(t, app, ui.PrimaryPanel, 4)
@@ -153,7 +154,7 @@ func selectFirstRows(t *testing.T, app *App, n int) {
 	app.handleMouse(mouseEv(x, y, tcell.ButtonNone))
 }
 
-func TestMouseRightDragUnselectsRange(t *testing.T) {
+func TestMouseDragFromSelectedRowUnselectsRange(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		from, to int
@@ -163,10 +164,10 @@ func TestMouseRightDragUnselectsRange(t *testing.T) {
 			p := &app.model.Primary
 			selectFirstRows(t, app, 5)
 			x, y := cellOf(t, app, ui.PrimaryPanel, tc.from)
-			app.handleMouse(mouseEv(x, y, tcell.Button2))
+			app.handleMouse(mouseEv(x, y, tcell.Button1))
 			wantRows(t, p, 1, 2, 3, 4, 5) // nothing changes on the press
 			y += tc.to - tc.from          // relative: the press may have scrolled the list
-			app.handleMouse(mouseEv(x, y, tcell.Button2))
+			app.handleMouse(mouseEv(x, y, tcell.Button1))
 			if span := p.PendingRange(); !span.Active || !span.Unselect {
 				t.Fatalf("mid-drag span = %+v", span)
 			}
@@ -180,45 +181,35 @@ func TestMouseRightDragUnselectsRange(t *testing.T) {
 	}
 }
 
-func TestMouseRightClickTogglesOnRelease(t *testing.T) {
+// Rows of the range that were not selected stay unselected when the drag unselects.
+func TestMouseDragFromSelectedRowLeavesUnselectedRowsAlone(t *testing.T) {
 	app, _ := mouseTestApp(t)
 	p := &app.model.Primary
-	x, y := cellOf(t, app, ui.PrimaryPanel, 3)
-	app.handleMouse(mouseEv(x, y, tcell.Button2))
-	wantRows(t, p)
-	app.handleMouse(mouseEv(x, y, tcell.ButtonNone))
-	wantRows(t, p, 3)
-	if p.Cursor != 4 {
-		t.Fatalf("cursor = %d want 4: the toggle advances", p.Cursor)
-	}
-	x, y = cellOf(t, app, ui.PrimaryPanel, 3)
-	click(app, x, y, tcell.Button2)
-	wantRows(t, p)
+	selectFirstRows(t, app, 2) // rows 1 and 2
+	x, y := cellOf(t, app, ui.PrimaryPanel, 5)
+	click(app, x, y, tcell.Button1)
+	app.tryDispatchSelectionActions(keymap.ActionPanelSelectToggle)
+	wantRows(t, p, 1, 2, 5)
+
+	x, y = cellOf(t, app, ui.PrimaryPanel, 2)
+	app.handleMouse(mouseEv(x, y, tcell.Button1))
+	app.handleMouse(mouseEv(x, y+2, tcell.Button1))
+	app.handleMouse(mouseEv(x, y+2, tcell.ButtonNone))
+	wantRows(t, p, 1, 5)
 }
 
-func TestMouseRightDragKeyCancels(t *testing.T) {
+func TestMouseDragFromUnselectedRowSelectsOverSelectedRows(t *testing.T) {
 	app, _ := mouseTestApp(t)
 	p := &app.model.Primary
-	selectFirstRows(t, app, 4)
-	x, y := cellOf(t, app, ui.PrimaryPanel, 2)
-	app.handleMouse(mouseEv(x, y, tcell.Button2))
-	x, y = cellOf(t, app, ui.PrimaryPanel, 3)
-	app.handleMouse(mouseEv(x, y, tcell.Button2))
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
-	if p.RangeAnchor != "" || p.RangeUnselect {
-		t.Fatalf("anchor=%q unselect=%v", p.RangeAnchor, p.RangeUnselect)
+	selectFirstRows(t, app, 3)
+	x, y := cellOf(t, app, ui.PrimaryPanel, 4)
+	app.handleMouse(mouseEv(x, y, tcell.Button1))
+	app.handleMouse(mouseEv(x, y-2, tcell.Button1))
+	if span := p.PendingRange(); !span.Active || span.Unselect {
+		t.Fatalf("mid-drag span = %+v", span)
 	}
-	app.handleMouse(mouseEv(x, y, tcell.ButtonNone))
+	app.handleMouse(mouseEv(x, y-2, tcell.ButtonNone))
 	wantRows(t, p, 1, 2, 3, 4)
-}
-
-func TestMouseRightPressKeyCancelsToggle(t *testing.T) {
-	app, _ := mouseTestApp(t)
-	x, y := cellOf(t, app, ui.PrimaryPanel, 3)
-	app.handleMouse(mouseEv(x, y, tcell.Button2))
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
-	app.handleMouse(mouseEv(x, y, tcell.ButtonNone))
-	wantRows(t, &app.model.Primary)
 }
 
 func TestMouseDragKeyCancels(t *testing.T) {

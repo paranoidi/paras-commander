@@ -13,12 +13,11 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
-// panelDrag is a drag over a file list: the left button selects the rows it covers, the right
-// button unselects them. A press on a row arms it; it becomes active when the pointer reaches
-// another screen row, and only then does it set the panel's pending range.
+// panelDrag is a left-button drag over a file list: it selects the rows it covers, or unselects
+// them when the pressed entry was already selected. A press on a row arms it; it becomes active
+// when the pointer reaches another screen row, and only then does it set the panel's pending range.
 type panelDrag struct {
 	armed, active bool
-	button        tcell.ButtonMask
 	panel         int
 	lastY         int    // screen row of the last report, clamped to the list
 	anchor        string // path of the pressed entry
@@ -195,11 +194,10 @@ func (a *App) wheelCarouselSide(layout ui.Layout, x, y, step int) bool {
 	return true
 }
 
-// handleCarouselSideClick handles a press on a row of a carousel's parent or child column: a left
-// press goes to that directory with the cursor on the clicked entry, any other press only focuses
-// the panel.
+// handleCarouselSideClick handles a left press on a row of a carousel's parent or child column: it
+// goes to that directory with the cursor on the clicked entry.
 func (a *App) handleCarouselSideClick(layout ui.Layout, x, y int, pressed tcell.ButtonMask) (handled, rendered bool) {
-	if pressed&(tcell.Button1|tcell.Button2) == 0 {
+	if pressed&tcell.Button1 == 0 {
 		return false, false
 	}
 	id, file, ok := a.mousePanelAt(layout, x, y)
@@ -211,10 +209,8 @@ func (a *App) handleCarouselSideClick(layout ui.Layout, x, y int, pressed tcell.
 		return false, false
 	}
 	a.focusPanelByMouse(id)
-	if pressed&tcell.Button1 != 0 {
-		if err := a.navigatePanelToDirectory(id, hit.Dir, hit.Entry.Name); err != nil {
-			a.setErrorMessage("Navigate failed", err)
-		}
+	if err := a.navigatePanelToDirectory(id, hit.Dir, hit.Entry.Name); err != nil {
+		a.setErrorMessage("Navigate failed", err)
 	}
 	a.render()
 	return true, true
@@ -459,11 +455,11 @@ func (a *App) setCursorByMouse(row int) {
 	a.doListNav(func() { p.Move(row-p.Cursor, vr) })
 }
 
-// armPanelDrag prepares a drag from entry row of panel id, the row a press of button at screen row
-// y just landed on.
-func (a *App) armPanelDrag(id, row, y int, button tcell.ButtonMask) {
+// armPanelDrag prepares a drag from entry row of panel id, the row a left press at screen row y
+// just landed on.
+func (a *App) armPanelDrag(id, row, y int) {
 	if e, _, ok := a.panelByID(id).VisibleEntry(row); ok {
-		a.mouse.drag = panelDrag{armed: true, button: button, panel: id, lastY: y, anchor: e.Path}
+		a.mouse.drag = panelDrag{armed: true, panel: id, lastY: y, anchor: e.Path}
 	}
 }
 
@@ -506,7 +502,7 @@ func (a *App) movePanelDrag(p *panel.State, target int) bool {
 	changed := !d.active
 	if !d.active {
 		d.active = true
-		p.RangeAnchor, p.RangeUnselect = d.anchor, d.button == tcell.Button2
+		p.RangeAnchor, p.RangeUnselect = d.anchor, p.IsSelectedPath(d.anchor)
 		a.clearPanelTitleHover()
 	}
 	if target != p.Cursor {
@@ -519,9 +515,9 @@ func (a *App) movePanelDrag(p *panel.State, target int) bool {
 // handlePanelDrag runs ahead of everything else in handleMouse while a drag is armed, so the
 // footer, menus and other panel ignore the pointer. The drag stays with its panel: only y counts.
 // A release on an active left drag commits through panel.select-range, the keyboard's path, which
-// keeps the cursor where it is; an active right drag unselects the range. A right button released
-// without activating was a right click and toggles the row. handled is false when the event
-// belongs to the normal handling: a left button released without activating, just a click.
+// keeps the cursor where it is; a drag that started on a selected entry unselects the range
+// instead. handled is false when the event belongs to the normal handling: the button released
+// without activating, just a click.
 func (a *App) handlePanelDrag(layout ui.Layout, y int, buttons tcell.ButtonMask) (handled, rendered bool) {
 	d := &a.mouse.drag
 	if !d.armed {
@@ -540,7 +536,7 @@ func (a *App) handlePanelDrag(layout ui.Layout, y int, buttons tcell.ButtonMask)
 	target, listY := panelDragRow(file, p, y, d.lastY)
 	step := wheelDelta(buttons, config.MouseWheelRows)
 	// A wheel report carries no button bits even with the left button held, so it is no release.
-	release := step == 0 && buttons&d.button == 0
+	release := step == 0 && buttons&tcell.Button1 == 0
 	if step != 0 {
 		target = max(0, min(p.Cursor+step, p.VisibleEntryCount()-1))
 	}
@@ -555,12 +551,8 @@ func (a *App) handlePanelDrag(layout ui.Layout, y int, buttons tcell.ButtonMask)
 	d.lastY = listY
 	switch {
 	case release && !d.active:
-		right := d.button == tcell.Button2
 		a.mouse.drag = panelDrag{}
-		if !right {
-			return false, false
-		}
-		a.tryDispatchSelectionActions(keymap.ActionPanelSelectToggle)
+		return false, false
 	case release:
 		switch span := p.PendingRange(); {
 		case !span.Active:
@@ -696,18 +688,12 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 		}
 		a.setCursorByMouse(row)
 		if !a.mouse.doubleClick(fmt.Sprintf("panel:%d", id), row) {
-			a.armPanelDrag(id, row, y, tcell.Button1)
+			a.armPanelDrag(id, row, y)
 			return false, true
 		}
 		return a.finishResolvedKeyboardAction(keymap.ActionNavOpen)
 	case pressed&tcell.Button2 != 0: // tcell: Button2 is the right button
-		a.focusPanelByMouse(id)
-		if row < 0 {
-			return false, true
-		}
-		a.setCursorByMouse(row)
-		a.armPanelDrag(id, row, y, tcell.Button2) // the release toggles the row unless it drags
-		return false, true
+		return false, a.openLeaderMenuByMouse()
 	}
 	return false, false
 }
@@ -791,15 +777,7 @@ func (a *App) scrollInactivePanel(id, delta int) bool {
 func (a *App) handleChromeMouse(layout ui.Layout, x, y int, buttons, pressed tcell.ButtonMask) (handled, quit, rendered bool) {
 	left := pressed&tcell.Button1 != 0
 	if pressed&tcell.Button2 != 0 && layout.Footer.Contains(x, y) { // tcell: Button2 is the right button
-		if !a.footerOpensLeaderMenu() {
-			return true, false, false
-		}
-		if a.model.Menu.Open {
-			a.closeMenu()
-		}
-		a.toggleBuiltinLeaderMenu()
-		a.render()
-		return true, false, true
+		return true, false, a.openLeaderMenuByMouse()
 	}
 	if fk, shift, ok := ui.FooterKeyAt(layout, &a.model, x, y); ok {
 		if !left {
@@ -888,6 +866,20 @@ func (a *App) menuBarAcceptsMouse() bool {
 		return true
 	}
 	return false
+}
+
+// openLeaderMenuByMouse is a right click on the footer or a file list: where footerOpensLeaderMenu
+// allows it, it closes an open pulldown and toggles the leader menu. It reports whether it painted.
+func (a *App) openLeaderMenuByMouse() bool {
+	if !a.footerOpensLeaderMenu() {
+		return false
+	}
+	if a.model.Menu.Open {
+		a.closeMenu()
+	}
+	a.toggleBuiltinLeaderMenu()
+	a.render()
+	return true
 }
 
 // footerOpensLeaderMenu reports whether a right click on the footer may toggle the leader menu:

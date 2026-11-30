@@ -120,6 +120,26 @@ func TestCarouselMouseParentClickNavigatesToParent(t *testing.T) {
 	}
 }
 
+func TestCarouselMouseRightClickOpensLeaderMenu(t *testing.T) {
+	for col, name := range []string{"parent", "current", "child"} {
+		t.Run(name, func(t *testing.T) {
+			app, root, mid := carouselMouseApp(t)
+			app.model.Primary.CarouselSideCache.Parent, app.model.Primary.CarouselSideCache.ParentOK = syntheticListing(root, 5), true
+			app.model.Primary.CarouselSideCache.Child, app.model.Primary.CarouselSideCache.ChildOK = syntheticListing(filepath.Join(mid, "lantern"), 5), true
+			app.render()
+			x, y := carouselColumnCell(t, app, col)
+			path := app.model.Primary.PathString()
+			click(app, x, y, tcell.Button2)
+			if !app.leaderMenuOpen(ui.LeaderMenuBuiltin) {
+				t.Fatal("right click in a carousel column should open the leader menu")
+			}
+			if app.model.Primary.PathString() != path || app.model.Primary.Cursor != 0 || app.model.Primary.SelectedPathCount() != 0 {
+				t.Fatal("right click must neither navigate, move the cursor nor select")
+			}
+		})
+	}
+}
+
 func TestCarouselMouseHeaderTitleSorts(t *testing.T) {
 	app, _, _ := carouselMouseApp(t)
 	app.render()
