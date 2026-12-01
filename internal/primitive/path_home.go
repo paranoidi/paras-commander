@@ -13,7 +13,7 @@ import (
 //
 // A URI ("scheme://rest") is never cleaned: it is shown as is, or with its scheme prefix replaced
 // by the registered display text (SetPathDisplayPrefixes) and the rest shortened as a host path.
-// A scheme word with a query in parentheses ("fileindex@(a|b)://") shows the registered text of
+// A scheme word with a query in parentheses ("fileindex@(a|b)://", "#" for a grouped list) shows the registered text of
 // its plain prefix with the query kept: "<icon>@(a|b) ".
 func PathWithHomeTilde(absPath, homeDir string) string {
 	if i := strings.Index(absPath, "://"); i > 0 {
@@ -60,13 +60,13 @@ func pathDisplayPrefix(canon string) (string, bool) {
 	if shown, ok := (*m)[canon]; ok {
 		return shown, true
 	}
-	// A query follows the scheme word, after an optional "@": "scheme@(query)://".
+	// A query follows the scheme word, after an optional "@" or "#": "scheme@(query)://".
 	word, ok := strings.CutSuffix(canon, ")://")
 	if !ok {
 		return "", false
 	}
 	k := strings.Index(word, "(")
-	if k > 0 && word[k-1] == '@' {
+	if k > 0 && (word[k-1] == '@' || word[k-1] == '#') {
 		k--
 	}
 	if k <= 0 {

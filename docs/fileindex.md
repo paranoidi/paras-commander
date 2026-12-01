@@ -227,10 +227,13 @@ pick, from any panel, as a **tag view** in the active panel. It opens the
 - **Match:** **All tags** keeps entries carrying every checked tag, **Any tag**
   entries carrying at least one.
 - **View:** **Flat list** or **Directory structure** (below).
+- **Group files by folder:** in the flat list, shows each tagged file as the
+  row of its folder (below). On by default; unavailable in Directory
+  structure.
 
-Opened inside a tag view, the dialog starts with that view's tags, Match and
-View; elsewhere it starts with the Match and View you last used (All tags and
-Flat list the first time). When nothing carries the tags the panel stays where
+Opened inside a tag view, the dialog starts with that view's tags, Match, View
+and grouping; elsewhere it starts with the ones you last used (All tags, Flat
+list and grouped the first time). When nothing carries the tags the panel stays where
 it is and a message says "No entries tagged beach & holiday".
 
 An entry matches by its own tags only: a file by the tags the Tags column shows
@@ -247,26 +250,37 @@ whole content, the plain index. Going up from a row, or from anything opened
 inside one, leads back up to the list (with the cursor on the row you came
 from), not to the directory the row lives in.
 
+With **Group files by folder** a tagged file shows as the row of its folder: a
+tagged `Trip/photo.jpg` makes the row `Trip`, once however many files of that
+folder match. Opening the row lists only the tagged files of that folder, not
+its subfolders and not the untagged files beside them. A folder that is tagged
+itself is still one row with its whole content. Renaming, moving or deleting a
+folder row that is not tagged itself is refused, as for a partly shown
+directory in the structure view; its size and a copy count only the tagged
+files.
+
 **Directory structure.** The index's directory tree, with only the matching
 entries and the directories that lead to them. It opens at the deepest
 directory that holds every match. A tagged directory, and everything inside
 one, shows its whole content.
 
-`M-L` switches the view you are in between the two. From the flat list the
-cursor row appears in its real directory; from the structure the list opens with
-the cursor on that entry's row (when the entry is itself a match). `M-B` in a
+`M-L` switches the view you are in between the two (grouping is kept as set in
+the dialog). From the flat list the cursor row appears in its real directory;
+from the structure the list opens with the cursor on that entry's row (when the
+entry is itself a match; a file's folder row in a grouped list). `M-B` in a
 tag view opens the plain index at the entry under the cursor (a second `M-B`
 goes to the real directory, as in any index view), and `M-R` shows the entry at
 its real location. Titles show the query: with Nerd Font icons the database icon,
-then `(beach&holiday)` for a structure view or `@(beach|holiday)` for a flat
-one, then the directory. A [panel tab](tabs.md) shows the icon and the tags
+then `(beach&holiday)` for a structure view, `@(beach|holiday)` for a flat
+one or `#(beach|holiday)` for a grouped one, then the directory. A [panel tab](tabs.md) shows the icon and the tags
 instead (`beach|holiday`, or `beach&holiday /summer` in a structure view).
 
 In a tag view:
 
 - **Copy** reads the real files, as in any index view. Copying a directory of a
   structure view that shows only part of its content (one that is neither tagged
-  nor inside a tagged directory) copies only the matches, with their
+  nor inside a tagged directory), or a folder row of a grouped list, copies only
+  the matches, with their
   directories. Rows of a flat list that share a name meet the usual conflict
   handling.
 - **Rename, move and delete** change the index only, as in any index view. A
@@ -274,7 +288,8 @@ In a tag view:
   itself: name"), since the change would also reach the entries the view hides;
   so is the top of a view. Tagged directories and what is inside them, and the
   rows of a flat list, work as usual.
-- **Disk usage** of such a partly shown directory counts the matches only.
+- **Disk usage** of such a partly shown directory, or of a grouped folder row,
+  counts the matches only.
 - **Find in index** and **Jump to directory** search the whole index below the
   panel directory, not only the matches (from the flat list, the whole index),
   and open their result in the plain index.
@@ -304,6 +319,7 @@ you can type one:
 |---|---|
 | `fileindex(beach&holiday):///home/me` | structure view, entries with **all** of the tags, at `/home/me` |
 | `fileindex@(beach\|holiday):///` | flat list, entries with **any** of the tags (`@` marks flat) |
+| `fileindex#(beach):///` | flat list grouped by folder (`#` marks flat and grouped) |
 | `fileindex@(beach):///home/me/Trip//2019` | inside the flat row `/home/me/Trip`: the `//` marks where the row ends |
 
 Use `&` or `|` in one query, never both. A tag name containing `%`, `/`, `:`,

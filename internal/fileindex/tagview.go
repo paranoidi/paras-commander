@@ -95,8 +95,10 @@ type matchSet struct {
 	path    map[int64]string // host path of every directory in the set
 	byPath  map[string]int64
 
-	flatOnce sync.Once
-	flat     []fsbackend.Entry
+	flatOnce  sync.Once
+	flat      []fsbackend.Entry
+	groupOnce sync.Once
+	grouped   []fsbackend.Entry
 }
 
 // matches returns the match set of q, from the cache while the database is unchanged.
@@ -299,14 +301,17 @@ func (ms *matchSet) covered(host string) bool {
 }
 
 // partial lists host, a directory that is not covered: the subdirectories that lead to a match
-// or are one, then the matching files in it.
-func (ms *matchSet) partial(dir pathloc.Path, host string) []fsbackend.Entry {
+// or are one (none when filesOnly, a grouped row), then the matching files in it.
+func (ms *matchSet) partial(dir pathloc.Path, host string, filesOnly bool) []fsbackend.Entry {
 	id, ok := ms.byPath[host]
 	if !ok {
 		return nil
 	}
 	var out []fsbackend.Entry
 	for _, kid := range ms.kids[id] {
+		if filesOnly {
+			break
+		}
 		if loc, err := dir.Join(ms.name[kid]); err == nil {
 			out = append(out, dirEntry(loc, ms.name[kid]))
 		}
@@ -320,36 +325,54 @@ func (ms *matchSet) partial(dir pathloc.Path, host string) []fsbackend.Entry {
 }
 
 // flatRows is the list of a flat view: one entry per match, a file inside a matching directory
-// included, sorted by host path. The slice is shared: callers copy it.
+// included, sorted by host path. In a grouped view (q.Group) the files are not rows: each directory
+// holding matching files is one, next to the matching directories, once. The slice is shared:
+// callers copy it.
 func (ms *matchSet) flatRows(q pathloc.TagQuery) []fsbackend.Entry {
-	ms.flatOnce.Do(func() {
-		q.Flat = true
-		type row struct {
-			host string
-			e    fsbackend.Entry
-		}
-		var rows []row
-		add := func(host string, entry func(pathloc.Path) fsbackend.Entry) {
-			if loc, err := pathloc.TagView(q, host); err == nil {
-				rows = append(rows, row{host, entry(loc)})
-			}
-		}
-		for id := range ms.matched {
-			name := ms.name[id]
-			add(ms.path[id], func(loc pathloc.Path) fsbackend.Entry { return dirEntry(loc, name) })
-		}
-		for dir, files := range ms.files {
-			for _, f := range files {
-				add(db.JoinParts([]string{ms.path[dir], f.Name}), func(loc pathloc.Path) fsbackend.Entry { return fileEntry(loc, f) })
-			}
-		}
-		slices.SortFunc(rows, func(a, b row) int { return cmp.Compare(a.host, b.host) })
-		ms.flat = make([]fsbackend.Entry, len(rows))
-		for i, r := range rows {
-			ms.flat[i] = r.e
-		}
-	})
+	if q.Group {
+		ms.groupOnce.Do(func() { ms.grouped = ms.buildRows(q) })
+		return ms.grouped
+	}
+	ms.flatOnce.Do(func() { ms.flat = ms.buildRows(q) })
 	return ms.flat
+}
+
+func (ms *matchSet) buildRows(q pathloc.TagQuery) []fsbackend.Entry {
+	q.Flat = true
+	type row struct {
+		host string
+		e    fsbackend.Entry
+	}
+	var rows []row
+	add := func(host string, entry func(pathloc.Path) fsbackend.Entry) {
+		if loc, err := pathloc.TagView(q, host); err == nil {
+			rows = append(rows, row{host, entry(loc)})
+		}
+	}
+	dirRow := func(id int64) {
+		name := ms.name[id]
+		add(ms.path[id], func(loc pathloc.Path) fsbackend.Entry { return dirEntry(loc, name) })
+	}
+	for id := range ms.matched {
+		dirRow(id)
+	}
+	for dir, files := range ms.files {
+		if q.Group {
+			if !ms.matched[dir] {
+				dirRow(dir)
+			}
+			continue
+		}
+		for _, f := range files {
+			add(db.JoinParts([]string{ms.path[dir], f.Name}), func(loc pathloc.Path) fsbackend.Entry { return fileEntry(loc, f) })
+		}
+	}
+	slices.SortFunc(rows, func(a, b row) int { return cmp.Compare(a.host, b.host) })
+	out := make([]fsbackend.Entry, len(rows))
+	for i, r := range rows {
+		out[i] = r.e
+	}
+	return out
 }
 
 // tagList lists the root of a flat view.
@@ -424,7 +447,7 @@ func (x *Index) guardTagChange(ctx context.Context, d *db.DB, loc pathloc.Path, 
 	if host == "/" {
 		return &NotTaggedError{Name: host}
 	}
-	if q.Flat {
+	if q.Flat && !q.Group {
 		return nil
 	}
 	if _, isDir, err := db.DirByPath(d, host); err != nil || !isDir {

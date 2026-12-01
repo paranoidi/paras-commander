@@ -3,19 +3,21 @@ package dialog
 import "github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 
 // IndexTagBrowseDialogState is Browse by tags: the tag grid, how the checked tags match (all or
-// any of them) and how the matches show (one flat list or in their directory structure).
+// any of them) and how the matches show (one flat list or in their directory structure). Group
+// puts each file of a flat list inside the row of its folder.
 type IndexTagBrowseDialogState struct {
 	Open bool
 	IndexTagGrid
 	Any       bool
 	Structure bool
+	Group     bool
 	Focus     dlg.ID
 }
 
 // NewIndexTagBrowseDialog opens Browse by tags over every tag of the database with checked on, and
 // the cursor on the first checked tag. Focus starts on the grid.
-func NewIndexTagBrowseDialog(names, checked []string, anyTag, structure bool) IndexTagBrowseDialogState {
-	st := IndexTagBrowseDialogState{Open: true, Any: anyTag, Structure: structure, Focus: IndexTagsGrid}
+func NewIndexTagBrowseDialog(names, checked []string, anyTag, structure, group bool) IndexTagBrowseDialogState {
+	st := IndexTagBrowseDialogState{Open: true, Any: anyTag, Structure: structure, Group: group, Focus: IndexTagsGrid}
 	first := -1
 	for i, name := range names {
 		state := dlg.CheckOff
@@ -58,5 +60,7 @@ func (st *IndexTagBrowseDialogState) Apply(ev dlg.Event) {
 		st.Structure = false
 	case IndexTagBrowseStructure:
 		st.Structure = true
+	case IndexTagBrowseGroup:
+		st.Group = !st.Group
 	}
 }

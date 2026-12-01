@@ -27,8 +27,8 @@ func (h *Handler) OpenBrowseTags() {
 }
 
 // HandleBrowseTagsLoaded opens Browse by tags, unless a dialog opened while the names loaded. In a
-// tag view the dialog opens with that view's query; otherwise with the last Match and View used
-// (All and Flat the first time). Tags the index no longer has drop out of the query.
+// tag view the dialog opens with that view's query; otherwise with the last Match, View and Group
+// used (All, Flat and grouped the first time). Tags the index no longer has drop out of the query.
 func (h *Handler) HandleBrowseTagsLoaded(p BrowseTagsLoadedPayload) {
 	if p.Err != nil {
 		h.host.SetErrorMessage(messageTitle, p.Err)
@@ -42,11 +42,11 @@ func (h *Handler) HandleBrowseTagsLoaded(p BrowseTagsLoadedPayload) {
 		return
 	}
 	var checked []string
-	anyTag, structure := h.browseAny, h.browseStructure
+	anyTag, structure, group := h.browseAny, h.browseStructure, h.browseGroup
 	if q, ok := h.host.FocusedPanel().Path.TagQuery(); ok {
-		checked, anyTag, structure = q.Tags, q.Any, !q.Flat
+		checked, anyTag, structure, group = q.Tags, q.Any, !q.Flat, q.Group
 	}
-	h.model.IndexTagBrowseDialog = dialog.NewIndexTagBrowseDialog(p.Names, checked, anyTag, structure)
+	h.model.IndexTagBrowseDialog = dialog.NewIndexTagBrowseDialog(p.Names, checked, anyTag, structure, group)
 }
 
 // BrowseTagsSpec is Browse by tags' widget spec for the current screen.
@@ -54,15 +54,11 @@ func (h *Handler) BrowseTagsSpec() dlg.Spec {
 	return dialog.IndexTagBrowseDialogView(&h.model.IndexTagBrowseDialog, h.viewContext().Layout, h.host.Styles())
 }
 
-// HandleBrowseTagsKey handles one key while Browse by tags is open: the grid's jump keys, Up from OK
-// (to the Flat list radio), then the widget engine.
+// HandleBrowseTagsKey handles one key while Browse by tags is open: the grid's jump keys, then the
+// widget engine.
 func (h *Handler) HandleBrowseTagsKey(ev *tcell.EventKey) {
 	st := &h.model.IndexTagBrowseDialog
 	if st.Focus == dialog.IndexTagsGrid && tagJumpKey(&st.IndexTagGrid, ev) {
-		return
-	}
-	if st.Focus == dlg.OK && ev.Key() == tcell.KeyUp {
-		st.Focus = dialog.IndexTagBrowseFlat // the engine would go to Directory structure, drawn nearer
 		return
 	}
 	if e, ok := dlg.HandleKey(h.BrowseTagsSpec(), &st.Focus, ev); ok {
@@ -112,9 +108,9 @@ func (h *Handler) BrowseTagsOK() {
 		h.host.SetTransientMessage("Check at least one tag", ui.MessageUrgencyWarn)
 		return
 	}
-	h.browseAny, h.browseStructure = st.Any, st.Structure
+	h.browseAny, h.browseStructure, h.browseGroup = st.Any, st.Structure, st.Group
 	h.CloseBrowseTags()
-	q := pathloc.TagQuery{Flat: !st.Structure, Any: st.Any, Tags: tags}
+	q := pathloc.TagQuery{Flat: !st.Structure, Group: st.Group && !st.Structure, Any: st.Any, Tags: tags}
 	panelID := h.model.FocusedPanelID()
 	go func() {
 		p := NavigatePayload{PanelID: panelID}
@@ -156,11 +152,16 @@ func (h *Handler) ToggleTagViewMode() {
 	}
 	wasList := p.Path.IsTagList()
 	q.Flat = !q.Flat
+	q.Group = q.Flat && h.browseGroup
 	host, sel := "/", ""
 	switch {
-	case q.Flat: // from the structure: the list, the cursor on the row of the entry
+	case q.Flat: // from the structure: the list, the cursor on the row of the entry (its folder when grouped)
 		if hasEntry {
-			if row, err := pathloc.TagView(q, entryHost); err == nil {
+			rowHost := entryHost
+			if q.Group && !entry.IsDir() {
+				rowHost = pathloc.Dir(entryHost)
+			}
+			if row, err := pathloc.TagView(q, rowHost); err == nil {
 				sel = row.String()
 			}
 		}

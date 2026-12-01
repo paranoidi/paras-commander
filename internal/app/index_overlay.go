@@ -191,12 +191,13 @@ func (a *App) scanCommitHits(p *panel.State, dirs []string) (ids, matched []stri
 }
 
 // showsTagListing reports whether the panel lists by a tag query: a structure view, or the list of
-// a flat one (inside a flat row it lists the plain index). Any index change can alter such a
+// a flat one (inside a flat row it lists the plain index, but inside a grouped row only the
+// matching files). Any index change can alter such a
 // listing, so it reloads on a task's end (OnChange) but not on every scan commit (OnScanCommit,
 // handleIndexScanWake: a running scan commits constantly).
 func showsTagListing(p *panel.State) bool {
 	q, ok := p.Path.TagQuery()
-	return ok && (!q.Flat || p.Path.IsTagList())
+	return ok && (!q.Flat || q.Group || p.Path.IsTagList())
 }
 
 // indexChangeAffects reports whether a change to dirs shows in the panel: at or above its directory,

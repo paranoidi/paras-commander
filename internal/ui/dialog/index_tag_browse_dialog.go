@@ -12,13 +12,15 @@ const (
 	IndexTagBrowseAny       dlg.ID = "index-browse-any"
 	IndexTagBrowseFlat      dlg.ID = "index-browse-flat"
 	IndexTagBrowseStructure dlg.ID = "index-browse-structure"
+	IndexTagBrowseGroup     dlg.ID = "index-browse-group"
 )
 
 // indexTagBrowseRadioGap is the space between the radios of a row.
 const indexTagBrowseRadioGap = 2
 
 // IndexTagBrowseDialogView is the Browse by tags widget spec, fitted to layout: the checkbox grid
-// of every tag, the Match radios (All / Any), the View radios (Flat / Structure) and OK / Cancel.
+// of every tag, the Match radios (All / Any), the View radios (Flat / Structure), the Group files by
+// folder checkbox (off the table in Structure) and OK / Cancel.
 // The jump text shows at the left of the top border. AltOnly holds only while the grid has focus,
 // where plain letters are type-to-jump.
 func IndexTagBrowseDialogView(st *IndexTagBrowseDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
@@ -46,6 +48,7 @@ func IndexTagBrowseDialogView(st *IndexTagBrowseDialogState, layout Layout, styl
 			radio(IndexTagBrowseFlat, flat, 'F', !st.Structure, left),
 			radio(IndexTagBrowseStructure, "Directory structure", 'S', st.Structure, 0),
 		}},
+		dlg.Item{ID: IndexTagBrowseGroup, Kind: dlg.KindCheckbox, Label: "Group files by folder", Mnemonic: 'G', On: st.Group && !st.Structure, Disabled: st.Structure},
 	)
 	spec := dlg.Spec{
 		Title: "Browse by tags", TitleQuery: st.JumpQuery, TitleQueryNoMatch: st.jumpNoMatch(),

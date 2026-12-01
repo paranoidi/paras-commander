@@ -115,9 +115,9 @@ type Handler struct {
 	pendingInit func()
 	// initRunning is set while a confirmed create or upgrade runs (menu-bar spinner).
 	initRunning bool
-	// browseAny and browseStructure are the Match and View Browse by tags used last (session only;
-	// All and Flat until it is used).
-	browseAny, browseStructure bool
+	// browseAny, browseStructure and browseGroup are the Match, View and Group files by folder
+	// Browse by tags used last (session only; All, Flat and grouped until it is used).
+	browseAny, browseStructure, browseGroup bool
 }
 
 // New constructs the handler and routes the index's one-time open failure to HandleReady.
@@ -125,6 +125,7 @@ func New(deps Deps) *Handler {
 	h := &Handler{
 		host: deps.Host, screen: deps.Screen, model: deps.Model, index: deps.Index, config: deps.Config,
 		keys: deps.Keys, keysFind: deps.KeysFindDialog, keysDialogInput: deps.KeysDialogInput,
+		browseGroup: true,
 	}
 	if h.index != nil {
 		h.index.OnOpenError = func(err error) {

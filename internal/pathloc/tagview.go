@@ -13,6 +13,7 @@ import (
 //
 //	fileindex(a&b):///host/path   structure mode: entries carrying all of the tags
 //	fileindex@(a|b):///host/path  flat mode: a list of the entries carrying any of the tags
+//	fileindex#(a|b):///host/path  flat mode, grouped: files show as the row of their directory
 //
 // Flat mode marks where a list row ends with "//": fileindex@(a):///root/row//rest/inside. The
 // host path is the row and the rest joined. Clean host paths never hold "//", so going up from a
@@ -31,6 +32,9 @@ const (
 type TagQuery struct {
 	// Flat lists the matches as one list (path "@(...)"); else they keep their directory structure.
 	Flat bool
+	// Group lists each matching file as the row of its directory, which then holds only the matching
+	// files (path "#(...)"). Flat only.
+	Group bool
 	// Any matches entries with at least one of Tags; else all of them. A single tag is never Any.
 	Any bool
 	// Tags are the unescaped tag names, sorted and unique.
@@ -70,7 +74,7 @@ func (p Path) TagQuery() (TagQuery, bool) {
 	if !ok {
 		return TagQuery{}, false
 	}
-	q, err := parseTagQuery(text, flat)
+	q, err := parseTagQuery(text, flat, isGroupPrefix(prefix))
 	return q, err == nil
 }
 
@@ -105,13 +109,13 @@ func CutIndexPrefix(raw string) (prefix, host string, ok bool) {
 }
 
 // cutIndex is CutIndexPrefix without the collapse: host is the raw text after the prefix, flat is
-// whether the prefix has the "@" mark.
+// whether the prefix has the "@" or "#" mark.
 func cutIndex(raw string) (prefix, host string, flat, ok bool) {
 	if !strings.HasPrefix(raw, indexScheme) {
 		return "", "", false, false
 	}
 	rest := raw[len(indexScheme):]
-	if strings.HasPrefix(rest, "@") {
+	if strings.HasPrefix(rest, "@") || strings.HasPrefix(rest, "#") {
 		flat, rest = true, rest[1:]
 	}
 	end := len(raw) - len(rest)
@@ -132,15 +136,21 @@ func cutIndex(raw string) (prefix, host string, flat, ok bool) {
 
 // queryText is the text between the parentheses of a prefix; false when it has none.
 func queryText(prefix string) (string, bool) {
-	rest := strings.TrimPrefix(prefix[len(indexScheme):], "@")
+	rest := prefix[len(indexScheme):]
+	if rest != "" && (rest[0] == '@' || rest[0] == '#') {
+		rest = rest[1:]
+	}
 	if !strings.HasPrefix(rest, "(") {
 		return "", false
 	}
 	return rest[1 : len(rest)-len(")://")], true
 }
 
+// isGroupPrefix reports whether a prefix has the "#" (flat, grouped) mark.
+func isGroupPrefix(prefix string) bool { return strings.HasPrefix(prefix, indexScheme+"#") }
+
 // parseTagQuery reads the text of a prefix's parentheses: tags joined by "&" (all) or "|" (any).
-func parseTagQuery(text string, flat bool) (TagQuery, error) {
+func parseTagQuery(text string, flat, group bool) (TagQuery, error) {
 	if text == "" {
 		return TagQuery{}, errors.New("tag query is empty")
 	}
@@ -152,7 +162,7 @@ func parseTagQuery(text string, flat bool) (TagQuery, error) {
 	if hasOr {
 		sep = "|"
 	}
-	q := TagQuery{Flat: flat, Any: hasOr}
+	q := TagQuery{Flat: flat, Group: group, Any: hasOr}
 	for _, enc := range strings.Split(text, sep) {
 		tag, err := url.PathUnescape(enc)
 		if err != nil {
@@ -163,7 +173,8 @@ func parseTagQuery(text string, flat bool) (TagQuery, error) {
 	return q.normalized()
 }
 
-// normalized returns q with sorted unique tags (Tags is not shared with q) and no Any on a single tag.
+// normalized returns q with sorted unique tags (Tags is not shared with q), no Any on a single tag
+// and no Group outside a flat view.
 func (q TagQuery) normalized() (TagQuery, error) {
 	tags := slices.Clone(q.Tags)
 	if len(tags) == 0 {
@@ -175,6 +186,7 @@ func (q TagQuery) normalized() (TagQuery, error) {
 	slices.Sort(tags)
 	q.Tags = slices.Compact(tags)
 	q.Any = q.Any && len(q.Tags) > 1
+	q.Group = q.Group && q.Flat
 	return q, nil
 }
 
@@ -189,7 +201,9 @@ func (q TagQuery) prefix() string {
 		enc[i] = escapeTag(tag)
 	}
 	at := ""
-	if q.Flat {
+	if q.Group {
+		at = "#"
+	} else if q.Flat {
 		at = "@"
 	}
 	return indexScheme + at + "(" + strings.Join(enc, sep) + ")://"
@@ -223,7 +237,7 @@ func parseFileIndex(raw string) (Path, error) {
 		if !hasQuery {
 			return Path{}, fmt.Errorf("fileindex path %q marks a flat view but has no tag query", raw)
 		}
-		q, err := parseTagQuery(text, flat)
+		q, err := parseTagQuery(text, flat, isGroupPrefix(prefix))
 		if err != nil {
 			return Path{}, fmt.Errorf("fileindex path %q: %w", raw, err)
 		}

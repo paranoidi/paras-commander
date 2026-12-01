@@ -734,3 +734,114 @@ func TestDirectoryColumnLocalPanel(t *testing.T) {
 		t.Fatalf("values = %v, %v, want the directory on a local panel", v, err)
 	}
 }
+
+func groupQuery(t testing.TB, tags ...string) pathloc.TagQuery {
+	t.Helper()
+	q, ok := viewAt(t, pathloc.TagQuery{Flat: true, Group: true, Tags: tags}, "/").TagQuery()
+	if !ok || !q.Group {
+		t.Fatalf("no grouped query: %+v", q)
+	}
+	return q
+}
+
+func TestTagViewGroupedRowsAndListing(t *testing.T) {
+	x := testIndex(t, initIndex(t))
+	d, _ := x.DB()
+	addFile(t, d, "/orchard/anchor.txt", "anchor")
+	addFile(t, d, "/orchard/rope.txt", "rope")
+	addFile(t, d, "/orchard/plain.txt", "plain")
+	addFile(t, d, "/orchard/lantern/clover.txt", "clover")
+	addFile(t, d, "/orchard/lantern/sub/thorn.txt", "thorn")
+	addFile(t, d, "/cedar/sail.txt", "sail")
+	tag(t, x, "/orchard/anchor.txt", "beach")
+	tag(t, x, "/orchard/rope.txt", "beach")
+	tag(t, x, "/orchard/lantern", "beach") // tagged dir and the tagged file below it
+	tag(t, x, "/orchard/lantern/sub/thorn.txt", "beach")
+	tag(t, x, "/cedar/sail.txt", "beach")
+	b := NewBackend(x)
+	ctx := context.Background()
+	q := groupQuery(t, "beach")
+	rows, err := b.List(ctx, viewAt(t, q, "/"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One row per directory (orchard once for two files, lantern once), no file rows.
+	if want := []string{"cedar", "orchard", "lantern", "sub"}; !slices.Equal(names(rows), want) ||
+		rows[1].Loc.String() != "fileindex#(beach):///orchard" {
+		t.Fatalf("rows = %v, want %v", names(rows), want)
+	}
+	for _, r := range rows {
+		if r.Type != fsbackend.EntryDirectory {
+			t.Fatalf("row %s is no directory", r.Loc)
+		}
+	}
+	if got := listNames(t, b, rows[1].Loc); !slices.Equal(got, []string{"anchor.txt", "rope.txt"}) {
+		t.Fatalf("orchard row = %v, want its tagged files only", got)
+	}
+	if got := listNames(t, b, viewAt(t, q, "/orchard/lantern//")); !slices.Equal(got, []string{"sub", "clover.txt"}) {
+		t.Fatalf("a tagged dir row lists the whole index: %v", got)
+	}
+
+	// Sizes: a grouped row totals its tagged files only.
+	if bytes, files, err := x.SubtreeSize(ctx, viewAt(t, q, "/orchard").String()); err != nil || bytes != 6+4 || files != 2 {
+		t.Fatalf("orchard row size = %d, %d, %v", bytes, files, err)
+	}
+
+	// A grouped row that is not tagged is refused like a partly shown directory.
+	var nt *NotTaggedError
+	if err := b.RemoveTree(ctx, viewAt(t, q, "/orchard")); !errors.As(err, &nt) {
+		t.Fatalf("RemoveTree(row) = %v", err)
+	}
+	if err := b.Rename(ctx, viewAt(t, q, "/cedar"), viewAt(t, q, "/harbor")); !errors.As(err, &nt) {
+		t.Fatalf("Rename(row) = %v", err)
+	}
+	if err := b.Remove(ctx, viewAt(t, q, "/orchard/rope.txt")); err != nil {
+		t.Fatalf("a file inside a row is removed as usual: %v", err)
+	}
+}
+
+func TestTagViewGroupedCopyKeepsOnlyMatches(t *testing.T) {
+	x := testIndex(t, initIndex(t))
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"orchard/anchor.txt":      "anchor",
+		"orchard/plain.txt":       "plain",
+		"orchard/lantern/deep.go": "deep",
+	} {
+		p := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := x.ScanTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	tag(t, x, filepath.Join(root, "orchard/anchor.txt"), "beach")
+	prev := current.Load()
+	if err := Register(x); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { current.Store(prev) })
+	dst := t.TempDir()
+	src := viewAt(t, groupQuery(t, "beach"), filepath.Join(root, "orchard"))
+	if _, _, err := ops.ExecuteCopy(context.Background(), []pathloc.Path{src}, ops.MustPath(dst), ops.Options{CopyBufferKiB: 4}, ops.ProgressEmitThrottle{}, nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	_ = filepath.WalkDir(dst, func(p string, e fs.DirEntry, err error) error {
+		if err == nil && !e.IsDir() {
+			rel, _ := filepath.Rel(dst, p)
+			got = append(got, rel)
+		}
+		return nil
+	})
+	if want := []string{"orchard/anchor.txt"}; !slices.Equal(got, want) {
+		t.Fatalf("copied %v, want %v", got, want)
+	}
+}

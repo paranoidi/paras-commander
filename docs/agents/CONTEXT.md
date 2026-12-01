@@ -128,10 +128,10 @@ An index view (`fileindex://` path with a tag query before the `://`) that lists
 _Avoid_: tag filter, tag search
 
 **Tag query**:
-The tags of a tag view plus how they match (`pathloc.TagQuery`: `Tags` sorted and unique, `Any` for at least one tag, else all of them) and the mode (`Flat`). It is part of the path string, so history, tabs and bookmarks keep it.
+The tags of a tag view plus how they match (`pathloc.TagQuery`: `Tags` sorted and unique, `Any` for at least one tag, else all of them) and the mode (`Flat`, and `Group` for a flat list whose rows are folders). It is part of the path string, so history, tabs and bookmarks keep it.
 
 **Flat / structure mode**:
-How a tag view shows its matches: flat is one list with one row per match from every directory (a tagged directory is one row); structure keeps the index's directory structure, showing only the matches and the directories that lead to them. Not the panel's flat or tree layout (`ListLayout`), which is a separate setting.
+How a tag view shows its matches: flat is one list with one row per match from every directory (a tagged directory is one row; grouped, a directory holding matching files is one row too, in place of those files, and lists only them); structure keeps the index's directory structure, showing only the matches and the directories that lead to them. Not the panel's flat or tree layout (`ListLayout`), which is a separate setting.
 _Avoid_: list mode, tree mode
 
 **Unique file**:

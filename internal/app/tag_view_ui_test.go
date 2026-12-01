@@ -47,11 +47,15 @@ func TestBrowseByTagsOpensAFlatListAndAStructure(t *testing.T) {
 	a, screen := tagViewApp(t)
 	tvTag(t, a, []string{"frost", "harvest"}, "/orchard/notes.txt")
 	st := tvOpenBrowseTags(t, a, screen)
-	if st.Focus != dialog.IndexTagsGrid || st.Any || st.Structure || len(st.Tags) != 3 || st.Tags[0].Name != "beach" {
-		t.Fatalf("dialog = focus %q any %v structure %v tags %v, want the grid, All, Flat and three tags", st.Focus, st.Any, st.Structure, st.Tags)
+	if st.Focus != dialog.IndexTagsGrid || st.Any || st.Structure || !st.Group || len(st.Tags) != 3 || st.Tags[0].Name != "beach" {
+		t.Fatalf("dialog = focus %q any %v structure %v group %v tags %v, want the grid, All, Flat, grouped and three tags", st.Focus, st.Any, st.Structure, st.Group, st.Tags)
 	}
 	checkDialogInvariants(t, a)
 	typeTags(a, " ") // Space toggles the tag under the cursor
+	a.handleKey(altKey('g'))
+	if st.Group {
+		t.Fatal("G should uncheck Group files by folder")
+	}
 	a.handleKey(altKey('o'))
 	if st.Open {
 		t.Fatal("OK should close the dialog")
@@ -74,13 +78,13 @@ func TestBrowseByTagsOpensAFlatListAndAStructure(t *testing.T) {
 	}
 }
 
-func TestBrowseByTagsUpFromOKFocusesFlatList(t *testing.T) {
+func TestBrowseByTagsUpFromOKFocusesGroup(t *testing.T) {
 	a, screen := tagViewApp(t)
 	st := tvOpenBrowseTags(t, a, screen)
 	st.Focus = dlg.OK
 	tvKey(a, tcell.KeyUp)
-	if st.Focus != dialog.IndexTagBrowseFlat {
-		t.Fatalf("Up from OK focused %q, want %q", st.Focus, dialog.IndexTagBrowseFlat)
+	if st.Focus != dialog.IndexTagBrowseGroup {
+		t.Fatalf("Up from OK focused %q, want %q", st.Focus, dialog.IndexTagBrowseGroup)
 	}
 }
 
@@ -127,7 +131,7 @@ func TestBrowseByTagsNeedsATagAndWarnsWhenNothingMatches(t *testing.T) {
 	}
 	a.handleKey(altKey('n')) // Match any
 	a.handleKey(altKey('o'))
-	tvWait(t, a, screen, "fileindex@(frost|harvest):///")
+	tvWait(t, a, screen, "fileindex#(frost|harvest):///") // grouped by default
 	if n := a.focusedPanel().VisibleEntryCount(); n != 2 {
 		t.Fatalf("any of the tags lists %d rows, want 2", n)
 	}
@@ -172,9 +176,9 @@ func TestTagViewModeFromTheFlatListShowsTheRowInPlace(t *testing.T) {
 		t.Fatalf("cursor = %s, want the row in its directory", got)
 	}
 	a.dispatch(keymap.ActionFileIndexTagViewMode)
-	tvWait(t, a, screen, tvList)
-	if got := tvCursor(t, a); got != tvOrchL {
-		t.Fatalf("back in the list the cursor is on %s, want %s", got, tvOrchL)
+	tvWait(t, a, screen, tvGroupList) // the session's View is grouped
+	if got := tvCursor(t, a); got != tvGroupOrchL {
+		t.Fatalf("back in the list the cursor is on %s, want %s", got, tvGroupOrchL)
 	}
 }
 
@@ -198,8 +202,8 @@ func TestTagViewModeFromTheStructureGoesToTheRowOrStays(t *testing.T) {
 		t.Fatal("lantern not listed")
 	}
 	a.dispatch(keymap.ActionFileIndexTagViewMode)
-	tvWait(t, a, screen, tvList)
-	if got := tvCursor(t, a); got != tvOrchL {
+	tvWait(t, a, screen, tvGroupList)
+	if got := tvCursor(t, a); got != tvGroupOrchL {
 		t.Fatalf("cursor = %s, want the lantern row", got)
 	}
 
@@ -207,7 +211,7 @@ func TestTagViewModeFromTheStructureGoesToTheRowOrStays(t *testing.T) {
 	tvGoTo(t, a, screen, tvStruct)
 	tvSelect(t, a, "fileindex(beach):///orchard")
 	a.dispatch(keymap.ActionFileIndexTagViewMode)
-	tvWait(t, a, screen, tvList)
+	tvWait(t, a, screen, tvGroupList)
 	if n := a.focusedPanel().VisibleEntryCount(); n != 4 {
 		t.Fatalf("list has %d rows, want 4", n)
 	}
@@ -483,4 +487,27 @@ func TestTagViewDeleteOfAPartialDirectoryIsRefused(t *testing.T) {
 		return false
 	})
 	partialDirRecordsSurvive(t, a)
+}
+
+func TestBrowseByTagsGroupsFilesByFolder(t *testing.T) {
+	a, screen := tagViewApp(t)
+	st := tvOpenBrowseTags(t, a, screen)
+	typeTags(a, " ")
+	a.handleKey(altKey('o'))
+	tvWait(t, a, screen, tvGroupList)
+	if n := a.focusedPanel().VisibleEntryCount(); n != 4 { // orchard, cedar, and the two lantern dirs
+		t.Fatalf("grouped list has %d rows, want 4", n)
+	}
+	tvGoTo(t, a, screen, tvGroupList+"orchard")
+	if n := a.focusedPanel().VisibleEntryCount(); n != 1 { // notes.txt: the tagged file, not lantern
+		t.Fatalf("the orchard row lists %d entries, want only its tagged file", n)
+	}
+
+	// Structure disables the checkbox: G does nothing there.
+	tvOpenBrowseTags(t, a, screen)
+	a.handleKey(altKey('s'))
+	a.handleKey(altKey('g'))
+	if !st.Group {
+		t.Fatal("G toggled the disabled checkbox")
+	}
 }

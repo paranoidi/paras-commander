@@ -121,7 +121,7 @@ func TestDialogLabelsAreFollowedByContentRow(t *testing.T) {
 		{
 			name: "fileindex browse by tags",
 			draw: func(screen tcell.Screen) {
-				DrawIndexTagBrowseDialog(screen, layout, NewIndexTagBrowseDialog([]string{"clover", "thistle"}, []string{"clover"}, false, true), styles)
+				DrawIndexTagBrowseDialog(screen, layout, NewIndexTagBrowseDialog([]string{"clover", "thistle"}, []string{"clover"}, false, true, false), styles)
 			},
 			labels: []string{"Match:", "View:"},
 		},

@@ -20,6 +20,8 @@ func TestTagViewParseCanonical(t *testing.T) {
 		{"fileindex@(clover):////", "fileindex@(clover):///", TagQuery{Flat: true, Tags: []string{"clover"}}},
 		{"fileindex(clover)://", "fileindex(clover):///", TagQuery{Tags: []string{"clover"}}},
 		{"fileindex@(clover)://", "fileindex@(clover):///", TagQuery{Flat: true, Tags: []string{"clover"}}},
+		{"fileindex#(clover):///", "fileindex#(clover):///", TagQuery{Flat: true, Group: true, Tags: []string{"clover"}}},
+		{"fileindex#(b|a)://", "fileindex#(a|b):///", TagQuery{Flat: true, Group: true, Any: true, Tags: []string{"a", "b"}}},
 		{"fileindex(a%20b%2Fc%3Ad%28e%29%26f%7Cg%25h):///x", "fileindex(a%20b%2Fc%3Ad%28e%29%26f%7Cg%25h):///x",
 			TagQuery{Tags: []string{"a b/c:d(e)&f|g%h"}}},
 		{"fileindex(a b(c)):///x", "fileindex(a%20b%28c%29):///x", TagQuery{Tags: []string{"a b(c)"}}},
@@ -349,5 +351,16 @@ func TestRawCleanAndDiskPath(t *testing.T) {
 		if got := DiskPath(tc.raw); got != tc.disk {
 			t.Errorf("DiskPath(%q) = %q, want %q", tc.raw, got, tc.disk)
 		}
+	}
+}
+
+func TestGroupNeedsFlat(t *testing.T) {
+	p, err := TagView(TagQuery{Group: true, Tags: []string{"clover"}}, "/orchard")
+	if err != nil || p.String() != "fileindex(clover):///orchard" {
+		t.Fatalf("TagView(structure, Group) = %q, %v; want Group dropped", p, err)
+	}
+	g := MustParse("fileindex#(clover):///orchard")
+	if q, _ := g.TagQuery(); !q.Group || g.Up().String() != "fileindex#(clover):///" || !g.Up().IsTagList() {
+		t.Errorf("grouped row up = %q (query %+v)", g.Up(), q)
 	}
 }

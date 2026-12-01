@@ -101,11 +101,12 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 		return nil, err
 	}
 	var ms *matchSet
-	if q, ok := dir.TagQuery(); ok {
+	q, ok := dir.TagQuery()
+	if ok {
 		if dir.IsTagList() {
 			return b.idx().tagList(ctx, q)
 		}
-		if !q.Flat {
+		if !q.Flat || q.Group {
 			if ms, err = b.idx().matches(ctx, q); err != nil {
 				return nil, err
 			}
@@ -122,7 +123,7 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 		return nil, &fs.PathError{Op: "list", Path: dir.String(), Err: fs.ErrNotExist}
 	}
 	if ms != nil && !ms.covered(host) {
-		return ms.partial(dir, host), nil
+		return ms.partial(dir, host, q.Group), nil
 	}
 	files, subdirs, err := d.ListDir(*id)
 	if err != nil {

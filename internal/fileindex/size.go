@@ -46,12 +46,18 @@ func (x *Index) SubtreeSize(ctx context.Context, raw string) (bytes, files int64
 	if err != nil {
 		return 0, 0, err
 	}
-	if isDir && inView && !q.Flat {
+	if isDir && inView && (!q.Flat || q.Group) {
 		ms, err := x.matches(ctx, q)
 		if err != nil {
 			return 0, 0, err
 		}
 		if !ms.covered(host) {
+			if q.Group && id != nil { // a grouped row holds its own matching files only
+				for _, f := range ms.files[*id] {
+					bytes += f.Size
+				}
+				return bytes, int64(len(ms.files[*id])), nil
+			}
 			return ms.totals(ctx, d, host)
 		}
 	}

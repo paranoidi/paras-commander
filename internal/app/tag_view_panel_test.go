@@ -19,10 +19,13 @@ import (
 const (
 	tvList   = "fileindex@(beach):///"
 	tvStruct = "fileindex(beach):///"
-	tvCedarL = "fileindex@(beach):///cedar/lantern"
-	tvOrchL  = "fileindex@(beach):///orchard/lantern"
-	tvCedarN = "fileindex@(beach):///cedar/notes.txt"
-	tvOrchN  = "fileindex@(beach):///orchard/notes.txt"
+
+	tvGroupList  = "fileindex#(beach):///"
+	tvGroupOrchL = "fileindex#(beach):///orchard/lantern"
+	tvCedarL     = "fileindex@(beach):///cedar/lantern"
+	tvOrchL      = "fileindex@(beach):///orchard/lantern"
+	tvCedarN     = "fileindex@(beach):///cedar/notes.txt"
+	tvOrchN      = "fileindex@(beach):///orchard/notes.txt"
 )
 
 // tagViewApp builds an app over an index of made-up directories (nothing of them is on disk): two
