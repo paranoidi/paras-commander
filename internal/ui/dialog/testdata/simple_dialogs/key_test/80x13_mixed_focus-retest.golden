@@ -1,10 +1,10 @@
 -- text --
                                                                                 
         ┌─────────────────────── Test keyboard ────────────────────────┐        
-        │  C-m      ok                                                ┃        
-        │  C-1      received Enter: enable extended keys (CSI-u)      │        
-        │  M-o      skipped                                           │        
-        │  C-left   waiting ...                                       │        
+        │ * C-m      ok                                                ┃        
+        │ x C-1      received Enter: enable extended keys (CSI-u)      │        
+        │ - M-o      skipped                                           │        
+        │ > C-left   waiting ...                                       │        
         ├──────────────────────────────────────────────────────────────┤        
         │ Press Ctrl+Left (4 of 5)                                     │        
         │ Esc skips a key that does nothing.                           │        

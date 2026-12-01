@@ -157,6 +157,9 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 		return found(func() (dlg.Spec, bool) {
 			return dialog.KeyTestDialogView(m.KeyTestDialog, layout(), &a.styles)
 		}, &m.KeyTestDialog.Focus, noQuit(a.applyKeyTestEvent), b)
+	case InputModeWelcomeDialog:
+		return found(fits(a.welcomeSpec), &m.WelcomeDialog.Focus, noQuit(a.applyWelcomeEvent),
+			dialogButtons{Cancel: a.closeWelcomeDialog})
 	case InputModeHostKeyDialog:
 		return found(fits(func() dlg.Spec { return dialog.HostKeyView(m.HostKeyDialog) }), &m.HostKeyDialog.Focus, noQuit(a.applyHostKeyEvent),
 			dialogButtons{Cancel: func() { a.finishHostKeyDialog(sftpb.HostKeyReject) }})

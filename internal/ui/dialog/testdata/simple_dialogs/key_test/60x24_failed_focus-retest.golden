@@ -2,11 +2,11 @@
                                                             
                                                             
   ┌─────────────────── Test keyboard ────────────────────┐  
-  │  C-m      received Enter: enable extended keys (CS… │  
-  │  C-1      received 1: enable extended keys (CSI-u)  │  
-  │  M-o      ok                                        │  
-  │  C-left   skipped                                   │  
-  │  S-F3     received F15: shifted F-keys not reported │  
+  │ x C-m      received Enter: enable extended keys (CS… │  
+  │ x C-1      received 1: enable extended keys (CSI-u)  │  
+  │ * M-o      ok                                        │  
+  │ - C-left   skipped                                   │  
+  │ x S-F3     received F15: shifted F-keys not reported │  
   ├──────────────────────────────────────────────────────┤  
   │ 1 of 5 keys arrived correctly.                       │  
   │ Retest asks for every key again.                     │  

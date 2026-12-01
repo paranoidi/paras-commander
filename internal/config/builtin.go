@@ -425,6 +425,8 @@ const (
 	// DefaultMouse is the built-in [ui].mouse value. Mouse reporting takes over the terminal's own text
 	// selection (Shift+drag selects instead) and needs `set -g mouse on` in tmux.
 	DefaultMouse = true
+	// DefaultShowWelcome is the built-in [ui].show_welcome value: the welcome screen opens at startup.
+	DefaultShowWelcome = true
 	// DefaultViMotion is the built-in [ui].vi_motion value: the vi-motion toggle key switches the
 	// mode on and off. When false the key does nothing (in the browser and in every view).
 	DefaultViMotion = true

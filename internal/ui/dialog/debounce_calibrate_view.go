@@ -22,7 +22,7 @@ const debounceCalibrateHeight = 12
 // DebounceCalibrateView is the calibrate dialog's widget spec. The edit phase is the two numeric
 // inputs with their hints (the reserved status row sits under the first one, because that is the
 // field Calibrate measures and reports on) above OK / Calibrate / Cancel; the measuring phase is
-// text only: the prompt, the progress bar and the status line.
+// text only: a blank row, the progress bar, the prompt centered under it and the status line.
 func DebounceCalibrateView(s DebounceCalibrateDialogState) dlg.Spec {
 	status := strings.TrimSpace(s.Status)
 	spec := dlg.Spec{Title: "Calibrate Debounce", Width: 58, MinWidth: 44, MinHeight: debounceCalibrateHeight}
@@ -38,9 +38,10 @@ func DebounceCalibrateView(s DebounceCalibrateDialogState) dlg.Spec {
 		}
 		bar := fmt.Sprintf("%s %d/%d", CalibrationProgressBar(24, collected, required), collected, required)
 		spec.Groups = []dlg.Group{{Columns: [][]dlg.Item{{
-			{Kind: dlg.KindLabel, Label: line},
 			{Kind: dlg.KindLabel},
 			{Kind: dlg.KindLabel, Label: bar, Center: true},
+			{Kind: dlg.KindLabel},
+			{Kind: dlg.KindLabel, Label: line, Center: true},
 			{Kind: dlg.KindLabel},
 			{Kind: dlg.KindLabel, Label: status, Center: true},
 		}}}}

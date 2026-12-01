@@ -2493,6 +2493,14 @@ func DefaultActionSpecs() []ActionSpec {
 			Keywords:    []string{"appearance", "colors"},
 		},
 		{
+			ID:          ActionUIWelcome,
+			Views:       HelpBrowser,
+			Title:       "Welcome screen",
+			Section:     "UI",
+			DefaultKeys: nil,
+			Keywords:    []string{"setup", "start", "intro", "first run"},
+		},
+		{
 			ID:          ActionUICalibrateDebounce,
 			Views:       HelpBrowser,
 			Title:       "Calibrate debounce",

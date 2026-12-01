@@ -46,7 +46,7 @@ The panel-only paint paths (`renderBrowserListNavUpdate`, gated by `browserListN
 
 Each has a reason it cannot move to `apphandler/dialog`:
 
-- Settings, config-edit, message-theme, debounce-calibrate and test-keyboard (`dialog_config_edit.go`, `dialog_message_theme.go`, ...): they mutate `App.config`/`App.styles` in place, which only `internal/app` may do.
+- Settings, config-edit, message-theme, debounce-calibrate, test-keyboard and welcome (`dialog_config_edit.go`, `dialog_message_theme.go`, ...): they mutate `App.config`/`App.styles` in place, which only `internal/app` may do.
 - SFTP connect and password (`sftp*.go`): they own connection state and credentials.
 - Worker-blocking prompts (`elevate_prompt.go`, `archive_password_prompt.go`): the sudo retry and the encrypted-archive password prompt park the job worker on a reply channel, post an interrupt payload that opens the dialog on the UI goroutine, and serialize with the SFTP prompt lock.
 - Per-panel navigation history (`history.go`).
@@ -90,6 +90,7 @@ Zero to two positionals (not combinable with `--chooser-file`). Wiring: `cmd/pc/
 
 - **`-qp`** requires a path; `LaunchConfig.QuickPreview` -> `Options.QuickPreview`, applied in `NewWithOptions` right after `applyStartPaths`: if Quick View is not already on, enable it with the active panel as driver and call `previewCtrl.ApplyQuickViewPreviewImmediately()`.
 - **`--carousel`** starts Primary in carousel view outside chooser mode (rejected with `--chooser-file`, which enables carousel by default; `--no-carousel` disables). `LaunchConfig.Carousel` -> `Options.Carousel`, applied at the end of `NewWithOptions`: `Model.Primary.CarouselMode = true` plus `SetListLayout(panel.ListLayoutFlat, ...)`, the same pair `panel.toggle-carousel` applies interactively.
+- **Welcome screen**: `App.Run` calls `openWelcomeAtStartup` before the first render; it opens `Model.WelcomeDialog` when `[ui].show_welcome` is on and `App.chooserFile` is empty (chooser mode goes straight to the file list). It lives in `Run`, not `NewWithOptions`, so test apps built through `newTestApp` never open it; tests call `openWelcomeAtStartup` or the `ui.welcome` action. Otherwise it opens only through `ui.welcome`, which has no default key and no menu entry. Dialog details: `dialogs.md`, Welcome.
 - **`--chooser-file=PATH`** (Yazi-compatible editor file-picker mode): quick view and carousel on by default, optional `--select=PATH` (file -> parent + highlight; missing file -> parent + select basename when listed). `nav.open` on a regular file writes the absolute path (newline-terminated) to `PATH` and quits immediately (no open, no exec, no quit-confirm). Quitting without selecting leaves the file untouched (the editor should `rm -f` it before launch). Takes no positionals.
 
 ## Twin-panel model

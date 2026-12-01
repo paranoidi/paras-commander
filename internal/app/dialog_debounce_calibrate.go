@@ -50,12 +50,15 @@ func (a *App) applyDebounceCalibrateDialog() {
 	}
 	a.config.UI.KeyRepeatDebounceMS = ms
 	a.config.UI.MediaPreviewDebounceMS = previewMS
+	a.config.UI.DebounceCalibrated = true // the welcome screen's Calibrate debounce step
+	a.model.WelcomeDialog.DebounceDone = true
 	a.closeDebounceCalibrateDialog()
 	msg := fmt.Sprintf("Debounce set to %d ms (media previews %d ms)", ms, previewMS)
 	patch := map[string]interface{}{
 		"ui": map[string]interface{}{
 			"key_repeat_debounce_ms":    ms,
 			"media_preview_debounce_ms": previewMS,
+			"debounce_calibrated":       true,
 		},
 	}
 	if err := a.persistPartial(patch); err != nil {
@@ -82,6 +85,11 @@ func (a *App) beginDebounceCalibrateMeasuring() {
 }
 
 func (a *App) abortDebounceCalibrateMeasuring() {
+	if a.model.WelcomeDialog.Open {
+		// Opened as a welcome step, straight into measuring: one Esc returns to the welcome screen.
+		a.closeDebounceCalibrateDialog()
+		return
+	}
 	st := &a.model.DebounceCalibrateDialog
 	a.clearDebounceCalibrateReleaseTimer()
 	st.Phase = dialog.DebounceCalibrateEdit

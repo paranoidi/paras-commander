@@ -339,6 +339,7 @@ const (
 
 	ActionUIOpenTheme         = "ui.open-theme"
 	ActionUIOpenConfig        = "ui.open-config"
+	ActionUIWelcome           = "ui.welcome"
 	ActionUICalibrateDebounce = "ui.calibrate-debounce"
 	ActionUITestKeyboard      = "ui.test-keyboard"
 	ActionUIReloadConfig      = "ui.reload-config"
@@ -752,6 +753,7 @@ var KnownActions = map[string]struct{}{
 
 	ActionUIOpenTheme:           {},
 	ActionUIOpenConfig:          {},
+	ActionUIWelcome:             {},
 	ActionUICalibrateDebounce:   {},
 	ActionUITestKeyboard:        {},
 	ActionUIReloadConfig:        {},

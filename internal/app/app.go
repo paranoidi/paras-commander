@@ -1553,6 +1553,7 @@ func syncPathDisplayPrefixes(t *theme.Theme) {
 // Run starts the event loop.
 func (a *App) Run() error {
 	a.runLoopActive = true
+	a.openWelcomeAtStartup()
 	a.screen.HideCursor()
 	a.ensurePanelsVisible()
 	a.render()

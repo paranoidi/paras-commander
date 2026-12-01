@@ -492,6 +492,14 @@ type UIConfig struct {
 	// ScreenRenderHashCache, when true, hashes the logical cell buffer after each full render and skips
 	// screen.Show when unchanged from the last flush. Default DefaultScreenRenderHashCache.
 	ScreenRenderHashCache bool `toml:"screen_render_hash_cache"`
+	// ShowWelcome opens the welcome screen at startup. Default DefaultShowWelcome.
+	ShowWelcome bool `toml:"show_welcome"`
+	// DebounceCalibrated records that the welcome screen's Calibrate debounce step was done
+	// (Options > Calibrate Debounce applied with OK). Default false.
+	DebounceCalibrated bool `toml:"debounce_calibrated"`
+	// KeyboardTested records that the welcome screen's Test keyboard step was done (a run reached
+	// its summary). Default false.
+	KeyboardTested bool `toml:"keyboard_tested"`
 	// KeyRepeatDebounceMS coalesces rapid file-list cursor steps and directory-listing reloads
 	// (quick view directory overlay, carousel child listing, panel sync follow). Zero disables
 	// debouncing everywhere. Default DefaultKeyRepeatDebounceMS.
@@ -756,6 +764,7 @@ func Default() Config {
 			UseNerdfontIcons:            true,
 			Mouse:                       DefaultMouse,
 			ViMotion:                    DefaultViMotion,
+			ShowWelcome:                 DefaultShowWelcome,
 			LeaderMenuShowDirectKeys:    DefaultLeaderMenuShowDirectKeys,
 			NarrowPanelsNameOnly:        DefaultNarrowPanelsNameOnly,
 			TabLabels:                   DefaultTabLabels,

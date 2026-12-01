@@ -283,19 +283,23 @@ type Model struct {
 	PreviewSettingsDialog   dialog.PreviewSettingsDialogState
 	DebounceCalibrateDialog dialog.DebounceCalibrateDialogState
 	KeyTestDialog           dialog.KeyTestDialogState
-	SortDialog              dialog.SortDialogState
-	StatusCommandsDialog    dialog.StatusCommandsDialogState
-	GroupSelect             dialog.GroupSelectState
-	FilterDialog            dialog.FilterDialogState
-	PathPicker              dialog.PathPickerState
-	HistoryDialog           dialog.HistoryDialogState
-	SFTPConnectDialog       dialog.SFTPConnectDialogState
-	FindDialog              dialog.FindDialogState
-	IndexFindDialog         dialog.IndexFindDialogState
-	JumpDialog              dialog.JumpDialogState
-	IndexTagsDialog         dialog.IndexTagsDialogState
-	IndexTagBrowseDialog    dialog.IndexTagBrowseDialogState
-	FindRelocate            dialog.FindRelocateState
+	WelcomeDialog           dialog.WelcomeDialogState
+	// WelcomeHelpKey and WelcomeMenuKey are the labels of the keys bound to help and the menu, shown
+	// in the welcome screen's text.
+	WelcomeHelpKey, WelcomeMenuKey string
+	SortDialog                     dialog.SortDialogState
+	StatusCommandsDialog           dialog.StatusCommandsDialogState
+	GroupSelect                    dialog.GroupSelectState
+	FilterDialog                   dialog.FilterDialogState
+	PathPicker                     dialog.PathPickerState
+	HistoryDialog                  dialog.HistoryDialogState
+	SFTPConnectDialog              dialog.SFTPConnectDialogState
+	FindDialog                     dialog.FindDialogState
+	IndexFindDialog                dialog.IndexFindDialogState
+	JumpDialog                     dialog.JumpDialogState
+	IndexTagsDialog                dialog.IndexTagsDialogState
+	IndexTagBrowseDialog           dialog.IndexTagBrowseDialogState
+	FindRelocate                   dialog.FindRelocateState
 	// PinnedItems is the ad-hoc, session-only pin list (most-recently-pinned first),
 	// shared by the main panel, Find dialog, Compare view, and Dedup view. Never persisted.
 	PinnedItems   []PinnedItem
@@ -432,7 +436,8 @@ func (m *Model) AnyModalOpen() bool {
 	return m.PrimaryModal() != dialog.PrimaryModalNone ||
 		m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open ||
 		m.FileDialog.Open || m.SFTPConnectDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open ||
-		m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.ColumnsDialog.Open || m.LeaderMenu.Open || m.CompareMergeDialog.Open || m.PinDialog.Open
+		m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.ColumnsDialog.Open || m.LeaderMenu.Open || m.CompareMergeDialog.Open || m.PinDialog.Open ||
+		m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open
 }
 
 // FindParkedOn reports whether Find or Find in index is parked (hidden, state kept) from panelID.
@@ -784,7 +789,7 @@ func (m *Model) nonLeaderModalOpen() bool {
 	if m.PrimaryModal() != dialog.PrimaryModalNone {
 		return true
 	}
-	if m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.ColumnsDialog.Open || m.HelpView.Open || m.IconLegendDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open || m.MessageDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.CommandOutputDialog.Open || m.PinDialog.Open {
+	if m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.ColumnsDialog.Open || m.HelpView.Open || m.IconLegendDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open || m.MessageDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.CommandOutputDialog.Open || m.PinDialog.Open {
 		return true
 	}
 	return false
@@ -798,7 +803,7 @@ func (m *Model) QuickFilterStartBlocked() bool {
 	}
 	return m.MessageDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.PinDialog.Open ||
 		m.ColumnsDialog.Open || m.ThemeDialog.Open || m.SortDialog.Open || m.StatusCommandsDialog.Open ||
-		m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open ||
+		m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open ||
 		m.TransferDialog.Open || m.FlattenDialog.Open || m.ConflictDialog.Open || m.QuitConfirm.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.LeaderMenu.Open ||
 		m.CommandOutputDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.DedupEmptyDirsConfirm.Open || m.DedupKeepConfirm.Open || m.UndoConfirm.Open || m.DiskUsagePrompt.Open || m.FindRelocate.Open
 }
@@ -1194,6 +1199,11 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	}
 	if model.PreviewSettingsDialog.Open {
 		dialog.DrawPreviewSettingsDialog(screen, layout, model.PreviewSettingsDialog, styles)
+	}
+	// The welcome screen stays open under the setup-step dialogs it launches but is hidden while
+	// one of them is up.
+	if model.WelcomeDialog.Open && !model.DebounceCalibrateDialog.Open && !model.KeyTestDialog.Open {
+		dialog.DrawWelcomeDialog(screen, layout, model.WelcomeDialog, model.WelcomeHelpKey, model.WelcomeMenuKey, styles)
 	}
 	if model.DebounceCalibrateDialog.Open {
 		dialog.DrawDebounceCalibrateDialog(screen, layout, model.DebounceCalibrateDialog, styles)

@@ -510,8 +510,11 @@ func TestOptionsMenuKeepsThemeChoicesOutOfPulldown(t *testing.T) {
 	if len(items) != 6 {
 		t.Fatalf("options items len = %d, want configuration, preview settings, calibrate debounce, test keyboard, theme and reload configuration entries", len(items))
 	}
-	if items[0].Action != keymap.ActionUIOpenConfig || items[1].Action != keymap.ActionPreviewSettingsDialog || items[2].Action != keymap.ActionUICalibrateDebounce || items[3].Action != keymap.ActionUITestKeyboard || items[4].Action != keymap.ActionUIOpenTheme || items[5].Action != keymap.ActionUIReloadConfig {
-		t.Fatalf("unexpected Options actions: %+v / %+v / %+v / %+v / %+v / %+v", items[0].Action, items[1].Action, items[2].Action, items[3].Action, items[4].Action, items[5].Action)
+	want := []string{keymap.ActionUIOpenConfig, keymap.ActionPreviewSettingsDialog, keymap.ActionUICalibrateDebounce, keymap.ActionUITestKeyboard, keymap.ActionUIOpenTheme, keymap.ActionUIReloadConfig}
+	for i, a := range want {
+		if items[i].Action != a {
+			t.Fatalf("Options item %d = %q, want %q", i, items[i].Action, a)
+		}
 	}
 }
 

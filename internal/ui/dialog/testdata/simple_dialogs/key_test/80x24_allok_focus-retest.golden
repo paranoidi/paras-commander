@@ -2,11 +2,11 @@
                                                                                 
                                                                                 
         ┌─────────────────────── Test keyboard ────────────────────────┐        
-        │  C-m      ok                                                │        
-        │  C-1      ok                                                │        
-        │  M-o      ok                                                │        
-        │  C-left   ok                                                │        
-        │  S-F3     ok                                                │        
+        │ * C-m      ok                                                │        
+        │ * C-1      ok                                                │        
+        │ * M-o      ok                                                │        
+        │ * C-left   ok                                                │        
+        │ * S-F3     ok                                                │        
         ├──────────────────────────────────────────────────────────────┤        
         │ All 5 keys arrived correctly.                                │        
         │ Retest asks for every key again.                             │        

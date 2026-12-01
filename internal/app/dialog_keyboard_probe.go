@@ -41,6 +41,9 @@ func (a *App) handleKeyTestProbeKey(event *tcell.EventKey) {
 	default:
 		st.Record(dialog.KeyTestResult{Status: dialog.KeyTestFailed, Received: keymap.ProbeReceived(event)})
 	}
+	if st.Phase == dialog.KeyTestSummary {
+		a.markKeyboardTested() // a run that reached the summary is a done setup step
+	}
 }
 
 // handleKeyTestDialogKey drives the summary phase (Retest / Close and the list scroll).

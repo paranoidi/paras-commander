@@ -26,6 +26,7 @@ const (
 	InputModePreviewSettingsDialog
 	InputModeDebounceCalibrateDialog
 	InputModeKeyTestDialog
+	InputModeWelcomeDialog
 	InputModeGroupSelect
 	InputModeFilterDialog
 	InputModeMenu
@@ -127,6 +128,8 @@ func (a *App) inputMode() InputMode {
 		return InputModeDebounceCalibrateDialog
 	case a.model.KeyTestDialog.Open:
 		return InputModeKeyTestDialog
+	case a.model.WelcomeDialog.Open: // after the step dialogs it launches, which run on top of it
+		return InputModeWelcomeDialog
 	case a.model.HostKeyDialog.Open:
 		return InputModeHostKeyDialog
 	case a.model.FileDialog.Open:
@@ -243,6 +246,9 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
 		})
 	}
+	if a.keyTestProbing() {
+		return nil // every key is a probe answer, the footer's hints would lie
+	}
 	if a.model.AnyModalOpen() {
 		return a.primaryModalFooterKeys()
 	}
@@ -252,9 +258,6 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 			{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu"},
 			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
 		})
-	}
-	if a.keyTestProbing() {
-		return nil // every key is a probe answer, the footer's hints would lie
 	}
 	if a.model.IconLegendDialog.Open {
 		return footerWithEscClose([]menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}})
@@ -887,6 +890,10 @@ var inputModeKeyHandlers = map[InputMode]func(*App, *tcell.EventKey) bool{
 		a.handleKeyTestDialogKey(ev)
 		return false
 	},
+	InputModeWelcomeDialog: func(a *App, ev *tcell.EventKey) bool {
+		a.handleWelcomeDialogKey(ev)
+		return false
+	},
 	InputModeGroupSelect: func(a *App, ev *tcell.EventKey) bool {
 		a.handleGroupSelectKey(ev)
 		return false
@@ -1463,7 +1470,7 @@ func (a *App) dispatch(actionID string) bool {
 	case keymap.ActionAppUserMenuEdit:
 		a.editUserMenu()
 	case keymap.ActionUIOpenTheme, keymap.ActionUIOpenConfig, keymap.ActionPreviewSettingsDialog,
-		keymap.ActionUICalibrateDebounce, keymap.ActionUITestKeyboard, keymap.ActionUIReloadConfig:
+		keymap.ActionUIWelcome, keymap.ActionUICalibrateDebounce, keymap.ActionUITestKeyboard, keymap.ActionUIReloadConfig:
 		a.runOptionsAction(actionID)
 	case keymap.ActionUIStatusCommands:
 		a.openStatusCommandsDialog()

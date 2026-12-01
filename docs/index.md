@@ -10,6 +10,7 @@ New here? Start with [Getting started](getting-started.md), then
 
 ## Features
 
+- **Welcome screen** — setup steps for key-repeat calibration and a keyboard test at startup. See [Welcome screen](welcome.md).
 - **fzf-style everywhere** — type to fuzzy-match file lists, dialogs and keybinding help. See [Panels](panels.md), [Panel filter](panel-filter.md).
 - **Background job queue** — copy, move and delete run queued in the background with progress, transfer graphs, rate limits and retry. See [Jobs](jobs.md), [File operations](fileoperations.md).
 - **Rsync** — sync, mirror or dry-run the selection with the installed `rsync` as a background job with progress. See [Rsync](rsync.md).

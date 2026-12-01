@@ -62,6 +62,7 @@ Inside the app, Options -> Configuration edits settings, and `F4` there opens `c
 
 ## Orientation
 
+- The first start opens a [welcome screen](welcome.md) with two setup steps (calibrate key repeat, test your terminal's keys); untick its checkbox to stop it showing.
 - The top row is the [menu bar](menus.md) (`F9`); the bottom row shows function-key hints.
 - `Tab` switches the active panel. Arrow keys move; typing letters fuzzy-filters the current listing.
 - `F1` or `?` opens context-aware help that lists every key for the current view, searchable. See [Messages and help](messages.md#help).

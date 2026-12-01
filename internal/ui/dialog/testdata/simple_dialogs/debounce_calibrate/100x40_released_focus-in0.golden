@@ -2,12 +2,12 @@
                                                                                                     
                                                                                                     
                      ┌────────────────── Calibrate Debounce ──────────────────┐                     
-                     │ Hold a letter or arrow key (1/3).                      │                     
                      │                                                        │                     
                      │              ░░░░░░░░░░░░░░░░░░░░░░░░ 0/4              │                     
                      │                                                        │                     
-                     │     Released too soon; hold until 0/8 on the bar.      │                     
+                     │           Hold a letter or arrow key (1/3).            │                     
                      │                                                        │                     
+                     │     Released too soon; hold until 0/8 on the bar.      │                     
                      │                                                        │                     
                      │                                                        │                     
                      │                                                        │                     
