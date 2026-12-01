@@ -75,3 +75,15 @@ A directory rename or removal applied to the disk-usage cache (`flushSweepLocked
 ## "Removed conflicting selections" warning repeated
 
 `setTransientMessage("Removed conflicting selections", ui.MessageUrgencyWarn)` after a conflicting selection change appears at about a dozen sites across `internal/app` and `internal/apphandler/commands`. For: each site is one line. Against: the wording and urgency can drift. The fix is one helper (`warnSelectionConflicts(bool)`, reachable from both `app` and the handler `Host`). Relevance: low.
+
+## Tag view mode is two bools
+
+`pathloc.TagQuery` encodes its view as `Flat` and `Group`. Only three combinations are valid: structure, flat, and grouped flat (`fileindex#(...)`). `normalized()` clears `Group` outside a flat view, and every query passes through it via `parseTagQuery` or `TagView`. `FiltersRows()` names the one compound test.
+
+For keeping the bools:
+- Most callers ask only "is this flat?" (column profile, tab label, `browse_tags.go`, `buildRows`), and an enum would turn each of those into `View != Structure` or an `IsFlat()` helper.
+- The Browse by tags dialog has two controls, the View radio and the Group checkbox, so an enum would bring back a mapping in `BrowseTagsOK`, `HandleBrowseTagsLoaded` and `ToggleTagViewMode`.
+
+Against: the invariant is a rule, not a type. A View enum (`Structure | Flat | Grouped`) touches about 20 production and 30 test sites.
+
+Do it when a fourth mode appears (for example grouping by tag), or when the dialog's View becomes a single three-way radio.
