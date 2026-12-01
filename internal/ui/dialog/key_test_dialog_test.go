@@ -47,7 +47,7 @@ func TestKeyTestDialogGoldenRender(t *testing.T) {
 	}
 	add(80, 24, "start", "retest")
 	add(80, 24, "mixed", "retest")
-	add(80, 24, "allok", "retest")
+	add(80, 24, "allok", "close")
 	add(80, 24, "failed", "retest")
 	add(80, 24, "failed", "close")
 	add(80, 18, "failed", "retest")

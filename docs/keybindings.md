@@ -77,7 +77,7 @@ Options -> Test keyboard checks whether your terminal (and tmux, if you use it) 
 | `Ctrl+Left` | modified cursor keys are lost (tmux: `xterm-keys` / `extended-keys`) | `M-Left`, `S-Up`, `M-S-PgDn` |
 | `Shift+F3` | shifted function keys are not reported (terminfo, F13-F24) | `S-F2`..`S-F10` |
 
-While the dialog asks, every key you press is taken as the answer, including Enter, Esc and `F10`; the prompt at the bottom of the dialog names the key to press, and the list shows a success, failed or skipped mark for each key. A failed key shows what actually arrived and a short fix. Press `Esc` to skip a key that does nothing at all in your terminal. After the last key the bottom line shows how many keys arrived correctly; Retest runs the checks again and Close (or `Esc`) leaves.
+While the dialog asks, every key you press is taken as the answer, including Enter, Esc and `F10`; the prompt at the bottom of the dialog names the key to press, and the list shows a success, failed or skipped mark for each key. A failed key shows what actually arrived and a short fix. Press `Esc` to skip a key that does nothing at all in your terminal. After the last key the bottom line shows how many keys arrived correctly; Retest runs the checks again and Close (or `Esc`) leaves. Close is focused when every key passed, Retest otherwise.
 
 Inside tmux, most failures are fixed by adding these lines to `tmux.conf` and restarting tmux:
 

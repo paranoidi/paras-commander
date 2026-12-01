@@ -62,7 +62,8 @@ type KeyTestDialogState struct {
 	Results []KeyTestResult
 	// Scroll is the first visible row of the summary list.
 	Scroll int
-	// Focus is the focused widget of the summary ("" = Retest, the first button).
+	// Focus is the focused widget of the summary ("" = Retest, the first button). A run that
+	// ends with every probe passed lands on Close, any other on Retest.
 	Focus dlg.ID
 }
 
@@ -83,6 +84,9 @@ func (s *KeyTestDialogState) Record(r KeyTestResult) {
 		s.Phase = KeyTestSummary
 		s.Scroll = 0
 		s.Focus = ""
+		if s.AllPassed() {
+			s.Focus = KeyTestClose
+		}
 	}
 }
 
