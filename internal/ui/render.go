@@ -282,6 +282,7 @@ type Model struct {
 	ConfigDialog            dialog.ConfigDialogState
 	PreviewSettingsDialog   dialog.PreviewSettingsDialogState
 	DebounceCalibrateDialog dialog.DebounceCalibrateDialogState
+	KeyTestDialog           dialog.KeyTestDialogState
 	SortDialog              dialog.SortDialogState
 	StatusCommandsDialog    dialog.StatusCommandsDialogState
 	GroupSelect             dialog.GroupSelectState
@@ -783,7 +784,7 @@ func (m *Model) nonLeaderModalOpen() bool {
 	if m.PrimaryModal() != dialog.PrimaryModalNone {
 		return true
 	}
-	if m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.ColumnsDialog.Open || m.HelpView.Open || m.IconLegendDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open || m.MessageDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.CommandOutputDialog.Open || m.PinDialog.Open {
+	if m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.ColumnsDialog.Open || m.HelpView.Open || m.IconLegendDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open || m.MessageDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.CommandOutputDialog.Open || m.PinDialog.Open {
 		return true
 	}
 	return false
@@ -797,7 +798,7 @@ func (m *Model) QuickFilterStartBlocked() bool {
 	}
 	return m.MessageDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.PinDialog.Open ||
 		m.ColumnsDialog.Open || m.ThemeDialog.Open || m.SortDialog.Open || m.StatusCommandsDialog.Open ||
-		m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open ||
+		m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ElevateDialog.Open || m.ArchivePasswordDialog.Open ||
 		m.TransferDialog.Open || m.FlattenDialog.Open || m.ConflictDialog.Open || m.QuitConfirm.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.LeaderMenu.Open ||
 		m.CommandOutputDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.DedupEmptyDirsConfirm.Open || m.DedupKeepConfirm.Open || m.UndoConfirm.Open || m.DiskUsagePrompt.Open || m.FindRelocate.Open
 }
@@ -1196,6 +1197,9 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	}
 	if model.DebounceCalibrateDialog.Open {
 		dialog.DrawDebounceCalibrateDialog(screen, layout, model.DebounceCalibrateDialog, styles)
+	}
+	if model.KeyTestDialog.Open {
+		dialog.DrawKeyTestDialog(screen, layout, model.KeyTestDialog, styles, model.PanelScrollbar)
 	}
 	if model.SortDialog.Open {
 		dialog.DrawSortDialog(screen, layout, model.SortDialog, styles)

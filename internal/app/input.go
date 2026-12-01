@@ -25,6 +25,7 @@ const (
 	InputModeConfigDialog
 	InputModePreviewSettingsDialog
 	InputModeDebounceCalibrateDialog
+	InputModeKeyTestDialog
 	InputModeGroupSelect
 	InputModeFilterDialog
 	InputModeMenu
@@ -124,6 +125,8 @@ func (a *App) inputMode() InputMode {
 		return InputModePreviewSettingsDialog
 	case a.model.DebounceCalibrateDialog.Open:
 		return InputModeDebounceCalibrateDialog
+	case a.model.KeyTestDialog.Open:
+		return InputModeKeyTestDialog
 	case a.model.HostKeyDialog.Open:
 		return InputModeHostKeyDialog
 	case a.model.FileDialog.Open:
@@ -249,6 +252,9 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 			{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu"},
 			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
 		})
+	}
+	if a.keyTestProbing() {
+		return nil // every key is a probe answer, the footer's hints would lie
 	}
 	if a.model.IconLegendDialog.Open {
 		return footerWithEscClose([]menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}})
@@ -877,6 +883,10 @@ var inputModeKeyHandlers = map[InputMode]func(*App, *tcell.EventKey) bool{
 		a.handleDebounceCalibrateDialogKey(ev)
 		return false
 	},
+	InputModeKeyTestDialog: func(a *App, ev *tcell.EventKey) bool {
+		a.handleKeyTestDialogKey(ev)
+		return false
+	},
 	InputModeGroupSelect: func(a *App, ev *tcell.EventKey) bool {
 		a.handleGroupSelectKey(ev)
 		return false
@@ -944,6 +954,11 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 	}
 	if a.inputMode() == InputModeHelpKeyPrompt { // ahead of every intercept: F10 or Esc is just the key asked about
 		a.filterHelpByKey(event)
+		a.render()
+		return false, true
+	}
+	if a.keyTestProbing() { // likewise: the probe asks about the raw key, so nothing may act on it first
+		a.handleKeyTestProbeKey(event)
 		a.render()
 		return false, true
 	}
@@ -1448,7 +1463,7 @@ func (a *App) dispatch(actionID string) bool {
 	case keymap.ActionAppUserMenuEdit:
 		a.editUserMenu()
 	case keymap.ActionUIOpenTheme, keymap.ActionUIOpenConfig, keymap.ActionPreviewSettingsDialog,
-		keymap.ActionUICalibrateDebounce, keymap.ActionUIReloadConfig:
+		keymap.ActionUICalibrateDebounce, keymap.ActionUITestKeyboard, keymap.ActionUIReloadConfig:
 		a.runOptionsAction(actionID)
 	case keymap.ActionUIStatusCommands:
 		a.openStatusCommandsDialog()

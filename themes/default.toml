@@ -485,6 +485,7 @@ zoxide = "\uf0e7"        # prefix on History rows that come from zoxide
 history = "\uf1da"       # prefix on History rows from the panel history
 depth = "\uef81"         # before the indexing depth in the find dialog title
 criteria = "\uf0b0"      # nf-fa-filter: before the find dialog's advanced-criteria summary
+untested = "\uf29c"      # nf-fa-question_circle_o: Test keyboard rows not asked yet (drawn in dialog.option.disabled)
 
 [icons.dialog.completion]      # path completion dropdown (see docs/path-completion.md)
 create_dir = "\ueec7"         # prefix on the "Create directory" row

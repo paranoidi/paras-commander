@@ -16,6 +16,7 @@ const (
 	IconKeyDialogHistory           = "dialog.history"
 	IconKeyDialogDepth             = "dialog.depth"
 	IconKeyDialogCriteria          = "dialog.criteria"
+	IconKeyDialogUntested          = "dialog.untested"
 	IconKeyDialogCompletionCreate  = "dialog.completion.create_dir"
 	IconKeyDialogCompletionEnter   = "dialog.completion.enter"
 	IconKeyMessageSuccess          = "message.success"
@@ -197,4 +198,13 @@ func (t Theme) WithAltMnemonics() Theme {
 	t.DialogButtonActiveAccent = t.DialogButtonActiveAccentAlt
 	t.DialogButtonActiveDestructiveAccent = t.DialogButtonActiveDestructiveAccentAlt
 	return t
+}
+
+// IconDialogUntested returns the mark of a Test keyboard row whose key has not been asked yet.
+// When UseNerdfontIcons is false, returns "?".
+func (t *Theme) IconDialogUntested() string {
+	if !t.UseNerdfontIcons {
+		return "?"
+	}
+	return t.icon(IconKeyDialogUntested)
 }

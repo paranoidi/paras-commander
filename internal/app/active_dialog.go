@@ -149,6 +149,14 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 			b = dialogButtons{Cancel: a.abortDebounceCalibrateMeasuring}
 		}
 		return found(fits(func() dlg.Spec { return dialog.DebounceCalibrateView(m.DebounceCalibrateDialog) }), &m.DebounceCalibrateDialog.Focus, noQuit(a.applyDebounceCalibrateEvent), b)
+	case InputModeKeyTestDialog:
+		b := dialogButtons{} // probing: every key is a probe answer and the dialog has no buttons
+		if m.KeyTestDialog.Phase == dialog.KeyTestSummary {
+			b.Cancel = a.closeKeyTestDialog
+		}
+		return found(func() (dlg.Spec, bool) {
+			return dialog.KeyTestDialogView(m.KeyTestDialog, layout(), &a.styles)
+		}, &m.KeyTestDialog.Focus, noQuit(a.applyKeyTestEvent), b)
 	case InputModeHostKeyDialog:
 		return found(fits(func() dlg.Spec { return dialog.HostKeyView(m.HostKeyDialog) }), &m.HostKeyDialog.Focus, noQuit(a.applyHostKeyEvent),
 			dialogButtons{Cancel: func() { a.finishHostKeyDialog(sftpb.HostKeyReject) }})

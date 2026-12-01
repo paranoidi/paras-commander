@@ -296,6 +296,13 @@ func TestDialogLabelsAreFollowedByContentRow(t *testing.T) {
 			labels: []string{"Debounce (ms):", "Media preview debounce (ms):"},
 		},
 		{
+			name: "test keyboard",
+			draw: func(screen tcell.Screen) {
+				DrawKeyTestDialog(screen, layout, NewKeyTestDialogState(), styles, "")
+			},
+			labels: []string{"Press Ctrl+M (1 of 5)"},
+		},
+		{
 			name: "dedup progress",
 			draw: func(screen tcell.Screen) {
 				DrawDedupProgressDialog(screen, layout, DedupProgressDialogState{Open: true},

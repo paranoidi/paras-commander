@@ -65,9 +65,30 @@ Problems abort startup with a message naming the problem:
 
 Fix the file or move it aside and run `pc` again. While `pc` is running, Options → Reload configuration applies an edited file; a file with any of these problems shows an error toast and the current shortcuts stay in effect.
 
+## Testing your terminal
+
+Options -> Test keyboard checks whether your terminal (and tmux, if you use it) delivers the key combinations `pc` binds by default. It asks you to press five keys one after another; each stands for one way terminals fail, so a failure means a whole family of chords is affected:
+
+| Press | Failure means | Chords that fail with it |
+|---|---|---|
+| `Ctrl+M` | the terminal sends no extended keys (CSI-u / modifyOtherKeys), so it arrives as Enter | `C-i`, `C-h`, `C-j`, `S-Enter`, `S-Tab` |
+| `Ctrl+1` | Ctrl+digit has no legacy encoding and needs extended keys | `C-2`..`C-9`, `C-M-<digit>`, `C-Space` |
+| `Alt+O` | Alt or Option is not sent as Meta (macOS Terminal and iTerm2: set Option to act as Meta / Esc+) | every Alt chord, such as `M-Enter` and `M-A` |
+| `Ctrl+Left` | modified cursor keys are lost (tmux: `xterm-keys` / `extended-keys`) | `M-Left`, `S-Up`, `M-S-PgDn` |
+| `Shift+F3` | shifted function keys are not reported (terminfo, F13-F24) | `S-F2`..`S-F10` |
+
+While the dialog asks, every key you press is taken as the answer, including Enter, Esc and `F10`; the prompt at the bottom of the dialog names the key to press, and the list shows a success, failed or skipped mark for each key. A failed key shows what actually arrived and a short fix. Press `Esc` to skip a key that does nothing at all in your terminal. After the last key the bottom line shows how many keys arrived correctly; Retest runs the checks again and Close (or `Esc`) leaves.
+
+Inside tmux, most failures are fixed by adding these lines to `tmux.conf` and restarting tmux:
+
+```
+set -s extended-keys on
+set -as terminal-features 'xterm*:extkeys'
+```
+
 ## Terminal limits
 
-Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal with the kitty keyboard protocol, `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, try another or check what your terminal sends.
+Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal with the kitty keyboard protocol, `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
 
 ## Related
 

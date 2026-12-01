@@ -367,6 +367,8 @@ func (a *App) runOptionsAction(actionID string) bool {
 		a.openPreviewSettingsDialog()
 	case keymap.ActionUICalibrateDebounce:
 		a.openDebounceCalibrateDialog()
+	case keymap.ActionUITestKeyboard:
+		a.openKeyTestDialog()
 	case keymap.ActionUIReloadConfig:
 		a.reloadConfiguration()
 	default:

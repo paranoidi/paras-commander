@@ -340,6 +340,7 @@ const (
 	ActionUIOpenTheme         = "ui.open-theme"
 	ActionUIOpenConfig        = "ui.open-config"
 	ActionUICalibrateDebounce = "ui.calibrate-debounce"
+	ActionUITestKeyboard      = "ui.test-keyboard"
 	ActionUIReloadConfig      = "ui.reload-config"
 	// ActionUIStatusCommands opens the dialog choosing which status.toml status commands are
 	// drawn at the top-left of the menu bar.
@@ -752,6 +753,7 @@ var KnownActions = map[string]struct{}{
 	ActionUIOpenTheme:           {},
 	ActionUIOpenConfig:          {},
 	ActionUICalibrateDebounce:   {},
+	ActionUITestKeyboard:        {},
 	ActionUIReloadConfig:        {},
 	ActionUIStatusCommands:      {},
 	ActionPreviewSettingsDialog: {},

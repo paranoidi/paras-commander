@@ -2501,6 +2501,14 @@ func DefaultActionSpecs() []ActionSpec {
 			Keywords:    []string{"keyboard", "repeat", "debounce"},
 		},
 		{
+			ID:          ActionUITestKeyboard,
+			Views:       HelpBrowser,
+			Title:       "Test keyboard",
+			Section:     "UI",
+			DefaultKeys: nil,
+			Keywords:    []string{"keyboard", "terminal", "tmux", "extended keys", "shortcuts"},
+		},
+		{
 			ID:          ActionUIOpenConfig,
 			Views:       HelpBrowser,
 			Title:       "Configuration editor",
