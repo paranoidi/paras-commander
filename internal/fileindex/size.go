@@ -46,7 +46,7 @@ func (x *Index) SubtreeSize(ctx context.Context, raw string) (bytes, files int64
 	if err != nil {
 		return 0, 0, err
 	}
-	if isDir && inView && (!q.Flat || q.Group) {
+	if isDir && inView && q.FiltersRows() {
 		ms, err := x.matches(ctx, q)
 		if err != nil {
 			return 0, 0, err

@@ -26,6 +26,8 @@ const TagListRefusal = "This is a list of tagged entries: select something first
 const (
 	indexScheme  = "fileindex"
 	flatBoundary = "//"
+	// flatMarks are the marks of a flat view after the scheme: "@" plain, "#" grouped.
+	flatMarks = "@#"
 )
 
 // TagQuery selects index entries by their own tags.
@@ -40,6 +42,10 @@ type TagQuery struct {
 	// Tags are the unescaped tag names, sorted and unique.
 	Tags []string
 }
+
+// FiltersRows reports whether the listing inside a row is filtered by the query (a structure view,
+// or a grouped flat view); a plain flat row lists the plain index.
+func (q TagQuery) FiltersRows() bool { return !q.Flat || q.Group }
 
 // Text names the tags of q the way the query reads, with pad on both sides of each separator:
 // "beach&holiday", "beach | holiday".
@@ -115,7 +121,7 @@ func cutIndex(raw string) (prefix, host string, flat, ok bool) {
 		return "", "", false, false
 	}
 	rest := raw[len(indexScheme):]
-	if strings.HasPrefix(rest, "@") || strings.HasPrefix(rest, "#") {
+	if rest != "" && strings.IndexByte(flatMarks, rest[0]) >= 0 {
 		flat, rest = true, rest[1:]
 	}
 	end := len(raw) - len(rest)
@@ -137,7 +143,7 @@ func cutIndex(raw string) (prefix, host string, flat, ok bool) {
 // queryText is the text between the parentheses of a prefix; false when it has none.
 func queryText(prefix string) (string, bool) {
 	rest := prefix[len(indexScheme):]
-	if rest != "" && (rest[0] == '@' || rest[0] == '#') {
+	if rest != "" && strings.IndexByte(flatMarks, rest[0]) >= 0 {
 		rest = rest[1:]
 	}
 	if !strings.HasPrefix(rest, "(") {

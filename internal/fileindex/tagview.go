@@ -95,10 +95,10 @@ type matchSet struct {
 	path    map[int64]string // host path of every directory in the set
 	byPath  map[string]int64
 
-	flatOnce  sync.Once
-	flat      []fsbackend.Entry
-	groupOnce sync.Once
-	grouped   []fsbackend.Entry
+	rows [2]struct { // flatRows by q.Group (0 plain, 1 grouped), built on first use
+		once sync.Once
+		v    []fsbackend.Entry
+	}
 }
 
 // matches returns the match set of q, from the cache while the database is unchanged.
@@ -308,12 +308,11 @@ func (ms *matchSet) partial(dir pathloc.Path, host string, filesOnly bool) []fsb
 		return nil
 	}
 	var out []fsbackend.Entry
-	for _, kid := range ms.kids[id] {
-		if filesOnly {
-			break
-		}
-		if loc, err := dir.Join(ms.name[kid]); err == nil {
-			out = append(out, dirEntry(loc, ms.name[kid]))
+	if !filesOnly {
+		for _, kid := range ms.kids[id] {
+			if loc, err := dir.Join(ms.name[kid]); err == nil {
+				out = append(out, dirEntry(loc, ms.name[kid]))
+			}
 		}
 	}
 	for _, f := range ms.files[id] {
@@ -329,12 +328,12 @@ func (ms *matchSet) partial(dir pathloc.Path, host string, filesOnly bool) []fsb
 // holding matching files is one, next to the matching directories, once. The slice is shared:
 // callers copy it.
 func (ms *matchSet) flatRows(q pathloc.TagQuery) []fsbackend.Entry {
+	r := &ms.rows[0]
 	if q.Group {
-		ms.groupOnce.Do(func() { ms.grouped = ms.buildRows(q) })
-		return ms.grouped
+		r = &ms.rows[1]
 	}
-	ms.flatOnce.Do(func() { ms.flat = ms.buildRows(q) })
-	return ms.flat
+	r.once.Do(func() { r.v = ms.buildRows(q) })
+	return r.v
 }
 
 func (ms *matchSet) buildRows(q pathloc.TagQuery) []fsbackend.Entry {
@@ -447,7 +446,7 @@ func (x *Index) guardTagChange(ctx context.Context, d *db.DB, loc pathloc.Path, 
 	if host == "/" {
 		return &NotTaggedError{Name: host}
 	}
-	if q.Flat && !q.Group {
+	if !q.FiltersRows() {
 		return nil
 	}
 	if _, isDir, err := db.DirByPath(d, host); err != nil || !isDir {

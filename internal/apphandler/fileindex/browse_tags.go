@@ -110,7 +110,7 @@ func (h *Handler) BrowseTagsOK() {
 	}
 	h.browseAny, h.browseStructure, h.browseGroup = st.Any, st.Structure, st.Group
 	h.CloseBrowseTags()
-	q := pathloc.TagQuery{Flat: !st.Structure, Group: st.Group && !st.Structure, Any: st.Any, Tags: tags}
+	q := pathloc.TagQuery{Flat: !st.Structure, Group: st.Group, Any: st.Any, Tags: tags}
 	panelID := h.model.FocusedPanelID()
 	go func() {
 		p := NavigatePayload{PanelID: panelID}
@@ -152,7 +152,7 @@ func (h *Handler) ToggleTagViewMode() {
 	}
 	wasList := p.Path.IsTagList()
 	q.Flat = !q.Flat
-	q.Group = q.Flat && h.browseGroup
+	q.Group = h.browseGroup
 	host, sel := "/", ""
 	switch {
 	case q.Flat: // from the structure: the list, the cursor on the row of the entry (its folder when grouped)

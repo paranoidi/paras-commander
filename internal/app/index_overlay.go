@@ -197,7 +197,7 @@ func (a *App) scanCommitHits(p *panel.State, dirs []string) (ids, matched []stri
 // handleIndexScanWake: a running scan commits constantly).
 func showsTagListing(p *panel.State) bool {
 	q, ok := p.Path.TagQuery()
-	return ok && (!q.Flat || q.Group || p.Path.IsTagList())
+	return ok && (q.FiltersRows() || p.Path.IsTagList())
 }
 
 // indexChangeAffects reports whether a change to dirs shows in the panel: at or above its directory,

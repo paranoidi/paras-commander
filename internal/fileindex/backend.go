@@ -106,7 +106,7 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 		if dir.IsTagList() {
 			return b.idx().tagList(ctx, q)
 		}
-		if !q.Flat || q.Group {
+		if q.FiltersRows() {
 			if ms, err = b.idx().matches(ctx, q); err != nil {
 				return nil, err
 			}
