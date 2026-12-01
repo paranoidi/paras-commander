@@ -1300,6 +1300,13 @@ func (a *App) doListNav(move func()) {
 	a.armCursorNameHintNavCoalesceAfterListNav()
 }
 
+// toggleViMotion flips vi-motion mode; a no-op when [ui] vi_motion is off.
+func (a *App) toggleViMotion() {
+	if a.config.UI.ViMotion {
+		a.model.ViMotionMode = !a.model.ViMotionMode
+	}
+}
+
 func (a *App) dispatch(actionID string) bool {
 	if a.previewCtrl.TryDispatchFilePreviewFocus(actionID) {
 		return false

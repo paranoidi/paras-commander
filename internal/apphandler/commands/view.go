@@ -241,9 +241,6 @@ func (h *Handler) setSelection(sel int) {
 // input.go's quit convention for view key handlers.
 func (h *Handler) HandleViewKey(event *tcell.EventKey) bool {
 	h.clampFocusPane()
-	if h.host.ToggleViMotionKey(event) {
-		return false
-	}
 	switch event.Key() {
 	case tcell.KeyEsc:
 		h.CloseView()
@@ -295,7 +292,7 @@ func (h *Handler) HandleViewKey(event *tcell.EventKey) bool {
 	if nextAction != "" && h.host.TryDispatchAuxiliaryScreens(nextAction) {
 		return false
 	}
-	if nextAction == keymap.ActionPanelExternalBrowser {
+	if nextAction == keymap.ActionPanelExternalBrowser || nextAction == keymap.ActionPanelViMotionToggle {
 		h.host.Dispatch(nextAction)
 		return false
 	}

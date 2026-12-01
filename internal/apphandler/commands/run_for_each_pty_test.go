@@ -447,7 +447,6 @@ func (ptyHostStub) TryDispatchAuxiliaryScreens(string) bool                     
 func (ptyHostStub) ActionFromKeyEvent(*tcell.EventKey) string                   { return "" }
 func (ptyHostStub) ToggleLeaderMenu()                                           {}
 func (ptyHostStub) DispatchLeaderLetter(*tcell.EventKey) bool                   { return false }
-func (ptyHostStub) ToggleViMotionKey(*tcell.EventKey) bool                      { return false }
 
 var _ Host = ptyHostStub{}
 

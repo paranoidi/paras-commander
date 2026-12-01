@@ -288,29 +288,9 @@ func (a *App) dispatchLeaderLetterDirectFire(event *tcell.EventKey) bool {
 	return true
 }
 
-// viMotionToggleKey flips vi-motion when event is [main]'s panel.vi-motion-toggle key and
-// [ui] vi_motion is on. Views call it before their own key dispatch so the global toggle works there.
-func (a *App) viMotionToggleKey(event *tcell.EventKey) bool {
-	if !a.config.UI.ViMotion {
-		return false
-	}
-	if id, ok := a.keys.Global.Lookup(event); !ok || id != keymap.ActionPanelViMotionToggle {
-		return false
-	}
-	a.toggleViMotion()
-	return true
-}
-
-// toggleViMotion flips vi-motion mode; a no-op when [ui] vi_motion is off.
-func (a *App) toggleViMotion() {
-	if a.config.UI.ViMotion {
-		a.model.ViMotionMode = !a.model.ViMotionMode
-	}
-}
-
 // dispatchAuxiliaryViewCommonKeys handles the key/action set shared by every auxiliary view's key
-// handler (Compare, Dedup, Messages): app quit, quit-immediate, F9 menu, leader-menu toggle,
-// vi-motion leader-letter direct-fire, and F-key menu shortcuts. Returns handled=true when event
+// handler (Compare, Dedup, Unique, Copies, Messages): app quit, quit-immediate, F9 menu,
+// leader-menu toggle, vi-motion toggle, vi-motion leader-letter direct-fire, and F-key menu shortcuts. Returns handled=true when event
 // was fully handled here, in which case the caller should return result immediately; otherwise the
 // caller continues with its own view-specific dispatch.
 func (a *App) dispatchAuxiliaryViewCommonKeys(event *tcell.EventKey, nextAction string) (result, handled bool) {
@@ -330,6 +310,10 @@ func (a *App) dispatchAuxiliaryViewCommonKeys(event *tcell.EventKey, nextAction 
 	}
 	if nextAction == keymap.ActionAppCopyMenu {
 		a.toggleCopyMenu()
+		return false, true
+	}
+	if nextAction == keymap.ActionPanelViMotionToggle {
+		a.dispatch(nextAction)
 		return false, true
 	}
 	if a.dispatchLeaderLetterDirectFire(event) {

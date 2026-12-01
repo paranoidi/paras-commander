@@ -262,7 +262,8 @@ func (h *Handler) HandleFilePreviewViewKey(event *tcell.EventKey) (quit bool) {
 			return false
 		}
 	}
-	if h.host.ToggleViMotionKey(event) {
+	if nextAction == keymap.ActionPanelViMotionToggle {
+		h.host.Dispatch(nextAction)
 		return false
 	}
 

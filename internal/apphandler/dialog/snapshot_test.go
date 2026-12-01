@@ -119,7 +119,6 @@ func (f *identityTestHost) ActionFromKeyEvent(*tcell.EventKey) string   { return
 func (f *identityTestHost) ActionForPreviewMenuKey(rune) (string, bool) { return "", false }
 func (f *identityTestHost) ToggleLeaderMenu()                           {}
 func (f *identityTestHost) DispatchLeaderLetter(*tcell.EventKey) bool   { return false }
-func (f *identityTestHost) ToggleViMotionKey(*tcell.EventKey) bool      { return false }
 func (f *identityTestHost) SetUnsupportedMessage(string)                {}
 func (f *identityTestHost) RefreshBothPanels()                          {}
 func (f *identityTestHost) RequestBothPanelsVolumeSpaceRefreshAsync()   {}

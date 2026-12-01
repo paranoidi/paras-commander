@@ -346,9 +346,6 @@ func (h *Handler) HandleJobsViewKey(event *tcell.EventKey) bool {
 		h.handleJobsMaximizedKey(event)
 		return false
 	}
-	if h.host.ToggleViMotionKey(event) {
-		return false
-	}
 	// Esc closes this screen only; it must not run the global quit action even if
 	// the user binds quit to Esc in keybindings.toml.
 	switch event.Key() {
@@ -410,7 +407,7 @@ func (h *Handler) HandleJobsViewKey(event *tcell.EventKey) bool {
 	if nextAction != "" && h.host.TryDispatchAuxiliaryScreens(nextAction) {
 		return false
 	}
-	if nextAction == keymap.ActionPanelExternalBrowser {
+	if nextAction == keymap.ActionPanelExternalBrowser || nextAction == keymap.ActionPanelViMotionToggle {
 		h.host.Dispatch(nextAction)
 		return false
 	}

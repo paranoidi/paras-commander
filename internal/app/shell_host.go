@@ -48,7 +48,3 @@ func (h appShellHost) ToggleLeaderMenu() { h.app.toggleBuiltinLeaderMenu() }
 func (h appShellHost) DispatchLeaderLetter(event *tcell.EventKey) bool {
 	return h.app.dispatchLeaderLetterDirectFire(event)
 }
-
-func (h appShellHost) ToggleViMotionKey(event *tcell.EventKey) bool {
-	return h.app.viMotionToggleKey(event)
-}

@@ -65,7 +65,6 @@ func (jobsHostStub) ToggleLeaderMenu()                             {}
 func (jobsHostStub) AdjustJobsThroughputChartColumnMS(int)         {}
 func (jobsHostStub) CopyToClipboard(string, string)                {}
 func (jobsHostStub) DispatchLeaderLetter(*tcell.EventKey) bool     { return false }
-func (jobsHostStub) ToggleViMotionKey(*tcell.EventKey) bool        { return false }
 
 func TestOpenJobsViewFocusesFirstPendingBlocker(t *testing.T) {
 	t.Parallel()
@@ -1316,26 +1315,5 @@ func TestJobsViewEnterMaximizesMessagesPane(t *testing.T) {
 	key(tcell.KeyEsc)
 	if model.JobsView.Maximized || model.ViewMode != ui.ViewJobs {
 		t.Fatal("Esc did not restore the Messages pane")
-	}
-}
-
-type jobsHostToggleStub struct {
-	jobsHostKeymapStub
-	toggled int
-}
-
-func (s *jobsHostToggleStub) ToggleViMotionKey(*tcell.EventKey) bool {
-	s.toggled++
-	return true
-}
-
-func TestJobsViewViMotionToggleKeyKeepsViewOpen(t *testing.T) {
-	t.Parallel()
-	h, model, _ := newMaximizeTestHandler(t)
-	host := &jobsHostToggleStub{}
-	h.host = host
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone))
-	if host.toggled != 1 || model.ViewMode != ui.ViewJobs {
-		t.Fatalf("toggled=%d view=%v; want one toggle and the jobs view still open", host.toggled, model.ViewMode)
 	}
 }

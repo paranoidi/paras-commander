@@ -61,7 +61,6 @@ func (f *fakeHost) HandleQuit() bool                            { return true }
 func (f *fakeHost) HandleQuitImmediate() bool                   { return true }
 func (f *fakeHost) Dispatch(string)                             {}
 func (f *fakeHost) ActionFromKeyEvent(*tcell.EventKey) string   { return "" }
-func (f *fakeHost) ToggleViMotionKey(*tcell.EventKey) bool      { return false }
 func (f *fakeHost) ActionForPreviewMenuKey(rune) (string, bool) { return "", false }
 func (f *fakeHost) FocusedPanel() *panel.State {
 	if f.model.ActivePanel == ui.SecondaryPanel {
