@@ -1661,7 +1661,7 @@ func (h *Handler) AddFlattenJob(req FlattenJobRequest) {
 		Status:             jobs.StatusQueued,
 		Sources:            srcLocs,
 		Destination:        destLoc,
-		DestIsDir:          ops.DestinationIsDirAtEnqueue(destLoc),
+		DestIsDir:          true, // ExecuteFlatten creates a missing destination directory
 		FlattenRemoveEmpty: req.RemoveEmpty,
 		FlattenRecursive:   req.Recursive,
 	}

@@ -333,3 +333,38 @@ func TestExecuteFlattenKeepsTempWhenRootRemains(t *testing.T) {
 		t.Fatalf("temp = %q, %v", got, rerr)
 	}
 }
+
+func TestExecuteFlattenCreatesMissingDestination(t *testing.T) {
+	t.Parallel()
+	d := t.TempDir()
+	root := filepath.Join(d, "src", "maple")
+	writeTestFile(t, filepath.Join(root, "acorn.txt"), "a")
+	writeTestFile(t, filepath.Join(root, "birch.txt"), "b")
+	dest := filepath.Join(d, "harbor")
+	if _, err := runFlatten(t, root, dest, true, true, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"acorn.txt", "birch.txt"} {
+		if _, err := os.Stat(filepath.Join(dest, name)); err != nil {
+			t.Fatalf("missing %q in created destination: %v", name, err)
+		}
+	}
+}
+
+func TestExecuteFlattenRefusesFileDestination(t *testing.T) {
+	t.Parallel()
+	d := t.TempDir()
+	root := filepath.Join(d, "src", "maple")
+	writeTestFile(t, filepath.Join(root, "acorn.txt"), "a")
+	dest := filepath.Join(d, "lantern.txt")
+	writeTestFile(t, dest, "keep")
+	if _, err := runFlatten(t, root, dest, true, true, nil); err == nil {
+		t.Fatal("flatten onto a file: want error")
+	}
+	if b, _ := os.ReadFile(dest); string(b) != "keep" {
+		t.Fatalf("destination file changed: %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(root, "acorn.txt")); err != nil {
+		t.Fatalf("source moved: %v", err)
+	}
+}

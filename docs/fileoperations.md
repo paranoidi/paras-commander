@@ -240,7 +240,9 @@ the same way.
 Needs a selection of directories only. The dialog asks for the destination and
 two options: **recursive** (take files from all depths instead of only the
 immediate children) and **remove empty directories** afterwards (defaults
-`flatten_recursive`, `flatten_remove_empty_dirs`). Files that already exist
+`flatten_recursive`, `flatten_remove_empty_dirs`). A destination directory
+that does not exist yet is created (its parent must exist); a destination that
+is a file stops the job before anything moves. Files that already exist
 at the destination go through the normal conflict prompt. Progress shows a
 count of moved items without a total.
 

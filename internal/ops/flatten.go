@@ -81,12 +81,11 @@ func ExecuteFlatten(ctx context.Context, roots []pathloc.Path, dest pathloc.Path
 	if err := ValidateFlattenTarget(roots, dest); err != nil {
 		return 0, 0, err
 	}
-	destIsDir, err := destinationIsDir(ctx, dest)
-	if err != nil {
+	if err := ensureDir(ctx, "flatten", dest); err != nil {
 		return 0, 0, err
 	}
 	w := &flattenWalk{
-		roots: roots, dest: dest, destIsDir: destIsDir, recursive: recursive, removeEmpty: removeEmpty,
+		roots: roots, dest: dest, recursive: recursive, removeEmpty: removeEmpty,
 		moveRun: moveRun{opts: opts, throttle: throttle, progress: progress, resolver: resolver, diskWait: diskWait},
 	}
 	for i, root := range roots {
@@ -95,14 +94,13 @@ func ExecuteFlatten(ctx context.Context, roots []pathloc.Path, dest pathloc.Path
 			return w.doneFiles, w.doneBytes, err
 		}
 	}
-	err = w.finishDeferred(ctx)
+	err := w.finishDeferred(ctx)
 	return w.doneFiles, w.doneBytes, err
 }
 
 type flattenWalk struct {
 	roots                  []pathloc.Path
 	dest                   pathloc.Path
-	destIsDir              bool
 	recursive, removeEmpty bool
 	moveRun
 	doneFiles int
@@ -110,11 +108,9 @@ type flattenWalk struct {
 	deferred  []pathloc.Path
 }
 
-// dstFor is the flatten destination of child; dest was resolved once, so no per-entry Stat.
+// dstFor is the flatten destination of child: dest is always a directory (ensureDir), so no
+// per-entry Stat.
 func (w *flattenWalk) dstFor(child pathloc.Path) (pathloc.Path, error) {
-	if !w.destIsDir {
-		return w.dest, nil
-	}
 	return w.dest.Join(child.Base())
 }
 

@@ -88,7 +88,7 @@ func ExecuteUnflatten(ctx context.Context, sources []pathloc.Path, opts Options,
 		if !ok {
 			return doneFiles, doneBytes, &Error{Op: "unflatten", Text: fmt.Sprintf("%s has no extension", src.Base())}
 		}
-		if err := ensureUnflattenDir(ctx, dir); err != nil {
+		if err := ensureDir(ctx, "unflatten", dir); err != nil {
 			return doneFiles, doneBytes, err
 		}
 		dst, err := dir.Join(src.Base())
@@ -103,24 +103,24 @@ func ExecuteUnflatten(ctx context.Context, sources []pathloc.Path, opts Options,
 	return doneFiles, doneBytes, nil
 }
 
-// ensureUnflattenDir creates dir when nothing is there and accepts an existing directory (a
-// symlink to one included); anything else is an error naming dir.
-func ensureUnflattenDir(ctx context.Context, dir pathloc.Path) error {
+// ensureDir creates dir when nothing is there and accepts an existing directory (a symlink to one
+// included); anything else is an error naming dir, reported under op.
+func ensureDir(ctx context.Context, op string, dir pathloc.Path) error {
 	ent, err := statEntryFollow(ctx, dir)
 	switch {
 	case err == nil && ent.Type == fsbackend.EntryDirectory:
 		return nil
 	case err == nil:
-		return &Error{Op: "unflatten", Text: fmt.Sprintf("%q exists and is not a directory", dir.String())}
+		return &Error{Op: op, Text: fmt.Sprintf("%q exists and is not a directory", dir.String())}
 	case !isNotExist(err):
-		return &Error{Op: "unflatten", Text: fmt.Sprintf("stat %q: %v", dir.String(), err), Err: err}
+		return &Error{Op: op, Text: fmt.Sprintf("stat %q: %v", dir.String(), err), Err: err}
 	}
 	be, err := backendFor(dir)
 	if err != nil {
 		return err
 	}
 	if err := be.Mkdir(ctx, dir, 0o755); err != nil {
-		return &Error{Op: "unflatten", Text: fmt.Sprintf("mkdir %q: %v", dir.String(), err), Err: err}
+		return &Error{Op: op, Text: fmt.Sprintf("mkdir %q: %v", dir.String(), err), Err: err}
 	}
 	reportCreated(ctx, dir)
 	return nil
