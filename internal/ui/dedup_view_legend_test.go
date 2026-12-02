@@ -162,3 +162,44 @@ func TestDedupLastCopyLegendOnlyWhenGroupAllMarked(t *testing.T) {
 		t.Fatalf("legend = %q, want no last-copy text", got)
 	}
 }
+
+func TestDedupRenamedGroupShowsIconAndLegend(t *testing.T) {
+	styles := theme.Default()
+	d := &DedupRowData{Kind: DedupRowFile, Renamed: true}
+	icons := dedupRowSuffixIcons(styles, dedupPaneParams{}, d, false, false)
+	if len(icons) != 1 || icons[0].Icon != styles.IconFilelistRenamed() {
+		t.Fatalf("icons = %+v", icons)
+	}
+	if got := dedupRowLegend(styles, dedupPaneParams{}, comparepkg.DedupSnapshot{}, d, false, false); !strings.Contains(got, dedupLegendRenamed) {
+		t.Fatalf("legend = %q", got)
+	}
+	if got := dedupRowSuffixIcons(styles, dedupPaneParams{}, &DedupRowData{Kind: DedupRowFile}, false, false); len(got) != 0 {
+		t.Fatalf("plain row icons = %+v", got)
+	}
+
+	mk := func(rels ...string) comparepkg.DedupGroup {
+		g := comparepkg.DedupGroup{Size: 4}
+		for _, r := range rels {
+			g.Files = append(g.Files, comparepkg.DedupFile{Rel: r, Abs: pathloc.MustParse("/scan/" + r)})
+		}
+		return g
+	}
+	renamed := mk("alpha/meadow.txt", "beta/lantern.txt")
+	same := mk("alpha/harbor.txt", "beta/harbor.txt")
+	if !dedupGroupRenamed(renamed) || dedupGroupRenamed(same) {
+		t.Fatalf("dedupGroupRenamed renamed=%v same=%v", dedupGroupRenamed(renamed), dedupGroupRenamed(same))
+	}
+	snap := comparepkg.DedupSnapshot{Phase: comparepkg.DedupDone, Root: pathloc.MustParse("/scan"), Groups: []comparepkg.DedupGroup{renamed, same}}
+	for _, treeDirs := range []bool{true, false} {
+		rows, _ := DedupRowsFromSnapshot(snap, DedupViewState{TreeDirs: treeDirs})
+		for _, r := range rows {
+			if r.Value.Kind != DedupRowFile {
+				continue
+			}
+			want := r.Value.GroupIdx == 0
+			if r.Value.Renamed != want {
+				t.Fatalf("treeDirs %v: row %s Renamed=%v, want %v", treeDirs, r.Value.AbsKey, r.Value.Renamed, want)
+			}
+		}
+	}
+}

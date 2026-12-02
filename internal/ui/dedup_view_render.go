@@ -540,6 +540,7 @@ const (
 	dedupLegendPinned        = "pinned"
 	dedupLegendRangeAnchor   = "range start"
 	dedupLegendPotential     = "potential duplicate, only size and sample compared"
+	dedupLegendRenamed       = "copies have different names"
 	dedupLegendLastCopy      = "no copy left if deleted"
 )
 
@@ -552,7 +553,7 @@ type dedupSuffixIcon struct {
 }
 
 // dedupRowSuffixIcons is the single source for a row's duplicate-dir, skipped-items,
-// potential-duplicate, last-copy and (always last) related-copy icons, in paint order; drawDedupPathColumn paints it and dedupRowLegend explains it.
+// potential-duplicate, renamed-copies, last-copy and (always last) related-copy icons, in paint order; drawDedupPathColumn paints it and dedupRowLegend explains it.
 func dedupRowSuffixIcons(styles *theme.Theme, p dedupPaneParams, d *DedupRowData, hinted, groupAllMarked bool) []dedupSuffixIcon {
 	var out []dedupSuffixIcon
 	if d.DirDup != comparepkg.DirNone {
@@ -567,6 +568,9 @@ func dedupRowSuffixIcons(styles *theme.Theme, p dedupPaneParams, d *DedupRowData
 	}
 	if d.Potential {
 		out = append(out, dedupSuffixIcon{Icon: styles.IconDedupPotential(), Style: styles.PanelDedupPotential, Legend: dedupLegendPotential})
+	}
+	if d.Kind == DedupRowFile && d.Renamed {
+		out = append(out, dedupSuffixIcon{Icon: styles.IconFilelistRenamed(), Style: styles.PanelDedupFullDirContent, Legend: dedupLegendRenamed})
 	}
 	if groupAllMarked {
 		out = append(out, dedupSuffixIcon{Icon: styles.IconDedupLastCopy(), Style: styles.PanelDedupRowAllMarked, Legend: dedupLegendLastCopy})

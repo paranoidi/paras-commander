@@ -6,6 +6,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 	"github.com/paranoidi/paras-commander/internal/selstrip"
 	"iter"
+	"path"
 	"slices"
 	"strings"
 
@@ -32,6 +33,7 @@ type DedupRowData struct {
 	Size        int64                // file rows: group content size (mark accounting)
 	Copies      int
 	Potential   bool                    // file rows: the group is a potential duplicate set
+	Renamed     bool                    // file rows: the group's copies do not all share one base name
 	DirDup      comparepkg.DedupDirKind // dir rows: whole directory duplicates another (exact or content-only)
 	DirHidden   bool                    // dir rows: DirDup member holds entries the scan skipped
 	DupCount    int                     // dir rows: duplicate files in the subtree
@@ -270,6 +272,21 @@ func DedupDepthCounts(snap comparepkg.DedupSnapshot, view DedupViewState) []int 
 	return t.depthCounts
 }
 
+// dedupGroupRenamed reports whether the group's copies do not all share one
+// base name.
+func dedupGroupRenamed(g comparepkg.DedupGroup) bool {
+	if len(g.Files) == 0 {
+		return false
+	}
+	base := path.Base(g.Files[0].Rel)
+	for _, f := range g.Files[1:] {
+		if path.Base(f.Rel) != base {
+			return true
+		}
+	}
+	return false
+}
+
 // dedupGroupRoots builds one root node per duplicate group; the group's first
 // file is the header row and the remaining copies are its children.
 func dedupGroupRoots(snap comparepkg.DedupSnapshot, idxs []int, sortByWasted bool) []treeflat.Node[*DedupRowData] {
@@ -286,6 +303,7 @@ func dedupGroupRoots(snap comparepkg.DedupSnapshot, idxs []int, sortByWasted boo
 	roots := make([]treeflat.Node[*DedupRowData], 0, len(idxs))
 	for _, gi := range idxs {
 		g := snap.Groups[gi]
+		renamed := dedupGroupRenamed(g)
 		root := treeflat.Node[*DedupRowData]{
 			ID: dedupGroupID(g),
 			Value: &DedupRowData{
@@ -296,6 +314,7 @@ func dedupGroupRoots(snap comparepkg.DedupSnapshot, idxs []int, sortByWasted boo
 				Size:      g.Size,
 				Copies:    len(g.Files),
 				Potential: g.Potential,
+				Renamed:   renamed,
 				ShowSize:  true,
 				Display:   g.Files[0].Rel,
 			},
@@ -311,6 +330,7 @@ func dedupGroupRoots(snap comparepkg.DedupSnapshot, idxs []int, sortByWasted boo
 					Size:      g.Size,
 					Copies:    len(g.Files),
 					Potential: g.Potential,
+					Renamed:   renamed,
 					Display:   f.Rel,
 				},
 			})
@@ -331,8 +351,14 @@ type dedupDirBuild struct {
 // leaves are the files themselves. marks is dedupIndex.marks.
 func dedupDirRoots(snap comparepkg.DedupSnapshot, marks map[string]dedupDirMark, files iter.Seq2[int, comparepkg.DedupFile]) []treeflat.Node[*DedupRowData] {
 	root := &dedupDirBuild{}
+	renamedByGroup := map[int]bool{}
 	for gi, f := range files {
 		g := snap.Groups[gi]
+		renamed, seen := renamedByGroup[gi]
+		if !seen {
+			renamed = dedupGroupRenamed(g)
+			renamedByGroup[gi] = renamed
+		}
 		parts := strings.Split(f.Rel, "/")
 		cur := root
 		for _, part := range parts[:len(parts)-1] {
@@ -356,6 +382,7 @@ func dedupDirRoots(snap comparepkg.DedupSnapshot, marks map[string]dedupDirMark,
 				Size:      g.Size,
 				Copies:    len(g.Files),
 				Potential: g.Potential,
+				Renamed:   renamed,
 				ShowSize:  true,
 				Display:   parts[len(parts)-1],
 			},
