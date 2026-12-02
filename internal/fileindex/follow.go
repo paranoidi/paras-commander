@@ -17,11 +17,6 @@ import (
 const (
 	// tempMovePrefix names the throw-away record names a chained batch of renames passes through.
 	tempMovePrefix = ".pc-fileindex-move-"
-	// busyRetries and busyBackoff bound how long a record change waits for another writer (a scan
-	// committing a batch): SQLite refuses a deferred transaction that became stale at once instead
-	// of waiting for its busy timeout.
-	busyRetries = 20
-	busyBackoff = 50 * time.Millisecond
 	// applyPause is the wait after a pass that changed records: the batches arriving meanwhile
 	// join one pass, so a job reporting many small changes costs a few panel reloads, not one each.
 	applyPause = 200 * time.Millisecond
@@ -303,26 +298,17 @@ func removeRecord(d *db.DB, p string, likelyDir bool) bool {
 	if !ok {
 		return false
 	}
-	return retryBusy(func() (err error) {
-		if dir {
-			_, err = d.RemoveTree(p)
-		} else {
-			_, err = d.RemoveInstance(p)
-		}
-		return err
-	}) == nil // fs.ErrNotExist: not indexed after all
-}
-
-// retryBusy runs fn again while SQLite reports the database busy, up to busyRetries times.
-func retryBusy(fn func() error) error {
-	err := fn()
-	for i := 0; i < busyRetries && isBusy(err); i++ {
-		time.Sleep(busyBackoff)
-		err = fn()
+	var err error
+	if dir {
+		_, err = d.RemoveTree(p)
+	} else {
+		_, err = d.RemoveInstance(p)
 	}
-	return err
+	return err == nil // fs.ErrNotExist: not indexed after all
 }
 
+// isBusy reports a write that outwaited the index's busy timeout (fileindex's write
+// transactions wait for another writer, such as a scan committing a batch).
 func isBusy(err error) bool {
 	return err != nil && (strings.Contains(err.Error(), "SQLITE_BUSY") || strings.Contains(err.Error(), "database is locked"))
 }
@@ -367,12 +353,11 @@ func moveRecords(d *db.DB, moves []move) (changed bool) {
 // indexed directory merges, which db.Move does.
 func moveRecord(d *db.DB, from, to string, dir bool) bool {
 	if !dir {
-		err := retryBusy(func() error { _, err := d.RemoveInstance(to); return err })
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if _, err := d.RemoveInstance(to); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return false
 		}
 	}
-	move := func() error { return retryBusy(func() error { _, err := d.Move(from, to, nil); return err }) }
+	move := func() error { _, err := d.Move(from, to, nil); return err }
 	err := move()
 	if err == nil {
 		return true
@@ -382,12 +367,13 @@ func moveRecord(d *db.DB, from, to string, dir bool) bool {
 	}
 	// rename(2) only lands a directory on an empty one, so records clashing at the target are stale.
 	if strings.Contains(err.Error(), "Cannot merge") {
-		removed := retryBusy(func() error { _, err := d.RemoveTree(to); return err })
+		_, removed := d.RemoveTree(to)
 		if removed == nil && move() == nil {
 			return true
 		}
 	}
 	// The directory is gone from here whatever the records say: no ghost stays. A scan of the
 	// destination records it there.
-	return retryBusy(func() error { _, err := d.RemoveTree(from); return err }) == nil
+	_, err = d.RemoveTree(from)
+	return err == nil
 }
