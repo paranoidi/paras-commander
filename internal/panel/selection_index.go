@@ -58,7 +58,7 @@ func (s *State) MergeOffListingMeta(meta map[string]localfs.Entry) {
 		return
 	}
 	selected := make(map[string]bool, len(s.SelectedPaths))
-	for _, p := range s.selectedPathsSorted() {
+	for _, p := range s.selectedPathsCanonical() {
 		selected[p] = true
 	}
 	merged := make(map[string]localfs.Entry, len(s.offListingMeta)+len(meta))

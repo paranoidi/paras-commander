@@ -116,7 +116,6 @@ func (h *Handler) useRemoteFileOp(paths ...string) bool {
 
 func (h *Handler) nextRemoteFileOpGen() uint64 {
 	h.remoteFileOpGen++
-	h.probePending = false
 	return h.remoteFileOpGen
 }
 
@@ -124,13 +123,12 @@ func (h *Handler) nextRemoteFileOpGen() uint64 {
 // which ApplyRemoteFileOp then settles.
 func (h *Handler) nextProbeGen() uint64 {
 	gen := h.nextRemoteFileOpGen()
-	h.probePending = true
+	h.probeGen = gen
 	return gen
 }
 
 func (h *Handler) invalidateRemoteFileOp() {
 	h.remoteFileOpGen++
-	h.probePending = false
 }
 
 // FileOpPending reports whether a file operation still waits for its worker: a destination
@@ -138,7 +136,8 @@ func (h *Handler) invalidateRemoteFileOp() {
 // resolve (ApplySelectionResolve) is yet to be applied. Tests use it to know when to drain the
 // event queue.
 func (h *Handler) FileOpPending() bool {
-	return h.probePending || h.selectionPending
+	return (h.probeGen != 0 && h.probeGen == h.remoteFileOpGen) ||
+		(h.selectionPendingGen != 0 && h.selectionPendingGen == h.selectionResolveGen)
 }
 
 // ApplyRemoteFileOp applies a background mkdir/rename/dest-probe unless a newer
@@ -147,7 +146,7 @@ func (h *Handler) ApplyRemoteFileOp(p RemoteFileOpPayload) {
 	if p.Gen != h.remoteFileOpGen {
 		return
 	}
-	h.probePending = false
+	h.probeGen = 0
 	switch p.Kind {
 	case RemoteFileOpMkdir:
 		h.applyRemoteMkdir(p)
@@ -250,9 +249,11 @@ func (h *Handler) startTransferProbe(st transferProbeApply) {
 	destLoc := st.destLoc
 	flat := st.flat
 	go func() {
-		nSelf, destIsDir := selfTargetAndDestDir(backend, srcLocs, destLoc, flat)
-		st.nSelf = nSelf
-		st.destIsDir = destIsDir
+		if st.selfRename {
+			st.destIsDir = destIsDirProbe(backend, destLoc) // applyTransferProbe ignores the self count
+		} else {
+			st.nSelf, st.destIsDir = selfTargetAndDestDir(backend, srcLocs, destLoc, flat)
+		}
 		if screen == nil {
 			return
 		}
@@ -268,10 +269,10 @@ func (h *Handler) applyTransferProbe(p RemoteFileOpPayload) {
 		return
 	}
 	if st.selfRename {
-		h.enqueueTransfer(st, st.destIsDir)
+		h.enqueueTransfer(st)
 		return
 	}
-	h.finishTransferEnqueue(st, st.nSelf, st.destIsDir)
+	h.finishTransferEnqueue(st)
 }
 
 // startDuplicateProbe stats the duplicate's new path off the UI goroutine, then queues the copy
@@ -410,33 +411,10 @@ func destIsDirProbe(backend fsbackend.Backend, dest pathloc.Path) bool {
 }
 
 // selfTargetAndDestDir is the transfer probe's worker body: how many sources would land on
-// themselves in dest, and whether dest is a directory.
+// themselves in dest, and whether dest is a directory (one stat for both).
 func selfTargetAndDestDir(backend fsbackend.Backend, sources []pathloc.Path, dest pathloc.Path, flat bool) (nSelf int, destIsDir bool) {
-	if backend != nil {
-		destIsDir = destIsDirProbe(backend, dest)
-		return selfTargetCountWithDestDir(sources, dest, flat, destIsDir), destIsDir
-	}
-	return ops.SelfTargetCount(sources, dest, flat), destIsDirProbe(nil, dest)
-}
-
-func selfTargetCountWithDestDir(sources []pathloc.Path, destDir pathloc.Path, flatDestNames, destIsDir bool) int {
-	var root pathloc.Path
-	if !flatDestNames {
-		root = ops.TransferNameRoot(sources)
-	}
-	n := 0
-	for _, src := range sources {
-		dst := destDir
-		if destIsDir {
-			if child, err := destDir.Join(ops.TransferDestName(src, root)); err == nil {
-				dst = child
-			}
-		}
-		if ops.PathsEquivalent(src, dst) {
-			n++
-		}
-	}
-	return n
+	destIsDir = destIsDirProbe(backend, dest)
+	return ops.SelfTargetCountWithDestDir(sources, dest, flat, destIsDir), destIsDir
 }
 
 func remoteIsNotExist(err error) bool {
@@ -452,9 +430,9 @@ func remoteIsNotExist(err error) bool {
 
 // finishTransferEnqueue continues a transfer confirm with the probe's facts: a self-targeting
 // single source switches the dialog to its rename phase, anything else is queued.
-func (h *Handler) finishTransferEnqueue(st transferProbeApply, nSelf int, destIsDir bool) {
+func (h *Handler) finishTransferEnqueue(st transferProbeApply) {
 	d := &h.model.TransferDialog
-	if nSelf > 0 {
+	if st.nSelf > 0 {
 		if len(st.sources) > 1 {
 			h.host.SetTransientMessage("Cannot transfer multiple items when some would overwrite themselves", ui.MessageUrgencyWarn)
 			return
@@ -475,13 +453,13 @@ func (h *Handler) finishTransferEnqueue(st transferProbeApply, nSelf int, destIs
 		h.model.DestinationTargetSecondary = false
 		return
 	}
-	h.enqueueTransfer(st, destIsDir)
+	h.enqueueTransfer(st)
 }
 
 // enqueueTransfer queues the confirmed transfer, then closes the dialog and reports it.
-func (h *Handler) enqueueTransfer(st transferProbeApply, destIsDir bool) {
+func (h *Handler) enqueueTransfer(st transferProbeApply) {
 	sourcesCopy := append([]string(nil), st.sources...)
-	if !h.AddTransferJob(st.jobType, sourcesCopy, st.dest, st.startPaused, st.preserve, destIsDir) {
+	if !h.AddTransferJob(st.jobType, sourcesCopy, st.dest, st.startPaused, st.preserve, st.destIsDir) {
 		return // refused (shown); the dialog stays open so the destination can change
 	}
 	h.transferQueued(st.jobType, sourcesCopy)

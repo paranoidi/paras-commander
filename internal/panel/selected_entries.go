@@ -7,8 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
-// selectedPathsSorted returns the canonical selected paths in sorted order.
-func (s *State) selectedPathsSorted() []string {
+// selectedPathsCanonical returns the canonical selected paths in map order.
+func (s *State) selectedPathsCanonical() []string {
 	paths := make([]string, 0, len(s.SelectedPaths))
 	for path, on := range s.SelectedPaths {
 		if !on {
@@ -20,6 +20,12 @@ func (s *State) selectedPathsSorted() []string {
 		}
 		paths = append(paths, path)
 	}
+	return paths
+}
+
+// selectedPathsSorted returns the canonical selected paths in sorted order.
+func (s *State) selectedPathsSorted() []string {
+	paths := s.selectedPathsCanonical()
 	sort.Strings(paths)
 	return paths
 }
@@ -40,11 +46,12 @@ func (s *State) UnresolvedSelectedPaths() []string {
 		return nil
 	}
 	var out []string
-	for _, path := range s.selectedPathsSorted() {
+	for _, path := range s.selectedPathsCanonical() {
 		if _, ok := s.knownEntry(path); !ok {
 			out = append(out, path)
 		}
 	}
+	sort.Strings(out)
 	return out
 }
 

@@ -9,32 +9,27 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
-// selectionActionTitles are the file-operation actions that resolve the focused panel's selection
-// (ops.ResolveSource), with the title of the error toast a failed resolve shows.
-var selectionActionTitles = map[string]string{
-	keymap.ActionFileRename:           "Mass rename",
-	keymap.ActionFileDelete:           "Delete",
-	keymap.ActionFileMkdir:            "Mkdir",
-	keymap.ActionFileChmod:            "Chmod",
-	keymap.ActionFileChown:            "Chown",
-	keymap.ActionFileExtract:          "Extract",
-	keymap.ActionFileRsync:            "Rsync",
-	keymap.ActionFileFlatten:          "Flatten",
-	keymap.ActionFileUnflatten:        "Unflatten",
-	keymap.ActionCopy:                 "Copy",
-	keymap.ActionMove:                 "Move",
-	keymap.ActionFileDuplicate:        "Duplicate",
-	keymap.ActionFileRunForEach:       "Run for each",
-	keymap.ActionFileMkdirOpenInOther: "Mkdir",
-}
-
-// localOnlySelectionActions refuse a remote panel before they resolve its selection, so a remote
-// panel has nothing to wait for.
-var localOnlySelectionActions = map[string]bool{
-	keymap.ActionFileRename:     true,
-	keymap.ActionFileChmod:      true,
-	keymap.ActionFileChown:      true,
-	keymap.ActionFileRunForEach: true,
+// selectionActions are the file-operation actions that resolve the focused panel's selection
+// (ops.ResolveSource): title heads the error toast of a failed resolve; localOnly actions refuse
+// a remote panel before they resolve its selection, so a remote panel has nothing to wait for.
+var selectionActions = map[string]struct {
+	title     string
+	localOnly bool
+}{
+	keymap.ActionFileRename:           {"Mass rename", true},
+	keymap.ActionFileDelete:           {"Delete", false},
+	keymap.ActionFileMkdir:            {"Mkdir", false},
+	keymap.ActionFileChmod:            {"Chmod", true},
+	keymap.ActionFileChown:            {"Chown", true},
+	keymap.ActionFileExtract:          {"Extract", false},
+	keymap.ActionFileRsync:            {"Rsync", false},
+	keymap.ActionFileFlatten:          {"Flatten", false},
+	keymap.ActionFileUnflatten:        {"Unflatten", false},
+	keymap.ActionCopy:                 {"Copy", false},
+	keymap.ActionMove:                 {"Move", false},
+	keymap.ActionFileDuplicate:        {"Duplicate", false},
+	keymap.ActionFileRunForEach:       {"Run for each", true},
+	keymap.ActionFileMkdirOpenInOther: {"Mkdir", false},
 }
 
 // SelectionResolvePayload carries the worker's stat results for a selection kept after navigating
@@ -55,17 +50,17 @@ type SelectionResolvePayload struct {
 // deferForSelectionResolve reports whether actionID was set aside by AwaitSelectionResolve: it
 // takes the focused panel's selection and the panel does not know all of it.
 func (h *Handler) deferForSelectionResolve(actionID string) bool {
-	title, ok := selectionActionTitles[actionID]
+	act, ok := selectionActions[actionID]
 	if !ok {
 		return false
 	}
 	if _, ownFiles := h.viewSource(); ownFiles {
 		return false // a view lists its own files: the panel's selection is not the source
 	}
-	if localOnlySelectionActions[actionID] && !h.host.FocusedPanel().Path.IsLocal() {
+	if act.localOnly && !h.host.FocusedPanel().Path.IsLocal() {
 		return false
 	}
-	return h.AwaitSelectionResolve(title, func() { h.dispatchFileOp(actionID) })
+	return h.AwaitSelectionResolve(act.title, func() { h.dispatchFileOp(actionID) })
 }
 
 // AwaitSelectionResolve reports whether then was set aside: the focused panel has no entry for
@@ -84,7 +79,7 @@ func (h *Handler) AwaitSelectionResolve(title string, then func()) bool {
 		return false
 	}
 	h.selectionResolveGen++
-	h.selectionPending = true
+	h.selectionPendingGen = h.selectionResolveGen
 	st := SelectionResolvePayload{
 		Gen: h.selectionResolveGen, SelGen: p.SelectionDerivedGen(),
 		PanelID: h.model.FocusedPanelID(), Panel: p, Title: title, Then: then,
@@ -122,7 +117,7 @@ func (h *Handler) ApplySelectionResolve(r SelectionResolvePayload) {
 	if r.Gen != h.selectionResolveGen {
 		return
 	}
-	h.selectionPending = false
+	h.selectionPendingGen = 0
 	p := h.host.PanelByID(r.PanelID)
 	if p != r.Panel || p.SelectionDerivedGen() != r.SelGen {
 		return

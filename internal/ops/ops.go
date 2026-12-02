@@ -260,17 +260,23 @@ func ResolvedSameAsSource(src, destDir pathloc.Path) bool {
 // flatDestNames mirrors the "Flatten into destination" transfer option: when true,
 // naming is basename-only (zero root) instead of batch-relative structure.
 func SelfTargetCount(sources []pathloc.Path, destDir pathloc.Path, flatDestNames bool) int {
+	// One stat for destDir, not one per source: ResolveDestinationNamed stats the
+	// destination on every call, so a large selection on a high-latency mount would
+	// otherwise cost len(sources) x round-trip latency. Stats, so worker goroutines only.
+	destIsDir, err := destinationIsDir(context.Background(), destDir.Local())
+	if err != nil {
+		destIsDir = false
+	}
+	return SelfTargetCountWithDestDir(sources, destDir, flatDestNames, destIsDir)
+}
+
+// SelfTargetCountWithDestDir is SelfTargetCount for a caller that already knows whether destDir
+// is an existing directory (destIsDir), so it does not stat.
+func SelfTargetCountWithDestDir(sources []pathloc.Path, destDir pathloc.Path, flatDestNames, destIsDir bool) int {
 	sources, destDir = pathloc.Locals(sources), destDir.Local() // compare the files the entries name
 	var root pathloc.Path
 	if !flatDestNames {
 		root = TransferNameRoot(sources)
-	}
-	// One stat for destDir, not one per source: ResolveDestinationNamed stats the
-	// destination on every call, so a large selection on a high-latency mount would
-	// otherwise cost len(sources) x round-trip latency. Stats, so worker goroutines only.
-	destIsDir, err := destinationIsDir(context.Background(), destDir)
-	if err != nil {
-		destIsDir = false
 	}
 	n := 0
 	for _, src := range sources {

@@ -279,12 +279,12 @@ type Handler struct {
 	// selectionResolveGen tags the file-operation dispatch a background selection resolve belongs
 	// to (see deferForSelectionResolve); every dispatch bumps it, superseding a pending resolve.
 	selectionResolveGen uint64
-	// selectionPending is true from a selection resolve's start until its payload is applied or
-	// superseded.
-	selectionPending bool
-	// probePending is true from a transfer/duplicate/extract probe's start until its payload is
-	// applied or superseded.
-	probePending bool
+	// selectionPendingGen is the selectionResolveGen of a selection resolve awaiting its payload
+	// (0: none); it stops matching selectionResolveGen once a newer dispatch supersedes it.
+	selectionPendingGen uint64
+	// probeGen is the remoteFileOpGen of a transfer/duplicate/extract probe awaiting its payload
+	// (0: none); it stops matching remoteFileOpGen once superseded.
+	probeGen uint64
 	// testRemote, when set, replaces Stat/Mkdir/Rename/List used by remote workers so tests
 	// can request an SFTP password without dialing SSH.
 	testRemote fsbackend.Backend

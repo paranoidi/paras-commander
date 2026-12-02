@@ -46,7 +46,6 @@ func (h *Handler) CloseFileDialog() {
 // the panel has no entry for some selected path, so no handler stats on the UI goroutine.
 func (h *Handler) TryDispatchFileOps(actionID string) bool {
 	h.selectionResolveGen++ // a newer dispatch supersedes a pending resolve
-	h.selectionPending = false
 	if h.deferForSelectionResolve(actionID) {
 		return true
 	}
