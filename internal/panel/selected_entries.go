@@ -7,16 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
-// SelectedEntries returns selected entries in stable sorted path order.
-// Listing hits use listingByPath; off-listing paths call resolve (required when
-// any selection is off-listing). When skipMissing is true, resolve errors are skipped.
-func (s *State) SelectedEntries(skipMissing bool, resolve func(path string) (localfs.Entry, error)) ([]localfs.Entry, error) {
-	if len(s.SelectedPaths) == 0 {
-		return nil, nil
-	}
-	if resolve == nil {
-		resolve = localfs.EntryFromPath
-	}
+// selectedPathsSorted returns the canonical selected paths in sorted order.
+func (s *State) selectedPathsSorted() []string {
 	paths := make([]string, 0, len(s.SelectedPaths))
 	for path, on := range s.SelectedPaths {
 		if !on {
@@ -29,9 +21,48 @@ func (s *State) SelectedEntries(skipMissing bool, resolve func(path string) (loc
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
+	return paths
+}
+
+// knownEntry is the entry the panel already holds for path without touching the filesystem: its
+// listing (flat or tree rows), else the off-listing metadata (OffListingMetaAt).
+func (s *State) knownEntry(path string) (localfs.Entry, bool) {
+	if e, ok := s.listingEntry(path); ok {
+		return e, true
+	}
+	return s.OffListingMetaAt(path)
+}
+
+// UnresolvedSelectedPaths lists the selected paths (sorted) SelectedEntries would have to resolve
+// with a stat: found neither in the listing nor in the off-listing metadata.
+func (s *State) UnresolvedSelectedPaths() []string {
+	if len(s.SelectedPaths) == 0 {
+		return nil
+	}
+	var out []string
+	for _, path := range s.selectedPathsSorted() {
+		if _, ok := s.knownEntry(path); !ok {
+			out = append(out, path)
+		}
+	}
+	return out
+}
+
+// SelectedEntries returns selected entries in stable sorted path order.
+// Listing hits use listingByPath, then the off-listing metadata; other paths call resolve
+// (required when any selection is unresolved, see UnresolvedSelectedPaths). When skipMissing is
+// true, resolve errors are skipped.
+func (s *State) SelectedEntries(skipMissing bool, resolve func(path string) (localfs.Entry, error)) ([]localfs.Entry, error) {
+	if len(s.SelectedPaths) == 0 {
+		return nil, nil
+	}
+	if resolve == nil {
+		resolve = localfs.EntryFromPath
+	}
+	paths := s.selectedPathsSorted()
 	entries := make([]localfs.Entry, 0, len(paths))
 	for _, path := range paths {
-		if e, ok := s.listingEntry(path); ok {
+		if e, ok := s.knownEntry(path); ok {
 			entries = append(entries, e)
 			continue
 		}

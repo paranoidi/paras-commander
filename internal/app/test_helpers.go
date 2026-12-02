@@ -49,6 +49,18 @@ func applyNextInterruptEvent(t *testing.T, app *App, screen tcell.SimulationScre
 	}
 }
 
+// settleFileOpProbe applies the interrupt events a file operation's worker posts (a pending
+// copy/move/duplicate/extract destination probe, or the stat of a selection kept after navigating
+// away: the dialog opens or the job queues only once the result is applied on the event loop),
+// the way Run() would; it returns at once when nothing is pending.
+func settleFileOpProbe(t *testing.T, app *App) {
+	t.Helper()
+	if !app.dialogCtrl.FileOpPending() {
+		return
+	}
+	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 2*time.Second, func() bool { return !app.dialogCtrl.FileOpPending() })
+}
+
 // drainInterruptEventsUntil applies every EventInterrupt currently queued on screen (each via
 // handleInterruptPayload + reconcileAfterEvent, same as applyNextInterruptEvent), then checks
 // cond; it repeats until cond reports true or timeout elapses, failing the test on timeout. Use

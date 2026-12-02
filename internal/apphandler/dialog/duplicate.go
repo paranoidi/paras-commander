@@ -11,14 +11,12 @@ import (
 )
 
 // AddTransferJob enqueues a copy/move job through Deps.Jobs, then optionally arms
-// focus-other-panel-after-transfer when the destination is the inactive panel's cwd.
-func (h *Handler) AddTransferJob(jobType jobs.Type, sources []string, dest string, startPaused bool, preserve jobs.TransferPreserve) bool {
-	destIsDir, known := h.destIsDirForEnqueue(dest)
+// focus-other-panel-after-transfer when the destination is the inactive panel's cwd. destIsDir is
+// the caller's known fact (a worker probe, or a directory it just created): this never stats.
+func (h *Handler) AddTransferJob(jobType jobs.Type, sources []string, dest string, startPaused bool, preserve jobs.TransferPreserve, destIsDir bool) bool {
 	req := jobsctrl.TransferJobRequest{
 		Type: jobType, Sources: sources, Dest: dest, StartPaused: startPaused, Preserve: preserve,
-	}
-	if known {
-		req.DestIsDir = &destIsDir
+		DestIsDir: destIsDir,
 	}
 	if !h.jobs.AddTransferJob(req) {
 		return false
@@ -99,18 +97,28 @@ func (h *Handler) executeDuplicate() {
 		h.CloseFileDialog()
 		return
 	}
-	focusAfter := d.RenameFocusAfter
-	listDir := p.PathString()
-	panelID := h.model.FocusedPanelID()
+	st := duplicateProbeApply{
+		plan:       plan,
+		focusAfter: d.RenameFocusAfter,
+		listDir:    p.PathString(),
+		panelID:    h.model.FocusedPanelID(),
+	}
 	h.CloseFileDialog()
-	if !h.AddTransferJob(jobs.TypeCopy, []string{plan.SourcePath}, plan.DestPath, false, h.TransferPreserveFromConfig()) {
+	h.startDuplicateProbe(st)
+}
+
+// finishDuplicate queues the duplicate's copy once the worker probe has said whether the new
+// name is an existing directory.
+func (h *Handler) finishDuplicate(st duplicateProbeApply) {
+	plan := st.plan
+	if !h.AddTransferJob(jobs.TypeCopy, []string{plan.SourcePath}, plan.DestPath, false, h.TransferPreserveFromConfig(), st.destIsDir) {
 		return // refused (shown)
 	}
-	if focusAfter {
+	if st.focusAfter {
 		// The copy is only queued above, not yet on disk, so it can't be tied to a specific
 		// reload (unlike rename/mkdir's RefreshBothPanelsWithFocus); this polls instead, via
 		// ReconcilePendingPanelFocus, until the job's terminal event eventually refreshes the panel.
-		h.schedulePanelFocus(panelID, listDir, plan.NewName, plan.DestPath)
+		h.schedulePanelFocus(st.panelID, st.listDir, plan.NewName, plan.DestPath)
 	}
 	h.RefreshBothPanels()
 	h.host.SetTransientMessage(fmt.Sprintf("Copy queued as %s", plan.NewName), ui.MessageUrgencyInfo)

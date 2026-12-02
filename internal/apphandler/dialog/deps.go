@@ -273,13 +273,18 @@ type Handler struct {
 	// goroutine instead of running it inline in ReconcileDeleteDialogScans on the main goroutine.
 	deleteDialogScanDebounce sched.Debouncer
 
-	// remoteFileOpGen tags background remote mkdir/rename/dest-probe workers; ApplyRemoteFileOp
+	// remoteFileOpGen tags background mkdir/rename/dest-probe workers; ApplyRemoteFileOp
 	// drops a payload whose Gen no longer matches (dialog cancelled or a newer op started).
 	remoteFileOpGen uint64
-	// enqueueDestIsDir, when set, is the dest-is-directory fact from a just-finished remote
-	// dest probe (or a mkdir that created the dest). AddTransferJob consumes it so it does not
-	// Stat a remote destination on the UI goroutine.
-	enqueueDestIsDir *bool
+	// selectionResolveGen tags the file-operation dispatch a background selection resolve belongs
+	// to (see deferForSelectionResolve); every dispatch bumps it, superseding a pending resolve.
+	selectionResolveGen uint64
+	// selectionPending is true from a selection resolve's start until its payload is applied or
+	// superseded.
+	selectionPending bool
+	// probePending is true from a transfer/duplicate/extract probe's start until its payload is
+	// applied or superseded.
+	probePending bool
 	// testRemote, when set, replaces Stat/Mkdir/Rename/List used by remote workers so tests
 	// can request an SFTP password without dialing SSH.
 	testRemote fsbackend.Backend

@@ -126,23 +126,11 @@ func (a *App) applySelectionScanNeed(d selectionScanNeedPayload) bool {
 	}
 	changed := false
 	if n := p.RemoveSelections(d.Vanished); n > 0 {
-		word := "items"
-		if n == 1 {
-			word = "item"
-		}
-		a.setTransientMessage(fmt.Sprintf("Removed %d deleted %s from selection", n, word), ui.MessageUrgencyWarn)
+		a.setTransientMessage(ui.VanishedSelectionMessage(n), ui.MessageUrgencyWarn)
 		changed = true
 	}
 	if len(d.Meta) > 0 {
-		merged := make(map[string]localfs.Entry, len(d.Meta))
-		for _, r := range p.PrunedSelectionRoots() {
-			if e, ok := d.Meta[r]; ok {
-				merged[r] = e
-			} else if e, ok := p.OffListingMetaAt(r); ok {
-				merged[r] = e
-			}
-		}
-		p.SetOffListingMeta(merged)
+		p.MergeOffListingMeta(d.Meta)
 		changed = true
 	}
 	if changed {

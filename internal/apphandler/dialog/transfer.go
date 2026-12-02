@@ -373,16 +373,7 @@ func (h *Handler) confirmTransfer() {
 		jobType:     jobType,
 		preserve:    preserve,
 	}
-	if h.useRemoteFileOp(dest, destLoc.String()) {
-		h.startRemoteTransferProbe(st)
-		return
-	}
-	srcLocs := make([]pathloc.Path, len(sources))
-	for i, src := range sources {
-		srcLocs[i] = pathloc.MustParse(src)
-	}
-	nSelf := ops.SelfTargetCount(srcLocs, destLoc, flat)
-	h.finishTransferEnqueue(st, nSelf, false, false)
+	h.startTransferProbe(st)
 }
 
 // applyTransferAdvanced puts the Advanced screen's rules and Remove empty directories choice on
@@ -431,20 +422,21 @@ func (h *Handler) confirmTransferSelfCopyRename(sources []string, startPaused bo
 		h.host.SetTransientMessage(err.Error(), ui.MessageUrgencyWarn)
 		return
 	}
-	finalDest := finalLoc.String()
-	sourcesCopy := append([]string(nil), sources...)
 	preserve := jobs.TransferPreserve{
 		PreservePermissions: d.PreservePermissions,
 		PreserveTimestamps:  d.PreserveTimestamps,
 		DereferenceSymlinks: d.DereferenceSymlinks,
 	}
 	h.applyTransferAdvanced(&preserve)
-	if !h.AddTransferJob(jobType, sourcesCopy, finalDest, startPaused, preserve) {
-		return // refused (shown); the dialog stays open
-	}
-	h.transferQueued(jobType, sourcesCopy)
-	h.CloseTransferDialog()
-	h.setTransferQueuedMessage(jobType, startPaused)
+	h.startTransferProbe(transferProbeApply{
+		sources:     sources,
+		dest:        finalLoc.String(),
+		destLoc:     finalLoc,
+		startPaused: startPaused,
+		jobType:     jobType,
+		preserve:    preserve,
+		selfRename:  true,
+	})
 }
 
 // viewFiles is a view that lists files of its own for the transfer and delete dialogs to act on

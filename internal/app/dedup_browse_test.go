@@ -394,6 +394,7 @@ func TestDedupBrowsePanelActsAsFileList(t *testing.T) {
 		t.Fatalf("copy dialog: %+v", app.model.TransferDialog)
 	}
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 	lantern := filepath.Join(meadow, "lantern.txt")
 	copied := slices.ContainsFunc(app.jobState.AllJobs(), func(j *jobs.Job) bool {
 		return j.Type == jobs.TypeCopy && len(j.Sources) == 1 && j.Sources[0].String() == lantern

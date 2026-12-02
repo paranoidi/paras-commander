@@ -230,6 +230,12 @@ func userMenuLeaderMenuItems(entries []usermenu.MenuEntry, styles *theme.Theme) 
 // runUserMenuEntry executes a resolved F2 user-menu entry (dialog already closed).
 func (a *App) runUserMenuEntry(entry usermenu.MenuEntry) {
 	active := a.focusedPanel()
+	// A run-for-each entry takes the selection: let the panel learn every selected path off the
+	// UI goroutine first (a remote panel is refused below, before resolving).
+	if len(entry.RunForEach) > 0 && active.Path.IsLocal() &&
+		a.dialogCtrl.AwaitSelectionResolve("Run for each", func() { a.runUserMenuEntry(entry) }) {
+		return
+	}
 	other := a.otherBrowserPanel()
 	launch := usermenu.Launch{Command: entry.Command, CwdPanel: entry.CwdPanel}
 	var src ops.Source

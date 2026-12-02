@@ -277,6 +277,7 @@ func TestUniqueViewCopyAndMoveTargetOtherPanel(t *testing.T) {
 		t.Fatalf("copy dialog: %+v", a.model.TransferDialog)
 	}
 	a.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, a)
 	all := a.jobState.AllJobs()
 	thistle := filepath.Join(orchard, "thistle.txt")
 	if len(all) != 1 || all[0].Type != jobs.TypeCopy || len(all[0].Sources) != 1 || all[0].Sources[0].String() != thistle {
@@ -292,6 +293,7 @@ func TestUniqueViewCopyAndMoveTargetOtherPanel(t *testing.T) {
 	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
 	a.dispatch(keymap.ActionMove)
 	a.dialogCtrl.TransferDialogOK()
+	settleFileOpProbe(t, a)
 	if slices.Contains(uniqueFiles(a), "orchard/thistle.txt") || a.model.ViewMode != ui.ViewUnique {
 		t.Fatalf("after move: files=%v view=%v", uniqueFiles(a), a.model.ViewMode)
 	}
@@ -624,6 +626,7 @@ func TestUniqueViewDestinationSelectsAndCopiesTreeFiles(t *testing.T) {
 		t.Fatalf("copy dialog: %+v", a.model.TransferDialog)
 	}
 	a.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, a)
 	all := a.jobState.AllJobs()
 	if len(all) != 1 || all[0].Type != jobs.TypeCopy || len(all[0].Sources) != 1 || all[0].Sources[0].String() != thistle {
 		t.Fatalf("jobs = %+v", all)

@@ -1558,6 +1558,7 @@ func TestFileIndexPanelMoveOutIsRefused(t *testing.T) {
 	a.dialogCtrl.ActivateMoveAction()
 	a.model.TransferDialog.Destination.Value = other
 	a.dialogCtrl.TransferDialogOK()
+	settleFileOpProbe(t, a)
 	if a.model.Message != ops.IndexMoveOutRefusal {
 		t.Fatalf("message = %q, want the move-out refusal", a.model.Message)
 	}

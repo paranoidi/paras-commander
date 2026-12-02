@@ -200,6 +200,7 @@ func openExtractOn(note bool) func(t *testing.T, app *App, dir string) {
 			app.focusedPanel().AddSelection(filepath.Join(harbor, n))
 		}
 		app.dispatch(keymap.ActionFileExtract)
+		settleFileOpProbe(t, app)
 		fd := &app.model.FileDialog
 		if !fd.Open || fd.DialogType != dialog.FileDialogExtract {
 			t.Fatal("extract dialog should be open")

@@ -85,6 +85,9 @@ func indexExtract(t *testing.T, dest func(destDir string) string) ([]jobs.Job, s
 		ExtractSources: []string{srcLoc.String()},
 	}
 	h.ExecuteExtract()
+	if h.FileOpPending() { // a refused destination never starts the probe
+		h.ApplyRemoteFileOp(waitRemoteFileOpPayload(t, screen))
+	}
 	return jobState.Snapshot(), archivePath, host
 }
 
@@ -166,6 +169,7 @@ func TestExecuteExtractQueuesExistingStreamWithoutUnsupportedToast(t *testing.T)
 	}
 
 	h.ExecuteExtract()
+	h.ApplyRemoteFileOp(waitRemoteFileOpPayload(t, screen))
 
 	snap := jobState.Snapshot()
 	if len(snap) != 1 {
@@ -373,7 +377,7 @@ func writeGzipFile(t *testing.T, path, content string) {
 func TestExecuteExtractResolvesTildeAgainstHome(t *testing.T) {
 	srcDir := t.TempDir()
 	home := t.TempDir()
-	h, host, jobState, _ := newExtractProbeHarness(t, srcDir, srcDir)
+	h, host, jobState, screen := newExtractProbeHarness(t, srcDir, srcDir)
 	h.model.UserHomeDir = home
 
 	h.model.FileDialog = uidialog.FileDialogState{
@@ -383,6 +387,7 @@ func TestExecuteExtractResolvesTildeAgainstHome(t *testing.T) {
 		ExtractSources: []string{filepath.Join(srcDir, "lantern.zip")},
 	}
 	h.ExecuteExtract()
+	h.ApplyRemoteFileOp(waitRemoteFileOpPayload(t, screen))
 
 	want := filepath.Join(home, "orchard")
 	if len(jobState.Snapshot()) != 0 {

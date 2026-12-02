@@ -9,10 +9,10 @@ type TransferJobRequest struct {
 	Dest        string
 	StartPaused bool
 	Preserve    jobs.TransferPreserve
-	// DestIsDir, when non-nil, is the destination's directory-ness already known to the caller
-	// (a worker probe of a remote destination, or a directory the caller just created). Nil
-	// means the enqueue decides it, which is false for a remote destination.
-	DestIsDir *bool
+	// DestIsDir is whether Dest is an existing directory, as the caller knows it (a worker
+	// probe, or a directory the caller just created); the enqueue never stats. Ignored with
+	// ExactDest.
+	DestIsDir bool
 	// ExactDest makes Dest the target path of the single source (copy to a new file name, a
 	// rename), never a directory the source goes into: a directory already at Dest is a
 	// file-vs-directory conflict. Needs exactly one source.

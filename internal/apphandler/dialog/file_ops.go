@@ -41,8 +41,20 @@ func (h *Handler) CloseFileDialog() {
 	}
 }
 
-// TryDispatchFileOps handles file-operation dialog openers and copy/move/duplicate actions.
+// TryDispatchFileOps handles file-operation dialog openers and copy/move/duplicate actions. An
+// action that takes the focused panel's selection waits first (see deferForSelectionResolve) when
+// the panel has no entry for some selected path, so no handler stats on the UI goroutine.
 func (h *Handler) TryDispatchFileOps(actionID string) bool {
+	h.selectionResolveGen++ // a newer dispatch supersedes a pending resolve
+	h.selectionPending = false
+	if h.deferForSelectionResolve(actionID) {
+		return true
+	}
+	return h.dispatchFileOp(actionID)
+}
+
+// dispatchFileOp runs the file-operation action: the single switch behind TryDispatchFileOps.
+func (h *Handler) dispatchFileOp(actionID string) bool {
 	activePanel := h.host.FocusedPanel()
 	switch actionID {
 	case keymap.ActionFileRename:
@@ -759,15 +771,13 @@ func (h *Handler) applyMkdirSuccess(st mkdirApply) {
 	case dialog.MkdirActionCreate:
 		h.host.SetTransientMessage(fmt.Sprintf("Created directory %s", plan.Name), ui.MessageUrgencyInfo)
 	case dialog.MkdirActionCreateCopySelect:
-		h.setEnqueueDestIsDir(true)
-		if !h.AddTransferJob(jobs.TypeCopy, st.sources, plan.Path, false, h.TransferPreserveFromConfig()) {
+		if !h.AddTransferJob(jobs.TypeCopy, st.sources, plan.Path, false, h.TransferPreserveFromConfig(), true) {
 			return // refused (shown)
 		}
 		h.host.FocusedPanel().ClearSelection()
 		h.host.SetTransientMessage(fmt.Sprintf("Created %s; copy queued (%d %s)", plan.Name, len(st.sources), jobbridge.Plural(len(st.sources), "file", "files")), ui.MessageUrgencyInfo)
 	case dialog.MkdirActionCreateMoveSelect:
-		h.setEnqueueDestIsDir(true)
-		if !h.AddTransferJob(jobs.TypeMove, st.sources, plan.Path, false, h.TransferPreserveFromConfig()) {
+		if !h.AddTransferJob(jobs.TypeMove, st.sources, plan.Path, false, h.TransferPreserveFromConfig(), true) {
 			return // refused (shown)
 		}
 		h.host.FocusedPanel().ClearSelection()

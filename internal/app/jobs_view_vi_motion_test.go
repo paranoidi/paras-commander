@@ -22,7 +22,7 @@ func openJobsViewWithQueuedJobs(t *testing.T, app *App, n int) {
 		if err := os.WriteFile(name, []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		app.dialogCtrl.AddTransferJob(jobs.TypeCopy, []string{name}, dst, true, app.dialogCtrl.TransferPreserveFromConfig())
+		app.dialogCtrl.AddTransferJob(jobs.TypeCopy, []string{name}, dst, true, app.dialogCtrl.TransferPreserveFromConfig(), true)
 	}
 	app.jobsCtrl.OpenJobsView()
 	if app.model.ViewMode != ui.ViewJobs {

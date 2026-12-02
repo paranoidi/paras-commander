@@ -263,6 +263,7 @@ func TestTransferConfirmWithFlattenEnqueuesFlatJob(t *testing.T) {
 
 	app.dialogCtrl.ActivateCopyAction()
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt))
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("expected FlattenIntoDest set before confirm")
 	}
@@ -270,6 +271,7 @@ func TestTransferConfirmWithFlattenEnqueuesFlatJob(t *testing.T) {
 	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
+	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Open {
 		t.Fatal("transfer dialog should close after confirm")
 	}

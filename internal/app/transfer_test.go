@@ -116,6 +116,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 
 	app.dialogCtrl.OpenCopyDialog()
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 	if len(p.SelectedPaths) != 0 {
 		t.Fatal("confirming copy should clear current-directory selection")
 	}
@@ -129,6 +130,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 	nJobs := len(app.jobState.AllJobs())
 	app.dialogCtrl.OpenCopyDialog()
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 	if len(p.SelectedPaths) != 0 {
 		t.Fatal("confirming copy should clear current-directory selection")
 	}
@@ -164,11 +166,47 @@ func TestTransferDialogEnterFromDestinationConfirms(t *testing.T) {
 		t.Fatalf("Focus = %q, want destination row", app.model.TransferDialog.Focus)
 	}
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Open {
 		t.Fatal("copy dialog should close after Enter from destination")
 	}
 	if len(app.jobState.AllJobs()) != 1 {
 		t.Fatalf("expected one job after Enter, got %d", len(app.jobState.AllJobs()))
+	}
+}
+
+// The confirm stats a local destination on a worker too: nothing is queued (and the dialog stays
+// open) until the probe's payload is applied, and a second Enter meanwhile supersedes the first
+// probe instead of queueing twice.
+func TestTransferConfirmQueuesOnlyAfterLocalProbeApplied(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "a.txt"))
+	dstDir := filepath.Join(dir, "dest")
+	if err := os.Mkdir(dstDir, 0o755); err != nil {
+		t.Fatalf("mkdir dest: %v", err)
+	}
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, dir)
+	if err := app.otherBrowserPanel().Load(dstDir); err != nil {
+		t.Fatalf("inactive Load: %v", err)
+	}
+	applyNextInterruptEvent(t, app, screen)
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+
+	app.dialogCtrl.OpenCopyDialog()
+	enter := tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)
+	app.dialogCtrl.HandleTransferDialogKey(enter)
+	app.dialogCtrl.HandleTransferDialogKey(enter)
+	if !app.dialogCtrl.FileOpPending() || !app.model.TransferDialog.Open || len(app.jobState.AllJobs()) != 0 {
+		t.Fatalf("before the probe lands: pending=%v open=%v jobs=%d", app.dialogCtrl.FileOpPending(), app.model.TransferDialog.Open, len(app.jobState.AllJobs()))
+	}
+	settleFileOpProbe(t, app)
+	all := app.jobState.AllJobs()
+	if app.model.TransferDialog.Open || len(all) != 1 {
+		t.Fatalf("after the probe: open=%v jobs=%d, want closed and one job", app.model.TransferDialog.Open, len(all))
+	}
+	if !all[0].DestIsDir {
+		t.Fatal("job.DestIsDir = false, want the probe's directory fact")
 	}
 }
 
@@ -426,6 +464,7 @@ func TestTransferDestinationShortcutNoOpDuringSelfCopyRename(t *testing.T) {
 	p.SelectedPaths = map[string]bool{aaa: true}
 	app.dialogCtrl.OpenCopyDialog()
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Phase != dialog.TransferPhaseSelfCopyRename || !app.model.TransferDialog.FocusOnInput() {
 		t.Fatalf("want self-copy rename dialog focused on the new name, got %+v", app.model.TransferDialog)
 	}
@@ -437,6 +476,7 @@ func TestTransferDestinationShortcutNoOpDuringSelfCopyRename(t *testing.T) {
 	}
 
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.SelfCopyNewName.Value != want {
 		t.Fatalf("Shift+Left mutated SelfCopyNewName = %q, want unchanged %q", app.model.TransferDialog.SelfCopyNewName.Value, want)
 	}
@@ -457,6 +497,7 @@ func TestTransferSelfCopyRenameFlow(t *testing.T) {
 
 		app.dialogCtrl.OpenCopyDialog()
 		app.dialogCtrl.ConfirmCopy()
+		settleFileOpProbe(t, app)
 		if !app.model.TransferDialog.Open {
 			t.Fatal("dialog should stay open")
 		}
@@ -484,6 +525,7 @@ func TestTransferSelfCopyRenameFlow(t *testing.T) {
 		p.SelectedPaths = map[string]bool{aaa: true}
 		app.dialogCtrl.OpenCopyDialog()
 		app.dialogCtrl.ConfirmCopy()
+		settleFileOpProbe(t, app)
 		app.model.TransferDialog.SelfCopyNewName = dialog.FileDialogField{
 			Value:          "aaa",
 			Prefill:        "aaa",
@@ -491,6 +533,7 @@ func TestTransferSelfCopyRenameFlow(t *testing.T) {
 			PrefillPending: false,
 		}
 		app.dialogCtrl.ConfirmCopy()
+		settleFileOpProbe(t, app)
 		if !strings.Contains(app.model.Message, "New name must differ") {
 			t.Fatalf("message = %q", app.model.Message)
 		}
@@ -512,6 +555,7 @@ func TestTransferSelfCopyRenameFlow(t *testing.T) {
 		p.SelectedPaths = map[string]bool{aaa: true}
 		app.dialogCtrl.OpenCopyDialog()
 		app.dialogCtrl.ConfirmCopy()
+		settleFileOpProbe(t, app)
 		app.model.TransferDialog.SelfCopyNewName = dialog.FileDialogField{
 			Value:          "aaa2",
 			Prefill:        "aaa2",
@@ -519,6 +563,7 @@ func TestTransferSelfCopyRenameFlow(t *testing.T) {
 			PrefillPending: false,
 		}
 		app.dialogCtrl.ConfirmCopy()
+		settleFileOpProbe(t, app)
 		if len(app.jobState.AllJobs()) != 1 {
 			t.Fatalf("expected 1 job, got %d", len(app.jobState.AllJobs()))
 		}
@@ -550,6 +595,7 @@ func TestTransferSelfCopyMultipleSourcesRejected(t *testing.T) {
 	p.SelectedPaths = map[string]bool{aaa: true, bbb: true}
 	app.dialogCtrl.OpenCopyDialog()
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Phase != dialog.TransferPhaseDestination {
 		t.Fatalf("phase = %v, want Destination", app.model.TransferDialog.Phase)
 	}
@@ -594,6 +640,7 @@ func TestConfirmCopyClearsCrossDirectorySelections(t *testing.T) {
 
 	app.dialogCtrl.OpenCopyDialog()
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 
 	if p.SelectedPaths != nil {
 		t.Fatalf("expected all queued sources removed from selection, got %#v", p.SelectedPaths)
@@ -639,6 +686,7 @@ func TestConfirmMoveClearsCrossDirectorySelections(t *testing.T) {
 
 	app.dialogCtrl.OpenMoveDialog()
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 
 	if p.SelectedPaths != nil {
 		t.Fatalf("expected all queued sources removed from selection, got %#v", p.SelectedPaths)
@@ -1049,14 +1097,18 @@ func TestDuplicateConfirmsFromOKButtonWithFocusAfter(t *testing.T) {
 	// Replace the prefilled name.
 	for _, r := range "copy.txt" {
 		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		settleFileOpProbe(t, app)
 	}
 	// Enable focus-after, then navigate focus down to the OK button and confirm
 	// from there (the real user flow that used to drop the copy silently).
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt))
+	settleFileOpProbe(t, app)
 	for app.model.FileDialog.Focus != dlg.OK {
 		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		settleFileOpProbe(t, app)
 	}
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	settleFileOpProbe(t, app)
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should close after OK")
@@ -1084,8 +1136,10 @@ func TestDuplicateQueuesJobWithNewName(t *testing.T) {
 	app.dispatch(keymap.ActionFileDuplicate)
 	for _, r := range "beta" {
 		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		settleFileOpProbe(t, app)
 	}
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	settleFileOpProbe(t, app)
 
 	jobsList := app.jobState.AllJobs()
 	if len(jobsList) != 1 {

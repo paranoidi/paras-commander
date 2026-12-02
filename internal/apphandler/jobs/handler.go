@@ -1480,12 +1480,9 @@ func (h *Handler) AddTransferJob(req TransferJobRequest) bool {
 		h.host.SetTransientMessage("Queue job: exact destination needs exactly one source", ui.MessageUrgencyError)
 		return false
 	}
-	// A remote destination's directory-ness is only known from a caller's worker probe. An exact
-	// destination is never a container.
-	destIsDir := !req.ExactDest && ops.DestinationIsDirAtEnqueue(destLoc)
-	if req.DestIsDir != nil && !req.ExactDest {
-		destIsDir = *req.DestIsDir
-	}
+	// The destination's directory-ness comes from the caller's worker probe, never a Stat here.
+	// An exact destination is never a container.
+	destIsDir := !req.ExactDest && req.DestIsDir
 	job := &jobs.Job{
 		ID:                  jobs.NewJobID(),
 		Type:                req.Type,

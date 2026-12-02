@@ -115,8 +115,9 @@ type Job struct {
 	Status      Status
 	Sources     []pathloc.Path
 	Destination pathloc.Path
-	// DestIsDir is whether Destination was an existing directory at enqueue time (same as ops.ResolveDestination Stat semantics).
-	// Used by UI path marks so listing render does not Stat the destination per row.
+	// DestIsDir is whether Destination was an existing directory at enqueue time (same as ops.ResolveDestination Stat semantics),
+	// as the enqueuing caller's worker probe found it. Only the UI path marks read it, so listing render does not Stat the
+	// destination per row; the runner re-derives dir-ness itself when it copies or moves, so a retry (RetryClone) carries it over.
 	DestIsDir bool
 	// ExactDest makes Destination the target path of the job's single source instead of a
 	// directory the source goes into (ops.Options.ExactDest). DestIsDir is false for such a job,
@@ -420,12 +421,6 @@ func (j *Job) RetryClone() *Job {
 	if j.Type == TypeDelete || j.Type == TypeExtract {
 		totalFiles = len(j.Sources)
 	}
-	// A remote destination is never Stat-ed on the UI goroutine; its enqueue-time value carries
-	// over, as does a task's (it never pre-scans, and its destination is as enqueued).
-	destIsDir := j.DestIsDir
-	if j.Task == nil && j.Destination.IsLocal() && !j.ExactDest {
-		destIsDir = ops.DestinationIsDirAtEnqueue(j.Destination)
-	}
 	var plan []ops.PlanItem
 	planBytes := j.EstimatedBytes
 	estimated := j.EstimatedBytes
@@ -447,7 +442,7 @@ func (j *Job) RetryClone() *Job {
 		Status:          StatusScanning,
 		Sources:         j.Sources,
 		Destination:     j.Destination,
-		DestIsDir:       destIsDir,
+		DestIsDir:       j.DestIsDir,
 		ExactDest:       j.ExactDest,
 		TotalFiles:      totalFiles,
 		TotalDirs:       totalDirs,

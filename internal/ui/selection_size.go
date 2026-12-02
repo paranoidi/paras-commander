@@ -187,3 +187,13 @@ func SelectedPathsSorted(state panel.State) []string {
 	sort.Strings(out)
 	return out
 }
+
+// VanishedSelectionMessage is the warning toast for n selected paths found deleted and dropped
+// from the selection.
+func VanishedSelectionMessage(n int) string {
+	word := "items"
+	if n == 1 {
+		word = "item"
+	}
+	return fmt.Sprintf("Removed %d deleted %s from selection", n, word)
+}

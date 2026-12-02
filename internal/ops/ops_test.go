@@ -1268,25 +1268,21 @@ func TestResolveDestination(t *testing.T) {
 	}
 }
 
-func TestDestinationIsDirAtEnqueue(t *testing.T) {
+func TestDestinationIsDir(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "f")
 	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if !DestinationIsDirAtEnqueue(MustPath(dir)) {
+	if !DestinationIsDir(context.Background(), MustPath(dir)) {
 		t.Fatal("existing directory should report true")
 	}
-	if DestinationIsDirAtEnqueue(MustPath(file)) {
+	if DestinationIsDir(context.Background(), MustPath(file)) {
 		t.Fatal("regular file should report false")
 	}
 	missing := filepath.Join(dir, "nope")
-	if DestinationIsDirAtEnqueue(MustPath(missing)) {
+	if DestinationIsDir(context.Background(), MustPath(missing)) {
 		t.Fatal("missing path should report false")
-	}
-	// A remote destination is unknown: no backend is registered or contacted.
-	if DestinationIsDirAtEnqueue(MustPath("sftp://alice@example.com/harbor/meadow")) {
-		t.Fatal("remote path should report false without a Stat")
 	}
 }
 

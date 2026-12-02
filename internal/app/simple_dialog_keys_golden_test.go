@@ -94,6 +94,7 @@ func runKeyGolden(t *testing.T, d keyGoldenDialog, keys []string) string {
 			continue
 		}
 		quit, _ := app.handleKey(goldenKeyEvent(t, tok))
+		settleFileOpProbe(t, app)
 		if d.settle != nil && !quit && d.open(app) {
 			d.settle(t, app)
 		}

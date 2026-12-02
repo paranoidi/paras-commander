@@ -137,6 +137,7 @@ func dispatchFileOp(t *testing.T, app *App, action string) {
 	if !app.dialogCtrl.TryDispatchFileOps(action) {
 		t.Fatalf("action %s not dispatched", action)
 	}
+	settleFileOpProbe(t, app) // a selection kept off the listing is stat-ed on a worker first
 }
 
 func openRenameOn(name string) func(t *testing.T, app *App) {

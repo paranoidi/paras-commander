@@ -44,8 +44,10 @@ func TestTransferAdvancedQueuesPausedMoveWithRemoveEmpty(t *testing.T) {
 	app := openAdvancedMove(t)
 	for _, id := range []dlg.ID{dialog.TransferStartPaused, dialog.TransferRemoveEmpty} {
 		app.dialogCtrl.ApplyTransferEvent(dlg.Event{ID: id})
+		settleFileOpProbe(t, app)
 	}
 	app.dialogCtrl.ApplyTransferEvent(dlg.Event{ID: dlg.OK})
+	settleFileOpProbe(t, app)
 
 	all := app.jobState.AllJobs()
 	if len(all) != 1 {
@@ -64,7 +66,9 @@ func TestTransferAdvancedRuleChangeSetsConflictRules(t *testing.T) {
 	app := openAdvancedMove(t)
 	// Row 1 is "Destination older", column 1 is Overwrite.
 	app.dialogCtrl.ApplyTransferEvent(dlg.Event{ID: dialog.ConflictRuleID(1, 1)})
+	settleFileOpProbe(t, app)
 	app.dialogCtrl.ApplyTransferEvent(dlg.Event{ID: dlg.OK})
+	settleFileOpProbe(t, app)
 
 	all := app.jobState.AllJobs()
 	if len(all) != 1 || all[0].ConflictRules == nil || all[0].ConflictRules.Time[1] != jobs.RuleOverwrite {

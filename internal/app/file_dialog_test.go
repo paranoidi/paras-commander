@@ -222,6 +222,7 @@ func TestExtractDialogEnqueuesJob(t *testing.T) {
 		t.Fatal("extract dialog not open")
 	}
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	settleFileOpProbe(t, app)
 	flushBackgroundJobs(t, app)
 
 	all := app.jobState.AllJobs()
@@ -1713,6 +1714,7 @@ func TestDeleteDialogShowsContextPathWhenSelectionOffPanel(t *testing.T) {
 	p.SelectedPaths = map[string]bool{season: true}
 
 	app.dispatch(keymap.ActionFileDelete)
+	settleFileOpProbe(t, app)
 	if !app.model.FileDialog.Open {
 		t.Fatal("delete dialog should be open")
 	}

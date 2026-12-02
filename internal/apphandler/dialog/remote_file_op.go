@@ -27,12 +27,14 @@ const (
 	RemoteFileOpMkdir RemoteFileOpKind = iota + 1
 	RemoteFileOpRename
 	RemoteFileOpTransferProbe
+	RemoteFileOpDuplicateProbe
 	RemoteFileOpExtractProbe
 	RemoteFileOpAttr
 )
 
-// RemoteFileOpPayload carries a background remote mkdir/rename or transfer/extract
-// destination-probe result back to the event loop. Gen identifies the start that produced it;
+// RemoteFileOpPayload carries a background mkdir/rename or transfer/duplicate/extract
+// destination-probe result back to the event loop (probes run for local destinations too, so the
+// UI goroutine never stats one). Gen identifies the start that produced it;
 // ApplyRemoteFileOp drops stale results so a superseded op cannot mutate UI state.
 type RemoteFileOpPayload struct {
 	Gen  uint64
@@ -42,6 +44,7 @@ type RemoteFileOpPayload struct {
 	mkdir    mkdirApply
 	rename   renameApply
 	transfer transferProbeApply
+	dup      duplicateProbeApply
 	extract  extractProbeApply
 	attr     attrOpApply
 }
@@ -72,8 +75,19 @@ type transferProbeApply struct {
 	startPaused bool
 	jobType     jobs.Type
 	preserve    jobs.TransferPreserve
-	nSelf       int
-	destIsDir   bool
+	// selfRename marks the self-copy rename phase: dest is the final name the user typed, so
+	// the self-target count does not apply.
+	selfRename bool
+	nSelf      int
+	destIsDir  bool
+}
+
+type duplicateProbeApply struct {
+	plan       ops.DuplicatePlan
+	focusAfter bool
+	listDir    string
+	panelID    int
+	destIsDir  bool
 }
 
 type extractProbeApply struct {
@@ -102,26 +116,47 @@ func (h *Handler) useRemoteFileOp(paths ...string) bool {
 
 func (h *Handler) nextRemoteFileOpGen() uint64 {
 	h.remoteFileOpGen++
+	h.probePending = false
 	return h.remoteFileOpGen
+}
+
+// nextProbeGen is nextRemoteFileOpGen for a destination probe (transfer, duplicate, extract),
+// which ApplyRemoteFileOp then settles.
+func (h *Handler) nextProbeGen() uint64 {
+	gen := h.nextRemoteFileOpGen()
+	h.probePending = true
+	return gen
 }
 
 func (h *Handler) invalidateRemoteFileOp() {
 	h.remoteFileOpGen++
+	h.probePending = false
 }
 
-// ApplyRemoteFileOp applies a background remote mkdir/rename/dest-probe unless a newer
+// FileOpPending reports whether a file operation still waits for its worker: a destination
+// probe's result (ApplyRemoteFileOp: a transfer, duplicate or extract confirm) or a selection
+// resolve (ApplySelectionResolve) is yet to be applied. Tests use it to know when to drain the
+// event queue.
+func (h *Handler) FileOpPending() bool {
+	return h.probePending || h.selectionPending
+}
+
+// ApplyRemoteFileOp applies a background mkdir/rename/dest-probe unless a newer
 // op was started (or the transfer dialog was cancelled) in the meantime.
 func (h *Handler) ApplyRemoteFileOp(p RemoteFileOpPayload) {
 	if p.Gen != h.remoteFileOpGen {
 		return
 	}
+	h.probePending = false
 	switch p.Kind {
 	case RemoteFileOpMkdir:
 		h.applyRemoteMkdir(p)
 	case RemoteFileOpRename:
 		h.applyRemoteRename(p)
 	case RemoteFileOpTransferProbe:
-		h.applyRemoteTransferProbe(p)
+		h.applyTransferProbe(p)
+	case RemoteFileOpDuplicateProbe:
+		h.applyDuplicateProbe(p)
 	case RemoteFileOpExtractProbe:
 		h.applyRemoteExtractProbe(p)
 	case RemoteFileOpAttr:
@@ -202,8 +237,10 @@ func (h *Handler) applyRemoteRename(p RemoteFileOpPayload) {
 	h.applyRenameSuccess(p.rename)
 }
 
-func (h *Handler) startRemoteTransferProbe(st transferProbeApply) {
-	gen := h.nextRemoteFileOpGen()
+// startTransferProbe stats the destination off the UI goroutine (any scheme), then finishes the
+// enqueue in applyTransferProbe. Starting another probe, or closing the dialog, supersedes it.
+func (h *Handler) startTransferProbe(st transferProbeApply) {
+	gen := h.nextProbeGen()
 	screen := h.screen
 	backend := h.testRemote
 	srcLocs := make([]pathloc.Path, len(st.sources))
@@ -213,7 +250,7 @@ func (h *Handler) startRemoteTransferProbe(st transferProbeApply) {
 	destLoc := st.destLoc
 	flat := st.flat
 	go func() {
-		nSelf, destIsDir := remoteSelfTargetAndDestDir(backend, srcLocs, destLoc, flat)
+		nSelf, destIsDir := selfTargetAndDestDir(backend, srcLocs, destLoc, flat)
 		st.nSelf = nSelf
 		st.destIsDir = destIsDir
 		if screen == nil {
@@ -225,16 +262,44 @@ func (h *Handler) startRemoteTransferProbe(st transferProbeApply) {
 	}()
 }
 
-func (h *Handler) applyRemoteTransferProbe(p RemoteFileOpPayload) {
+func (h *Handler) applyTransferProbe(p RemoteFileOpPayload) {
 	st := p.transfer
 	if !h.model.TransferDialog.Open {
 		return
 	}
-	h.finishTransferEnqueue(st, st.nSelf, st.destIsDir, true)
+	if st.selfRename {
+		h.enqueueTransfer(st, st.destIsDir)
+		return
+	}
+	h.finishTransferEnqueue(st, st.nSelf, st.destIsDir)
 }
 
-func (h *Handler) startRemoteExtractProbe(sources []string, dest string, asDir bool) {
-	gen := h.nextRemoteFileOpGen()
+// startDuplicateProbe stats the duplicate's new path off the UI goroutine, then queues the copy
+// in applyDuplicateProbe.
+func (h *Handler) startDuplicateProbe(st duplicateProbeApply) {
+	gen := h.nextProbeGen()
+	screen := h.screen
+	backend := h.testRemote
+	dest := pathloc.MustParse(st.plan.DestPath)
+	go func() {
+		st.destIsDir = destIsDirProbe(backend, dest)
+		if screen == nil {
+			return
+		}
+		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+			Gen: gen, Kind: RemoteFileOpDuplicateProbe, dup: st,
+		}))
+	}()
+}
+
+func (h *Handler) applyDuplicateProbe(p RemoteFileOpPayload) {
+	h.finishDuplicate(p.dup)
+}
+
+// startExtractProbe plans the extract off the UI goroutine (it stats the destination and reads
+// the archives), then queues it in applyRemoteExtractProbe.
+func (h *Handler) startExtractProbe(sources []string, dest string, asDir bool) {
+	gen := h.nextProbeGen()
 	h.CloseFileDialog()
 	screen := h.screen
 	backend := h.testRemote
@@ -333,15 +398,25 @@ func remotePlanAndRename(ctx context.Context, backend fsbackend.Backend, entry l
 	return plan, nil
 }
 
-func remoteSelfTargetAndDestDir(backend fsbackend.Backend, sources []pathloc.Path, dest pathloc.Path, flat bool) (nSelf int, destIsDir bool) {
+// destIsDirProbe reports whether dest is an existing directory. It stats (possibly over the
+// network), so call it from a worker goroutine only. A non-nil backend replaces the real
+// filesystem (tests).
+func destIsDirProbe(backend fsbackend.Backend, dest pathloc.Path) bool {
 	if backend != nil {
 		ent, err := backend.Stat(context.Background(), dest)
-		destIsDir = err == nil && ent.Type == fsbackend.EntryDirectory
+		return err == nil && ent.Type == fsbackend.EntryDirectory
+	}
+	return ops.DestinationIsDir(context.Background(), dest)
+}
+
+// selfTargetAndDestDir is the transfer probe's worker body: how many sources would land on
+// themselves in dest, and whether dest is a directory.
+func selfTargetAndDestDir(backend fsbackend.Backend, sources []pathloc.Path, dest pathloc.Path, flat bool) (nSelf int, destIsDir bool) {
+	if backend != nil {
+		destIsDir = destIsDirProbe(backend, dest)
 		return selfTargetCountWithDestDir(sources, dest, flat, destIsDir), destIsDir
 	}
-	nSelf = ops.SelfTargetCount(sources, dest, flat)
-	destIsDir = ops.DestinationIsDir(context.Background(), dest) // worker goroutine: remote Stat is fine
-	return nSelf, destIsDir
+	return ops.SelfTargetCount(sources, dest, flat), destIsDirProbe(nil, dest)
 }
 
 func selfTargetCountWithDestDir(sources []pathloc.Path, destDir pathloc.Path, flatDestNames, destIsDir bool) int {
@@ -375,28 +450,9 @@ func remoteIsNotExist(err error) bool {
 	return strings.Contains(msg, "no such file") || strings.Contains(msg, "not found")
 }
 
-// destIsDirForEnqueue reports whether dest is a directory and whether that is known: from a
-// worker probe (consumed here) or, for a local destination, a Stat. A remote destination
-// without a probe result is unknown (false, false).
-func (h *Handler) destIsDirForEnqueue(dest string) (isDir, known bool) {
-	if h.enqueueDestIsDir != nil {
-		v := *h.enqueueDestIsDir
-		h.enqueueDestIsDir = nil
-		return v, true
-	}
-	loc, err := pathloc.Parse(dest)
-	if err != nil {
-		return false, false
-	}
-	return ops.DestinationIsDirAtEnqueue(loc), loc.IsLocal()
-}
-
-func (h *Handler) setEnqueueDestIsDir(isDir bool) {
-	v := isDir
-	h.enqueueDestIsDir = &v
-}
-
-func (h *Handler) finishTransferEnqueue(st transferProbeApply, nSelf int, destIsDir bool, destIsDirKnown bool) {
+// finishTransferEnqueue continues a transfer confirm with the probe's facts: a self-targeting
+// single source switches the dialog to its rename phase, anything else is queued.
+func (h *Handler) finishTransferEnqueue(st transferProbeApply, nSelf int, destIsDir bool) {
 	d := &h.model.TransferDialog
 	if nSelf > 0 {
 		if len(st.sources) > 1 {
@@ -419,11 +475,13 @@ func (h *Handler) finishTransferEnqueue(st transferProbeApply, nSelf int, destIs
 		h.model.DestinationTargetSecondary = false
 		return
 	}
-	if destIsDirKnown {
-		h.setEnqueueDestIsDir(destIsDir)
-	}
+	h.enqueueTransfer(st, destIsDir)
+}
+
+// enqueueTransfer queues the confirmed transfer, then closes the dialog and reports it.
+func (h *Handler) enqueueTransfer(st transferProbeApply, destIsDir bool) {
 	sourcesCopy := append([]string(nil), st.sources...)
-	if !h.AddTransferJob(st.jobType, sourcesCopy, st.dest, st.startPaused, st.preserve) {
+	if !h.AddTransferJob(st.jobType, sourcesCopy, st.dest, st.startPaused, st.preserve, destIsDir) {
 		return // refused (shown); the dialog stays open so the destination can change
 	}
 	h.transferQueued(st.jobType, sourcesCopy)

@@ -107,21 +107,31 @@ func SourceError(text string) *Error {
 	return &Error{Op: "source", Text: text}
 }
 
+// StatSelectedPath is the one stat of a selected path the panel has no entry for (not in its
+// listing, nor in its off-listing metadata): a local Lstat or a remote/index round trip, so it
+// blocks. File-operation dispatch runs it on a worker (dialogctrl.Handler.TryDispatchFileOps) and
+// stores the result in the panel; ResolveSource keeps it only as the inline last resort. A
+// variable so tests can observe where it runs.
+var StatSelectedPath = func(path string) (localfs.Entry, error) {
+	e, err := entryFromPathString(path)
+	if err != nil {
+		return localfs.Entry{}, &Error{Op: "source", Text: fmt.Sprintf("selected path %q: %v", path, err), Err: err}
+	}
+	return e, nil
+}
+
 // ResolveSource determines the operation source from panel state.
 //
 // Rules:
 //   - If the active panel has selected files in the current directory, operate on the selection.
 //   - Otherwise operate on the cursor entry.
 //   - Empty panels or no valid cursor entry produce an error.
+//
+// A selected path the panel has no entry for is stat-ed inline (StatSelectedPath); callers on the
+// UI goroutine make sure the panel already knows every selected path (State.UnresolvedSelectedPaths).
 func ResolveSource(p *panel.State) (Source, error) {
 	if len(p.SelectedPaths) > 0 {
-		entries, err := p.SelectedEntries(false, func(path string) (localfs.Entry, error) {
-			e, err := entryFromPathString(path)
-			if err != nil {
-				return localfs.Entry{}, &Error{Op: "source", Text: fmt.Sprintf("selected path %q: %v", path, err), Err: err}
-			}
-			return e, nil
-		})
+		entries, err := p.SelectedEntries(false, StatSelectedPath)
 		if err != nil {
 			return Source{}, err
 		}

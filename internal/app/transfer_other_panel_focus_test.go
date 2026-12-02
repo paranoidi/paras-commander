@@ -219,6 +219,7 @@ func TestCopyToNonOtherPanelDoesNotFocusInactive(t *testing.T) {
 	app.model.TransferDialog.Destination.Value = otherDir
 	app.model.TransferDialog.Destination.PrefillPending = false
 	app.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, app)
 	flushBackgroundJobs(t, app)
 	_ = app.jobsCtrl.ApplyRefreshes()
 	app.dialogCtrl.ReconcilePendingPanelFocus()

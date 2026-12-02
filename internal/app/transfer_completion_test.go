@@ -240,6 +240,7 @@ func TestTransferDialogEnterOverGhostTextConfirmsNotAccepts(t *testing.T) {
 	}
 
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Open {
 		t.Fatal("Enter over ghost text should confirm and close the dialog, not accept the ghost")
 	}

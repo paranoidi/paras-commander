@@ -125,6 +125,7 @@ func massRenameKeyDialog(name string, savedPatterns bool) keyGoldenDialog {
 				app.focusedPanel().AddSelection(filepath.Join(harbor, n))
 			}
 			app.dispatch(keymap.ActionFileRename)
+			settleFileOpProbe(t, app)
 			if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogMassRename {
 				t.Fatal("mass rename dialog should be open")
 			}

@@ -39,7 +39,8 @@ func (s *State) listingEntry(path string) (localfs.Entry, bool) {
 }
 
 // OffListingMetaAt returns metadata for a selected path that is not in the current listing, as
-// filled in by SetOffListingMeta (background Lstat; never touches the filesystem itself).
+// filled in by SetOffListingMeta / MergeOffListingMeta (background stats; never touches the
+// filesystem itself).
 func (s *State) OffListingMetaAt(path string) (localfs.Entry, bool) {
 	e, ok := s.offListingMeta[path]
 	return e, ok
@@ -48,6 +49,27 @@ func (s *State) OffListingMetaAt(path string) (localfs.Entry, bool) {
 // SetOffListingMeta replaces the off-listing metadata cache (see OffListingMetaAt).
 func (s *State) SetOffListingMeta(meta map[string]localfs.Entry) {
 	s.offListingMeta = meta
+}
+
+// MergeOffListingMeta adds meta to the off-listing metadata cache (see OffListingMetaAt), keeping
+// the entries already there; only still-selected paths are kept.
+func (s *State) MergeOffListingMeta(meta map[string]localfs.Entry) {
+	if len(meta) == 0 {
+		return
+	}
+	selected := make(map[string]bool, len(s.SelectedPaths))
+	for _, p := range s.selectedPathsSorted() {
+		selected[p] = true
+	}
+	merged := make(map[string]localfs.Entry, len(s.offListingMeta)+len(meta))
+	for _, src := range []map[string]localfs.Entry{s.offListingMeta, meta} {
+		for p, e := range src {
+			if selected[p] {
+				merged[p] = e
+			}
+		}
+	}
+	s.offListingMeta = merged
 }
 
 func (s *State) markSelectedDir(path string) {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/paranoidi/paras-commander/internal/archive"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -82,15 +81,7 @@ func (h *Handler) ExecuteExtract() {
 	dest = destLoc.String()
 	// An indexed archive is read from the disk: the planner and the job work on disk paths.
 	sources = pathloc.Strings(pathloc.Locals(srcLocs))
-	if h.useRemoteFileOp(append([]string{dest}, sources...)...) {
-		h.startRemoteExtractProbe(sources, dest, asDir)
-		return
-	}
-	h.CloseFileDialog()
-	tc := archive.ProbeToolchain()
-	plan, skipped, err := ops.PlanExtract(sources, dest, tc)
-	plan.AsDirectory = asDir
-	h.enqueueExtractFromPlan(sources, dest, plan, skipped, err)
+	h.startExtractProbe(sources, dest, asDir)
 }
 
 // enqueueExtractFromPlan queues the dialog's archives after PlanExtract, including stream

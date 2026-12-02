@@ -216,6 +216,7 @@ func TestCopiesViewTransfersCursorCopyToInactivePanel(t *testing.T) {
 		t.Fatalf("copy dialog: %+v", a.model.TransferDialog)
 	}
 	a.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, a)
 	if !slices.ContainsFunc(a.jobState.AllJobs(), func(j *jobs.Job) bool {
 		return j.Type == jobs.TypeCopy && len(j.Sources) == 1 && j.Sources[0].String() == first
 	}) {
@@ -230,6 +231,7 @@ func TestCopiesViewTransfersCursorCopyToInactivePanel(t *testing.T) {
 		t.Fatal("the move dialog did not open")
 	}
 	a.dialogCtrl.ConfirmCopy()
+	settleFileOpProbe(t, a)
 	if rest := copiesPaths(a); !slices.Equal(rest, []string{filepath.Join(dir, "orchard", "harbor.txt")}) {
 		t.Fatalf("copies after the move = %v", rest)
 	}

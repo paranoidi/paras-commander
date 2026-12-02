@@ -267,7 +267,7 @@ func SelfTargetCount(sources []pathloc.Path, destDir pathloc.Path, flatDestNames
 	}
 	// One stat for destDir, not one per source: ResolveDestinationNamed stats the
 	// destination on every call, so a large selection on a high-latency mount would
-	// otherwise block the UI for len(sources) x round-trip latency at enqueue time.
+	// otherwise cost len(sources) x round-trip latency. Stats, so worker goroutines only.
 	destIsDir, err := destinationIsDir(context.Background(), destDir)
 	if err != nil {
 		destIsDir = false
@@ -376,23 +376,9 @@ func resolveDestinationNamedCtx(ctx context.Context, dest pathloc.Path, name str
 	return dest, nil
 }
 
-// DestinationIsDirAtEnqueue reports whether dest names an existing directory,
-// using the same Stat semantics as ResolveDestination. Call once when
-// queueing a job so UI listing markers avoid per-row Stat on the destination.
-//
-// It runs on the UI goroutine, so it never touches a remote backend: a
-// non-local destination does no I/O and reports false ("unknown"). A caller
-// that already knows a remote destination's directory-ness (a worker probe)
-// carries that value itself instead.
-func DestinationIsDirAtEnqueue(dest pathloc.Path) bool {
-	if !dest.IsLocal() {
-		return false
-	}
-	return DestinationIsDir(context.Background(), dest)
-}
-
-// DestinationIsDir is DestinationIsDirAtEnqueue's Stat for any scheme. It may block on a
-// remote round trip, so call it only off the UI goroutine (a worker probe).
+// DestinationIsDir reports whether dest names an existing directory, using the same Stat
+// semantics as ResolveDestination, for any scheme. It may block on disk or a remote round
+// trip, so call it only off the UI goroutine (a worker probe).
 func DestinationIsDir(ctx context.Context, dest pathloc.Path) bool {
 	isDir, err := destinationIsDir(ctx, dest)
 	return err == nil && isDir
