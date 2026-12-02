@@ -23,12 +23,8 @@ func TestValidateFlattenSourceMixedSelection(t *testing.T) {
 	if err := os.Mkdir(subDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	p := &panel.State{
-		SelectedPaths: map[string]bool{
-			filepath.Clean(filePath): true,
-			filepath.Clean(subDir):   true,
-		},
-	}
+	p := &panel.State{}
+	selectResolved(t, p, filePath, subDir)
 	_, err := ValidateFlattenSource(p)
 	if err == nil {
 		t.Fatal("expected error for mixed selection")

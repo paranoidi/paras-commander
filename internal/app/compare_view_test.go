@@ -428,6 +428,7 @@ func TestCompareViewDeleteClearsFocusedPanelSelectionWhenSwapped(t *testing.T) {
 	other.AddSelection(kept)
 
 	pressKey(t, app, tcell.KeyF8, tcell.ModNone)
+	settleFileOpProbe(t, app)
 	fd := app.model.FileDialog
 	if !fd.Open || fd.DialogType != dialog.FileDialogDelete || len(fd.DeleteEntries) != 1 || fd.DeleteEntries[0].Path != doomed {
 		t.Fatalf("delete dialog = %+v", fd)

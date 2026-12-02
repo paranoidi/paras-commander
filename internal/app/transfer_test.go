@@ -638,6 +638,7 @@ func TestConfirmCopyClearsCrossDirectorySelections(t *testing.T) {
 	otherTxt := filepath.Join(other, "other.txt")
 	p.SelectedPaths = map[string]bool{hereTxt: true, otherTxt: true}
 
+	resolveSelection(t, p)
 	app.dialogCtrl.OpenCopyDialog()
 	app.dialogCtrl.ConfirmCopy()
 	settleFileOpProbe(t, app)
@@ -684,6 +685,7 @@ func TestConfirmMoveClearsCrossDirectorySelections(t *testing.T) {
 	otherTxt := filepath.Join(other, "other.txt")
 	p.SelectedPaths = map[string]bool{hereTxt: true, otherTxt: true}
 
+	resolveSelection(t, p)
 	app.dialogCtrl.OpenMoveDialog()
 	app.dialogCtrl.ConfirmCopy()
 	settleFileOpProbe(t, app)

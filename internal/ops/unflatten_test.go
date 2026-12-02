@@ -103,11 +103,9 @@ func TestExecuteUnflattenTargetIsFile(t *testing.T) {
 
 func unflattenValidateText(t *testing.T, selected ...string) string {
 	t.Helper()
-	sel := map[string]bool{}
-	for _, s := range selected {
-		sel[filepath.Clean(s)] = true
-	}
-	_, err := ValidateUnflattenSource(&panel.State{SelectedPaths: sel})
+	p := &panel.State{}
+	selectResolved(t, p, selected...)
+	_, err := ValidateUnflattenSource(p)
 	if err == nil {
 		return ""
 	}

@@ -40,6 +40,7 @@ func TestTransferMultiDirSelectionOpensTransferDialogWithPreview(t *testing.T) {
 	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.Open {
 		t.Fatal("transfer dialog should open directly for multi-directory selection away from common root")
 	}
@@ -80,6 +81,7 @@ func TestTransferMultiDirSelectionOpensAtCommonRoot(t *testing.T) {
 	}
 
 	app.dialogCtrl.ActivateCopyAction()
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.Open {
 		t.Fatal("transfer dialog should open")
 	}
@@ -99,6 +101,7 @@ func TestTransferMultiDirSelectionMoveKind(t *testing.T) {
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 
 	app.dialogCtrl.ActivateMoveAction()
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.Open || app.model.TransferDialog.Kind != dialog.TransferKindMove {
 		t.Fatal("transfer dialog should open with Move kind")
 	}
@@ -117,6 +120,7 @@ func TestTransferSingleDirSelectionSkipsMultiLocation(t *testing.T) {
 	}
 
 	app.dialogCtrl.ActivateCopyAction()
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.Open {
 		t.Fatal("transfer dialog should open for single-directory selection")
 	}
@@ -134,6 +138,7 @@ func TestTransferFlattenToggleAltI(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 	app.dialogCtrl.ActivateCopyAction()
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.MultiLocation() {
 		t.Fatal("expected multi-location copy dialog")
 	}
@@ -154,6 +159,7 @@ func TestTransferFlattenToggleAltIWorksForMove(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 	app.dialogCtrl.ActivateMoveAction()
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.MultiLocation() {
 		t.Fatal("expected multi-location move dialog")
 	}
@@ -170,6 +176,7 @@ func TestTransferFlattenToggleFocusedSpace(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 	app.dialogCtrl.ActivateCopyAction()
+	settleFileOpProbe(t, app)
 
 	app.model.TransferDialog.Focus = dialog.TransferFlatten
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
@@ -179,6 +186,7 @@ func TestTransferFlattenToggleFocusedSpace(t *testing.T) {
 
 	app.dialogCtrl.CloseTransferDialog()
 	app.dialogCtrl.ActivateMoveAction()
+	settleFileOpProbe(t, app)
 	app.model.TransferDialog.Focus = dialog.TransferFlatten
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
 	if !app.model.TransferDialog.FlattenIntoDest {
@@ -213,6 +221,7 @@ func TestTransferPreviewListPgUpPgDnClampsScroll(t *testing.T) {
 		panel.AddSelection(s)
 	}
 	app.dialogCtrl.ActivateCopyAction()
+	settleFileOpProbe(t, app)
 	d := &app.model.TransferDialog
 	if !d.MultiLocation() {
 		t.Fatal("expected multi-location dialog")
@@ -262,6 +271,7 @@ func TestTransferConfirmWithFlattenEnqueuesFlatJob(t *testing.T) {
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 
 	app.dialogCtrl.ActivateCopyAction()
+	settleFileOpProbe(t, app)
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt))
 	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.FlattenIntoDest {
@@ -305,6 +315,7 @@ func TestTransferEscClearsDestinationTargetMarks(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 
+	resolveSelection(t, p) // no settle: draining would apply the inactive panel's pending load
 	app.dialogCtrl.ActivateCopyAction()
 	app.dialogCtrl.ApplyTransferDestinationPathValidation()
 	if !app.model.DestinationTargetSecondary {

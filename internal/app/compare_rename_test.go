@@ -214,6 +214,7 @@ func TestCompareMassRenameUsesFocusedPanelSelection(t *testing.T) {
 	other.AddSelection(leftOnly)
 
 	pressKey(t, app, tcell.KeyF6, tcell.ModShift)
+	settleFileOpProbe(t, app)
 	if n := len(app.model.FileDialog.MassRenameSources); n != 2 {
 		t.Fatalf("sources = %+v", app.model.FileDialog.MassRenameSources)
 	}
@@ -284,6 +285,7 @@ func TestCompareMassRenameApplyKeepsDialogOpenThroughRescan(t *testing.T) {
 	p.AddSelection(path)
 
 	pressKey(t, app, tcell.KeyF6, tcell.ModShift)
+	settleFileOpProbe(t, app)
 	fd := &app.model.FileDialog
 	fd.Fields[0].Value, fd.Fields[1].Value = "lantern", "beacon"
 	app.dialogCtrl.ApplyMassRenameKeepOpen()
@@ -318,6 +320,7 @@ func TestCompareMassRenameFollowsSwappedPanes(t *testing.T) {
 	secondary.AddSelection(path)
 
 	pressKey(t, app, tcell.KeyF6, tcell.ModShift)
+	settleFileOpProbe(t, app)
 	applyMassRename(t, app, "lantern", "beacon")
 
 	if _, err := os.Stat(filepath.Join(left, "orchard", "beacon.txt")); err != nil {

@@ -66,11 +66,17 @@ func (h *Handler) deferForSelectionResolve(actionID string) bool {
 // AwaitSelectionResolve reports whether then was set aside: the focused panel has no entry for
 // some selected path (not in its listing, nor its off-listing metadata). The paths are stat-ed on
 // a worker (ops.StatSelectedPath, any scheme); ApplySelectionResolve stores the entries in the
-// panel and runs then, which may therefore call ops.ResolveSource without an inline stat. title
+// panel and runs then, which may therefore call ops.ResolveSource (it never stats). title
 // heads the error toast of a failed stat. False means the panel knows its whole selection:
 // the caller carries on at once.
 func (h *Handler) AwaitSelectionResolve(title string, then func()) bool {
-	p := h.host.FocusedPanel()
+	return h.AwaitPanelSelectionResolve(h.model.FocusedPanelID(), title, then)
+}
+
+// AwaitPanelSelectionResolve is AwaitSelectionResolve for the panel with panelID: the Compare view
+// acts on the focused column's panel, which is not the focused panel.
+func (h *Handler) AwaitPanelSelectionResolve(panelID int, title string, then func()) bool {
+	p := h.host.PanelByID(panelID)
 	if p == nil || len(p.SelectedPaths) == 0 {
 		return false
 	}
@@ -82,7 +88,7 @@ func (h *Handler) AwaitSelectionResolve(title string, then func()) bool {
 	h.selectionPendingGen = h.selectionResolveGen
 	st := SelectionResolvePayload{
 		Gen: h.selectionResolveGen, SelGen: p.SelectionDerivedGen(),
-		PanelID: h.model.FocusedPanelID(), Panel: p, Title: title, Then: then,
+		PanelID: panelID, Panel: p, Title: title, Then: then,
 	}
 	screen := h.screen
 	stat := ops.StatSelectedPath
@@ -131,7 +137,11 @@ func (h *Handler) ApplySelectionResolve(r SelectionResolvePayload) {
 		return
 	}
 	// Only a selection that survived: with none left the action would turn to the cursor entry.
-	if h.host.FocusedPanel() != p || len(p.SelectedPaths) == 0 {
+	focusedID := h.model.FocusedPanelID()
+	if h.model.ViewMode == ui.ViewCompare {
+		focusedID = h.model.CompareView.FocusedPanelID()
+	}
+	if focusedID != r.PanelID || len(p.SelectedPaths) == 0 {
 		return
 	}
 	r.Then()

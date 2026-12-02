@@ -74,6 +74,7 @@ func transferKeyDialog(name string, o transferKeyOpts) keyGoldenDialog {
 				for _, f := range []string{"harbor/lantern.txt", "harbor/willow.txt", "harbor/anchor.txt", "orchard/meadow.txt", "orchard/timber.txt", "orchard/velvet.txt"} {
 					p.AddSelection(filepath.Join(root, f))
 				}
+				resolveSelection(t, p)
 			default:
 				selectPanelEntryByName(t, p, "lantern.txt")
 			}

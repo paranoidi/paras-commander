@@ -109,15 +109,21 @@ func SourceError(text string) *Error {
 
 // StatSelectedPath is the one stat of a selected path the panel has no entry for (not in its
 // listing, nor in its off-listing metadata): a local Lstat or a remote/index round trip, so it
-// blocks. File-operation dispatch runs it on a worker (dialogctrl.Handler.TryDispatchFileOps) and
-// stores the result in the panel; ResolveSource keeps it only as the inline last resort. A
-// variable so tests can observe where it runs.
+// blocks. File-operation dispatch runs it on a worker (dialogctrl.Handler.AwaitSelectionResolve)
+// and stores the result in the panel (panel.State.MergeOffListingMeta); ResolveSource never calls
+// it. A variable so tests can observe where it runs.
 var StatSelectedPath = func(path string) (localfs.Entry, error) {
 	e, err := entryFromPathString(path)
 	if err != nil {
 		return localfs.Entry{}, &Error{Op: "source", Text: fmt.Sprintf("selected path %q: %v", path, err), Err: err}
 	}
 	return e, nil
+}
+
+// unresolvedSelectedPath is ResolveSource's resolver for a selected path the panel has no entry
+// for: it does no I/O and reports the path as not resolved yet.
+func unresolvedSelectedPath(path string) (localfs.Entry, error) {
+	return localfs.Entry{}, SourceError(fmt.Sprintf("selected path %q is not resolved yet", path))
 }
 
 // ResolveSource determines the operation source from panel state.
@@ -127,11 +133,12 @@ var StatSelectedPath = func(path string) (localfs.Entry, error) {
 //   - Otherwise operate on the cursor entry.
 //   - Empty panels or no valid cursor entry produce an error.
 //
-// A selected path the panel has no entry for is stat-ed inline (StatSelectedPath); callers on the
-// UI goroutine make sure the panel already knows every selected path (State.UnresolvedSelectedPaths).
+// It reads only what the panel knows (its listing and off-listing metadata) and never stats: a
+// selected path the panel has no entry for is an error. Callers resolve such paths first through
+// the dispatch gate (State.UnresolvedSelectedPaths, Handler.AwaitSelectionResolve).
 func ResolveSource(p *panel.State) (Source, error) {
 	if len(p.SelectedPaths) > 0 {
-		entries, err := p.SelectedEntries(false, StatSelectedPath)
+		entries, err := p.SelectedEntries(false, unresolvedSelectedPath)
 		if err != nil {
 			return Source{}, err
 		}

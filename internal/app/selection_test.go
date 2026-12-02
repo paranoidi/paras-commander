@@ -471,6 +471,7 @@ func TestViMotionSelectedStripCopyLetter(t *testing.T) {
 	app, _ := setupSelectedStripFocusTest(t)
 	app.model.ViMotionMode = true
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.Open {
 		t.Fatal("c with selected strip focused in vi-mode should open the copy dialog")
 	}

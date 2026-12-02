@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/testutil"
@@ -287,4 +289,20 @@ func selectPanelEntryByName(t *testing.T, p *panel.State, name string) {
 		}
 	}
 	t.Fatalf("entry %q not visible in panel %q", name, p.PathString())
+}
+
+// resolveSelection gives p an entry for every selected path it does not know, the way the file-op
+// dispatch gate does on a worker before an action resolves its source. Tests that open a file-op
+// dialog directly (not through the gate) call it after selecting.
+func resolveSelection(t *testing.T, p *panel.State) {
+	t.Helper()
+	meta := map[string]localfs.Entry{}
+	for _, path := range p.UnresolvedSelectedPaths() {
+		e, err := ops.StatSelectedPath(path)
+		if err != nil {
+			t.Fatalf("resolve selected path %q: %v", path, err)
+		}
+		meta[path] = e
+	}
+	p.MergeOffListingMeta(meta)
 }

@@ -37,6 +37,7 @@ func flattenDialogTestSetup(t *testing.T) (app *App, activeDir, inactiveDir stri
 	}
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters inactiveDir
 	app.focusedPanel().SelectedPaths = map[string]bool{filepath.Clean(root): true}
+	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
 	if !app.model.FlattenDialog.Open {
 		t.Fatal("flatten dialog should be open")
@@ -116,6 +117,7 @@ func TestFlattenMixedSelectionShowsError(t *testing.T) {
 		filepath.Clean(subDir):   true,
 	}
 
+	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
 	if app.model.FlattenDialog.Open {
 		t.Fatal("flatten dialog should not open for mixed selection")
@@ -193,6 +195,7 @@ func TestFlattenConfirmQueuesJob(t *testing.T) {
 	p := app.focusedPanel()
 	p.SelectedPaths = map[string]bool{filepath.Clean(root): true}
 
+	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
 	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
 	// Enter starts RemoteFileOpFlattenProbe; apply it before asserting close/job.
@@ -302,6 +305,7 @@ func TestFlattenInactivePanelIsSourceUsesActive(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters sourceDir
 	app.focusedPanel().SelectedPaths = map[string]bool{filepath.Clean(sourceDir): true}
+	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
 	if !app.model.FlattenDialog.Open {
 		t.Fatal("flatten dialog should be open")
@@ -335,6 +339,7 @@ func TestFlattenDefaultLocationActivePrefill(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters inactiveDir
 	app.focusedPanel().SelectedPaths = map[string]bool{filepath.Clean(root): true}
+	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
 	want := dialogctrl.TransferPrefilledDestination(activeDir).Value
 	if app.model.FlattenDialog.Destination.Value != want {

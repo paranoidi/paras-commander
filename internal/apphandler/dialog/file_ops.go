@@ -81,11 +81,11 @@ func (h *Handler) dispatchFileOp(actionID string) bool {
 	case keymap.ActionFileUnflatten:
 		h.RunUnflatten()
 	case keymap.ActionCopy:
-		h.ActivateCopyAction()
+		h.OpenCopyDialog()
 	case keymap.ActionFileDuplicate:
 		h.activateDuplicateAction()
 	case keymap.ActionMove:
-		h.ActivateMoveAction()
+		h.OpenMoveDialog()
 	case keymap.ActionFileRunForEach:
 		if h.model.ViewMode == ui.ViewBrowser {
 			h.commands.OpenRunForEachDialog()

@@ -431,6 +431,7 @@ func TestTabKeyInDialogPathFieldTypesInactivePanelTabPath(t *testing.T) {
 	app.dialogCtrl.CloseTransferDialog()
 
 	p.SelectedPaths = map[string]bool{orchard: true}
+	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
 	app.handleKey(ctrlKey('1'))
 	if got := app.model.FlattenDialog.Destination.Value; got != orchard+"/" {

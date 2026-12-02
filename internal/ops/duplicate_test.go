@@ -33,7 +33,7 @@ func TestValidateDuplicateSourceRequiresSingleEntry(t *testing.T) {
 		t.Fatal("ValidateDuplicateSource() error = nil, want error for multiple selections")
 	}
 
-	p.SelectedPaths = map[string]bool{file: true}
+	selectResolved(t, p, file)
 	fileEntry, err := ValidateDuplicateSource(p)
 	if err != nil {
 		t.Fatalf("ValidateDuplicateSource() error = %v, want file accepted", err)
@@ -42,7 +42,7 @@ func TestValidateDuplicateSourceRequiresSingleEntry(t *testing.T) {
 		t.Fatalf("entry path = %q, want %q", fileEntry.Path, file)
 	}
 
-	p.SelectedPaths = map[string]bool{sub: true}
+	selectResolved(t, p, sub)
 	entry, err := ValidateDuplicateSource(p)
 	if err != nil {
 		t.Fatalf("ValidateDuplicateSource() error = %v", err)

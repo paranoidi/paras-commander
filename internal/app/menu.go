@@ -243,7 +243,7 @@ func (a *App) activateMenuSelection(def menu.Definition, item menu.Item) bool {
 			a.dialogCtrl.ActivateMoveAction()
 			return false
 		case keymap.ActionFileFlatten:
-			a.dialogCtrl.OpenFlattenDialog()
+			a.dialogCtrl.TryDispatchFileOps(keymap.ActionFileFlatten)
 			return false
 		default:
 			a.dispatchFileMenuItem(item)

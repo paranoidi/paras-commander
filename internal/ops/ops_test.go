@@ -74,6 +74,16 @@ func TestResolveSourceSelectedIncludesPathNotInListing(t *testing.T) {
 	}
 	p.SelectedPaths = map[string]bool{aPath: true, remotePath: true}
 
+	if _, err := ResolveSource(&p); err == nil {
+		t.Fatal("ResolveSource() error = nil for an unresolved selected path, want error")
+	}
+
+	remoteEntry, err := entryFromPathString(remotePath)
+	if err != nil {
+		t.Fatalf("entryFromPathString: %v", err)
+	}
+	p.MergeOffListingMeta(map[string]localfs.Entry{remotePath: remoteEntry})
+
 	source, err := ResolveSource(&p)
 	if err != nil {
 		t.Fatalf("ResolveSource() error = %v", err)
@@ -1454,4 +1464,22 @@ func TestCopyToFileTargetCreatesMissingParent(t *testing.T) {
 	if got := readFileContent(t, dst); got != "glow" {
 		t.Fatalf("dest = %q, want glow", got)
 	}
+}
+
+// selectResolved selects paths in p and gives it their entries, as the dispatch gate does before
+// an action resolves its source.
+func selectResolved(t *testing.T, p *panel.State, paths ...string) {
+	t.Helper()
+	p.SelectedPaths = map[string]bool{}
+	meta := map[string]localfs.Entry{}
+	for _, path := range paths {
+		path = filepath.Clean(path)
+		e, err := entryFromPathString(path)
+		if err != nil {
+			t.Fatalf("entryFromPathString(%q): %v", path, err)
+		}
+		p.SelectedPaths[path] = true
+		meta[path] = e
+	}
+	p.MergeOffListingMeta(meta)
 }

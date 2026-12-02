@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -25,9 +26,11 @@ func (h *Handler) OpenMoveDialog() {
 	h.openTransferDialog(dialog.TransferKindMove)
 }
 
-// ActivateCopyAction is the single user-facing entry point for copy (keyboard, menu, F-keys).
+// ActivateCopyAction is the single user-facing entry point for copy (keyboard, menu, F-keys): it
+// goes through the file-op dispatch gate, so the panel knows its whole selection when the dialog
+// opens.
 func (h *Handler) ActivateCopyAction() {
-	h.OpenCopyDialog()
+	h.TryDispatchFileOps(keymap.ActionCopy)
 }
 
 // ActivateMoveAction is the single user-facing entry point for move (keyboard, menu, F-keys).
@@ -35,7 +38,7 @@ func (h *Handler) ActivateCopyAction() {
 // can edit the destination; confirming the same path still routes to the self-move rename step.
 // Same-directory rename is file.rename (Shift+F6), not file.move.
 func (h *Handler) ActivateMoveAction() {
-	h.OpenMoveDialog()
+	h.TryDispatchFileOps(keymap.ActionMove)
 }
 
 // DialogDestinationField is the Destination path-picker input of the Extract and Rsync dialogs,

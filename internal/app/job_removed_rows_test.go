@@ -67,6 +67,7 @@ func TestMoveDropsMovedSourceRowWhileJobRuns(t *testing.T) {
 	p := app.focusedPanel()
 	p.AddSelection(filepath.Join(source, "alder"))
 	p.AddSelection(filepath.Join(source, "birch.txt"))
+	resolveSelection(t, p)
 
 	app.dialogCtrl.OpenMoveDialog()
 	app.dialogCtrl.ApplyTransferEvent(dlg.Event{ID: dlg.OK})

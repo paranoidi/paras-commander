@@ -199,7 +199,9 @@ func (a *App) compareOpenInExternalBrowser() {
 func (a *App) openCompareDeleteDialog() {
 	panelID := a.model.CompareView.FocusedPanelID()
 	if len(a.panelByID(panelID).SelectedPaths) > 0 {
-		a.dialogCtrl.OpenDeleteDialog(panelID)
+		if !a.dialogCtrl.AwaitPanelSelectionResolve(panelID, "Delete", func() { a.dialogCtrl.OpenDeleteDialog(panelID) }) {
+			a.dialogCtrl.OpenDeleteDialog(panelID)
+		}
 		return
 	}
 	path, _, ok := a.compareCtrl.SelectedColumnTarget()
@@ -225,7 +227,10 @@ func (a *App) openCompareRenameDialog() {
 func (a *App) openCompareMassRenameDialog() {
 	p := a.panelByID(a.model.CompareView.FocusedPanelID())
 	if len(p.SelectedPaths) > 0 {
-		a.dialogCtrl.OpenMassRenameDialog(p)
+		open := func() { a.dialogCtrl.OpenMassRenameDialog(p) }
+		if !a.dialogCtrl.AwaitPanelSelectionResolve(a.model.CompareView.FocusedPanelID(), "Mass rename", open) {
+			open()
+		}
 		return
 	}
 	path, _, ok := a.compareCtrl.SelectedColumnTarget()
