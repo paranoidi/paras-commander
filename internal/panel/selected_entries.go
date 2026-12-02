@@ -39,8 +39,9 @@ func (s *State) knownEntry(path string) (localfs.Entry, bool) {
 	return s.OffListingMetaAt(path)
 }
 
-// UnresolvedSelectedPaths lists the selected paths (sorted) SelectedEntries would have to resolve
-// with a stat: found neither in the listing nor in the off-listing metadata.
+// UnresolvedSelectedPaths lists the selected paths (sorted) the panel has no entry for: found
+// neither in the listing nor in the off-listing metadata. A background stat fills them in (see
+// MergeOffListingMeta); SelectedEntries leaves them out until then.
 func (s *State) UnresolvedSelectedPaths() []string {
 	if len(s.SelectedPaths) == 0 {
 		return nil
@@ -55,34 +56,23 @@ func (s *State) UnresolvedSelectedPaths() []string {
 	return out
 }
 
-// SelectedEntries returns selected entries in stable sorted path order.
-// Listing hits use listingByPath, then the off-listing metadata; other paths call resolve
-// (required when any selection is unresolved, see UnresolvedSelectedPaths). When skipMissing is
-// true, resolve errors are skipped.
-func (s *State) SelectedEntries(skipMissing bool, resolve func(path string) (localfs.Entry, error)) ([]localfs.Entry, error) {
+// SelectedEntries returns the entries of the selected paths in stable sorted path order, from the
+// listing, then the off-listing metadata. It never touches the filesystem: a selected path the
+// panel has no entry for (see UnresolvedSelectedPaths) is left out, so a caller that needs the
+// whole selection resolves those first, through the file-operation gate
+// (dialogctrl.Handler.AwaitSelectionResolve).
+func (s *State) SelectedEntries() []localfs.Entry {
 	if len(s.SelectedPaths) == 0 {
-		return nil, nil
-	}
-	if resolve == nil {
-		resolve = localfs.EntryFromPath
+		return nil
 	}
 	paths := s.selectedPathsSorted()
 	entries := make([]localfs.Entry, 0, len(paths))
 	for _, path := range paths {
 		if e, ok := s.knownEntry(path); ok {
 			entries = append(entries, e)
-			continue
 		}
-		e, err := resolve(path)
-		if err != nil {
-			if skipMissing {
-				continue
-			}
-			return nil, err
-		}
-		entries = append(entries, e)
 	}
-	return entries, nil
+	return entries
 }
 
 // CommandTags returns the tagged paths a command's %t (%T for the other panel) expands to, and

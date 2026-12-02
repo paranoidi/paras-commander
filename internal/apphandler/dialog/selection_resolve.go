@@ -42,6 +42,7 @@ type SelectionResolvePayload struct {
 	Panel    *panel.State
 	Title    string // of the error toast
 	Then     func() // runs once the panel knows every selected path
+	Anyway   bool   // run Then whatever panel is focused and even when no selection is left
 	Meta     map[string]localfs.Entry
 	Vanished []string
 	Err      error // first failure other than "no longer exists"
@@ -76,6 +77,18 @@ func (h *Handler) AwaitSelectionResolve(title string, then func()) bool {
 // AwaitPanelSelectionResolve is AwaitSelectionResolve for the panel with panelID: the Compare view
 // acts on the focused column's panel, which is not the focused panel.
 func (h *Handler) AwaitPanelSelectionResolve(panelID int, title string, then func()) bool {
+	return h.awaitPanelSelection(panelID, title, then, false)
+}
+
+// AwaitPanelSelectionKnown is AwaitPanelSelectionResolve for a consumer that only reads the
+// selection (Find's selected directories, the folder colour menu): then also runs when panelID is
+// not the focused panel (a panel menu acts on its own panel) and when every selected path turned
+// out to be gone, since it then falls back to the cursor entry or the panel directory by itself.
+func (h *Handler) AwaitPanelSelectionKnown(panelID int, title string, then func()) bool {
+	return h.awaitPanelSelection(panelID, title, then, true)
+}
+
+func (h *Handler) awaitPanelSelection(panelID int, title string, then func(), anyway bool) bool {
 	p := h.host.PanelByID(panelID)
 	if p == nil || len(p.SelectedPaths) == 0 {
 		return false
@@ -88,7 +101,7 @@ func (h *Handler) AwaitPanelSelectionResolve(panelID int, title string, then fun
 	h.selectionPendingGen = h.selectionResolveGen
 	st := SelectionResolvePayload{
 		Gen: h.selectionResolveGen, SelGen: p.SelectionDerivedGen(),
-		PanelID: panelID, Panel: p, Title: title, Then: then,
+		PanelID: panelID, Panel: p, Title: title, Then: then, Anyway: anyway,
 	}
 	screen := h.screen
 	stat := ops.StatSelectedPath
@@ -134,6 +147,10 @@ func (h *Handler) ApplySelectionResolve(r SelectionResolvePayload) {
 	}
 	if r.Err != nil {
 		h.host.SetErrorMessage(r.Title, r.Err)
+		return
+	}
+	if r.Anyway {
+		r.Then()
 		return
 	}
 	// Only a selection that survived: with none left the action would turn to the cursor entry.

@@ -21,6 +21,10 @@ func (h appShellHost) SetErrorMessage(title string, err error) {
 	h.app.setErrorMessage(title, err)
 }
 
+func (h appShellHost) AwaitPanelSelectionKnown(panelID int, title string, then func()) bool {
+	return h.app.dialogCtrl.AwaitPanelSelectionKnown(panelID, title, then)
+}
+
 func (h appShellHost) FocusedPanel() *panel.State { return h.app.focusedPanel() }
 
 func (h appShellHost) HandleQuit() bool { return h.app.handleQuit() }

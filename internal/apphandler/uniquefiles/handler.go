@@ -13,9 +13,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
-	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/jobs"
-	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -258,18 +256,15 @@ func (h *Handler) cursorRow() (ui.UniqueRow, bool) {
 }
 
 // scope is the panel directory as the index records it and the directories to check: the selected
-// directories, else the panel directory (a selection of only files does not change it).
+// directories, else the panel directory (a selection of only files does not change it). It reads
+// the entries the panel knows; Open runs behind the selection gate (fileindexHost.OpenUniqueFiles).
 func (h *Handler) scope(p *panel.State) (root string, scope []string, err error) {
 	if root, err = fi.IndexPath(p.PathString()); err != nil {
 		return "", nil, err
 	}
-	entries, err := p.SelectedEntries(true, h.selectedEntry)
-	if err != nil {
-		return "", nil, err
-	}
 	var dirs []string
 	files := 0
-	for _, e := range entries {
+	for _, e := range p.SelectedEntries() {
 		if !e.ResolvesToDir() {
 			files++
 			continue
@@ -287,23 +282,6 @@ func (h *Handler) scope(p *panel.State) (root string, scope []string, err error)
 		return root, panel.PruneNestedPaths(dirs), nil
 	}
 	return root, []string{root}, nil
-}
-
-// selectedEntry resolves a selection off the panel listing: a fileindex:// path from the index,
-// where it may no longer exist on disk.
-func (h *Handler) selectedEntry(path string) (localfs.Entry, error) {
-	loc, err := pathloc.Parse(path)
-	if err != nil {
-		return localfs.Entry{}, err
-	}
-	if loc.Scheme() != pathloc.SchemeFileIndex {
-		return localfs.EntryFromPath(path)
-	}
-	e, err := fi.NewBackend(h.index).Stat(context.Background(), loc)
-	if err != nil {
-		return localfs.Entry{}, err
-	}
-	return localfs.Entry{Name: loc.Base(), Path: path, Type: fsbackend.LocalTypeFromBackend(e.Type)}, nil
 }
 
 // EnsureSelectionVisible scrolls the cursor into the tree's visibleRows.

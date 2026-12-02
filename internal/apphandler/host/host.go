@@ -33,6 +33,14 @@ type PanelNavigationHost interface {
 	PanelPlace(panelID int) string
 }
 
+// SelectionHost lets a handler that reads a panel's selected directories wait until the panel
+// knows every selected path (a selection kept after navigating away is stat-ed on a worker).
+type SelectionHost interface {
+	// AwaitPanelSelectionKnown reports whether then was set aside until the stat finished; false
+	// means the panel already knows its whole selection and the caller carries on at once.
+	AwaitPanelSelectionKnown(panelID int, title string, then func()) bool
+}
+
 // ShellHost supplies quit, menu, and global action dispatch from auxiliary views.
 type ShellHost interface {
 	HandleQuit() bool

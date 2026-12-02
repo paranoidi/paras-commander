@@ -815,9 +815,10 @@ func isStrictPathDescendant(parent, child string) bool {
 	return c.HasPrefix(p)
 }
 
-// SelectedDirectoryPaths returns absolute paths of selected directories in stable sorted order.
+// SelectedDirectoryPaths returns absolute paths of the selected directories the panel has an entry
+// for (SelectedEntries; none is stat-ed) in stable sorted order.
 func (s State) SelectedDirectoryPaths() []string {
-	entries, _ := s.SelectedEntries(true, localfs.EntryFromPath)
+	entries := s.SelectedEntries()
 	if len(entries) == 0 {
 		return nil
 	}

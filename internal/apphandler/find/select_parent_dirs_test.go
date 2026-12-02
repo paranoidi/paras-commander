@@ -28,12 +28,13 @@ func (f *fakeFindHost) SetTransientMessage(text string, urgency ui.MessageUrgenc
 	f.transientMsg = text
 	f.transientUrg = urgency
 }
-func (f *fakeFindHost) SetErrorMessage(title string, err error) {}
-func (f *fakeFindHost) PanelByID(panelID int) *panel.State      { return f.p }
-func (f *fakeFindHost) FocusedPanel() *panel.State              { return f.p }
-func (f *fakeFindHost) FocusedViewportRows() int                { return 0 }
-func (f *fakeFindHost) InQuickFilterUI() bool                   { return false }
-func (*fakeFindHost) PanelPlace(int) string                     { return "" }
+func (f *fakeFindHost) SetErrorMessage(title string, err error)           {}
+func (f *fakeFindHost) AwaitPanelSelectionKnown(int, string, func()) bool { return false }
+func (f *fakeFindHost) PanelByID(panelID int) *panel.State                { return f.p }
+func (f *fakeFindHost) FocusedPanel() *panel.State                        { return f.p }
+func (f *fakeFindHost) FocusedViewportRows() int                          { return 0 }
+func (f *fakeFindHost) InQuickFilterUI() bool                             { return false }
+func (*fakeFindHost) PanelPlace(int) string                               { return "" }
 
 func (f *fakeFindHost) NavigatePanelToPath(int, string, string) error {
 	return nil

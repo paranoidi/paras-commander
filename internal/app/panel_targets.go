@@ -32,14 +32,12 @@ func panelTargetPaths(p *panel.State) []string {
 	return nil
 }
 
-// panelTargetEntries returns selected entries in sorted path order, or the focused entry.
+// panelTargetEntries returns the selected entries the panel knows in sorted path order, or the
+// focused entry. Callers whose result must hold the whole selection wait on the selection gate
+// first (copyToClipboard).
 func panelTargetEntries(p *panel.State) []localfs.Entry {
 	if len(p.SelectedPaths) > 0 {
-		entries, err := p.SelectedEntries(true, nil)
-		if err != nil {
-			return nil
-		}
-		return entries
+		return p.SelectedEntries()
 	}
 	entry, ok := p.CurrentEntry()
 	if !ok || entry.Name == ".." {

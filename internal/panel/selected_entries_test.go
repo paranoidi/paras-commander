@@ -1,16 +1,15 @@
 package panel
 
 import (
-	"errors"
 	"path/filepath"
 	"testing"
 
 	"github.com/paranoidi/paras-commander/internal/localfs"
 )
 
-// A selected path outside the listing is resolved from the off-listing metadata; only a path in
-// neither goes to the resolver, and UnresolvedSelectedPaths names exactly those.
-func TestSelectedEntriesUsesOffListingMetaBeforeResolver(t *testing.T) {
+// A selected path outside the listing is resolved from the off-listing metadata; a path in neither
+// is left out of SelectedEntries, and UnresolvedSelectedPaths names exactly those.
+func TestSelectedEntriesUsesOffListingMeta(t *testing.T) {
 	var s State
 	if err := s.Load(t.TempDir()); err != nil {
 		t.Fatal(err)
@@ -28,16 +27,10 @@ func TestSelectedEntriesUsesOffListingMetaBeforeResolver(t *testing.T) {
 		t.Fatalf("unresolved = %v, want [%s]", got, unknown)
 	}
 
-	var resolved []string
-	entries, err := s.SelectedEntries(false, func(path string) (localfs.Entry, error) {
-		resolved = append(resolved, path)
-		return localfs.Entry{Name: "birch.txt", Path: path}, nil
-	})
-	if err != nil || len(entries) != 2 {
-		t.Fatalf("entries = %v err = %v", entries, err)
-	}
-	if len(resolved) != 1 || resolved[0] != unknown {
-		t.Fatalf("resolver ran for %v, want only %s", resolved, unknown)
+	// Only the known path is listed; the unknown one is left out, never stat-ed.
+	entries := s.SelectedEntries()
+	if len(entries) != 1 || entries[0].Path != known {
+		t.Fatalf("entries = %v, want only %s", entries, known)
 	}
 
 	// Merging keeps what was there, and drops what is no longer selected.
@@ -49,13 +42,5 @@ func TestSelectedEntriesUsesOffListingMetaBeforeResolver(t *testing.T) {
 	s.MergeOffListingMeta(map[string]localfs.Entry{unknown: {Name: "birch.txt", Path: unknown}})
 	if _, ok := s.OffListingMetaAt(unknown); ok {
 		t.Fatal("merge kept an entry for a path that is not selected")
-	}
-
-	// skipMissing still skips a failing resolver.
-	s.AddSelection(unknown)
-	s.SetOffListingMeta(nil)
-	entries, err = s.SelectedEntries(true, func(string) (localfs.Entry, error) { return localfs.Entry{}, errors.New("gone") })
-	if err != nil || len(entries) != 0 {
-		t.Fatalf("skipMissing: entries = %v err = %v", entries, err)
 	}
 }

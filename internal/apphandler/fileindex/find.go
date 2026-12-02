@@ -69,6 +69,10 @@ func (h *Handler) OpenFreshFind(panelID int) {
 }
 
 func (h *Handler) openFreshFind(panelID int, p *panel.State, root string) {
+	// A selection kept after navigating away is stat-ed first (its directories scope the search).
+	if h.host.AwaitPanelSelectionKnown(panelID, "Find in index", func() { h.openFreshFind(panelID, p, root) }) {
+		return
+	}
 	var selRoots []string
 	for _, uri := range panel.PruneNestedPaths(p.SelectedDirectoryPaths()) {
 		if hp, ok := pathloc.HostOf(uri); ok {

@@ -45,7 +45,11 @@ func (h *Handler) RestoreParked() {
 }
 
 // OpenFresh drops any Find (open or parked) and starts a new one on panelID.
+// A selection kept after navigating away is stat-ed first (its directories scope the search).
 func (h *Handler) OpenFresh(panelID int) {
+	if h.host.AwaitPanelSelectionKnown(panelID, "Find", func() { h.OpenFresh(panelID) }) {
+		return
+	}
 	if h.live() {
 		h.CloseDialog()
 	}

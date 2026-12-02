@@ -13,6 +13,7 @@ import (
 type Host interface {
 	host.LayoutHost
 	host.MessageHost
+	host.SelectionHost
 
 	PanelByID(panelID int) *panel.State
 	FocusedPanel() *panel.State

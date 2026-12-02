@@ -53,6 +53,10 @@ func (a *App) openFolderColorMenu(panelID int) {
 		a.setTransientMessage(pathloc.Unavailable("Folder color", p.Path), ui.MessageUrgencyWarn)
 		return
 	}
+	// The selected directories come from the panel's entries: stat the ones it does not know first.
+	if a.dialogCtrl.AwaitPanelSelectionKnown(panelID, "Folder color", func() { a.openFolderColorMenu(panelID) }) {
+		return
+	}
 	dirs := p.SelectedDirectoryPaths()
 	if len(dirs) == 0 {
 		if e, ok := p.CurrentEntry(); ok && e.Type == localfs.EntryDirectory && e.Name != ".." {

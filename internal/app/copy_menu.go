@@ -191,6 +191,13 @@ func (a *App) copyToClipboard(actionID string) {
 		a.copyFileContentsToClipboard()
 		return
 	}
+	// The name actions list the selected entries: let the panel learn every selected path off the
+	// UI goroutine first.
+	if a.model.ViewMode == ui.ViewBrowser &&
+		(actionID == keymap.ActionClipboardCopyFilename || actionID == keymap.ActionClipboardCopyFilenameWithoutExt) &&
+		a.dialogCtrl.AwaitSelectionResolve("Copy", func() { a.copyToClipboard(actionID) }) {
+		return
+	}
 	paths, entries, dirPath, warn, ok := a.copyTargets()
 	if !ok {
 		if warn != "" {

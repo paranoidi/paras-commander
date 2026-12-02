@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -153,6 +154,29 @@ func TestCopyToClipboardWarnsWhenClipboardToolUnavailable(t *testing.T) {
 	app.copyToClipboard(keymap.ActionClipboardCopyFilename)
 	if !strings.Contains(app.model.Message, "Copy failed") {
 		t.Fatalf("message = %q, want copy failure wording", app.model.Message)
+	}
+}
+
+// A selected path outside the listing (kept after navigating away) is stat-ed on a worker before
+// the names are copied: the clipboard stays untouched until the result is applied, then holds
+// every selected name.
+func TestCopyFilenameWaitsForOffListingSelection(t *testing.T) {
+	app, listed := testCopyMenuApp(t)
+	elsewhere := t.TempDir()
+	away := filepath.Join(elsewhere, "harbor.txt")
+	writeFile(t, away)
+	app.model.Primary.AddSelection(listed)
+	app.model.Primary.AddSelection(away)
+
+	app.copyToClipboard(keymap.ActionClipboardCopyFilename)
+	if got := clipboard.LastSet(); got != "" {
+		t.Fatalf("clipboard = %q before the stat finished, want untouched", got)
+	}
+	settleFileOpProbe(t, app)
+	got := strings.Split(clipboard.LastSet(), "\n") // sorted by full path, so by temp dir
+	slices.Sort(got)
+	if !slices.Equal(got, []string{"harbor.txt", "meadow.txt"}) {
+		t.Fatalf("clipboard names = %q, want both", got)
 	}
 }
 

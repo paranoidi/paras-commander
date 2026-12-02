@@ -120,12 +120,6 @@ var StatSelectedPath = func(path string) (localfs.Entry, error) {
 	return e, nil
 }
 
-// unresolvedSelectedPath is ResolveSource's resolver for a selected path the panel has no entry
-// for: it does no I/O and reports the path as not resolved yet.
-func unresolvedSelectedPath(path string) (localfs.Entry, error) {
-	return localfs.Entry{}, SourceError(fmt.Sprintf("selected path %q is not resolved yet", path))
-}
-
 // ResolveSource determines the operation source from panel state.
 //
 // Rules:
@@ -138,11 +132,10 @@ func unresolvedSelectedPath(path string) (localfs.Entry, error) {
 // the dispatch gate (State.UnresolvedSelectedPaths, Handler.AwaitSelectionResolve).
 func ResolveSource(p *panel.State) (Source, error) {
 	if len(p.SelectedPaths) > 0 {
-		entries, err := p.SelectedEntries(false, unresolvedSelectedPath)
-		if err != nil {
-			return Source{}, err
+		if paths := p.UnresolvedSelectedPaths(); len(paths) > 0 {
+			return Source{}, SourceError(fmt.Sprintf("selected path %q is not resolved yet", paths[0]))
 		}
-		if len(entries) > 0 {
+		if entries := p.SelectedEntries(); len(entries) > 0 {
 			return Source{Kind: SourceSelected, Entries: entries}, nil
 		}
 	}

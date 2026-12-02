@@ -105,6 +105,18 @@ func (a *App) handleNavOpen(activePanel *panel.State, viewportRows int) bool {
 	if !a.fileListFocused() {
 		return false
 	}
+	// Opening the selection lists every selected entry: let the panel learn them off the UI
+	// goroutine first, then open as if Enter had just been pressed.
+	if a.selectionOpensExternally(activePanel) &&
+		a.dialogCtrl.AwaitSelectionResolve("Open", func() { a.openCurrentFile(activePanel) }) {
+		return false
+	}
+	return a.openCurrentFile(activePanel)
+}
+
+// openCurrentFile opens the selected files, runs the executable, or opens the file under the cursor
+// (Enter on a file entry).
+func (a *App) openCurrentFile(activePanel *panel.State) bool {
 	if paths := a.selectedFilesToOpen(activePanel); paths != nil {
 		a.openFilesExternally(paths)
 		return false
@@ -121,18 +133,25 @@ func (a *App) handleNavOpen(activePanel *panel.State, viewportRows int) bool {
 	return false
 }
 
-// selectedFilesToOpen returns the selected paths when open_files_externally is on, the cursor is on a
-// selected file and at least two entries are selected; otherwise nil.
-func (a *App) selectedFilesToOpen(activePanel *panel.State) []string {
+// selectionOpensExternally reports whether Enter may open the selection: open_files_externally is
+// on and the cursor is on a selected file.
+func (a *App) selectionOpensExternally(activePanel *panel.State) bool {
 	if !a.config.Panels.OpenFilesExternally {
-		return nil
+		return false
 	}
 	cur, ok := activePanel.CurrentEntry()
-	if !ok || cur.Type == localfs.EntryDirectory || !activePanel.SelectedPaths[pathloc.Clean(cur.Path)] {
+	return ok && cur.Type != localfs.EntryDirectory && activePanel.SelectedPaths[pathloc.Clean(cur.Path)]
+}
+
+// selectedFilesToOpen returns the selected paths when selectionOpensExternally and at least two
+// entries are selected; otherwise nil. It lists the entries the panel knows (the caller waited on
+// the selection gate).
+func (a *App) selectedFilesToOpen(activePanel *panel.State) []string {
+	if !a.selectionOpensExternally(activePanel) {
 		return nil
 	}
-	entries, err := activePanel.SelectedEntries(true, nil)
-	if err != nil || len(entries) < 2 {
+	entries := activePanel.SelectedEntries()
+	if len(entries) < 2 {
 		return nil
 	}
 	paths := make([]string, len(entries))

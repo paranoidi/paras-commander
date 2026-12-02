@@ -31,6 +31,7 @@ import (
 // Host supplies the app services the fileindex handler cannot import from internal/app.
 type Host interface {
 	host.MessageHost
+	host.SelectionHost
 	host.LayoutHost
 	host.PanelHost
 	host.PanelNavigationHost
