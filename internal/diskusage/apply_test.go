@@ -117,6 +117,56 @@ func TestApplyCoalescesDisjointDirRenamesIntoOneSweep(t *testing.T) {
 	wantSizes(t, e, want)
 }
 
+func TestApplyFlattenOfManyDirsSweepsOnce(t *testing.T) {
+	t.Parallel()
+	e := New()
+	names := []string{"amber", "basil", "cobalt", "dune", "ember", "fennel", "garnet", "heron", "ivory", "jasper",
+		"kestrel", "lagoon", "maple", "nectar", "orchid", "pebble", "quartz", "raven", "saffron", "thistle"}
+	sizes := map[string]int64{"/srv/src": int64(len(names)) * 200, "/srv/dst": 0}
+	var batches [][]fschange.Change
+	for _, n := range names {
+		sizes["/srv/src/"+n] = 200
+		var files []fschange.Change
+		for _, f := range []string{n + ".txt", n + ".log"} {
+			sizes["/srv/src/"+n+"/"+f] = 100
+			files = append(files, renamed("/srv/src/"+n+"/"+f, "/srv/dst/"+f, false))
+		}
+		batches = append(batches, files, removed("/srv/src/"+n, true))
+	}
+	seedSizes(e, sizes)
+	e.mu.Lock() // hold the pass back so every batch lands in one drain
+	for _, b := range batches {
+		e.Apply(b)
+	}
+	e.mu.Unlock()
+	waitUntil(t, e.applyIdle, 5*time.Second, "apply did not settle")
+	if n := e.sweeps.Load(); n > 2 {
+		t.Fatalf("sweeps = %d, want at most 2 (the first batch may drain alone)", n)
+	}
+	want := map[string]int64{"/srv/src": 0, "/srv/dst": int64(len(names)) * 200}
+	for _, n := range names {
+		want["/srv/src/"+n] = -1
+		for _, f := range []string{n + ".txt", n + ".log"} {
+			want["/srv/dst/"+f] = 100
+			want["/srv/src/"+n+"/"+f] = -1
+		}
+	}
+	wantSizes(t, e, want)
+}
+
+func TestApplyDeferredDirRemovalThenRecreatedPath(t *testing.T) {
+	t.Parallel()
+	e := New()
+	seedSizes(e, map[string]int64{"/srv": 100, "/srv/a": 100, "/srv/a/leaf": 100})
+	e.mu.Lock() // hold the pass back so every batch lands in one drain
+	e.Apply(removed("/srv/a", true))
+	e.Apply(created("/srv/a", 0, true))
+	e.Apply(created("/srv/a/twig", 10, false))
+	e.mu.Unlock()
+	waitUntil(t, e.applyIdle, 5*time.Second, "apply did not settle")
+	wantSizes(t, e, map[string]int64{"/srv": 10, "/srv/a": 10, "/srv/a/twig": 10, "/srv/a/leaf": -1})
+}
+
 func TestApplyFileOnlyChangesDoNotSweep(t *testing.T) {
 	t.Parallel()
 	e := New()
