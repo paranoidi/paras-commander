@@ -75,9 +75,10 @@ func TransferPrefilledDestination(path string) dialog.FileDialogField {
 func (h *Handler) openTransferDialog(kind dialog.TransferKind) {
 	passive := h.host.DestinationPanel()
 	_, inView := h.viewSource()
-	if source, err := h.transferSource(); err != nil {
+	source, srcErr := h.transferSource()
+	if srcErr != nil {
 		if inView {
-			h.host.SetTransientMessage(err.Error(), ui.MessageUrgencyWarn)
+			h.host.SetTransientMessage(srcErr.Error(), ui.MessageUrgencyWarn)
 			return
 		}
 	} else if !inView {
@@ -96,12 +97,14 @@ func (h *Handler) openTransferDialog(kind dialog.TransferKind) {
 		h.applyCopyDefaults(&st)
 	}
 	// A file can't land on another file when copying a directory or several entries.
-	if source, err := h.transferSource(); err == nil {
+	if srcErr == nil {
 		st.Destination.CompletionDirsOnly = len(source.Entries) > 1 || source.Entries[0].IsDir()
 	}
 	if root, ok := h.multiDirSelectionCommonRoot(); ok {
 		st.CommonRoot = root
-		st.Entries = h.transferPreviewEntries(root)
+		if srcErr == nil {
+			st.Entries = h.transferPreviewEntries(source, root)
+		}
 	}
 	h.model.TransferDialog = st
 	h.host.ClearTransientMessage()
@@ -111,11 +114,7 @@ func (h *Handler) openTransferDialog(kind dialog.TransferKind) {
 // transferPreviewEntries builds the multi-location preview list: the active panel's
 // selection resolved and labeled relative to root (not the panel's current path), so
 // the preview reflects where the transfer will read from.
-func (h *Handler) transferPreviewEntries(root string) []dialog.DeleteListEntry {
-	source, err := h.transferSource()
-	if err != nil {
-		return nil
-	}
+func (h *Handler) transferPreviewEntries(source ops.Source, root string) []dialog.DeleteListEntry {
 	homeDir := h.model.UserHomeDir
 	entries := make([]dialog.DeleteListEntry, len(source.Entries))
 	for i, e := range source.Entries {

@@ -34,7 +34,7 @@ func (h *Handler) CloseFileDialog() {
 		h.model.DestinationTargetSecondary = false
 	}
 	if massRenameApplied {
-		h.renameTargetPanel().ClearSelection()
+		h.actionTargetPanel().ClearSelection()
 	}
 	if wasSFTPPassword {
 		h.host.CancelSFTPPassword()
@@ -500,21 +500,22 @@ func (h *Handler) ExecuteFileDialog() {
 	}
 }
 
-// renameTargetPanelID is the one source of the panel a rename acts on: the focused column's panel
-// in Compare (which need not be the active panel), otherwise the focused panel.
-func (h *Handler) renameTargetPanelID() int {
+// actionTargetPanelID is the one source of the panel a selection-taking dialog action (rename,
+// the selection-resolve continuation) acts on: the focused column's panel in Compare (which need
+// not be the active panel), otherwise the focused panel.
+func (h *Handler) actionTargetPanelID() int {
 	if h.model.ViewMode == ui.ViewCompare {
 		return h.model.CompareView.FocusedPanelID()
 	}
 	return h.model.FocusedPanelID()
 }
 
-func (h *Handler) renameTargetPanel() *panel.State {
-	return h.host.PanelByID(h.renameTargetPanelID())
+func (h *Handler) actionTargetPanel() *panel.State {
+	return h.host.PanelByID(h.actionTargetPanelID())
 }
 
 func (h *Handler) executeRename() {
-	panelID := h.renameTargetPanelID()
+	panelID := h.actionTargetPanelID()
 	p := h.host.PanelByID(panelID)
 	d := &h.model.FileDialog
 	if len(d.Fields) == 0 {

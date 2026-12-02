@@ -199,9 +199,7 @@ func (a *App) compareOpenInExternalBrowser() {
 func (a *App) openCompareDeleteDialog() {
 	panelID := a.model.CompareView.FocusedPanelID()
 	if len(a.panelByID(panelID).SelectedPaths) > 0 {
-		if !a.dialogCtrl.AwaitPanelSelectionResolve(panelID, "Delete", func() { a.dialogCtrl.OpenDeleteDialog(panelID) }) {
-			a.dialogCtrl.OpenDeleteDialog(panelID)
-		}
+		a.dialogCtrl.RunWithResolvedSelection(panelID, "Delete", func() { a.dialogCtrl.OpenDeleteDialog(panelID) })
 		return
 	}
 	path, _, ok := a.compareCtrl.SelectedColumnTarget()
@@ -225,12 +223,10 @@ func (a *App) openCompareRenameDialog() {
 // openCompareMassRenameDialog mass-renames the focused column's panel selection or, without one,
 // the file under the cursor on that side.
 func (a *App) openCompareMassRenameDialog() {
-	p := a.panelByID(a.model.CompareView.FocusedPanelID())
+	panelID := a.model.CompareView.FocusedPanelID()
+	p := a.panelByID(panelID)
 	if len(p.SelectedPaths) > 0 {
-		open := func() { a.dialogCtrl.OpenMassRenameDialog(p) }
-		if !a.dialogCtrl.AwaitPanelSelectionResolve(a.model.CompareView.FocusedPanelID(), "Mass rename", open) {
-			open()
-		}
+		a.dialogCtrl.RunWithResolvedSelection(panelID, "Mass rename", func() { a.dialogCtrl.OpenMassRenameDialog(p) })
 		return
 	}
 	path, _, ok := a.compareCtrl.SelectedColumnTarget()

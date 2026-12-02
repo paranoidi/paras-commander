@@ -132,10 +132,11 @@ var StatSelectedPath = func(path string) (localfs.Entry, error) {
 // the dispatch gate (State.UnresolvedSelectedPaths, Handler.AwaitSelectionResolve).
 func ResolveSource(p *panel.State) (Source, error) {
 	if len(p.SelectedPaths) > 0 {
-		if paths := p.UnresolvedSelectedPaths(); len(paths) > 0 {
-			return Source{}, SourceError(fmt.Sprintf("selected path %q is not resolved yet", paths[0]))
+		entries, unresolved := p.SelectedEntriesKnown()
+		if len(unresolved) > 0 {
+			return Source{}, SourceError(fmt.Sprintf("selected path %q is not resolved yet", unresolved[0]))
 		}
-		if entries := p.SelectedEntries(); len(entries) > 0 {
+		if len(entries) > 0 {
 			return Source{Kind: SourceSelected, Entries: entries}, nil
 		}
 	}

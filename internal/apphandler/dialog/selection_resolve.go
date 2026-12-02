@@ -88,6 +88,15 @@ func (h *Handler) AwaitPanelSelectionKnown(panelID int, title string, then func(
 	return h.awaitPanelSelection(panelID, title, then, true)
 }
 
+// RunWithResolvedSelection runs fn at once when the panel with panelID knows its whole selection,
+// else after the worker stat (AwaitPanelSelectionResolve); title heads the error toast of a failed
+// stat.
+func (h *Handler) RunWithResolvedSelection(panelID int, title string, fn func()) {
+	if !h.AwaitPanelSelectionResolve(panelID, title, fn) {
+		fn()
+	}
+}
+
 func (h *Handler) awaitPanelSelection(panelID int, title string, then func(), anyway bool) bool {
 	p := h.host.PanelByID(panelID)
 	if p == nil || len(p.SelectedPaths) == 0 {
@@ -154,11 +163,7 @@ func (h *Handler) ApplySelectionResolve(r SelectionResolvePayload) {
 		return
 	}
 	// Only a selection that survived: with none left the action would turn to the cursor entry.
-	focusedID := h.model.FocusedPanelID()
-	if h.model.ViewMode == ui.ViewCompare {
-		focusedID = h.model.CompareView.FocusedPanelID()
-	}
-	if focusedID != r.PanelID || len(p.SelectedPaths) == 0 {
+	if h.actionTargetPanelID() != r.PanelID || len(p.SelectedPaths) == 0 {
 		return
 	}
 	r.Then()

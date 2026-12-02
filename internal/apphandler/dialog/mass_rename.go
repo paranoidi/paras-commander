@@ -166,7 +166,7 @@ func (h *Handler) RecomputeMassRenamePreview() {
 	}
 
 	entries := massRenameEntries(d)
-	panelPath := h.renameTargetPanel().PathString()
+	panelPath := h.actionTargetPanel().PathString()
 	find, replace := "", ""
 	if len(d.Fields) > 0 {
 		find = d.Fields[0].Value
@@ -296,7 +296,7 @@ func (h *Handler) recomputeMassRenameExternalEditorPreview() {
 func (h *Handler) recomputeMassRenameCapitalizePreview() {
 	d := &h.model.FileDialog
 	entries := massRenameEntries(d)
-	panelPath := h.renameTargetPanel().PathString()
+	panelPath := h.actionTargetPanel().PathString()
 	rows, err := ops.MassRenameComputeCapitalize(entries, panelPath, d.MassRenameCapEachWord, d.MassRenameCapPunctSep, d.MassRenameStripSpaces, d.MassRenameIgnoreExt)
 	if err != nil {
 		setMassRenameComputeError(d, err.Error())
@@ -483,7 +483,7 @@ func (h *Handler) massRenameComputeRows(d *dialog.FileDialogState) ([]ops.MassRe
 		return rows, nil
 	}
 	entries := massRenameEntries(d)
-	panelPath := h.renameTargetPanel().PathString()
+	panelPath := h.actionTargetPanel().PathString()
 	if d.MassRenameMode == dialog.MassRenameModeUICapitalize {
 		return ops.MassRenameComputeCapitalize(entries, panelPath, d.MassRenameCapEachWord, d.MassRenameCapPunctSep, d.MassRenameStripSpaces, d.MassRenameIgnoreExt)
 	}
@@ -551,7 +551,7 @@ func (h *Handler) ExecuteMassRename() {
 	renamedPaths := h.applyMassRenameRows(rows)
 	h.CloseFileDialog()
 	h.RefreshBothPanels()
-	target := h.renameTargetPanel()
+	target := h.actionTargetPanel()
 	h.addRenameMarks(target, renamedPaths)
 	target.ClearSelection()
 	h.host.SetTransientMessage(fmt.Sprintf("Renamed %d file(s)", len(renamedPaths)), ui.MessageUrgencySuccess)
@@ -562,7 +562,7 @@ func (h *Handler) ExecuteMassRename() {
 func (h *Handler) applyMassRenameRows(rows []ops.MassRenameRow) []string {
 	var renamedPaths []string
 	var steps []ops.UndoStep
-	panelID := h.renameTargetPanelID()
+	panelID := h.actionTargetPanelID()
 	target := h.host.PanelByID(panelID)
 	vr := h.host.PanelViewportRows(panelID)
 	for _, r := range rows {
@@ -628,7 +628,7 @@ func (h *Handler) ApplyMassRenameKeepOpen() {
 	}
 
 	h.RefreshBothPanels()
-	target := h.renameTargetPanel()
+	target := h.actionTargetPanel()
 	h.addRenameMarks(target, renamedPaths)
 	target.ClearSelection()
 	for _, np := range newPaths {

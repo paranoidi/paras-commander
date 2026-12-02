@@ -39,21 +39,38 @@ func (s *State) knownEntry(path string) (localfs.Entry, bool) {
 	return s.OffListingMetaAt(path)
 }
 
+// selectedEntriesSplit is the one pass behind the selection readers: it canonicalises and sorts
+// the selected paths once and looks each up once, returning the entries the panel knows and the
+// paths (sorted) it has no entry for: found neither in the listing nor in the off-listing metadata.
+func (s *State) selectedEntriesSplit() (entries []localfs.Entry, unresolved []string) {
+	if len(s.SelectedPaths) == 0 {
+		return nil, nil
+	}
+	paths := s.selectedPathsSorted()
+	entries = make([]localfs.Entry, 0, len(paths))
+	for _, path := range paths {
+		if e, ok := s.knownEntry(path); ok {
+			entries = append(entries, e)
+		} else {
+			unresolved = append(unresolved, path)
+		}
+	}
+	return entries, unresolved
+}
+
+// SelectedEntriesKnown returns both halves of the selection in one pass: the entries of the
+// selected paths the panel knows (see SelectedEntries) and the paths it does not (see
+// UnresolvedSelectedPaths).
+func (s *State) SelectedEntriesKnown() (entries []localfs.Entry, unresolved []string) {
+	return s.selectedEntriesSplit()
+}
+
 // UnresolvedSelectedPaths lists the selected paths (sorted) the panel has no entry for: found
 // neither in the listing nor in the off-listing metadata. A background stat fills them in (see
 // MergeOffListingMeta); SelectedEntries leaves them out until then.
 func (s *State) UnresolvedSelectedPaths() []string {
-	if len(s.SelectedPaths) == 0 {
-		return nil
-	}
-	var out []string
-	for _, path := range s.selectedPathsCanonical() {
-		if _, ok := s.knownEntry(path); !ok {
-			out = append(out, path)
-		}
-	}
-	sort.Strings(out)
-	return out
+	_, unresolved := s.selectedEntriesSplit()
+	return unresolved
 }
 
 // SelectedEntries returns the entries of the selected paths in stable sorted path order, from the
@@ -62,16 +79,7 @@ func (s *State) UnresolvedSelectedPaths() []string {
 // whole selection resolves those first, through the file-operation gate
 // (dialogctrl.Handler.AwaitSelectionResolve).
 func (s *State) SelectedEntries() []localfs.Entry {
-	if len(s.SelectedPaths) == 0 {
-		return nil
-	}
-	paths := s.selectedPathsSorted()
-	entries := make([]localfs.Entry, 0, len(paths))
-	for _, path := range paths {
-		if e, ok := s.knownEntry(path); ok {
-			entries = append(entries, e)
-		}
-	}
+	entries, _ := s.selectedEntriesSplit()
 	return entries
 }
 

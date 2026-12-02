@@ -104,7 +104,5 @@ func (h fileindexHost) OpenGroupSelectDialog(mode findctrl.GroupSelectMode) {
 // OpenUniqueFiles scopes the view by the focused panel's selected directories, so a selection kept
 // after navigating away is stat-ed on a worker first.
 func (h fileindexHost) OpenUniqueFiles() {
-	if !h.app.dialogCtrl.AwaitSelectionResolve("Find unique files", h.app.uniqueCtrl.Open) {
-		h.app.uniqueCtrl.Open()
-	}
+	h.app.dialogCtrl.RunWithResolvedSelection(h.app.model.FocusedPanelID(), "Find unique files", h.app.uniqueCtrl.Open)
 }
