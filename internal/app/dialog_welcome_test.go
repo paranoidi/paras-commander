@@ -123,6 +123,7 @@ func TestWelcomeKeyboardStepDoneAtSummary(t *testing.T) {
 	if app.inputMode() != InputModeKeyTestDialog || !app.model.WelcomeDialog.Open {
 		t.Fatalf("mode = %v, want the keyboard test on top of the open welcome", app.inputMode())
 	}
+	welcomeKey(app, tcell.KeyEnter, 0, tcell.ModNone) // Test starts the run
 	for i := range keymap.TerminalProbes {
 		if app.model.WelcomeDialog.KeyboardDone {
 			t.Fatalf("step done after %d of %d probes", i, len(keymap.TerminalProbes))
