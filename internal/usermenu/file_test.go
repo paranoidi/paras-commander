@@ -737,7 +737,7 @@ keep_open = true
 func TestDecodeKeepOpenErrors(t *testing.T) {
 	cases := map[string]string{
 		"dialog":  "[a]\ntitle = \"Alpha\"\ncommand = \"true\"\ndialog = true\nkeep_open = true\n",
-		"plain":   "[a]\ntitle = \"Alpha\"\ncommand = \"true\"\nkeep_open = true\n",
+		"plain":   "[a]\ntitle = \"Alpha\"\ncommand = \"true\"\nbackground = false\nkeep_open = true\n",
 		"submenu": "[a]\ntitle = \"Alpha\"\nkeep_open = true\n\n[a.b]\ntitle = \"Bravo\"\ncommand = \"true\"\n",
 	}
 	for name, src := range cases {

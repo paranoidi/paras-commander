@@ -138,7 +138,8 @@ const MenuStubTOML = `# User function menu
 # detach          bool     optional   default: false
 #   Start in background (xdg-open, GUI helpers).
 #
-# background      bool     optional   default: false
+# background      bool     optional   default: true (false with interactive,
+#                                     detach, dialog or pty)
 #   Capture output without Commands view; notify on failure/stderr;
 #   refresh panel when done.
 #

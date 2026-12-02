@@ -531,8 +531,9 @@ type entryModes struct {
 }
 
 // validateEntryModes resolves raw's mode booleans (MC-style 0/1 or TOML bool, defaulting to
-// false when unset) and enforces that interactive/detach/background/dialog are mutually
-// exclusive and that pool cannot be combined with interactive or detach.
+// false when unset; background defaults to true unless another mode or pty is set) and
+// enforces that interactive/detach/background/dialog are mutually exclusive and that pool
+// cannot be combined with interactive or detach.
 func validateEntryModes(path string, raw menuEntry, pool string) (entryModes, error) {
 	m := entryModes{}
 	if raw.Interactive != nil && raw.Interactive.Set {
@@ -552,6 +553,11 @@ func validateEntryModes(path string, raw menuEntry, pool string) (entryModes, er
 	}
 	if raw.PTY != nil && raw.PTY.Set {
 		m.pty = raw.PTY.Value
+	}
+	// background defaults to true unless the entry picks another mode (or pty, which only
+	// shows in the Commands view).
+	if raw.Background == nil || !raw.Background.Set {
+		m.background = !m.interactive && !m.detach && !m.dialog && !m.pty
 	}
 	modeCount := 0
 	if m.interactive {

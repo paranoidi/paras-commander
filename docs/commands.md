@@ -104,15 +104,15 @@ So a ghost row highlighted in a flat listing does not stop `touch x`, which runs
 
 | Field | Behaviour |
 |---|---|
-| (none) | Output is captured, the Commands view opens and gets a row |
+| `background = false` | Output is captured, the Commands view opens and gets a row |
 | `dialog = true` | Output is shown in a dialog that opens at once and fills while the command runs. **Background** (`Esc`, `M-b`) leaves it running in the Commands view, **Cancel** (`M-c`) kills it |
-| `background = true` | Runs silently; you are notified only on failure or stderr output; the panel refreshes when done |
+| `background = true` | The default unless `interactive`, `detach`, `dialog` or `pty` is set. Runs silently; you are notified only on failure or stderr output; the panel refreshes when done |
 | `interactive = true` | Suspends the TUI and gives the command the terminal (vim, lazygit, htop) |
 | `detach = true` | Starts the process and forgets it (GUI helpers such as `xdg-open`) |
 | `run_for_each = ["files", "dirs"]` | Runs once per selected item of the listed kinds; the command must contain `%f` |
 | `pty = true` | With `run_for_each`: run each item on a pseudo-TTY |
 | `pool = "name"` | Waits for a slot in a [worker pool](#worker-pools) |
-| `keep_open = true` | Keeps the menu open after launching (needs `background`, `detach` or `interactive`) |
+| `keep_open = true` | Keeps the menu open after launching (needs `background` (the default), `detach` or `interactive`) |
 | `cwd = "panel"` | Runs in the panel directory instead of the highlighted row's directory (`"cursor"`, the default); see [Working directory](#working-directory) |
 | `fileindex_scan = "%d"` | Scans that directory into the [fileindex](fileindex.md) once the command has run (`"%d"` or `"%D"`, not with `detach`); see [Updating the fileindex](#updating-the-fileindex) |
 | `nice = 19`, `ionice = "idle"` | Runs the command at lower CPU / disk priority (`nice` 1 to 19, `ionice` `"idle"`, `"best-effort"` or `"best-effort:0"` to `"best-effort:7"`); see [Lower priority](#lower-priority-nice-ionice) |
@@ -215,7 +215,7 @@ name = "network"
 max_parallel = 1
 ```
 
-`max_parallel` is clamped to 1-64 and names must be unique. A user-menu entry with `pool = "cpu"` (default or `background` mode) waits for a free slot before it runs; the same pool caps how many items of one `run_for_each` batch run at once, while without a pool they run one after another. A pooled run shows as queued until it gets a slot. An unknown pool name is reported when the menu loads. Copy and move jobs do not use pools.
+`max_parallel` is clamped to 1-64 and names must be unique. A user-menu entry with `pool = "cpu"` (`background` on or off) waits for a free slot before it runs; the same pool caps how many items of one `run_for_each` batch run at once, while without a pool they run one after another. A pooled run shows as queued until it gets a slot. An unknown pool name is reported when the menu loads. Copy and move jobs do not use pools.
 
 ## Enter on an executable and background launches
 
