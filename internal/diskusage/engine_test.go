@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -873,5 +874,36 @@ func TestQueuedRootsAreStoredClean(t *testing.T) {
 	e.StartScanFromListing([]string{"/orchard/dirty//plum/", "/orchard/x/../fig"}, nil, 0, ListingVolumeGate{})
 	if !e.PendingForPanel("/orchard/dirty/plum/leaf", 0) || !e.PendingForPanel("/orchard/fig", 0) {
 		t.Fatal("unclean queued roots must still match")
+	}
+}
+
+func TestWalkMergeYieldingPastLockBudgetCachesEverything(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	sub := filepath.Join(root, "orchard")
+	words := []string{"apple", "birch", "cedar", "dune", "ember", "fern"}
+	for i := range 600 {
+		dir := filepath.Join(sub, words[i%len(words)])
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		name := filepath.Join(dir, words[(i/len(words))%len(words)]+"-"+strconv.Itoa(i)+".dat")
+		if err := os.WriteFile(name, []byte("xy"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e := New()
+	e.lockBudget = -1 // yield at every clock check: the merge spans several lock holds
+	before := e.CacheVersion()
+	e.StartScanFromListing([]string{sub}, nil, 0, ListingVolumeGate{})
+	waitUntil(t, func() bool {
+		n, ok := e.FileCount(sub)
+		return ok && n == 600 && !e.DiskScanBusy() // keys merge in map order: wait for the whole merge
+	}, 5*time.Second, "walk not merged")
+	if got, _ := e.Size(sub); got != 1200 {
+		t.Fatalf("size = %d, want 1200", got)
+	}
+	if d := e.CacheVersion() - before; d < 3 {
+		t.Fatalf("cache version moved %d times, want one per lock hold (>= 3)", d)
 	}
 }

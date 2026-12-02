@@ -140,11 +140,9 @@ type Engine struct {
 	applyDone   atomic.Uint64
 	// sweptKeys counts the keys visited by applied directory renames and removals (tests).
 	sweptKeys atomic.Uint64
-	// applyLockBudget is how long applyBatches holds mu before it yields between batches.
-	applyLockBudget time.Duration
+	// lockBudget is how long a write pass (applyBatches, walkAndMerge) holds mu before it yields.
+	lockBudget time.Duration
 }
-
-const cacheMergeChunkSize = 4096
 
 // New returns an engine with the same default walk settings as config.Default().
 func New() *Engine {
@@ -159,7 +157,7 @@ func NewWithAdaptiveIO(cfg config.AdaptiveIOConfig) *Engine {
 		fileCounts:       newPathMap[int64](idx),
 		excluded:         newPathMap[bool](idx),
 		index:            idx,
-		applyLockBudget:  config.DiskUsageApplyLockBudget,
+		lockBudget:       config.DiskUsageLockBudget,
 		activeWalkRoots:  make(map[string]int),
 		touchedWalkRoots: make(map[string]bool),
 		refreshPending:   make(map[string]bool),
@@ -872,6 +870,9 @@ func (e *Engine) cacheOriginTotal(origin string, walked []string) {
 // may hold sizes from before them, so it starts over (up to maxTouchedRewalks times). When a
 // dirty path pending refresh is at or under the root, the root's cached ancestors move by its
 // change in total as the root's own key is written. False when the session went stale.
+// mergeClockStride is how many keys walkAndMerge writes between lock-budget clock checks.
+const mergeClockStride = 256
+
 func (e *Engine) walkAndMerge(ctx context.Context, sess uint64, jobPath string, walkIgnore ShouldIgnoreFolder) bool {
 walk:
 	for rewalks := 0; ; rewalks++ {
@@ -887,7 +888,9 @@ walk:
 		for k := range merged {
 			keys = append(keys, k)
 		}
-		for i := 0; i < len(keys); i += cacheMergeChunkSize {
+		// The merge yields mu once held past lockBudget, checking the clock every
+		// mergeClockStride keys, so UI readers never wait on a whole large walk.
+		for i := 0; i < len(keys); {
 			if e.gen.Load() != sess {
 				return false
 			}
@@ -897,7 +900,12 @@ walk:
 				e.mu.Unlock()
 				continue walk
 			}
-			for _, k := range keys[i:min(i+cacheMergeChunkSize, len(keys))] {
+			held, start := time.Now(), i
+			for ; i < len(keys); i++ {
+				if i > start && i%mergeClockStride == 0 && time.Since(held) > e.lockBudget {
+					break
+				}
+				k := keys[i]
 				if k == jobPath && e.takeRefreshPendingLocked(jobPath) {
 					e.addRefreshedLocked(jobPath, merged[k], mergedFiles[k])
 				}

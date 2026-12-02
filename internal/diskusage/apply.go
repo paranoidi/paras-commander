@@ -51,7 +51,7 @@ func (e *Engine) applyIdle() bool {
 // simultaneous and the arrival may replace one of their sources.
 //
 // A long backlog must not freeze readers (the UI reads the cache under e.mu.RLock), so once e.mu
-// has been held longer than e.applyLockBudget the lock is released and retaken at the top of the
+// has been held longer than e.lockBudget the lock is released and retaken at the top of the
 // next batch. That is the only place it yields: g is flushed first, because walks also write the
 // cache under e.mu and must never see (or write into) keys that a half-applied group is about
 // to move or drop.
@@ -61,7 +61,7 @@ func (e *Engine) applyBatches(batches [][]fschange.Change) {
 	held := time.Now()
 	g := newSweepGroup()
 	for _, batch := range batches {
-		if time.Since(held) > e.applyLockBudget {
+		if time.Since(held) > e.lockBudget {
 			e.flushSweepLocked(g)
 			g = newSweepGroup()
 			e.cacheVersion.Add(1)

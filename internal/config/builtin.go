@@ -63,9 +63,9 @@ const (
 	// mean "use this default," not "disable."
 	DefaultDiskUsageIdleSortDelayMS = 500
 
-	// DiskUsageApplyLockBudget is how long the disk-usage engine's apply goroutine holds the cache
-	// lock across queued change batches before it yields to waiting readers (at a batch boundary).
-	DiskUsageApplyLockBudget = 5 * time.Millisecond
+	// DiskUsageLockBudget is how long the disk-usage engine holds its cache lock for one write
+	// pass (applied change batches, a walk's merge) before it yields to waiting readers.
+	DiskUsageLockBudget = 5 * time.Millisecond
 
 	// DefaultAdaptiveIOInitialWorkers is the starting concurrency shared by disk-usage walks, find indexing and find-duplicates reads.
 	DefaultAdaptiveIOInitialWorkers = 1

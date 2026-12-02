@@ -423,7 +423,7 @@ func TestApplySwapBatchWithAnArrivalUsesPreBatchSizes(t *testing.T) {
 func TestApplyBacklogYieldingBetweenBatchesStaysCorrect(t *testing.T) {
 	t.Parallel()
 	e := New()
-	e.applyLockBudget = -1
+	e.lockBudget = -1
 	seedSizes(e, map[string]int64{"/srv": 200, "/srv/lantern": 100, "/srv/old": 100, "/srv/old/leaf": 100})
 	before := e.CacheVersion()
 	const n = 50
