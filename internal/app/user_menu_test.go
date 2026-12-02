@@ -320,6 +320,7 @@ func TestUserMenuEntryKeyRunsImmediately(t *testing.T) {
 key = "a"
 title = "Always"
 command = "true"
+background = false
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
