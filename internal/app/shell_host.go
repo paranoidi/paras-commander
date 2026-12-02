@@ -48,3 +48,5 @@ func (h appShellHost) ToggleLeaderMenu() { h.app.toggleBuiltinLeaderMenu() }
 func (h appShellHost) DispatchLeaderLetter(event *tcell.EventKey) bool {
 	return h.app.dispatchLeaderLetterDirectFire(event)
 }
+
+func (h appShellHost) PanelPlace(panelID int) string { return h.app.panelPlace(panelID) }

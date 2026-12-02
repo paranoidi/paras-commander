@@ -65,13 +65,12 @@ func RefuseTagList(h StatusHost, p pathloc.Path) bool {
 	return true
 }
 
-// ReportOpenedInPanel says name was opened in panelID.
-func ReportOpenedInPanel(h StatusHost, name string, panelID int) {
-	which := "primary"
-	if panelID == ui.SecondaryPanel {
-		which = "secondary"
-	}
-	h.SetTransientMessage(fmt.Sprintf("Opened %s in %s panel", name, which), ui.MessageUrgencyInfo)
+// ReportOpenedInPanel says name was opened in panelID, by its place on screen.
+func ReportOpenedInPanel(h interface {
+	StatusHost
+	PanelNavigationHost
+}, name string, panelID int) {
+	h.SetTransientMessage(fmt.Sprintf("Opened %s in %s panel", name, h.PanelPlace(panelID)), ui.MessageUrgencyInfo)
 }
 
 // ReportSelectionAdded says how adding marked results to a panel's selection went.

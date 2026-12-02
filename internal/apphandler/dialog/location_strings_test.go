@@ -20,6 +20,8 @@ type locationHost struct {
 	navigated []string
 }
 
+func (*locationHost) PanelPlace(int) string { return "" }
+
 func (f *locationHost) NavigatePanelToPath(_ int, path, _ string) error {
 	f.navigated = append(f.navigated, path)
 	return nil

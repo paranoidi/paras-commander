@@ -45,6 +45,8 @@ func (f *identityTestHost) SetErrorMessage(title string, err error) {
 		f.errors = append(f.errors, title)
 	}
 }
+func (*identityTestHost) PanelPlace(int) string { return "" }
+
 func (f *identityTestHost) NavigatePanelToPath(int, string, string) error { return nil }
 func (f *identityTestHost) FocusedPanel() *panel.State                    { return &f.model.Primary }
 func (f *identityTestHost) DestinationPanel() *panel.State                { return &f.model.Secondary }

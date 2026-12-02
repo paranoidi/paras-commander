@@ -22,6 +22,13 @@ type dedupHandlerHost struct {
 	navPath, navSelect string
 }
 
+func (*dedupHandlerHost) PanelPlace(p int) string {
+	if p == ui.SecondaryPanel {
+		return "right"
+	}
+	return "left"
+}
+
 func (h *dedupHandlerHost) NavigatePanelToPath(p int, path, sel string) error {
 	h.navPanel, h.navPath, h.navSelect = p, path, sel
 	return nil
@@ -450,7 +457,7 @@ func TestOpenInPanel_navigatesAndKeepsView(t *testing.T) {
 	if host.navPanel != ui.SecondaryPanel || host.navPath != "/scan/alpha" || host.navSelect != "widget.txt" {
 		t.Fatalf("nav = %d %q %q", host.navPanel, host.navPath, host.navSelect)
 	}
-	if host.msg != "Opened widget.txt in secondary panel" || model.ViewMode != ui.ViewDedup {
+	if host.msg != "Opened widget.txt in right panel" || model.ViewMode != ui.ViewDedup {
 		t.Fatalf("msg %q view %v", host.msg, model.ViewMode)
 	}
 	h.OpenInPanel(ui.PrimaryPanel, "/scan/alpha", true)

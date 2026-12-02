@@ -36,6 +36,8 @@ func (f *fakeMassRenamePatternHost) SetErrorMessage(title string, err error) {
 		f.errMsg = err.Error()
 	}
 }
+func (*fakeMassRenamePatternHost) PanelPlace(int) string { return "" }
+
 func (f *fakeMassRenamePatternHost) NavigatePanelToPath(int, string, string) error { return nil }
 func (f *fakeMassRenamePatternHost) FocusedPanel() *panel.State                    { return &panel.State{} }
 func (f *fakeMassRenamePatternHost) DestinationPanel() *panel.State                { return &panel.State{} }

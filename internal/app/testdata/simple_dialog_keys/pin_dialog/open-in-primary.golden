@@ -3,4 +3,4 @@ selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
 selected=1 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Shift+Left ==
-selected=1 scroll=0 query="" qcursor=0 ranked=20 pins=20 message="Opened kestrel-1 in primary panel"
+selected=1 scroll=0 query="" qcursor=0 ranked=20 pins=20 message="Opened kestrel-1 in left panel"

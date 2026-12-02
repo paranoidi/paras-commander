@@ -29,6 +29,8 @@ type PanelHost interface {
 // PanelNavigationHost navigates a panel to a directory and optionally selects an entry by name.
 type PanelNavigationHost interface {
 	NavigatePanelToPath(panelID int, path string, selectName string) error
+	// PanelPlace names where panelID is drawn in the browser: left, right, top or bottom.
+	PanelPlace(panelID int) string
 }
 
 // ShellHost supplies quit, menu, and global action dispatch from auxiliary views.

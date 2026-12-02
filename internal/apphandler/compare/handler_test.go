@@ -16,6 +16,8 @@ import (
 
 type compareHandlerHost struct{}
 
+func (compareHandlerHost) PanelPlace(int) string { return "" }
+
 func (compareHandlerHost) NavigatePanelToPath(int, string, string) error { return nil }
 func (compareHandlerHost) TogglePanelSelection(int, string) bool         { return false }
 func (compareHandlerHost) SetPanelSelections(int, []string, bool) int    { return 0 }

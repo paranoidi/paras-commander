@@ -74,3 +74,22 @@ func (a *App) toggleSwapPanes() {
 	}
 	a.model.SwapPanes = !a.model.SwapPanes
 }
+
+// panelPlace names where panelID is drawn in the browser: "left"/"right" side by side,
+// "top"/"bottom" stacked. Messages use it instead of the panel identity, which swap hides.
+func (a *App) panelPlace(panelID int) string {
+	o := a.savedPaneSplitOrientation()
+	if a.paneSplitOrientationOverride != nil {
+		o = *a.paneSplitOrientationOverride
+	}
+	first := panelID == a.model.FirstSlotPanel()
+	switch {
+	case o == ui.SplitVertical && first:
+		return "top"
+	case o == ui.SplitVertical:
+		return "bottom"
+	case first:
+		return "left"
+	}
+	return "right"
+}

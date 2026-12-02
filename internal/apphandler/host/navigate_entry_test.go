@@ -4,6 +4,8 @@ import "testing"
 
 type navRecorder struct{ dir, name string }
 
+func (*navRecorder) PanelPlace(int) string { return "" }
+
 func (r *navRecorder) NavigatePanelToPath(_ int, path, selectName string) error {
 	r.dir, r.name = path, selectName
 	return nil

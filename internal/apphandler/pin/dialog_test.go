@@ -20,6 +20,8 @@ type fakePinHost struct{}
 func (fakePinHost) LayoutForTerminalSize(w, h int) ui.Layout      { return ui.Layout{Width: w, Height: h} }
 func (fakePinHost) SetTransientMessage(string, ui.MessageUrgency) {}
 func (fakePinHost) SetErrorMessage(string, error)                 {}
+func (fakePinHost) PanelPlace(int) string                         { return "" }
+
 func (fakePinHost) NavigatePanelToPath(int, string, string) error { return nil }
 func (fakePinHost) FocusedPanel() *panel.State                    { return &panel.State{} }
 func (fakePinHost) PanelByID(int) *panel.State                    { return &panel.State{} }
