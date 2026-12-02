@@ -58,29 +58,22 @@ func (s *State) selectedEntriesSplit() (entries []localfs.Entry, unresolved []st
 	return entries, unresolved
 }
 
-// SelectedEntriesKnown returns both halves of the selection in one pass: the entries of the
-// selected paths the panel knows (see SelectedEntries) and the paths it does not (see
-// UnresolvedSelectedPaths).
+// SelectedEntriesKnown is the one reader of the selection's entries: both halves in one pass, the
+// entries of the selected paths the panel knows in stable sorted path order (from the listing, then
+// the off-listing metadata; it never touches the filesystem) and the paths it does not (see
+// UnresolvedSelectedPaths). A caller that needs the whole selection resolves those first, through the
+// file-operation gate (dialogctrl.Handler.AwaitSelectionResolve), and refuses to act on a non-empty
+// unresolved list.
 func (s *State) SelectedEntriesKnown() (entries []localfs.Entry, unresolved []string) {
 	return s.selectedEntriesSplit()
 }
 
 // UnresolvedSelectedPaths lists the selected paths (sorted) the panel has no entry for: found
 // neither in the listing nor in the off-listing metadata. A background stat fills them in (see
-// MergeOffListingMeta); SelectedEntries leaves them out until then.
+// MergeOffListingMeta); SelectedEntriesKnown leaves them out until then.
 func (s *State) UnresolvedSelectedPaths() []string {
 	_, unresolved := s.selectedEntriesSplit()
 	return unresolved
-}
-
-// SelectedEntries returns the entries of the selected paths in stable sorted path order, from the
-// listing, then the off-listing metadata. It never touches the filesystem: a selected path the
-// panel has no entry for (see UnresolvedSelectedPaths) is left out, so a caller that needs the
-// whole selection resolves those first, through the file-operation gate
-// (dialogctrl.Handler.AwaitSelectionResolve).
-func (s *State) SelectedEntries() []localfs.Entry {
-	entries, _ := s.selectedEntriesSplit()
-	return entries
 }
 
 // CommandTags returns the tagged paths a command's %t (%T for the other panel) expands to, and

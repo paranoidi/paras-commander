@@ -8,7 +8,8 @@ import (
 )
 
 // A selected path outside the listing is resolved from the off-listing metadata; a path in neither
-// is left out of SelectedEntries, and UnresolvedSelectedPaths names exactly those.
+// is left out of SelectedEntriesKnown's entries, and its unresolved half (UnresolvedSelectedPaths)
+// names exactly those.
 func TestSelectedEntriesUsesOffListingMeta(t *testing.T) {
 	var s State
 	if err := s.Load(t.TempDir()); err != nil {
@@ -28,9 +29,12 @@ func TestSelectedEntriesUsesOffListingMeta(t *testing.T) {
 	}
 
 	// Only the known path is listed; the unknown one is left out, never stat-ed.
-	entries := s.SelectedEntries()
+	entries, unresolved := s.SelectedEntriesKnown()
 	if len(entries) != 1 || entries[0].Path != known {
 		t.Fatalf("entries = %v, want only %s", entries, known)
+	}
+	if len(unresolved) != 1 || unresolved[0] != unknown {
+		t.Fatalf("unresolved = %v, want [%s]", unresolved, unknown)
 	}
 
 	// Merging keeps what was there, and drops what is no longer selected.

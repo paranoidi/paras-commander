@@ -32,18 +32,19 @@ func panelTargetPaths(p *panel.State) []string {
 	return nil
 }
 
-// panelTargetEntries returns the selected entries the panel knows in sorted path order, or the
-// focused entry. Callers whose result must hold the whole selection wait on the selection gate
-// first (copyToClipboard).
-func panelTargetEntries(p *panel.State) []localfs.Entry {
+// panelTargetEntries returns the selected entries in sorted path order, or the focused entry.
+// resolved is false when the panel has no entry for some selected path: callers wait on the
+// selection gate first (copyToClipboard), so that is a caller that skipped it and must not act.
+func panelTargetEntries(p *panel.State) (entries []localfs.Entry, resolved bool) {
 	if len(p.SelectedPaths) > 0 {
-		return p.SelectedEntries()
+		entries, unresolved := p.SelectedEntriesKnown()
+		return entries, len(unresolved) == 0
 	}
 	entry, ok := p.CurrentEntry()
 	if !ok || entry.Name == ".." {
-		return nil
+		return nil, true
 	}
-	return []localfs.Entry{entry}
+	return []localfs.Entry{entry}, true
 }
 
 // existingHostDir returns dir, or its nearest existing ancestor directory when dir (an indexed

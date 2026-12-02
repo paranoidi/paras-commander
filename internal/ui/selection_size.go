@@ -188,6 +188,10 @@ func SelectedPathsSorted(state panel.State) []string {
 	return out
 }
 
+// UnresolvedSelectionMessage is the warning toast for a selection reader that found selected paths
+// the panel has no entry for (it was run without waiting on the selection gate): it acts on nothing.
+const UnresolvedSelectionMessage = "Selection is still being looked up; try again"
+
 // VanishedSelectionMessage is the warning toast for n selected paths found deleted and dropped
 // from the selection.
 func VanishedSelectionMessage(n int) string {

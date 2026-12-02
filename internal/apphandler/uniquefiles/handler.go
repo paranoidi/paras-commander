@@ -30,6 +30,9 @@ const Title = "Find unique files"
 // selected directories or the panel directory, and a mix does not say which.
 var errMixedSelection = errors.New("selection mixes files and directories")
 
+// errUnresolvedSelection refuses a selection the panel has no entry for some path of.
+var errUnresolvedSelection = errors.New("selection not resolved yet")
+
 const (
 	mixedSelectionMessage   = Title + ": select only directories or only files"
 	indexRootNothingOutside = "The index root has nothing outside it"
@@ -118,6 +121,9 @@ func (h *Handler) Open() {
 	root, scope, err := h.scope(p)
 	switch {
 	case err == nil && slices.Equal(scope, []string{root}) && host.RefuseTagList(h.host, p.Path): // no selected directories
+		return
+	case errors.Is(err, errUnresolvedSelection):
+		h.host.SetTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
 		return
 	case errors.Is(err, errMixedSelection):
 		h.host.SetTransientMessage(mixedSelectionMessage, ui.MessageUrgencyCritical)
@@ -264,7 +270,11 @@ func (h *Handler) scope(p *panel.State) (root string, scope []string, err error)
 	}
 	var dirs []string
 	files := 0
-	for _, e := range p.SelectedEntries() {
+	entries, unresolved := p.SelectedEntriesKnown()
+	if len(unresolved) > 0 {
+		return "", nil, errUnresolvedSelection
+	}
+	for _, e := range entries {
 		if !e.ResolvesToDir() {
 			files++
 			continue

@@ -54,8 +54,13 @@ func (h *Handler) OpenFresh(panelID int) {
 		h.CloseDialog()
 	}
 	p := h.host.PanelByID(panelID)
+	dirs, unresolved := p.SelectedDirectoryPaths()
+	if len(unresolved) > 0 {
+		h.host.SetTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
+		return
+	}
 	root := pathloc.Clean(p.PathString())
-	selRoots := panel.PruneNestedPaths(p.SelectedDirectoryPaths())
+	selRoots := panel.PruneNestedPaths(dirs)
 	h.model.FindDialog = dialog.FindDialogState{
 		Open:                       true,
 		PanelID:                    panelID,

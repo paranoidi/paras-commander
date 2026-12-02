@@ -2853,14 +2853,17 @@ func TestSelectedDirectoryPaths(t *testing.T) {
 		},
 	}
 	// Neither is in a listing: only the one with off-listing metadata counts, nothing is stat-ed.
-	if got := s.SelectedDirectoryPaths(); len(got) != 0 {
-		t.Fatalf("SelectedDirectoryPaths() before resolve = %v, want none", got)
+	if got, unresolved := s.SelectedDirectoryPaths(); len(got) != 0 || len(unresolved) != 2 {
+		t.Fatalf("SelectedDirectoryPaths() before resolve = %v, %v, want no dirs and both unresolved", got, unresolved)
 	}
 	s.MergeOffListingMeta(map[string]localfs.Entry{
 		sub:  {Name: "sub", Path: sub, Type: localfs.EntryDirectory},
 		file: {Name: "f.txt", Path: file, Type: localfs.EntryFile},
 	})
-	got := s.SelectedDirectoryPaths()
+	got, unresolved := s.SelectedDirectoryPaths()
+	if len(unresolved) != 0 {
+		t.Fatalf("SelectedDirectoryPaths() unresolved = %v, want none", unresolved)
+	}
 	if len(got) != 1 || got[0] != filepath.Clean(sub) {
 		t.Fatalf("SelectedDirectoryPaths() = %v, want [%s]", got, filepath.Clean(sub))
 	}

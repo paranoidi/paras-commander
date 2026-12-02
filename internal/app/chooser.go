@@ -117,7 +117,12 @@ func (a *App) handleNavOpen(activePanel *panel.State, viewportRows int) bool {
 // openCurrentFile opens the selected files, runs the executable, or opens the file under the cursor
 // (Enter on a file entry).
 func (a *App) openCurrentFile(activePanel *panel.State) bool {
-	if paths := a.selectedFilesToOpen(activePanel); paths != nil {
+	paths, unresolved := a.selectedFilesToOpen(activePanel)
+	if unresolved {
+		a.setTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
+		return false // opening just the cursor file would drop the rest of the selection
+	}
+	if paths != nil {
 		a.openFilesExternally(paths)
 		return false
 	}
@@ -144,21 +149,24 @@ func (a *App) selectionOpensExternally(activePanel *panel.State) bool {
 }
 
 // selectedFilesToOpen returns the selected paths when selectionOpensExternally and at least two
-// entries are selected; otherwise nil. It lists the entries the panel knows (the caller waited on
-// the selection gate).
-func (a *App) selectedFilesToOpen(activePanel *panel.State) []string {
+// entries are selected; otherwise nil. unresolved is true when the panel has no entry for some
+// selected path (the caller did not wait on the selection gate).
+func (a *App) selectedFilesToOpen(activePanel *panel.State) (paths []string, unresolved bool) {
 	if !a.selectionOpensExternally(activePanel) {
-		return nil
+		return nil, false
 	}
-	entries := activePanel.SelectedEntries()
+	entries, unresolvedPaths := activePanel.SelectedEntriesKnown()
+	if len(unresolvedPaths) > 0 {
+		return nil, true
+	}
 	if len(entries) < 2 {
-		return nil
+		return nil, false
 	}
-	paths := make([]string, len(entries))
+	paths = make([]string, len(entries))
 	for i, e := range entries {
 		paths[i] = e.Path
 	}
-	return paths
+	return paths, false
 }
 
 func (a *App) handleChooserOpen(activePanel *panel.State) bool {

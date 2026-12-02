@@ -57,7 +57,11 @@ func (a *App) openFolderColorMenu(panelID int) {
 	if a.dialogCtrl.AwaitPanelSelectionKnown(panelID, "Folder color", func() { a.openFolderColorMenu(panelID) }) {
 		return
 	}
-	dirs := p.SelectedDirectoryPaths()
+	dirs, unresolved := p.SelectedDirectoryPaths()
+	if len(unresolved) > 0 {
+		a.setTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
+		return
+	}
 	if len(dirs) == 0 {
 		if e, ok := p.CurrentEntry(); ok && e.Type == localfs.EntryDirectory && e.Name != ".." {
 			dirs = []string{e.Path}

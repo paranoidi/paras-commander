@@ -73,8 +73,13 @@ func (h *Handler) openFreshFind(panelID int, p *panel.State, root string) {
 	if h.host.AwaitPanelSelectionKnown(panelID, "Find in index", func() { h.openFreshFind(panelID, p, root) }) {
 		return
 	}
+	dirs, unresolved := p.SelectedDirectoryPaths()
+	if len(unresolved) > 0 {
+		h.host.SetTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
+		return
+	}
 	var selRoots []string
-	for _, uri := range panel.PruneNestedPaths(p.SelectedDirectoryPaths()) {
+	for _, uri := range panel.PruneNestedPaths(dirs) {
 		if hp, ok := pathloc.HostOf(uri); ok {
 			selRoots = append(selRoots, hp)
 		}

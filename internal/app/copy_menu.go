@@ -93,7 +93,11 @@ func (a *App) copyTargets() (paths []string, entries []localfs.Entry, dirPath, w
 	switch a.model.ViewMode {
 	case ui.ViewBrowser:
 		p := a.focusedPanel()
-		return panelTargetPaths(p), panelTargetEntries(p), p.CursorDir().String(), "", true
+		entries, resolved := panelTargetEntries(p)
+		if !resolved {
+			return nil, nil, "", ui.UnresolvedSelectionMessage, false
+		}
+		return panelTargetPaths(p), entries, p.CursorDir().String(), "", true
 	case ui.ViewFilePreview:
 		path := a.model.FullscreenFilePreview.Path
 		if path == "" {

@@ -816,11 +816,12 @@ func isStrictPathDescendant(parent, child string) bool {
 }
 
 // SelectedDirectoryPaths returns absolute paths of the selected directories the panel has an entry
-// for (SelectedEntries; none is stat-ed) in stable sorted order.
-func (s State) SelectedDirectoryPaths() []string {
-	entries := s.SelectedEntries()
+// for (SelectedEntriesKnown; none is stat-ed) in stable sorted order, and the selected paths it has
+// no entry for (unresolved), whose kind is unknown.
+func (s State) SelectedDirectoryPaths() (dirs, unresolved []string) {
+	entries, unresolved := s.SelectedEntriesKnown()
 	if len(entries) == 0 {
-		return nil
+		return nil, unresolved
 	}
 	out := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -829,9 +830,9 @@ func (s State) SelectedDirectoryPaths() []string {
 		}
 	}
 	if len(out) == 0 {
-		return nil
+		return nil, unresolved
 	}
-	return out
+	return out, unresolved
 }
 
 // PruneNestedPaths drops paths that are strict descendants of another path in the slice.

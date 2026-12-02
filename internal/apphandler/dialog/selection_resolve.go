@@ -49,7 +49,8 @@ type SelectionResolvePayload struct {
 }
 
 // deferForSelectionResolve reports whether actionID was set aside by AwaitSelectionResolve: it
-// takes the focused panel's selection and the panel does not know all of it.
+// takes the selection of the action's target panel (actionTargetPanelID) and the panel does not
+// know all of it.
 func (h *Handler) deferForSelectionResolve(actionID string) bool {
 	act, ok := selectionActions[actionID]
 	if !ok {
@@ -58,24 +59,23 @@ func (h *Handler) deferForSelectionResolve(actionID string) bool {
 	if _, ownFiles := h.viewSource(); ownFiles {
 		return false // a view lists its own files: the panel's selection is not the source
 	}
-	if act.localOnly && !h.host.FocusedPanel().Path.IsLocal() {
+	if act.localOnly && !h.actionTargetPanel().Path.IsLocal() {
 		return false
 	}
 	return h.AwaitSelectionResolve(act.title, func() { h.dispatchFileOp(actionID) })
 }
 
-// AwaitSelectionResolve reports whether then was set aside: the focused panel has no entry for
-// some selected path (not in its listing, nor its off-listing metadata). The paths are stat-ed on
-// a worker (ops.StatSelectedPath, any scheme); ApplySelectionResolve stores the entries in the
-// panel and runs then, which may therefore call ops.ResolveSource (it never stats). title
-// heads the error toast of a failed stat. False means the panel knows its whole selection:
-// the caller carries on at once.
+// AwaitSelectionResolve reports whether then was set aside: the action's target panel
+// (actionTargetPanelID) has no entry for some selected path (not in its listing, nor its
+// off-listing metadata). The paths are stat-ed on a worker (ops.StatSelectedPath, any scheme);
+// ApplySelectionResolve stores the entries in the panel and runs then, which may therefore call
+// ops.ResolveSource (it never stats). title heads the error toast of a failed stat. False means
+// the panel knows its whole selection: the caller carries on at once.
 func (h *Handler) AwaitSelectionResolve(title string, then func()) bool {
-	return h.AwaitPanelSelectionResolve(h.model.FocusedPanelID(), title, then)
+	return h.AwaitPanelSelectionResolve(h.actionTargetPanelID(), title, then)
 }
 
-// AwaitPanelSelectionResolve is AwaitSelectionResolve for the panel with panelID: the Compare view
-// acts on the focused column's panel, which is not the focused panel.
+// AwaitPanelSelectionResolve is AwaitSelectionResolve for the panel with panelID.
 func (h *Handler) AwaitPanelSelectionResolve(panelID int, title string, then func()) bool {
 	return h.awaitPanelSelection(panelID, title, then, false)
 }

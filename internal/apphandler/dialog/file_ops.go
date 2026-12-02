@@ -501,7 +501,7 @@ func (h *Handler) ExecuteFileDialog() {
 }
 
 // actionTargetPanelID is the one source of the panel a selection-taking dialog action (rename,
-// the selection-resolve continuation) acts on: the focused column's panel in Compare (which need
+// delete confirm, the selection-resolve gate and its continuation) acts on: the focused column's panel in Compare (which need
 // not be the active panel), otherwise the focused panel.
 func (h *Handler) actionTargetPanelID() int {
 	if h.model.ViewMode == ui.ViewCompare {
@@ -840,11 +840,7 @@ func (h *Handler) ExecuteDelete() {
 		h.host.SetTransientMessage("Delete queued (1 item)", ui.MessageUrgencyInfo)
 		return
 	}
-	p := h.host.FocusedPanel()
-	if h.model.ViewMode == ui.ViewCompare {
-		// The delete source is the focused column's panel (its selection), not the active panel.
-		p = h.host.PanelByID(h.model.CompareView.FocusedPanelID())
-	}
+	p := h.actionTargetPanel()
 	listed := h.model.FileDialog.DeleteEntries
 	if len(listed) == 0 {
 		h.host.SetErrorMessage("Delete source", ops.SourceError("no entries to delete"))

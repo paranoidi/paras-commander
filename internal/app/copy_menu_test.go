@@ -180,6 +180,21 @@ func TestCopyFilenameWaitsForOffListingSelection(t *testing.T) {
 	}
 }
 
+// Reading the copy targets without the selection gate, with a selected path the panel has no entry
+// for, yields the unresolved warning and no targets instead of the names the panel does know.
+func TestCopyTargetsUnresolvedSelectionWarnsWithoutTargets(t *testing.T) {
+	app, listed := testCopyMenuApp(t)
+	away := filepath.Join(t.TempDir(), "harbor.txt")
+	writeFile(t, away)
+	app.model.Primary.AddSelection(listed)
+	app.model.Primary.AddSelection(away)
+
+	paths, entries, _, warn, ok := app.copyTargets() // what copyToClipboard reads after the gate
+	if ok || warn != ui.UnresolvedSelectionMessage || len(paths) != 0 || len(entries) != 0 {
+		t.Fatalf("copyTargets = %v, %v, ok=%v, warn=%q; want no targets and the unresolved warning", paths, entries, ok, warn)
+	}
+}
+
 func gitMenuItem(app *App) ui.LeaderMenuItem {
 	for _, it := range app.model.LeaderMenu.Items {
 		if it.Key == 'g' {
