@@ -93,3 +93,17 @@ func (a *App) panelPlace(panelID int) string {
 	}
 	return "right"
 }
+
+// syncFollowToastParts is the sync-enable message's arrow (pointing from driver to follower on
+// screen) and pane labels ("Left", "Bottom", ...).
+func (a *App) syncFollowToastParts(driverPanel int) (arrow, driver, follower string) {
+	other := ui.PrimaryPanel + ui.SecondaryPanel - driverPanel
+	place := a.panelPlace(driverPanel)
+	arrow = map[string]string{"left": "→", "right": "←", "top": "↓", "bottom": "↑"}[place]
+	return arrow, titlePlace(place), titlePlace(a.panelPlace(other))
+}
+
+// panelLabel is "Left panel", "Bottom panel", ... for messages naming panelID.
+func (a *App) panelLabel(panelID int) string { return titlePlace(a.panelPlace(panelID)) + " panel" }
+
+func titlePlace(place string) string { return strings.ToUpper(place[:1]) + place[1:] }

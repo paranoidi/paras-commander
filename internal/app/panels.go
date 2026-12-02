@@ -149,7 +149,7 @@ func (a *App) toggleCarousel(panelID int, menu bool) {
 	}
 	msg := fmt.Sprintf("Carousel view: %s", onOff)
 	if menu {
-		msg = fmt.Sprintf("%s carousel view: %s", panelLabel(panelID), onOff)
+		msg = fmt.Sprintf("%s carousel view: %s", a.panelLabel(panelID), onOff)
 	}
 	a.setTransientMessage(msg, ui.MessageUrgencyInfo)
 }
@@ -538,7 +538,7 @@ func (a *App) toggleSyncFollow() {
 	a.clearPanelSyncFollowNavCoalesce()
 	a.model.SyncFollowEnabled = true
 	a.model.SyncFollowPanel = active
-	arrow, driver, follower := ui.SyncFollowToastParts(active, a.effectivePaneSplitOrientation())
+	arrow, driver, follower := a.syncFollowToastParts(active)
 	if displacedQuickView {
 		a.setTransientMessage(fmt.Sprintf("Sync: %s %s %s — quick view disabled", driver, arrow, follower), ui.MessageUrgencyWarn)
 	} else {
@@ -870,13 +870,6 @@ func (a *App) ensurePanelsVisible() {
 	}
 	a.model.Primary.EnsureCursorInViewport(a.panelViewportRows(ui.PrimaryPanel))
 	a.model.Secondary.EnsureCursorInViewport(a.panelViewportRows(ui.SecondaryPanel))
-}
-
-func panelLabel(panelID int) string {
-	if panelID == ui.PrimaryPanel {
-		return "Primary panel"
-	}
-	return "Secondary panel"
 }
 
 // otherBrowserPanelID is the browser column that is not active: the twin-panel pairing latched

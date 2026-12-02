@@ -8,7 +8,7 @@ A Midnight Commander–inspired twin-panel file manager for the terminal. This g
 
 **Primary panel / Secondary panel**:
 The two file-browser panels, named by identity rather than position; swapping or stacking the layout never changes which is which.
-_Avoid_: left panel, right panel (those name the visual slot only)
+_Avoid_: left panel, right panel (those name the visual slot only). Status messages shown to the user name the visual slot instead (left/right, top/bottom when stacked; `App.panelPlace`), since the identity is invisible on screen.
 
 **Active panel / Inactive panel**:
 The panel holding keyboard focus, and the other one.

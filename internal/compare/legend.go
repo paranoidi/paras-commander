@@ -37,9 +37,9 @@ func RowLegend(row Row, icon string) string {
 	case KindRelocated:
 		return fmt.Sprintf("%s Relocated — same content, different path", icon)
 	case KindPrimaryOnly:
-		return fmt.Sprintf("%s Only on primary", icon)
+		return fmt.Sprintf("%s Only on left", icon)
 	case KindSecondaryOnly:
-		return fmt.Sprintf("%s Only on secondary", icon)
+		return fmt.Sprintf("%s Only on right", icon)
 	case KindContentDiff:
 		return fmt.Sprintf("%s Content differs", icon)
 	case KindSkipped:

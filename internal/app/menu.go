@@ -273,7 +273,7 @@ func (a *App) visualPanelScope(scope int) int {
 }
 
 func (a *App) activateScopedPanelMenu(panelScope int, item menu.Item) {
-	label := panelLabel(panelScope)
+	label := a.panelLabel(panelScope)
 	switch item.Action {
 	case keymap.ActionPanelSortDialog:
 		a.openSortDialogForPanel(panelScope)
@@ -305,7 +305,7 @@ func (a *App) activateScopedPanelMenu(panelScope int, item menu.Item) {
 	case keymap.ActionPanelToggleTree:
 		p := a.panelByID(panelScope)
 		if a.toggleTreeForPanel(p, a.panelViewportRows(panelScope)) {
-			a.setTransientMessage(panelLabel(panelScope)+" tree view is not available in carousel view", ui.MessageUrgencyInfo)
+			a.setTransientMessage(a.panelLabel(panelScope)+" tree view is not available in carousel view", ui.MessageUrgencyInfo)
 		}
 	case keymap.ActionPanelColumns:
 		a.metaCtrl.OpenDialog(panelScope)

@@ -57,26 +57,3 @@ func panelOtherPanelIndicatorLabel(panelID int, ctx PanelBottomIndicatorContext)
 	}
 	return " → " + path + " "
 }
-
-// SyncFollowToastParts returns arrow and pane labels for the sync-enable status message.
-func SyncFollowToastParts(driverPanel int, orientation SplitOrientation) (arrow, driver, follower string) {
-	driver = "Primary"
-	follower = "Secondary"
-	if driverPanel == SecondaryPanel {
-		driver, follower = follower, driver
-	}
-	if orientation == SplitVertical {
-		if driverPanel == SecondaryPanel {
-			arrow = "↑"
-		} else {
-			arrow = "↓"
-		}
-		return arrow, driver, follower
-	}
-	if driverPanel == SecondaryPanel {
-		arrow = "←"
-	} else {
-		arrow = "→"
-	}
-	return arrow, driver, follower
-}

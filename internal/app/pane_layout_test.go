@@ -28,15 +28,21 @@ func TestEffectivePaneSplitOrientationUsesOverride(t *testing.T) {
 	}
 }
 
-func TestSyncFollowToastPartsStacked(t *testing.T) {
-	arrow, driver, follower := ui.SyncFollowToastParts(ui.PrimaryPanel, ui.SplitVertical)
-	if arrow != "↓" || driver != "Primary" || follower != "Secondary" {
-		t.Fatalf("primary stacked = %q %q %q", arrow, driver, follower)
+func TestSyncFollowToastPartsFollowSwapAndStack(t *testing.T) {
+	a := &App{config: config.Default()}
+	check := func(name string, driver int, want string) {
+		t.Helper()
+		arrow, d, f := a.syncFollowToastParts(driver)
+		if got := d + " " + arrow + " " + f; got != want {
+			t.Fatalf("%s = %q, want %q", name, got, want)
+		}
 	}
-	arrow, driver, follower = ui.SyncFollowToastParts(ui.SecondaryPanel, ui.SplitVertical)
-	if arrow != "↑" || driver != "Secondary" || follower != "Primary" {
-		t.Fatalf("secondary stacked = %q %q %q", arrow, driver, follower)
-	}
+	check("primary", ui.PrimaryPanel, "Left → Right")
+	a.model.SwapPanes = true
+	check("primary swapped", ui.PrimaryPanel, "Right ← Left")
+	stacked := ui.SplitVertical
+	a.paneSplitOrientationOverride = &stacked
+	check("secondary swapped stacked", ui.SecondaryPanel, "Top ↓ Bottom")
 }
 
 func TestSwapPanesMovesSecondaryToFirstSlot(t *testing.T) {

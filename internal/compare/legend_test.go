@@ -37,7 +37,7 @@ func TestRowLegendPendingAndHashing(t *testing.T) {
 		{
 			name: "primary-only done",
 			row:  Row{Kind: KindPrimaryOnly, PrimaryRel: "solo.txt", HashDone: true},
-			want: "* Only on primary",
+			want: "* Only on left",
 		},
 	}
 	for _, tc := range cases {
