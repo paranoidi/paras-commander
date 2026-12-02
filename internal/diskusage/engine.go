@@ -2,7 +2,6 @@ package diskusage
 
 import (
 	"context"
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,8 +44,8 @@ const maxTouchedRewalks = 3
 type Engine struct {
 	mu sync.RWMutex
 
-	cache      map[string]int64
-	fileCounts map[string]int64
+	cache      pathMap[int64]
+	fileCounts pathMap[int64]
 	// excluded records absPaths ScanExcluded has already determined would not be descended into,
 	// so render-path callers (pathImpact) can check IsKnownExcluded instead of re-Stat'ing on
 	// every frame. Populated by DirectoriesNeedingScan's background pass (see MarkExcluded).
@@ -55,7 +54,10 @@ type Engine struct {
 	// descend_into_mount_points toggle mid-session, can leave a stale entry. Revisit only if
 	// that's ever actually reported; the cost is a wrong pending/excluded display hint, never
 	// incorrect byte totals for anything that gets scanned.
-	excluded map[string]bool
+	excluded pathMap[bool]
+	// index links the keys of cache, fileCounts and excluded into a trie (guarded by mu), so a
+	// directory rename or removal finds its subtree's keys without scanning the whole cache.
+	index *keyIndex
 	// activeWalkRoots maps an in-flight walk root to the panel that started that subtree scan.
 	activeWalkRoots map[string]int
 	// refreshPending holds dirty paths whose size was dropped from their cached ancestors and is
@@ -136,8 +138,10 @@ type Engine struct {
 	// applyQueued and applyDone count batches queued and applied, so tests can wait for a pass.
 	applyQueued atomic.Uint64
 	applyDone   atomic.Uint64
-	// sweeps counts full passes over the cache made by applied changes (tests).
-	sweeps atomic.Uint64
+	// sweptKeys counts the keys visited by applied directory renames and removals (tests).
+	sweptKeys atomic.Uint64
+	// applyLockBudget is how long applyBatches holds mu before it yields between batches.
+	applyLockBudget time.Duration
 }
 
 const cacheMergeChunkSize = 4096
@@ -149,10 +153,13 @@ func New() *Engine {
 
 // NewWithAdaptiveIO creates an engine using adaptive walk params from config.
 func NewWithAdaptiveIO(cfg config.AdaptiveIOConfig) *Engine {
+	idx := newKeyIndex()
 	e := &Engine{
-		cache:            make(map[string]int64),
-		fileCounts:       make(map[string]int64),
-		excluded:         make(map[string]bool),
+		cache:            newPathMap[int64](idx),
+		fileCounts:       newPathMap[int64](idx),
+		excluded:         newPathMap[bool](idx),
+		index:            idx,
+		applyLockBudget:  config.DiskUsageApplyLockBudget,
 		activeWalkRoots:  make(map[string]int),
 		touchedWalkRoots: make(map[string]bool),
 		refreshPending:   make(map[string]bool),
@@ -405,7 +412,7 @@ func (e *Engine) CacheVersion() uint64 {
 func (e *Engine) Size(absPath string) (int64, bool) {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	n, ok := e.cache[pathloc.Clean(absPath)]
+	n, ok := e.cache.Get(pathloc.Clean(absPath))
 	return n, ok
 }
 
@@ -422,8 +429,8 @@ func (e *Engine) SetSize(absPath string, files int, bytes int64) {
 	}
 	p := pathloc.Clean(absPath)
 	e.mu.Lock()
-	e.cache[p] = bytes
-	e.fileCounts[p] = int64(files)
+	e.cache.Set(p, bytes)
+	e.fileCounts.Set(p, int64(files))
 	e.cacheVersion.Add(1)
 	e.mu.Unlock()
 	e.poke()
@@ -436,7 +443,7 @@ func (e *Engine) FileCount(absPath string) (int64, bool) {
 	}
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	n, ok := e.fileCounts[pathloc.Clean(absPath)]
+	n, ok := e.fileCounts.Get(pathloc.Clean(absPath))
 	return n, ok
 }
 
@@ -461,7 +468,7 @@ func (e *Engine) MarkExcluded(absPath string) {
 		return
 	}
 	e.mu.Lock()
-	e.excluded[pathloc.Clean(absPath)] = true
+	e.excluded.Set(pathloc.Clean(absPath), true)
 	e.mu.Unlock()
 }
 
@@ -473,7 +480,7 @@ func (e *Engine) IsKnownExcluded(absPath string) bool {
 	}
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	return e.excluded[pathloc.Clean(absPath)]
+	return e.excluded.Val(pathloc.Clean(absPath))
 }
 
 // nestedInOther reports whether a strict ancestor of p is a key of m.
@@ -497,18 +504,18 @@ type ancestorDeltas map[string]ancestorDelta
 // strict ancestor of at. Walks skip excluded trees, so the climb stops at an excluded ancestor:
 // totals above it never held at. An excluded or uncached sizeKey adds nothing. Caller holds e.mu.
 func (e *Engine) addAncestorDeltasLocked(d ancestorDeltas, sizeKey, at string, sign int64) {
-	bytes, ok := e.cache[sizeKey]
-	if !ok || e.excluded[sizeKey] {
+	bytes, ok := e.cache.Get(sizeKey)
+	if !ok || e.excluded.Val(sizeKey) {
 		return
 	}
-	files := e.fileCounts[sizeKey]
+	files := e.fileCounts.Val(sizeKey)
 	for a := at; ; {
 		parent := pathloc.Dir(a)
-		if parent == a || e.excluded[parent] {
+		if parent == a || e.excluded.Val(parent) {
 			return
 		}
 		a = parent
-		if _, cached := e.cache[a]; cached {
+		if e.cache.Has(a) {
 			v := d[a]
 			d[a] = ancestorDelta{v.bytes + sign*bytes, v.files + sign*files}
 		}
@@ -519,9 +526,9 @@ func (e *Engine) addAncestorDeltasLocked(d ancestorDeltas, sizeKey, at string, s
 // a descendant grew can hold less than that descendant does now. Caller holds e.mu.
 func (e *Engine) applyAncestorDeltasLocked(d ancestorDeltas) {
 	for a, v := range d {
-		e.cache[a] = max(e.cache[a]+v.bytes, 0)
-		if n, ok := e.fileCounts[a]; ok {
-			e.fileCounts[a] = max(n+v.files, 0)
+		e.cache.Set(a, max(e.cache.Val(a)+v.bytes, 0))
+		if n, ok := e.fileCounts.Get(a); ok {
+			e.fileCounts.Set(a, max(n+v.files, 0))
 		}
 	}
 }
@@ -540,23 +547,8 @@ func nearestAncestor[V any](k string, m map[string]V) (string, bool) {
 	}
 }
 
-// rebaseKeys rewrites every key of m that rebase maps to a new key and deletes the stale rest.
-func rebaseKeys[V any](m map[string]V, rebase func(string) (string, bool), stale func(string) bool) {
-	moved := map[string]V{}
-	for k, v := range m {
-		if nk, ok := rebase(k); ok {
-			moved[nk] = v
-			delete(m, k)
-		} else if stale(k) {
-			delete(m, k)
-		}
-	}
-	maps.Copy(m, moved)
-}
-
 // InvalidateRoots drops the cached size, file count and exclusion mark of each path itself,
-// leaving descendants cached. O(len(paths)), unlike an applied directory removal's full cache
-// sweep, so it is cheap enough for the UI goroutine. A rescan of each root overwrites its descendants anyway.
+// leaving descendants cached. O(len(paths)), so it is cheap enough for the UI goroutine. A rescan of each root overwrites its descendants anyway.
 func (e *Engine) InvalidateRoots(paths []string) {
 	if e == nil || len(paths) == 0 {
 		return
@@ -564,9 +556,9 @@ func (e *Engine) InvalidateRoots(paths []string) {
 	e.mu.Lock()
 	for _, raw := range paths {
 		k := pathloc.Clean(raw)
-		delete(e.cache, k)
-		delete(e.fileCounts, k)
-		delete(e.excluded, k)
+		e.cache.Delete(k)
+		e.fileCounts.Delete(k)
+		e.excluded.Delete(k)
 	}
 	e.cacheVersion.Add(1)
 	e.mu.Unlock()
@@ -580,15 +572,9 @@ func (e *Engine) ClearCache() {
 	}
 	e.Abort()
 	e.mu.Lock()
-	for k := range e.cache {
-		delete(e.cache, k)
-	}
-	for k := range e.fileCounts {
-		delete(e.fileCounts, k)
-	}
-	for k := range e.excluded {
-		delete(e.excluded, k)
-	}
+	e.cache.Clear()
+	e.fileCounts.Clear()
+	e.excluded.Clear()
 	clear(e.refreshPending)
 	clear(e.sizedKeys)
 	e.cacheVersion.Add(1)
@@ -740,8 +726,8 @@ func (e *Engine) runPlanner(ctx context.Context, sess uint64, childAbs []string,
 	e.mu.RLock()
 	for _, raw := range childAbs {
 		p := pathloc.Clean(raw)
-		if _, cached := e.cache[p]; cached {
-			if _, fc := e.fileCounts[p]; fc {
+		if e.cache.Has(p) {
+			if e.fileCounts.Has(p) {
 				passKnown = append(passKnown, stage{path: p})
 				continue
 			}
@@ -809,8 +795,8 @@ func (e *Engine) runPlanner(ctx context.Context, sess uint64, childAbs []string,
 				if e.takeRefreshPendingLocked(jobPath) {
 					e.addRefreshedLocked(jobPath, fi.Size(), 1)
 				}
-				e.cache[jobPath] = fi.Size()
-				e.fileCounts[jobPath] = 1
+				e.cache.Set(jobPath, fi.Size())
+				e.fileCounts.Set(jobPath, 1)
 				e.cacheVersion.Add(1)
 				delete(e.activeWalkRoots, jobPath)
 				e.mu.Unlock()
@@ -871,11 +857,11 @@ func (e *Engine) cacheOriginTotal(origin string, walked []string) {
 		if pathloc.Dir(p) != origin {
 			continue
 		}
-		bytes += e.cache[p]
-		files += e.fileCounts[p]
+		bytes += e.cache.Val(p)
+		files += e.fileCounts.Val(p)
 	}
-	e.cache[origin] = bytes
-	e.fileCounts[origin] = files
+	e.cache.Set(origin, bytes)
+	e.fileCounts.Set(origin, files)
 	e.cacheVersion.Add(1)
 	e.mu.Unlock()
 	e.poke()
@@ -915,9 +901,9 @@ walk:
 				if k == jobPath && e.takeRefreshPendingLocked(jobPath) {
 					e.addRefreshedLocked(jobPath, merged[k], mergedFiles[k])
 				}
-				e.cache[k] = merged[k]
+				e.cache.Set(k, merged[k])
 				if fc, ok := mergedFiles[k]; ok {
-					e.fileCounts[k] = fc
+					e.fileCounts.Set(k, fc)
 				}
 			}
 			e.cacheVersion.Add(1)
@@ -944,10 +930,10 @@ func (e *Engine) takeRefreshPendingLocked(root string) bool {
 // freshly walked one, just before that is written. A dirty path was dropped, so the ancestors of
 // a root at or above it regain what the walk found there. Caller holds e.mu.
 func (e *Engine) addRefreshedLocked(root string, bytes, files int64) {
-	if e.excluded[root] {
+	if e.excluded.Val(root) {
 		return
 	}
-	if d := (ancestorDelta{bytes - e.cache[root], files - e.fileCounts[root]}); d != (ancestorDelta{}) {
+	if d := (ancestorDelta{bytes - e.cache.Val(root), files - e.fileCounts.Val(root)}); d != (ancestorDelta{}) {
 		e.growAncestorsLocked(root, d, ancestorDelta{bytes, files})
 	}
 }

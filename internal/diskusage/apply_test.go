@@ -1,6 +1,7 @@
 package diskusage
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sync"
@@ -17,6 +18,22 @@ func applyWait(t *testing.T, e *Engine, batches ...[]fschange.Change) {
 		e.Apply(b)
 	}
 	waitUntil(t, e.applyIdle, 5*time.Second, "apply did not settle")
+}
+
+// seedBackground caches n unrelated keys under /bg, so a rewrite that scanned the whole cache
+// would visit them all.
+func seedBackground(e *Engine, n int) {
+	for i := 0; i < n; i++ {
+		e.SetSize(fmt.Sprintf("/bg/d%d/f%d", i%50, i), 1, 10)
+	}
+}
+
+// wantSwept fails when more than limit keys were visited by directory rewrites.
+func wantSwept(t *testing.T, e *Engine, limit uint64) {
+	t.Helper()
+	if n := e.sweptKeys.Load(); n > limit {
+		t.Fatalf("rewrites visited %d keys, want at most %d (the affected subtrees)", n, limit)
+	}
 }
 
 func removed(p string, isDir bool) []fschange.Change {
@@ -86,7 +103,7 @@ func TestApplyKeepsOrderOfOverlappingBatches(t *testing.T) {
 	wantSizes(t, e, map[string]int64{"/srv": 800, "/srv/a": 300, "/srv/a/pear": 300, "/srv/a/fig": -1, "/srv/b": 500, "/srv/c": -1})
 }
 
-func TestApplyCoalescesDisjointDirRenamesIntoOneSweep(t *testing.T) {
+func TestApplyDirRenamesVisitOnlyTheirSubtrees(t *testing.T) {
 	t.Parallel()
 	e := New()
 	names := []string{"amber", "basil", "cobalt", "dune", "ember", "fennel"}
@@ -96,6 +113,7 @@ func TestApplyCoalescesDisjointDirRenamesIntoOneSweep(t *testing.T) {
 		sizes["/srv/src/"+n+"/leaf"] = 100
 	}
 	seedSizes(e, sizes)
+	seedBackground(e, 5000)
 	var batches [][]fschange.Change
 	for _, n := range names {
 		batches = append(batches, []fschange.Change{renamed("/srv/src/"+n, "/srv/dst/"+n, true)})
@@ -106,9 +124,7 @@ func TestApplyCoalescesDisjointDirRenamesIntoOneSweep(t *testing.T) {
 	}
 	e.mu.Unlock()
 	waitUntil(t, e.applyIdle, 5*time.Second, "apply did not settle")
-	if n := e.sweeps.Load(); n > 2 {
-		t.Fatalf("sweeps = %d, want at most 2 (the first batch may drain alone)", n)
-	}
+	wantSwept(t, e, 2*uint64(len(sizes)))
 	want := map[string]int64{"/srv/src": 0, "/srv/dst": 600}
 	for _, n := range names {
 		want["/srv/dst/"+n+"/leaf"] = 100
@@ -117,7 +133,7 @@ func TestApplyCoalescesDisjointDirRenamesIntoOneSweep(t *testing.T) {
 	wantSizes(t, e, want)
 }
 
-func TestApplyFlattenOfManyDirsSweepsOnce(t *testing.T) {
+func TestApplyFlattenOfManyDirsVisitsOnlyItsSubtrees(t *testing.T) {
 	t.Parallel()
 	e := New()
 	names := []string{"amber", "basil", "cobalt", "dune", "ember", "fennel", "garnet", "heron", "ivory", "jasper",
@@ -134,15 +150,14 @@ func TestApplyFlattenOfManyDirsSweepsOnce(t *testing.T) {
 		batches = append(batches, files, removed("/srv/src/"+n, true))
 	}
 	seedSizes(e, sizes)
+	seedBackground(e, 5000)
 	e.mu.Lock() // hold the pass back so every batch lands in one drain
 	for _, b := range batches {
 		e.Apply(b)
 	}
 	e.mu.Unlock()
 	waitUntil(t, e.applyIdle, 5*time.Second, "apply did not settle")
-	if n := e.sweeps.Load(); n > 2 {
-		t.Fatalf("sweeps = %d, want at most 2 (the first batch may drain alone)", n)
-	}
+	wantSwept(t, e, 2*uint64(len(sizes)))
 	want := map[string]int64{"/srv/src": 0, "/srv/dst": int64(len(names)) * 200}
 	for _, n := range names {
 		want["/srv/src/"+n] = -1
@@ -154,7 +169,7 @@ func TestApplyFlattenOfManyDirsSweepsOnce(t *testing.T) {
 	wantSizes(t, e, want)
 }
 
-func TestApplyDeferredDirRemovalThenRecreatedPath(t *testing.T) {
+func TestApplyDirRemovalThenRecreatedPath(t *testing.T) {
 	t.Parallel()
 	e := New()
 	seedSizes(e, map[string]int64{"/srv": 100, "/srv/a": 100, "/srv/a/leaf": 100})
@@ -167,14 +182,13 @@ func TestApplyDeferredDirRemovalThenRecreatedPath(t *testing.T) {
 	wantSizes(t, e, map[string]int64{"/srv": 10, "/srv/a": 10, "/srv/a/twig": 10, "/srv/a/leaf": -1})
 }
 
-func TestApplyFileOnlyChangesDoNotSweep(t *testing.T) {
+func TestApplyFileOnlyChangesVisitOnlyTheirKeys(t *testing.T) {
 	t.Parallel()
 	e := New()
 	seedSizes(e, map[string]int64{"/srv": 300, "/srv/kettle.txt": 100, "/srv/teapot.txt": 200})
+	seedBackground(e, 5000)
 	applyWait(t, e, []fschange.Change{renamed("/srv/kettle.txt", "/srv/teapot.txt", false)})
-	if n := e.sweeps.Load(); n != 0 {
-		t.Fatalf("sweeps = %d, want 0", n)
-	}
+	wantSwept(t, e, 2)
 	wantSizes(t, e, map[string]int64{"/srv": 100, "/srv/teapot.txt": 100, "/srv/kettle.txt": -1})
 }
 
@@ -402,4 +416,28 @@ func TestApplySwapBatchWithAnArrivalUsesPreBatchSizes(t *testing.T) {
 			t.Errorf("%s = %d, want %d", p, n, want)
 		}
 	}
+}
+
+// With a lock budget that is always spent, applyBatches yields between every pair of batches; a
+// backlog mixing a directory rename with creations must still come out right.
+func TestApplyBacklogYieldingBetweenBatchesStaysCorrect(t *testing.T) {
+	t.Parallel()
+	e := New()
+	e.applyLockBudget = -1
+	seedSizes(e, map[string]int64{"/srv": 200, "/srv/lantern": 100, "/srv/old": 100, "/srv/old/leaf": 100})
+	before := e.CacheVersion()
+	const n = 50
+	e.mu.Lock() // hold the pass back so the whole backlog queues up
+	for i := 0; i < n; i++ {
+		e.Apply(created(fmt.Sprintf("/srv/lantern/f%d", i), 10, false))
+		if i == n/2 {
+			e.Apply([]fschange.Change{renamed("/srv/old", "/srv/new", true)})
+		}
+	}
+	e.mu.Unlock()
+	waitUntil(t, e.applyIdle, 5*time.Second, "apply did not settle")
+	if got := e.CacheVersion() - before; got < n {
+		t.Fatalf("cache version moved %d times, want at least one per batch (%d)", got, n)
+	}
+	wantSizes(t, e, map[string]int64{"/srv": 200 + n*10, "/srv/lantern": 100 + n*10, "/srv/new": 100, "/srv/new/leaf": 100, "/srv/old": -1, "/srv/old/leaf": -1})
 }

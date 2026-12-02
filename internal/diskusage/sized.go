@@ -28,8 +28,8 @@ func (e *Engine) ForgetSized() {
 	e.sizedEpoch.Add(1)
 	e.mu.Lock()
 	for k := range e.sizedKeys {
-		delete(e.cache, k)
-		delete(e.fileCounts, k)
+		e.cache.Delete(k)
+		e.fileCounts.Delete(k)
 	}
 	clear(e.sizedKeys)
 	e.cacheVersion.Add(1)
@@ -52,8 +52,8 @@ func (e *Engine) cacheSized(ctx context.Context, sess uint64, p string) bool {
 		e.mu.Unlock()
 		return false
 	}
-	e.cache[p] = bytes
-	e.fileCounts[p] = files
+	e.cache.Set(p, bytes)
+	e.fileCounts.Set(p, files)
 	e.sizedKeys[p] = struct{}{}
 	e.cacheVersion.Add(1)
 	e.mu.Unlock()
