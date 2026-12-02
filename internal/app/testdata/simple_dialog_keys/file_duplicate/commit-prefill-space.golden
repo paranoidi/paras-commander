@@ -1,0 +1,6 @@
+== open ==
+focus=f0 phase=0 fields=["lantern.txt.1"@13/0 pending=true dropdown=false/0] focusAfter=false openOther=false mkdirAction=0 sanitize=false/false slugify=. enc=0 delScroll=0 message=""
+== Space ==
+focus=f0 phase=0 fields=["lantern.txt.1 "@14/0 pending=false dropdown=false/0] focusAfter=false openOther=false mkdirAction=0 sanitize=false/false slugify=. enc=0 delScroll=0 message=""
+== x ==
+focus=f0 phase=0 fields=["lantern.txt.1 x"@15/0 pending=false dropdown=false/0] focusAfter=false openOther=false mkdirAction=0 sanitize=false/false slugify=. enc=0 delScroll=0 message=""

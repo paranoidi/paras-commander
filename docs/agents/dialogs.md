@@ -292,7 +292,7 @@ Logic lives in `internal/ui/dialog/dialog_field.go`. When opening a dialog with 
 
 The suggestion and ghost completion text paint in `dialog.input.*.placeholder`; the caret always reverses the input's own style (`dialog.input.active`, or `.error` when invalid), never the placeholder, because a reversed placeholder blends into `dialog.surface`.
 
-- **First printable (`InsertRune`)**: clear `Value`, reset cursor, clear `PrefillPending`, then insert the rune (replace-from-scratch on top of the suggestion).
+- **First printable (`InsertRune`)**: clear `Value`, reset cursor, clear `PrefillPending`, then insert the rune (replace-from-scratch on top of the suggestion). In the Rename, Duplicate and Mkdir dialogs Space commits the suggestion first (`handleFileDialogSpecKey`), so it extends the name instead of replacing it.
 - **Backspace, Delete, cursor moves (`MoveCursor` / Home / End via handlers)** call `commitPrefill()` first: drop `PrefillPending` but **keep** `Value`, then apply the usual edit/move.
 - **`Clear`** (file dialog `ui.input.kill-line`): empty `Value`, cursor `0`, `PrefillPending` false.
 - **`RestorePrefill`** (`ui.input.restore-default`, configurable under `[dialog.input]`): re-arm the suggested default after editing or clearing — `Value` becomes `Prefill`, cursor moves to the end, `PrefillPending` is set to true. No-op when `Prefill` is empty.

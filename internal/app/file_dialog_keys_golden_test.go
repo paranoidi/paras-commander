@@ -152,11 +152,13 @@ func TestFileRenameKeyScripts(t *testing.T) {
 	runKeyGoldenScripts(t, file, []simpleKeyScript{
 		{"replace-prefill", "a b c"},
 		{"commit-prefill-backspace", "Backspace Backspace x"},
+		{"commit-prefill-space", "Space x"},
 		{"commit-prefill-left", "Left x"},
 		{"commit-prefill-right", "Right x"},
 		{"commit-prefill-home", "Home x"},
 		{"commit-prefill-end", "End x"},
 		{"commit-prefill-delete", "Home Delete Delete"},
+		{"commit-prefill-space", "Space x"},
 		{"edit-cursor", "x y z Left Left Backspace Home Delete End q Right Right"},
 		{"edit-empty", "a Backspace Backspace Delete Left Right Home End"},
 		{"edit-keys", "x y z Ctrl+W a b Ctrl+U c d Ctrl+K e"},
@@ -276,6 +278,7 @@ func TestFileDuplicateKeyScripts(t *testing.T) {
 	runKeyGoldenScripts(t, fileKeyDialog("file_duplicate", false, open), []simpleKeyScript{
 		{"replace-prefill", "a b c"},
 		{"commit-prefill-backspace", "Backspace Backspace x"},
+		{"commit-prefill-space", "Space x"},
 		{"edit-cursor", "x y z Left Left Backspace Home Delete End q Right Right"},
 		{"edit-keys", "x y z Ctrl+W a b Ctrl+U c d"},
 		{"restore-default", "x y z Alt+Backspace"},
@@ -306,6 +309,7 @@ func TestFileMkdirKeyScripts(t *testing.T) {
 	runKeyGoldenScripts(t, fileKeyDialog("file_mkdir", true, plain), []simpleKeyScript{
 		{"replace-prefill", "a b c"},
 		{"commit-prefill-backspace", "Backspace Backspace x"},
+		{"commit-prefill-space", "Space x"},
 		{"commit-prefill-left", "Left x"},
 		{"edit-cursor", "x y z Left Left Backspace Home Delete End q Right Right"},
 		{"edit-empty", "a Backspace Backspace Delete Left Right Home End"},
