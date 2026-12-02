@@ -67,7 +67,7 @@ Fix the file or move it aside and run `pc` again. While `pc` is running, Options
 
 ## Testing your terminal
 
-Options -> Test keyboard checks whether your terminal (and tmux, if you use it) delivers the key combinations `pc` binds by default. It asks you to press five keys one after another; each stands for one way terminals fail, so a failure means a whole family of chords is affected:
+Options -> Test keyboard checks whether your terminal (and tmux, if you use it) delivers the key combinations `pc` binds by default. The dialog opens on its list of keys and the buttons Test, Explain and Close; nothing is asked until you press Test. Test asks you to press five keys one after another; each stands for one way terminals fail, so a failure means a whole family of chords is affected:
 
 | Press | Failure means | Chords that fail with it |
 |---|---|---|
@@ -77,7 +77,9 @@ Options -> Test keyboard checks whether your terminal (and tmux, if you use it) 
 | `Ctrl+Left` | modified cursor keys are lost (tmux: `xterm-keys` / `extended-keys`) | `M-Left`, `S-Up`, `M-S-PgDn` |
 | `Shift+F3` | shifted function keys are not reported (terminfo, F13-F24) | `S-F2`..`S-F10` |
 
-While the dialog asks, every key you press is taken as the answer, including Enter, Esc and `F10`; the prompt at the bottom of the dialog names the key to press, and the list shows a success, failed or skipped mark for each key. A failed key shows what actually arrived and a short fix. Press `Esc` to skip a key that does nothing at all in your terminal. After the last key the bottom line shows how many keys arrived correctly; Retest runs the checks again and Close (or `Esc`) leaves. Close is focused when every key passed, Retest otherwise.
+While Test asks, every key you press is taken as the answer, including Enter, Esc and `F10`; the prompt at the bottom of the dialog names the key to press, and the list shows a success, failed or skipped mark for each key. A failed key shows what actually arrived and a short fix. Press `Esc` to skip a key that does nothing at all in your terminal. After the last key the bottom line shows how many keys arrived correctly; Test runs the checks again and Close (or `Esc`) leaves. Close is focused when every key passed, Test otherwise.
+
+Explain is for keys outside the five checks. While it is active every key you press, including Enter, Esc and `F10`, is only shown, never acted on. Each key becomes a row at the bottom of the list with the chord in `keybindings.toml` spelling, followed by what the terminal sent: the key name, the character if there is one and the modifiers (Ctrl, Alt, Meta, Shift). The list keeps the last 50 keys. Press `Esc` or `q` twice in a row within two seconds to leave; the first press is shown like any key and the bottom line asks for the second. If two seconds pass, or you press another key, the next `Esc` or `q` counts as a first press again. Leaving returns to the buttons with any earlier test results kept.
 
 Inside tmux, most failures are fixed by adding these lines to `tmux.conf` and restarting tmux:
 

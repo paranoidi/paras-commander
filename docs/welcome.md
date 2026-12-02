@@ -21,10 +21,10 @@ The keys named in the second line are the ones your keybindings bind to help and
 
 ## Setup steps
 
-Move the cursor over a step with Up and Down and press Enter (or double click it) to open its dialog in place of the welcome screen; it starts measuring or asking for keys right away. `Alt+D` opens Calibrate debounce and `Alt+K` opens Test keyboard from anywhere in the welcome screen. Down on the last step moves on to the "Show this screen at startup" checkbox. When the step's dialog closes you are back on the welcome screen with the step updated.
+Move the cursor over a step with Up and Down and press Enter (or double click it) to open its dialog in place of the welcome screen; Calibrate debounce starts measuring right away, Test keyboard opens on its buttons. `Alt+D` opens Calibrate debounce and `Alt+K` opens Test keyboard from anywhere in the welcome screen. Down on the last step moves on to the "Show this screen at startup" checkbox. When the step's dialog closes you are back on the welcome screen with the step updated.
 
 - **Calibrate debounce** is the Options → Calibrate Debounce dialog: it measures your key repeat and sets how long `pc` waits before reloading previews while a key is held. Press the key you want to measure and hold it; Esc stops the measurement and returns to the welcome screen. The step counts as done once you apply the dialog with OK.
-- **Test keyboard** is the Options → Test keyboard check ([Testing your terminal](keybindings.md#testing-your-terminal)). The step counts as done once a run reaches its summary, whatever the results; skipped keys count as well.
+- **Test keyboard** is the Options → Test keyboard check ([Testing your terminal](keybindings.md#testing-your-terminal)). Press Test to run it. The step counts as done once a run reaches its summary, whatever the results; skipped keys count as well, and Explain does not count.
 
 A done step gets a green check mark and reads `done`. Doing a step again keeps it done. Both marks are remembered across restarts (`debounce_calibrated` and `keyboard_tested` under `[ui]` in `config.toml`, see [Config](config.md#ui)).
 

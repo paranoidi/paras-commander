@@ -3,9 +3,11 @@ package dialog
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -14,11 +16,12 @@ import (
 )
 
 // Test-keyboard dialog widget IDs. Close is also the dialog's Cancel button (dlg.Cancel is not
-// used: Esc is a probe key while probing).
+// used: Esc is a probe key while probing and an ordinary key to explain).
 const (
-	KeyTestRetest = dlg.ID("retest")
-	KeyTestClose  = dlg.ID("close")
-	keyTestList   = dlg.ID("keytest-list")
+	KeyTestRun     = dlg.ID("test")
+	KeyTestExplain = dlg.ID("explain")
+	KeyTestClose   = dlg.ID("close")
+	keyTestList    = dlg.ID("keytest-list")
 )
 
 const (
@@ -27,14 +30,19 @@ const (
 	keyTestMinList = 3
 	// keyTestKeyCol is the width of the chord column of a result row.
 	keyTestKeyCol = 9
+	// keyTestExplainMax caps the Explain history.
+	keyTestExplainMax = 50
 )
 
-// KeyTestPhase is probing (every key press answers the current probe) or the summary.
+// KeyTestPhase is idle (buttons, nothing tested), probing (every key press answers the current
+// probe), the summary (buttons, with results) or explaining (every key press is shown as received).
 type KeyTestPhase int
 
 const (
-	KeyTestProbing KeyTestPhase = iota
+	KeyTestIdle KeyTestPhase = iota
+	KeyTestProbing
 	KeyTestSummary
+	KeyTestExplaining
 )
 
 // KeyTestStatus is the outcome of one probe.
@@ -60,16 +68,84 @@ type KeyTestDialogState struct {
 	Phase   KeyTestPhase
 	Index   int
 	Results []KeyTestResult
-	// Scroll is the first visible row of the summary list.
+	// Scroll is the first visible row of the list while the buttons show.
 	Scroll int
-	// Focus is the focused widget of the summary ("" = Retest, the first button). A run that
-	// ends with every probe passed lands on Close, any other on Retest.
+	// Focus is the focused widget of the button row ("" = Test, the first button). A run that
+	// ends with every probe passed lands on Close, any other on Test.
 	Focus dlg.ID
+	// Resume is the button phase (idle or summary) that leaving Explain returns to.
+	Resume KeyTestPhase
+	// Explained are the Explain rows, oldest first, capped at keyTestExplainMax.
+	Explained []string
+	// ExitKey is the Esc or q ("Esc", "q") that was just pressed in Explain and waits for its second
+	// press, "" when none does; ExitAt is when it was pressed.
+	ExitKey string
+	ExitAt  time.Time
 }
 
-// NewKeyTestDialogState starts a run at the first probe.
+// NewKeyTestDialogState opens the dialog on its buttons with nothing tested yet.
 func NewKeyTestDialogState() KeyTestDialogState {
 	return KeyTestDialogState{Open: true, Results: make([]KeyTestResult, len(keymap.TerminalProbes))}
+}
+
+// Capturing reports whether every key press goes to the dialog raw (probing, explaining) instead of
+// through the normal key handling.
+func (s KeyTestDialogState) Capturing() bool {
+	return s.Open && (s.Phase == KeyTestProbing || s.Phase == KeyTestExplaining)
+}
+
+// StartProbing begins a run at the first probe, dropping earlier results.
+func (s *KeyTestDialogState) StartProbing() {
+	s.Phase = KeyTestProbing
+	s.Index = 0
+	s.Results = make([]KeyTestResult, len(keymap.TerminalProbes))
+	s.Scroll = 0
+	s.Focus = ""
+}
+
+// StartExplaining enters the Explain phase with an empty history.
+func (s *KeyTestDialogState) StartExplaining() {
+	s.Resume = s.Phase
+	s.Phase = KeyTestExplaining
+	s.Explained = nil
+	s.ExitKey = ""
+}
+
+// RecordExplained adds the key to the Explain history. A plain Esc or q pressed twice in a row
+// within config.KeyTestExplainExitWindow (ev at now) leaves Explain for the button phase it came
+// from and reports true; any other key, or a press after the window, starts over.
+func (s *KeyTestDialogState) RecordExplained(ev *tcell.EventKey, now time.Time) (exited bool) {
+	if s.Phase != KeyTestExplaining {
+		return false
+	}
+	s.Explained = append(s.Explained, keymap.ExplainEvent(ev))
+	if over := len(s.Explained) - keyTestExplainMax; over > 0 {
+		s.Explained = s.Explained[over:]
+	}
+	exitKey := ""
+	switch {
+	case ev.Modifiers() != tcell.ModNone:
+	case ev.Key() == tcell.KeyEsc:
+		exitKey = "Esc"
+	case ev.Key() == tcell.KeyRune && ev.Rune() == 'q':
+		exitKey = "q"
+	}
+	if exitKey != "" && exitKey == s.ExitKey && now.Sub(s.ExitAt) < config.KeyTestExplainExitWindow {
+		s.Phase = s.Resume
+		s.ExitKey = ""
+		return true
+	}
+	s.ExitKey, s.ExitAt = exitKey, now
+	return false
+}
+
+// ExpireExit forgets a pending first Esc or q once its window has passed and reports whether it did.
+func (s *KeyTestDialogState) ExpireExit(now time.Time) bool {
+	if s.ExitKey == "" || now.Sub(s.ExitAt) < config.KeyTestExplainExitWindow {
+		return false
+	}
+	s.ExitKey = ""
+	return true
 }
 
 // Record stores the outcome of the current probe and moves on; after the last one the phase is
@@ -104,41 +180,55 @@ func (s KeyTestDialogState) Passed() int {
 // AllPassed reports whether every probe passed.
 func (s KeyTestDialogState) AllPassed() bool { return s.Passed() == len(s.Results) }
 
-// KeyTestDialogView is the dialog's widget spec. Both phases share one geometry, so the dialog
-// does not resize when the run completes: the result list (one row per probe, its status glyph from
-// the theme's job statuses, a failed row ending in the probe's fix hint) above a separator and two
-// bottom lines (the prompt and the Esc hint while probing, the count in the summary). While probing
-// there are no buttons and blank rows hold their place. ok is false
-// when it does not fit the layout.
+// KeyTestDialogView is the dialog's widget spec. All phases share one geometry, so the dialog does
+// not resize when the phase changes: the list (one row per probe, its status glyph from the theme's
+// job statuses, a failed row ending in the probe's fix hint; the received keys while explaining)
+// above a separator and two bottom lines (the prompt or hint, and the count or button hint). The
+// idle and summary phases have the Test / Explain / Close buttons; while probing or explaining
+// there are none (every key is taken raw) and blank rows hold their place. ok is false when it does
+// not fit the layout.
 func KeyTestDialogView(state KeyTestDialogState, layout Layout, styles *theme.Theme) (spec dlg.Spec, ok bool) {
 	probes := keymap.TerminalProbes
-	probing := state.Phase == KeyTestProbing
 	var line1, line2 string
 	var buttons []dlg.Button
-	if probing {
+	switch state.Phase {
+	case KeyTestProbing:
 		line1 = "All keys done."
 		if state.Index < len(probes) {
 			line1 = fmt.Sprintf("Press %s (%d of %d)", probes[state.Index].Label, state.Index+1, len(probes))
 		}
 		line2 = "Esc skips a key that does nothing."
-	} else {
-		line1 = fmt.Sprintf("%d of %d keys arrived correctly.", state.Passed(), len(probes))
-		if state.AllPassed() {
-			line1 = fmt.Sprintf("All %d keys arrived correctly.", len(probes))
+	case KeyTestExplaining:
+		line1 = "Press any key to see what arrives."
+		line2 = "Esc or q twice exits."
+		if state.ExitKey != "" {
+			line2 = "Press " + state.ExitKey + " again to exit"
 		}
-		line2 = "Retest asks for every key again."
-		buttons = []dlg.Button{{ID: KeyTestRetest, Label: "Retest", Mnemonic: 'R'}, {ID: KeyTestClose, Label: "Close", Mnemonic: 'C'}}
+	default:
+		line1 = "Not tested yet."
+		line2 = "Test asks for each key; Explain shows what arrives."
+		if state.Phase == KeyTestSummary {
+			line1 = fmt.Sprintf("%d of %d keys arrived correctly.", state.Passed(), len(probes))
+			if state.AllPassed() {
+				line1 = fmt.Sprintf("All %d keys arrived correctly.", len(probes))
+			}
+		}
+		buttons = []dlg.Button{
+			{ID: KeyTestRun, Label: "Test", Mnemonic: 'T'},
+			{ID: KeyTestExplain, Label: "Explain", Mnemonic: 'E'},
+			{ID: KeyTestClose, Label: "Close", Mnemonic: 'C'},
+		}
 	}
 	rows := keyTestRows(state, styles)
 	items := []dlg.Item{
-		{ID: keyTestList, Kind: dlg.KindList, Height: len(rows), MinHeight: keyTestMinList},
+		// The list always asks for one row per probe, so the dialog keeps its size in every phase.
+		{ID: keyTestList, Kind: dlg.KindList, Height: len(probes), MinHeight: keyTestMinList},
 		{Kind: dlg.KindSeparator},
 		{Kind: dlg.KindLabel, Label: line1},
 		{Kind: dlg.KindLabel, Label: line2},
 	}
-	if probing {
-		// No buttons while probing (every key is a probe answer); blank rows take the button
-		// strip's place so the dialog keeps its size when Retest / Close appear.
+	if len(buttons) == 0 {
+		// No buttons while every key is taken raw; blank rows take the button strip's place.
 		items = append(items, dlg.Item{Kind: dlg.KindLabel}, dlg.Item{Kind: dlg.KindLabel})
 	}
 	spec = dlg.Spec{
@@ -148,15 +238,25 @@ func KeyTestDialogView(state KeyTestDialogState, layout Layout, styles *theme.Th
 	}
 	return fillList(spec, layout, keyTestList, func(height, _ int) dlg.Item {
 		offset := state.Scroll
-		if probing {
+		switch state.Phase {
+		case KeyTestProbing:
 			offset = max(state.Index-height+1, 0) // keep the probe being asked in view
+		case KeyTestExplaining:
+			offset = max(len(rows)-height, 0) // newest key at the bottom
 		}
 		return scrollList(keyTestList, len(rows), height, offset, func(i int) dlg.ListRow { return rows[i] })
 	})
 }
 
-// keyTestRows is the result list: one row per probe with its status glyph, chord and outcome.
+// keyTestRows is the Explain history while explaining, else the result list: one row per probe with its status glyph, chord and outcome.
 func keyTestRows(state KeyTestDialogState, styles *theme.Theme) []dlg.ListRow {
+	if state.Phase == KeyTestExplaining {
+		rows := make([]dlg.ListRow, 0, len(state.Explained))
+		for _, line := range state.Explained {
+			rows = append(rows, dlg.ListRow{Text: line})
+		}
+		return rows
+	}
 	rows := make([]dlg.ListRow, 0, len(keymap.TerminalProbes))
 	for i, p := range keymap.TerminalProbes {
 		res := KeyTestResult{}

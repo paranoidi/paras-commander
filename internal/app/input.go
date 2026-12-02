@@ -246,8 +246,8 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
 		})
 	}
-	if a.keyTestProbing() {
-		return nil // every key is a probe answer, the footer's hints would lie
+	if a.keyTestCapturing() {
+		return nil // every key is taken raw, the footer's hints would lie
 	}
 	if a.model.AnyModalOpen() {
 		return a.primaryModalFooterKeys()
@@ -964,8 +964,8 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 		a.render()
 		return false, true
 	}
-	if a.keyTestProbing() { // likewise: the probe asks about the raw key, so nothing may act on it first
-		a.handleKeyTestProbeKey(event)
+	if a.keyTestCapturing() { // likewise: probing and Explain are about the raw key, so nothing may act on it first
+		a.handleKeyTestRawKey(event)
 		a.render()
 		return false, true
 	}

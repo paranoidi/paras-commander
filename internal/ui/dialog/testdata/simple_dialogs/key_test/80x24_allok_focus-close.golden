@@ -9,9 +9,9 @@
         │ * S-F3     ok                                                │        
         ├──────────────────────────────────────────────────────────────┤        
         │ All 5 keys arrived correctly.                                │        
-        │ Retest asks for every key again.                             │        
+        │ Test asks for each key; Explain shows what arrives.          │        
         ├──────────────────────────────────────────────────────────────┤        
-        │                    [ Retest ]  [ Close ]                     │        
+        │               [ Test ]  [ Explain ]  [ Close ]               │        
         └──────────────────────────────────────────────────────────────┘        
                                                                                 
                                                                                 
@@ -37,7 +37,7 @@ aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
-aaaaaaaabbbbbbbbbbbbbbbbbbbbbeefeeeeeeebbgghggggggbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
+aaaaaaaabbbbbbbbbbbbbbbbeefeeeeebbeefeeeeeeeebbgghggggggbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

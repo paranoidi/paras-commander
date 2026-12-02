@@ -113,6 +113,10 @@ const (
 	// result only notifies and waits in the jobs view. Built-in, not a config.toml field.
 	DifferencesFastWindow = 2 * time.Second
 
+	// KeyTestExplainExitWindow is how long a first Esc or q in the Test keyboard dialog's Explain
+	// phase waits for the second press that leaves it. Built-in, not a config.toml field.
+	KeyTestExplainExitWindow = 2 * time.Second
+
 	// DefaultPanelRefreshSlowBackoffFactor sets the start-to-start spacing enforced on periodic
 	// panel refreshes: a refresh that started at start and took elapsed may next start no sooner
 	// than start + factor * elapsed. A 5ms local refresh yields a 20ms deadline (invisible under

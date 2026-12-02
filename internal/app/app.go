@@ -277,6 +277,8 @@ type App struct {
 	syncFollowNav sched.Hold
 	// debounceCalibrateRelease infers key release between calibration trials.
 	debounceCalibrateRelease sched.Debouncer
+	// keyTestExplainExit repaints the Test keyboard dialog when the window for a second Esc or q ends.
+	keyTestExplainExit sched.Debouncer
 	// navParentBackspaceGuarded, when true, suppresses nav.parent triggered by backspace.
 	// Armed when backspace erases the last filter character; cleared when the key is released
 	// (debounce timer fires). Prevents accidental directory navigation after erasing filter text.
@@ -1366,6 +1368,13 @@ func (a *App) handleEarlyInterruptPayload(data any) (eventOutcome, bool) {
 	if _, ok := data.(dlg.TooltipWakePayload); ok { // a pending dialog tooltip is due
 		a.render()
 		return eventOutcome{didRender: true}, true
+	}
+	if _, ok := data.(keyTestExplainExitPayload); ok {
+		if a.applyKeyTestExplainExit() {
+			a.render()
+			return eventOutcome{didRender: true}, true
+		}
+		return eventOutcome{}, true
 	}
 	if _, ok := data.(dirWatchWakePayload); ok {
 		a.handleDirWatchWake()

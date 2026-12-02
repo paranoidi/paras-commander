@@ -1,6 +1,7 @@
 package keymap
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
 
@@ -91,4 +92,34 @@ func ProbeReceived(ev *tcell.EventKey) string {
 		}
 	}
 	return DisplayEvent(ev)
+}
+
+// ExplainEvent is one row of the Test keyboard dialog's Explain phase: the chord in
+// keybindings.toml spelling (ProbeReceived), then what tcell reports for the raw event: its key
+// name, the rune if any and the modifiers as the terminal sent them (before Meta is folded into Alt).
+func ExplainEvent(ev *tcell.EventKey) string {
+	if ev == nil {
+		return ""
+	}
+	key := tcell.KeyNames[ev.Key()]
+	if ev.Key() == tcell.KeyRune {
+		key = "Rune"
+	}
+	var mods []string
+	for _, m := range []struct {
+		mask tcell.ModMask
+		name string
+	}{{tcell.ModCtrl, "Ctrl"}, {tcell.ModAlt, "Alt"}, {tcell.ModMeta, "Meta"}, {tcell.ModShift, "Shift"}} {
+		if ev.Modifiers()&m.mask != 0 {
+			mods = append(mods, m.name)
+		}
+	}
+	if len(mods) == 0 {
+		mods = []string{"none"}
+	}
+	out := fmt.Sprintf("%-10s key=%s", ProbeReceived(ev), key)
+	if ev.Rune() != 0 {
+		out += fmt.Sprintf(" rune=%q", ev.Rune())
+	}
+	return out + " mod=" + strings.Join(mods, "+")
 }

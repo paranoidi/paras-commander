@@ -150,8 +150,8 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 		}
 		return found(fits(func() dlg.Spec { return dialog.DebounceCalibrateView(m.DebounceCalibrateDialog) }), &m.DebounceCalibrateDialog.Focus, noQuit(a.applyDebounceCalibrateEvent), b)
 	case InputModeKeyTestDialog:
-		b := dialogButtons{} // probing: every key is a probe answer and the dialog has no buttons
-		if m.KeyTestDialog.Phase == dialog.KeyTestSummary {
+		b := dialogButtons{} // probing and Explain take every key raw and the dialog has no buttons
+		if !m.KeyTestDialog.Capturing() {
 			b.Cancel = a.closeKeyTestDialog
 		}
 		return found(func() (dlg.Spec, bool) {

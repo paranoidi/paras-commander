@@ -298,7 +298,9 @@ func TestDialogLabelsAreFollowedByContentRow(t *testing.T) {
 		{
 			name: "test keyboard",
 			draw: func(screen tcell.Screen) {
-				DrawKeyTestDialog(screen, layout, NewKeyTestDialogState(), styles, "")
+				st := NewKeyTestDialogState()
+				st.StartProbing()
+				DrawKeyTestDialog(screen, layout, st, styles, "")
 			},
 			labels: []string{"Press Ctrl+M (1 of 5)"},
 		},
