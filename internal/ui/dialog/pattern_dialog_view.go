@@ -51,16 +51,16 @@ func PatternIsRadio(id dlg.ID) bool {
 	return false
 }
 
-// patternScopeRadios are the scope radios (Files / Dirs / Both) in display order.
+// patternScopeRadios are the scope radios (Both / Files / Dirs) in display order.
 var patternScopeRadios = [...]struct {
 	id       dlg.ID
 	label    string
 	mnemonic rune
 	scope    panel.PatternScope
 }{
+	{PatternScopeBoth, "Both", PatternMnemonicScopeBoth, panel.ScopeBoth},
 	{PatternScopeFiles, "Files", PatternMnemonicScopeFiles, panel.ScopeFiles},
 	{PatternScopeDirs, "Dirs", PatternMnemonicScopeDirs, panel.ScopeDirs},
-	{PatternScopeBoth, "Both", PatternMnemonicScopeBoth, panel.ScopeBoth},
 }
 
 // patternDialogWidth is the frame width of the Filter and Select group dialogs for a marker
@@ -114,6 +114,8 @@ type patternView struct {
 	Placeholder    bool // Text is a suggested default (Select group's ghost "*.ext")
 	Invalid        bool
 	Preview, Hint  string
+	// ScopeCount is the live match count drawn as each scope radio's dimmed Note (nil: none). The Pattern row's Preview is used instead where there are no scope radios.
+	ScopeCount func(panel.PatternScope) string
 }
 
 // GhostExtPattern is the suggested pattern a pattern dialog (Filter, Select group) opens with:
@@ -141,6 +143,61 @@ func patternPreviewText(show bool, files, folders int, styles *theme.Theme) stri
 		parts = append(parts, fmt.Sprintf("%d %s", folders, styles.IconFolder()))
 	}
 	return strings.Join(parts, " ")
+}
+
+// ScopeCounts is a pattern dialog's live preview counted for every scope at once, so each
+// scope radio shows what choosing it would match.
+type ScopeCounts struct {
+	Files    int // files the Files and Both scopes match
+	Dirs     int // directories the Dirs scope matches (type checkboxes do not apply there)
+	BothDirs int // directories the Both scope matches (checked types also restrict directory names)
+}
+
+// For is the (files, dirs) count of scope.
+func (c ScopeCounts) For(scope panel.PatternScope) (files, dirs int) {
+	switch scope {
+	case panel.ScopeFiles:
+		return c.Files, 0
+	case panel.ScopeDirs:
+		return 0, c.Dirs
+	default:
+		return c.Files, c.BothDirs
+	}
+}
+
+// CountScopes fills ScopeCounts from count, the dialog's counter for one scope. Both is counted
+// first; the Dirs scope is counted again only when checked types make it differ (types do not
+// apply under Dirs), and is empty then while the pattern is, since types alone match no
+// directory there. typesApply is whether the Both scope has a type restriction.
+func CountScopes(typesApply, patternEmpty bool, count func(panel.PatternScope) (files, dirs int, err error)) (ScopeCounts, error) {
+	files, both, err := count(panel.ScopeBoth)
+	if err != nil {
+		return ScopeCounts{}, err
+	}
+	c := ScopeCounts{Files: files, Dirs: both, BothDirs: both}
+	switch {
+	case !typesApply:
+	case patternEmpty:
+		c.Dirs = 0
+	default:
+		if _, c.Dirs, err = count(panel.ScopeDirs); err != nil {
+			return ScopeCounts{}, err
+		}
+	}
+	return c, nil
+}
+
+// scopeCountText returns each scope radio's Note: the count of files
+// and / or directories that scope would match, zeros omitted ("12 <file-icon>", "5 <folder-icon>",
+// both for Both; "" when that scope matches nothing). Nil when the preview is hidden.
+func scopeCountText(show bool, c ScopeCounts, styles *theme.Theme) func(panel.PatternScope) string {
+	if !show {
+		return nil
+	}
+	return func(scope panel.PatternScope) string {
+		files, dirs := c.For(scope)
+		return patternPreviewText(true, files, dirs, styles)
+	}
 }
 
 // patternHintText is the compile-error hint shown under the pattern input: an explicit compile
@@ -176,14 +233,15 @@ func patternHintText(text string, mode panel.GroupPatternMode, caseSensitive boo
 
 // patternInvalid reports whether the pattern input renders in the dialog's error style: an
 // uncompilable pattern, or a valid pattern whose live preview matches nothing.
-func patternInvalid(text, hint string, previewShow bool, files, folders int) bool {
+func patternInvalid(text, hint string, previewShow bool, c ScopeCounts, scope panel.PatternScope) bool {
 	if strings.TrimSpace(text) == "" {
 		return false
 	}
 	if hint != "" {
 		return true
 	}
-	return previewShow && files == 0 && folders == 0
+	files, dirs := c.For(scope)
+	return previewShow && files == 0 && dirs == 0
 }
 
 // patternModeLabels are the mode radio labels in display order (Simple, Shell, Regex).
@@ -250,8 +308,12 @@ func patternSpec(v patternView) dlg.Spec {
 	if v.ShowScope {
 		var cells []dlg.Item
 		for i, r := range patternScopeRadios {
+			var note string
+			if v.ScopeCount != nil {
+				note = v.ScopeCount(r.scope)
+			}
 			cells = append(cells, dlg.Item{
-				ID: r.id, Kind: dlg.KindRadio, Label: r.label, Mnemonic: r.mnemonic, On: v.Scope == r.scope, Width: cols[i],
+				ID: r.id, Kind: dlg.KindRadio, Label: r.label, Note: note, Mnemonic: r.mnemonic, On: v.Scope == r.scope, Width: cols[i],
 			})
 		}
 		row(cells...)
@@ -292,9 +354,9 @@ func patternColumns(markerW int) [3]int {
 	}
 	columns := [2][]string{
 		// "Include meta columns" may fill its box: the next cell's marker still opens with a space.
-		{patternModeLabels[0], FilterTypeLabels[FilterTypeVideos], FilterTypeLabels[FilterTypeAudio], "Files",
+		{patternModeLabels[0], FilterTypeLabels[FilterTypeVideos], FilterTypeLabels[FilterTypeAudio], "Both",
 			"Exclude matches", "Case sensitive"},
-		{patternModeLabels[1], FilterTypeLabels[FilterTypePictures], FilterTypeLabels[FilterTypeDocuments], "Dirs"},
+		{patternModeLabels[1], FilterTypeLabels[FilterTypePictures], FilterTypeLabels[FilterTypeDocuments], "Files"},
 	}
 	var widths [3]int
 	for i, labels := range columns {

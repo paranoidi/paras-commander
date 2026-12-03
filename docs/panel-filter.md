@@ -18,7 +18,7 @@ Videos, Pictures, Archives, Audio and Documents are checkboxes beside the mode r
 
 An entry matches when it matches the checked types **and** the pattern; an empty pattern means types only.
 
-The Files, Dirs and Both options (the row under the pattern) pick which entries the pattern filters:
+The Both, Files and Dirs options (the row under the pattern) pick which entries the pattern filters:
 
 - **Files** (the default): only files are filtered. Every directory stays visible, so you can keep browsing with a filter such as `*.go` and see just the Go files in each directory. In tree view, expanded directories stay listed even when nothing inside them matches.
 - **Dirs**: only directories are filtered and every file is hidden. Use it to find a folder by name. The type checkboxes are shown disabled: they cannot be focused or toggled and the checked types are ignored. They keep their state and apply again when you switch away from Dirs.
@@ -34,7 +34,7 @@ The `..` entry is never hidden.
 
 Alt+letter toggles the underlined option: Simple / auto shell L, Shell patterns S, Regular expression R, Videos V, Pictures P, Archives A, Audio U, Documents T, Files I, Dirs D, Both H, Exclude matches X, Case sensitive E, Include meta M, Only meta N; Alt+F presses Clear filter when it is shown (otherwise it moves a word forward in the pattern). Tab jumps between the mode radios, type checkboxes, pattern, options and buttons.
 
-The panel border shows the active filter, for example `Filter: not report Videos, Audio`. A scope other than Files is named first: `Filter: dirs 2024*` for Dirs, `Filter: all *.go` for Both. A live count of matches is shown beside the Pattern label.
+The panel border shows the active filter, for example `Filter: not report Videos, Audio`. A scope other than Files is named first: `Filter: dirs 2024*` for Dirs, `Filter: all *.go` for Both. Each of the Both / Files / Dirs radios shows a live count of what choosing it would match, as the number of files and of folders (`Files 12 <file icon>`, `Both 12 <file icon> 5 <folder icon>`); a zero count is left out, so a radio whose scope matches nothing shows no count. With checked types, Dirs counts every directory matching the pattern, since types do not apply to directories there; Both counts only directory names that also match a type. When the scope radios are hidden (Compare and Find duplicates rows) the count sits beside the Pattern label instead.
 
 ## Saved patterns and history
 
@@ -48,7 +48,7 @@ A pattern together with its mode, file types and options can be saved and reused
 Both dialogs share one list of saved patterns, so a pattern saved in Filter can be loaded in Select group and the other way round. The lists open on the pattern you last loaded or saved. A loaded pattern keeps only the options the dialog shows:
 
 - Exclude matches applies in Filter only, Match whole path in Select group only (where that checkbox is shown).
-- In the Compare and Find duplicates views, Filter ignores Files / Dirs / Both and the meta options.
+- In the Compare and Find duplicates views, Filter ignores Both / Files / Dirs and the meta options.
 - Without meta columns, the meta options are ignored.
 
 Saved patterns live in `filters.toml` in the config directory ([`[filter] file`](config.md#filter)). The keys can be rebound under `[dialog.pattern]` in `keybindings.toml`.

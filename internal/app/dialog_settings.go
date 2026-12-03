@@ -379,7 +379,7 @@ func (a *App) openGroupSelect(mode string, context string) {
 		Mode:               mode,
 		Context:            context,
 		PatternMode:        panel.GroupPatternSimple,
-		Scope:              panel.ScopeFiles,
+		Scope:              panel.ScopeBoth,
 		CaseSensitive:      false,
 		FullPath:           false,
 		MetaColumnCount:    metaCount,
@@ -480,7 +480,6 @@ type groupSelectPreviewKey struct {
 	Text          string
 	Mode          string
 	PatternMode   panel.GroupPatternMode
-	Scope         panel.PatternScope
 	CaseSensitive bool
 	FullPath      bool
 	Types         [dialog.FilterTypeCount]bool
@@ -519,9 +518,29 @@ func (a *App) groupSelectRequest(gs *dialog.GroupSelectState) findctrl.GroupSele
 }
 
 // groupSelectEmpty reports whether the dialog restricts nothing (no pattern, no types), in
-// which case there is nothing to preview or apply.
+// which case there is nothing to apply.
 func (a *App) groupSelectEmpty() bool {
 	return a.groupSelectSpec(&a.model.GroupSelect).Empty()
+}
+
+// groupSelectPreviewEmpty is groupSelectEmpty judged at the Both scope, which the live preview
+// counts, so a types-only pattern still shows its counts on the radios.
+func (a *App) groupSelectPreviewEmpty() bool {
+	gs := a.model.GroupSelect
+	gs.Scope = panel.ScopeBoth
+	return a.groupSelectSpec(&gs).Empty()
+}
+
+// countGroupScopes counts the dialog's matches for every scope at once (dialog.CountScopes),
+// count being the context's counter for a copy of the state set to one scope.
+func (a *App) countGroupScopes(gs *dialog.GroupSelectState, count func(*dialog.GroupSelectState) (files, dirs int, err error)) (dialog.ScopeCounts, error) {
+	both := *gs
+	both.Scope = panel.ScopeBoth
+	return dialog.CountScopes(a.groupSelectSpec(&both).Types != nil, gs.Text == "", func(scope panel.PatternScope) (int, int, error) {
+		c := *gs
+		c.Scope = scope
+		return count(&c)
+	})
 }
 
 // updateGroupSelectPreview recomputes the group-select dialog's live result preview (matched
@@ -530,7 +549,7 @@ func (a *App) groupSelectEmpty() bool {
 // fails to compile.
 func (a *App) updateGroupSelectPreview() {
 	gs := &a.model.GroupSelect
-	if !gs.Open || a.groupSelectEmpty() {
+	if !gs.Open || a.groupSelectPreviewEmpty() {
 		gs.PreviewShow = false
 		a.groupSelectPreviewKey = groupSelectPreviewKey{}
 		return
@@ -548,27 +567,37 @@ func (a *App) updateGroupSelectPreview() {
 		context = "panel"
 	}
 	if context == "output" {
-		matches, err := a.outputGroupMatches(gs)
-		gs.PreviewFiles, gs.PreviewFolders, gs.PreviewShow = 0, 0, err == nil
-		for _, m := range matches {
-			if m.IsDir {
-				gs.PreviewFolders++
-			} else {
-				gs.PreviewFiles++
+		var err error
+		gs.Preview, err = a.countGroupScopes(gs, func(c *dialog.GroupSelectState) (files, dirs int, err error) {
+			matches, err := a.outputGroupMatches(c)
+			for _, m := range matches {
+				if m.IsDir {
+					dirs++
+				} else {
+					files++
+				}
 			}
-		}
+			return files, dirs, err
+		})
+		gs.PreviewShow = err == nil
 		return
 	}
 	if context == "dedup" {
-		match, err := a.dedupGroupMatcher(gs)
-		gs.PreviewFiles, gs.PreviewFolders, gs.PreviewShow = 0, 0, err == nil
+		// Dedup rows are all files: the Both scope's matcher counts them.
+		both := *gs
+		both.Scope = panel.ScopeBoth
+		match, err := a.dedupGroupMatcher(&both)
+		gs.Preview, gs.PreviewShow = dialog.ScopeCounts{}, err == nil
 		if err == nil {
-			gs.PreviewFiles = a.dedupCtrl.GroupSelectCount(match, selectMode)
+			gs.Preview.Files = a.dedupCtrl.GroupSelectCount(match, selectMode)
 		}
 		return
 	}
 	if context == "index-find" {
-		gs.PreviewFiles, gs.PreviewFolders = a.fileindexCtrl.CountGroupMatches(a.groupSelectRequest(gs), !selectMode)
+		gs.Preview, _ = a.countGroupScopes(gs, func(c *dialog.GroupSelectState) (int, int, error) {
+			files, dirs := a.fileindexCtrl.CountGroupMatches(a.groupSelectRequest(c), !selectMode)
+			return files, dirs, nil
+		})
 		gs.PreviewShow = true
 		return
 	}
@@ -577,33 +606,30 @@ func (a *App) updateGroupSelectPreview() {
 			Text:          gs.Text,
 			Mode:          gs.Mode,
 			PatternMode:   gs.PatternMode,
-			Scope:         gs.Scope,
 			CaseSensitive: gs.CaseSensitive,
 			FullPath:      gs.FullPath,
 			Types:         gs.Types,
 		}
 		if key == a.groupSelectPreviewKey {
-			if files, dirs, changed := a.findCtrl.ExtendGroupCount(); changed {
-				gs.PreviewFiles = files
-				gs.PreviewFolders = dirs
+			if counts, changed := a.findCtrl.ExtendGroupCount(); changed {
+				gs.Preview = counts
 				gs.PreviewShow = true
 			}
 			return
 		}
 		a.groupSelectPreviewKey = key
 		gs.PreviewShow = false
-		a.findCtrl.StartGroupCount(a.groupSelectRequest(gs), !selectMode)
+		both := *gs
+		both.Scope = panel.ScopeBoth
+		a.findCtrl.StartGroupCount(a.groupSelectRequest(&both), !selectMode)
 		return
 	}
 	p := a.focusedPanel()
-	files, dirs, err := p.CountGroupMatches(a.groupSelectSpec(gs), a.groupSelectMeta(gs), !selectMode)
-	if err != nil {
-		gs.PreviewShow = false
-		return
-	}
-	gs.PreviewFiles = files
-	gs.PreviewFolders = dirs
-	gs.PreviewShow = true
+	meta := a.groupSelectMeta(gs)
+	counts, err := a.countGroupScopes(gs, func(c *dialog.GroupSelectState) (int, int, error) {
+		return p.CountGroupMatches(a.groupSelectSpec(c), meta, !selectMode)
+	})
+	gs.Preview, gs.PreviewShow = counts, err == nil
 }
 
 // outputGroupMatches returns the output dialog's detected paths (deduped) that gs matches and
@@ -693,12 +719,11 @@ func (a *App) applyGroupCountPayload(p findctrl.GroupCountPayload) bool {
 	if !gs.Open || gs.Context != "find" {
 		return false
 	}
-	files, dirs, ok := a.findCtrl.HandleGroupCount(p)
+	counts, ok := a.findCtrl.HandleGroupCount(p)
 	if !ok {
 		return false
 	}
-	gs.PreviewFiles = files
-	gs.PreviewFolders = dirs
+	gs.Preview = counts
 	gs.PreviewShow = true
 	return true
 }

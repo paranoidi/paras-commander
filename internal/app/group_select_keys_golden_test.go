@@ -22,9 +22,10 @@ func groupSelectKeyState(app *App) string {
 			types = append(types, strings.ToLower(dialog.FilterTypeLabels[i]))
 		}
 	}
+	previewFiles, previewDirs := st.Preview.For(st.Scope)
 	return fmt.Sprintf("focus=%s text=%q cursor=%d scroll=%d mode=%d scope=%d case=%v fullpath=%v meta=%v/%v types=%v preview=%v/%d/%d",
 		patternKeyFocusName(st.Focus), st.Text, st.TextCursor, st.TextScroll, st.PatternMode, st.Scope,
-		st.CaseSensitive, st.FullPath, st.IncludeMetaColumns, st.OnlyMetaColumns, types, st.PreviewShow, st.PreviewFiles, st.PreviewFolders)
+		st.CaseSensitive, st.FullPath, st.IncludeMetaColumns, st.OnlyMetaColumns, types, st.PreviewShow, previewFiles, previewDirs)
 }
 
 // groupSelectKeyDialog opens the dialog in mode ("select" / "unselect") and context. With

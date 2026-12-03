@@ -16,5 +16,5 @@ func groupSelectPatternHintText(state GroupSelectState) string {
 // error style: an uncompilable pattern, or a valid pattern that currently matches nothing to
 // select/unselect.
 func groupSelectPatternInvalid(state GroupSelectState) bool {
-	return patternInvalid(state.Text, groupSelectPatternHintText(state), state.PreviewShow, state.PreviewFiles, state.PreviewFolders)
+	return patternInvalid(state.Text, groupSelectPatternHintText(state), state.PreviewShow, state.Preview, state.Scope)
 }

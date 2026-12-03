@@ -168,9 +168,9 @@ type GroupSelectState struct {
 	Focus dlg.ID
 	SavedPatternScreens
 
-	// Live result preview shown right-aligned on the Pattern row, recomputed on every state
-	// change. PreviewShow is false while the pattern is empty or fails to compile.
-	PreviewFiles   int
-	PreviewFolders int
-	PreviewShow    bool
+	// Live result preview (matches that would change selection state), recomputed on every state
+	// change and shown on each scope radio as the count that scope would match. PreviewShow is
+	// false while the pattern is empty or fails to compile.
+	Preview     ScopeCounts
+	PreviewShow bool
 }

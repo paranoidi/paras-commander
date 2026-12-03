@@ -1576,8 +1576,8 @@ func (h *Handler) CountGroupMatches(req GroupSelectRequest, marked bool) (files,
 		matched:  marked,
 		match:    match,
 	}
-	files, dirs, _ = countGroupMatchesSnapshot(context.Background(), snap)
-	return files, dirs
+	counts, _ := countGroupMatchesSnapshot(context.Background(), snap)
+	return counts.Files, counts.BothDirs
 }
 
 // ApplyGroupSelect marks or unmarks full-corpus find results whose basename (or full path, with

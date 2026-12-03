@@ -130,7 +130,7 @@ func TestGroupSelectPlainTypingDoesNotTriggerShortcuts(t *testing.T) {
 	if got := app.model.GroupSelect.Text; got != "focus" {
 		t.Fatalf("pattern = %q, want focus", got)
 	}
-	if app.model.GroupSelect.Scope != panel.ScopeFiles || app.model.GroupSelect.CaseSensitive || app.model.GroupSelect.PatternMode != panel.GroupPatternSimple {
+	if app.model.GroupSelect.Scope != panel.ScopeBoth || app.model.GroupSelect.CaseSensitive || app.model.GroupSelect.PatternMode != panel.GroupPatternSimple {
 		t.Fatalf("checkbox/mode state changed unexpectedly: %+v", app.model.GroupSelect)
 	}
 
@@ -201,24 +201,24 @@ func TestGroupSelectCheckboxFocusNavigation(t *testing.T) {
 	app.openGroupSelect("select", "panel")
 
 	gs := &app.model.GroupSelect
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // pattern -> files
-	if gs.Focus != dialog.PatternScopeFiles {
-		t.Fatalf("after Down from pattern: focus = %q, want files scope", gs.Focus)
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // pattern -> both
+	if gs.Focus != dialog.PatternScopeBoth {
+		t.Fatalf("after Down from pattern: focus = %q, want both scope", gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // files -> case
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // both -> case
 	if gs.Focus != dialog.PatternCase {
-		t.Fatalf("after Down from files: focus = %q, want case sensitive", gs.Focus)
+		t.Fatalf("after Down from both: focus = %q, want case sensitive", gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)) // case -> files
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)) // case -> both
+	if gs.Focus != dialog.PatternScopeBoth {
+		t.Fatalf("after Up from case: focus = %q, want both scope", gs.Focus)
+	}
+
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)) // both -> files
 	if gs.Focus != dialog.PatternScopeFiles {
-		t.Fatalf("after Up from case: focus = %q, want files scope", gs.Focus)
-	}
-
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)) // files -> dirs
-	if gs.Focus != dialog.PatternScopeDirs {
-		t.Fatalf("after Right from files: focus = %q, want dirs scope", gs.Focus)
+		t.Fatalf("after Right from both: focus = %q, want files scope", gs.Focus)
 	}
 }
 

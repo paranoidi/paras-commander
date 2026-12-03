@@ -69,9 +69,10 @@ func filterKeyState(app *App) string {
 			types = append(types, strings.ToLower(dialog.FilterTypeLabels[i]))
 		}
 	}
+	previewFiles, previewDirs := st.Preview.For(st.Scope)
 	return fmt.Sprintf("focus=%s text=%q cursor=%d scroll=%d mode=%d scope=%d invert=%v case=%v meta=%v/%v types=%v preview=%v/%d/%d",
 		patternKeyFocusName(st.Focus), st.Text, st.TextCursor, st.TextScroll, st.PatternMode, st.Scope, st.Invert,
-		st.CaseSensitive, st.IncludeMetaColumns, st.OnlyMetaColumns, types, st.PreviewShow, st.PreviewFiles, st.PreviewFolders)
+		st.CaseSensitive, st.IncludeMetaColumns, st.OnlyMetaColumns, types, st.PreviewShow, previewFiles, previewDirs)
 }
 
 func filterKeyDialog(name string, metas int) keyGoldenDialog {

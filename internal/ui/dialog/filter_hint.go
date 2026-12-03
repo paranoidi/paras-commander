@@ -14,5 +14,5 @@ func filterPatternHintText(state FilterDialogState) string {
 // filterPatternInvalid reports whether the pattern input row should render in the dialog's
 // error style: an uncompilable pattern, or a valid pattern that currently matches nothing.
 func filterPatternInvalid(state FilterDialogState) bool {
-	return patternInvalid(state.Text, filterPatternHintText(state), state.PreviewShow, state.PreviewFiles, state.PreviewFolders)
+	return patternInvalid(state.Text, filterPatternHintText(state), state.PreviewShow, state.Preview, state.Scope)
 }

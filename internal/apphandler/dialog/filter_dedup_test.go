@@ -39,13 +39,13 @@ func TestFilterDialogDedupTarget(t *testing.T) {
 	}
 	model.FilterDialog.Text = "*.jpg"
 	h.updateFilterDialogPreview()
-	if !model.FilterDialog.PreviewShow || model.FilterDialog.PreviewFiles != 2 {
+	if !model.FilterDialog.PreviewShow || model.FilterDialog.Preview.Files != 2 {
 		t.Fatalf("preview = %+v, want the 2 files of the one group with a .jpg copy", model.FilterDialog)
 	}
 	model.FilterDialog.Invert = true
 	h.updateFilterDialogPreview()
-	if model.FilterDialog.PreviewFiles != 4 {
-		t.Fatalf("inverted preview files = %d, want 4", model.FilterDialog.PreviewFiles)
+	if model.FilterDialog.Preview.Files != 4 {
+		t.Fatalf("inverted preview files = %d, want 4", model.FilterDialog.Preview.Files)
 	}
 	model.FilterDialog.Invert = false
 	h.executeFilterDialog()

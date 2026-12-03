@@ -11,7 +11,7 @@ focus=pattern text="*.zi" cursor=4 scroll=0 mode=2 scope=0 invert=false case=fal
 == p ==
 focus=pattern text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
 == Down ==
-focus=scopefiles text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
+focus=scopeboth text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
 == Down ==
 focus=invert text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
 == Down ==

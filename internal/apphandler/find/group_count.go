@@ -17,8 +17,7 @@ import (
 // ExtendGroupCount knows where to resume counting newly indexed entries from.
 type GroupCountPayload struct {
 	Gen       uint64
-	Files     int
-	Dirs      int
+	Counts    dialog.ScopeCounts
 	Watermark int
 }
 
@@ -37,10 +36,10 @@ type groupCountAccum struct {
 	scope      panel.PatternScope
 	matchState bool // marks[path] == matchState is the "marked" filter (StartGroupCount's marked)
 
-	files      int
-	dirs       int
-	watermark  int // entries covered so far by files/dirs
-	entriesLen int // len(Entries) last observed, for IndexReplaced/shrink detection
+	counts     dialog.ScopeCounts
+	dirsMatch  func(path string) bool // Dirs-scope matcher when req.Types restrict the Both scope; else nil
+	watermark  int                    // entries covered so far by files/dirs
+	entriesLen int                    // len(Entries) last observed, for IndexReplaced/shrink detection
 }
 
 // groupCountSnapshot is main-thread state copied out for the counting goroutine. Entries is
@@ -55,6 +54,22 @@ type groupCountSnapshot struct {
 	scope    panel.PatternScope
 	matched  bool // count entries whose marked state equals matched
 	match    func(path string) bool
+	// dirsMatch, when non-nil, also counts the directories the Dirs scope matches (the type
+	// checkboxes do not apply there); otherwise that count equals the Both scope's.
+	dirsMatch func(path string) bool
+}
+
+// dirsScopeMatcher is the matcher of the Dirs scope when req's types make it differ from req's
+// own: nil without types, and one matching nothing while the pattern is empty.
+func dirsScopeMatcher(req GroupSelectRequest) (func(string) bool, error) {
+	if req.Types == nil {
+		return nil, nil
+	}
+	if req.Pattern == "" {
+		return func(string) bool { return false }, nil
+	}
+	req.Types, req.Scope = nil, panel.ScopeDirs
+	return NewPathMatcher(req)
 }
 
 // StartGroupCount (re)computes the group-select dialog's live match count off the main thread,
@@ -82,7 +97,14 @@ func (h *Handler) StartGroupCount(req GroupSelectRequest, marked bool) {
 		h.groupCountAcc.inFlight = false
 		return
 	}
+	dirsMatch, err := dirsScopeMatcher(req)
+	if err != nil {
+		h.groupCountAcc.active = false
+		h.groupCountAcc.inFlight = false
+		return
+	}
 	h.groupCountAcc.match = match
+	h.groupCountAcc.dirsMatch = dirsMatch
 	h.groupCountAcc.scope = req.Scope
 	h.groupCountAcc.matchState = marked
 
@@ -95,6 +117,8 @@ func (h *Handler) StartGroupCount(req GroupSelectRequest, marked bool) {
 		scope:    req.Scope,
 		matched:  marked,
 		match:    match,
+
+		dirsMatch: dirsMatch,
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -115,11 +139,11 @@ func (h *Handler) StartGroupCount(req GroupSelectRequest, marked bool) {
 		h.groupCountMu.Unlock()
 		defer h.groupCountWG.Done()
 
-		files, dirs, ok := countGroupMatchesSnapshot(ctx, snap)
+		counts, ok := countGroupMatchesSnapshot(ctx, snap)
 		if !ok {
 			return
 		}
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(GroupCountPayload{Gen: gen, Files: files, Dirs: dirs, Watermark: covered}))
+		_ = h.screen.PostEvent(tcell.NewEventInterrupt(GroupCountPayload{Gen: gen, Counts: counts, Watermark: covered}))
 	})
 }
 
@@ -142,16 +166,15 @@ func (h *Handler) StopGroupCount() {
 // HandleGroupCount reports p's counts along with whether p is still current — Gen matches the
 // latest StartGroupCount call. Callers should discard a stale (ok=false) payload. On a current
 // payload, it also updates the accumulator so ExtendGroupCount can resume from p's watermark.
-func (h *Handler) HandleGroupCount(p GroupCountPayload) (files, dirs int, ok bool) {
+func (h *Handler) HandleGroupCount(p GroupCountPayload) (counts dialog.ScopeCounts, ok bool) {
 	ok = p.Gen == h.groupCountGen
 	if ok {
-		h.groupCountAcc.files = p.Files
-		h.groupCountAcc.dirs = p.Dirs
+		h.groupCountAcc.counts = p.Counts
 		h.groupCountAcc.watermark = p.Watermark
 		h.groupCountAcc.inFlight = false
 		h.groupCountAcc.entriesLen = len(h.model.FindDialog.Entries)
 	}
-	return p.Files, p.Dirs, ok
+	return p.Counts, ok
 }
 
 // ExtendGroupCount advances the live group-select count for entries that arrived since the last
@@ -162,22 +185,22 @@ func (h *Handler) HandleGroupCount(p GroupCountPayload) (files, dirs int, ok boo
 // is false when there was nothing to do: no active count, a full count is in-flight (it will
 // catch up via its own watermark once its payload lands), or no new entries are covered yet.
 // ponytail: runs inline on the main thread; move to a goroutine if a single batch ever gets huge.
-func (h *Handler) ExtendGroupCount() (files, dirs int, changed bool) {
+func (h *Handler) ExtendGroupCount() (counts dialog.ScopeCounts, changed bool) {
 	acc := &h.groupCountAcc
 	if !acc.active || acc.inFlight {
-		return acc.files, acc.dirs, false
+		return acc.counts, false
 	}
 	st := &h.model.FindDialog
 	if len(st.Entries) < acc.entriesLen {
 		// Entries were replaced wholesale (IndexReplaced / hidden-strip) or otherwise shrank:
 		// the accumulated count and watermark no longer describe this corpus. Restart.
 		h.StartGroupCount(acc.req, acc.marked)
-		return acc.files, acc.dirs, true
+		return acc.counts, true
 	}
 	acc.entriesLen = len(st.Entries)
 	indices, covered := h.findResultIndicesCovered(st)
 	if covered <= acc.watermark {
-		return acc.files, acc.dirs, false
+		return acc.counts, false
 	}
 	snap := groupCountSnapshot{
 		entries:  st.Entries,
@@ -187,12 +210,15 @@ func (h *Handler) ExtendGroupCount() (files, dirs int, changed bool) {
 		scope:    acc.scope,
 		matched:  acc.matchState,
 		match:    acc.match,
+
+		dirsMatch: acc.dirsMatch,
 	}
-	newFiles, newDirs, _ := countGroupMatchesSnapshot(context.Background(), snap)
-	acc.files += newFiles
-	acc.dirs += newDirs
+	delta, _ := countGroupMatchesSnapshot(context.Background(), snap)
+	acc.counts.Files += delta.Files
+	acc.counts.Dirs += delta.Dirs
+	acc.counts.BothDirs += delta.BothDirs
 	acc.watermark = covered
-	return acc.files, acc.dirs, true
+	return acc.counts, true
 }
 
 // deltaGroupCountIndices returns just the part of full needed to extend a count that has
@@ -222,14 +248,16 @@ func deltaGroupCountIndices(full []int, watermark, covered int) []int {
 // countGroupMatchesSnapshot is the pure match-count core over a snapshot, shared by the async
 // count above and the synchronous CountGroupMatches (tests). ctx is checked every 4096 entries
 // so a superseded count on a huge corpus aborts promptly instead of running to completion.
-func countGroupMatchesSnapshot(ctx context.Context, snap groupCountSnapshot) (files, dirs int, ok bool) {
+// Entries are counted under snap.scope (Both in the dialog's preview); directories also count
+// for the Dirs scope, through dirsMatch when set, else as the scope's own matches.
+func countGroupMatchesSnapshot(ctx context.Context, snap groupCountSnapshot) (counts dialog.ScopeCounts, ok bool) {
 	n := len(snap.entries)
 	if snap.indices != nil {
 		n = len(snap.indices)
 	}
 	for i := 0; i < n; i++ {
 		if i%4096 == 0 && ctx.Err() != nil {
-			return 0, 0, false
+			return dialog.ScopeCounts{}, false
 		}
 		idx := i
 		if snap.indices != nil {
@@ -243,20 +271,22 @@ func countGroupMatchesSnapshot(ctx context.Context, snap groupCountSnapshot) (fi
 			continue
 		}
 		path := pathloc.Clean(ent.AbsPath(snap.rootPath))
-		if path == "" {
+		if path == "" || snap.marks[path] != snap.matched {
 			continue
 		}
-		if !snap.match(path) {
-			continue
+		if snap.match(path) {
+			if ent.IsDir {
+				counts.BothDirs++
+			} else {
+				counts.Files++
+			}
 		}
-		if snap.marks[path] != snap.matched {
-			continue
-		}
-		if ent.IsDir {
-			dirs++
-		} else {
-			files++
+		if ent.IsDir && snap.dirsMatch != nil && snap.dirsMatch(path) {
+			counts.Dirs++
 		}
 	}
-	return files, dirs, true
+	if snap.dirsMatch == nil {
+		counts.Dirs = counts.BothDirs
+	}
+	return counts, true
 }

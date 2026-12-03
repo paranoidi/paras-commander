@@ -376,6 +376,7 @@ inactive = { fg = "fg" }
 selected = { fg = "selected" }
 invalid = { fg = "danger" }
 disabled = { fg = "faint" }
+note = { fg = "muted" }  # dimmed text after a radio / checkbox, not part of it (scope match counts)
 
 [dialog.status]              # dialog status segments (e.g. find selection size)
 selection_size = { fg = "selected" }

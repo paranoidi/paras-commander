@@ -25,4 +25,4 @@ focus=documents text="" cursor=0 scroll=0 mode=0 scope=0 invert=false case=false
 == Down ==
 focus=pattern text="" cursor=0 scroll=0 mode=0 scope=0 invert=false case=false meta=false/false types=[pictures] preview=true/1/0
 == Space ==
-focus=pattern text=" " cursor=1 scroll=0 mode=0 scope=0 invert=false case=false meta=false/false types=[pictures] preview=false/1/0
+focus=pattern text=" " cursor=1 scroll=0 mode=0 scope=0 invert=false case=false meta=false/false types=[pictures] preview=false/0/0

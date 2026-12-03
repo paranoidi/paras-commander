@@ -89,7 +89,11 @@ func (it Item) boxWidth(markerW int) int {
 	case it.Kind == KindLabel:
 		return 1 + it.Indent + runewidth.StringWidth(it.Prefix+it.Label)
 	case it.Kind == KindRadio || it.Kind == KindCheckbox:
-		return markerW + runewidth.StringWidth(it.Label)
+		w := markerW + runewidth.StringWidth(it.Label)
+		if it.Note != "" {
+			w += 1 + runewidth.StringWidth(it.Note)
+		}
+		return w
 	}
 	return 0
 }
@@ -159,6 +163,9 @@ func placeRow(row Item, x, right, y, markerW int) []PlacedItem {
 			if avail >= markerW {
 				pi.Label = primitive.TruncateRight(c.Label, avail-markerW)
 				pi.Rect.Width = markerW + runewidth.StringWidth(pi.Label)
+				if room := avail - pi.Rect.Width - 1; c.Note != "" && room > 0 {
+					pi.Note = primitive.TruncateRight(c.Note, room)
+				}
 			}
 		}
 		pi.Disabled = c.Disabled
@@ -572,6 +579,9 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 			if pi.Rect.Width > 0 {
 				draw.DrawDialogRadio(screen, pi.Rect.X, pi.Rect.Y, pi.Label, liveMnemonic(it, inInput), it.On, focus == it.ID, it.Disabled || it.Inert, styles)
 			}
+		}
+		if pi.Note != "" {
+			primitive.Text(screen, pi.Rect.X+pi.Rect.Width+1, pi.Rect.Y, runewidth.StringWidth(pi.Note), pi.Note, styles.DialogOptionNoteStyle())
 		}
 	}
 	if len(spec.Buttons) > 0 {

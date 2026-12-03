@@ -69,7 +69,8 @@ func (h *Handler) updateFilterDialogPreview() {
 		fd.PreviewShow = false
 		return
 	}
-	spec := h.filterSpec()
+	// The live preview counts every scope at once, so emptiness is judged at the Both scope.
+	spec := h.filterSpecAt(panel.ScopeBoth)
 	if spec.Empty() {
 		fd.PreviewShow = false
 		return
@@ -83,18 +84,14 @@ func (h *Handler) updateFilterDialogPreview() {
 			n, err = h.compareMatchCount(spec)
 		}
 		fd.PreviewShow = err == nil
-		fd.PreviewFiles, fd.PreviewFolders = n, 0
+		fd.Preview = dialog.ScopeCounts{Files: n}
 		return
 	}
 	meta := ui.MetaMatchData(h.model.PanelMetaResults(h.model.FocusedPanelID()), fd.IncludeMetaColumns, fd.OnlyMetaColumns)
-	files, dirs, err := h.host.FocusedPanel().CountPatternMatches(spec, meta)
-	if err != nil {
-		fd.PreviewShow = false
-		return
-	}
-	fd.PreviewFiles = files
-	fd.PreviewFolders = dirs
-	fd.PreviewShow = true
+	counts, err := dialog.CountScopes(spec.Types != nil, fd.Text == "", func(scope panel.PatternScope) (int, int, error) {
+		return h.host.FocusedPanel().CountPatternMatches(h.filterSpecAt(scope), meta)
+	})
+	fd.Preview, fd.PreviewShow = counts, err == nil
 }
 
 // compareMatchCount counts the compare rows (after the category / empty-file filters) whose
@@ -200,13 +197,17 @@ func (h *Handler) executeCompareFilterDialog(spec panel.FilterSpec) {
 
 // filterSpec builds the panel.FilterSpec for the dialog's current state. Where the scope row is
 // hidden (Compare / dedup rows are all files) the scope is Files.
-func (h *Handler) filterSpec() panel.FilterSpec {
+func (h *Handler) filterSpec() panel.FilterSpec { return h.filterSpecAt(h.model.FilterDialog.Scope) }
+
+// filterSpecAt is filterSpec for scope instead of the dialog's own (ignored where the dialog has
+// no scope radios), used to count every scope for the live preview.
+func (h *Handler) filterSpecAt(scope panel.PatternScope) panel.FilterSpec {
 	fd := &h.model.FilterDialog
 	spec := panel.FilterSpec{
 		Pattern: fd.Text, Mode: fd.PatternMode, CaseSensitive: fd.CaseSensitive, Invert: fd.Invert,
 	}
 	if dialog.FilterShowsScope(*fd) {
-		spec.Scope = fd.Scope
+		spec.Scope = scope
 	}
 	spec.Types, spec.TypeLabel = dialog.FilterTypesRegexp(spec.Scope, fd.Types, h.host.Config().Filter.Types)
 	return spec

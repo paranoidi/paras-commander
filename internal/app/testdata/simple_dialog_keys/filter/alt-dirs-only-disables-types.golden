@@ -3,10 +3,10 @@ focus=pattern text="" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false m
 == Alt+v ==
 focus=pattern text="" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[videos] preview=true/2/0
 == Alt+d ==
-focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=false/2/0
+focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Alt+v ==
-focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=false/2/0
+focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Alt+d ==
-focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=false/2/0
+focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Alt+v ==
-focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=false/2/0
+focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0

@@ -322,6 +322,7 @@ type Theme struct {
 	DialogOptionSelected                   tcell.Style
 	DialogOptionInvalid                    tcell.Style
 	DialogOptionDisabled                   tcell.Style
+	DialogOptionNote                       tcell.Style
 	DialogStatusSelectionSize              tcell.Style
 	DialogProgressTrack                    tcell.Style
 	DialogProgressFill                     tcell.Style
@@ -582,6 +583,12 @@ func (t *Theme) DialogOptionInvalidStyle() tcell.Style {
 // DialogOptionDisabledStyle returns the resolved style for a disabled (inert) option row.
 func (t *Theme) DialogOptionDisabledStyle() tcell.Style {
 	return mergeForegroundOnSurface(t.DialogOptionDisabled, t.DialogSurface)
+}
+
+// DialogOptionNoteStyle returns the resolved style for the dimmed note drawn after a radio or
+// checkbox (dlg.Item.Note).
+func (t *Theme) DialogOptionNoteStyle() tcell.Style {
+	return mergeForegroundOnSurface(t.DialogOptionNote, t.DialogSurface)
 }
 
 // DialogStatusSelectionSizeStyle returns the find-dialog selection count/size label on a horizontal separator.
@@ -1306,6 +1313,7 @@ var styleKeys = append([]string{
 	"dialog.option.selected",
 	"dialog.option.invalid",
 	"dialog.option.disabled",
+	"dialog.option.note",
 	"dialog.status.selection_size",
 	"dialog.progress.track",
 	"dialog.progress.fill",
@@ -1768,6 +1776,7 @@ var dialogSurfaceForegroundKeys = map[string]bool{
 	"dialog.option.selected":                      true,
 	"dialog.option.invalid":                       true,
 	"dialog.option.disabled":                      true,
+	"dialog.option.note":                          true,
 	"dialog.status.selection_size":                true,
 	"dialog.progress.label.on_fill":               true,
 	"dialog.progress.label.on_track":              true,
@@ -2069,6 +2078,7 @@ func build(src source) (Theme, error) {
 		DialogOptionSelected:                   styles["dialog.option.selected"],
 		DialogOptionInvalid:                    styles["dialog.option.invalid"],
 		DialogOptionDisabled:                   styles["dialog.option.disabled"],
+		DialogOptionNote:                       styles["dialog.option.note"],
 		DialogStatusSelectionSize:              styles["dialog.status.selection_size"],
 		DialogProgressTrack:                    styles["dialog.progress.track"],
 		DialogProgressFill:                     styles["dialog.progress.fill"],

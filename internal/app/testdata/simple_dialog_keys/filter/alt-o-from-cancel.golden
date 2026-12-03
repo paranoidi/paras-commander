@@ -11,7 +11,7 @@ focus=pattern text="*.mk" cursor=4 scroll=0 mode=2 scope=0 invert=false case=fal
 == v ==
 focus=pattern text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
 == Down ==
-focus=scopefiles text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
+focus=scopeboth text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
 == Down ==
 focus=invert text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
 == Down ==

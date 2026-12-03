@@ -45,8 +45,8 @@ func TestDedupViewGroupSelect(t *testing.T) {
 	}
 	typeText("*.jpg")
 	app.updateGroupSelectPreview()
-	if !gs.PreviewShow || gs.PreviewFiles != 1 || gs.PreviewFolders != 0 {
-		t.Fatalf("preview = %d files %d dirs show=%v, want 1 (kept file skipped)", gs.PreviewFiles, gs.PreviewFolders, gs.PreviewShow)
+	if !gs.PreviewShow || gs.Preview.Files != 1 || gs.Preview.BothDirs != 0 {
+		t.Fatalf("preview = %d files %d dirs show=%v, want 1 (kept file skipped)", gs.Preview.Files, gs.Preview.BothDirs, gs.PreviewShow)
 	}
 	press(tcell.KeyEnter, 0)
 	if gs.Open {

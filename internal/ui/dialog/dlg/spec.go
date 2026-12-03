@@ -101,6 +101,10 @@ type Item struct {
 	// in a text input, so its Alt+letter stays the input's (word motion and such).
 	MnemonicOutsideInputs bool
 	On                    bool // radio selected / checkbox checked
+	// Note (radio and checkbox row cells) is dimmed text drawn one cell after the label in
+	// dialog.option.note, cut to the cell's box: shown with the option but not part of it (no
+	// focus highlight, no mnemonic, not a click target).
+	Note string
 
 	// Label rows only.
 	Indent int       // extra cells before the text
@@ -407,10 +411,13 @@ type Rect = draw.Rect
 // Offset is the first visible row and Rows the number of rows in the data, so rows past the end
 // are not hits. A KindSpacer's Rect is the whole column cell it reserves.
 type PlacedItem struct {
-	ID           ID
-	Kind         Kind
-	Rect         Rect
-	Label        string
+	ID    ID
+	Kind  Kind
+	Rect  Rect
+	Label string
+	// Note is a row cell radio / checkbox's Item.Note cut to its box, drawn one cell after Rect
+	// (outside it: not a hit target).
+	Note         string
 	Offset, Rows int
 	// Disabled items are drawn but are not hit targets.
 	Disabled bool

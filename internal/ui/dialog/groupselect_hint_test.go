@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -30,7 +31,7 @@ func TestGroupSelectDialogHeight(t *testing.T) {
 
 	withPreview := base
 	withPreview.PreviewShow = true
-	withPreview.PreviewFiles = 2
+	withPreview.Preview.Files = 2
 	if got := height(withPreview); got != 14 {
 		t.Fatalf("preview height = %d, want 14", got)
 	}
@@ -67,11 +68,12 @@ func TestGroupSelectFocusCheckboxGrid(t *testing.T) {
 		key  tcell.Key
 		want dlg.ID
 	}{
-		{"down from files to case", plain, PatternScopeFiles, tcell.KeyDown, PatternCase},
+		{"down from both to case", plain, PatternScopeBoth, tcell.KeyDown, PatternCase},
+		{"right from both to files", plain, PatternScopeBoth, tcell.KeyRight, PatternScopeFiles},
 		{"right from files to dirs", plain, PatternScopeFiles, tcell.KeyRight, PatternScopeDirs},
-		{"left from dirs to files", plain, PatternScopeDirs, tcell.KeyLeft, PatternScopeFiles},
-		{"up from case to files", plain, PatternCase, tcell.KeyUp, PatternScopeFiles},
-		{"down from dirs falls back to case without full path", plain, PatternScopeDirs, tcell.KeyDown, PatternCase},
+		{"left from files to both", plain, PatternScopeFiles, tcell.KeyLeft, PatternScopeBoth},
+		{"up from case to both", plain, PatternCase, tcell.KeyUp, PatternScopeBoth},
+		{"down from files falls back to case without full path", plain, PatternScopeFiles, tcell.KeyDown, PatternCase},
 		{"right from case does nothing when full path hidden", plain, PatternCase, tcell.KeyRight, PatternCase},
 		{"down from case goes to include meta when present", meta, PatternCase, tcell.KeyDown, PatternIncludeMeta},
 		{"down from include meta goes to ok", meta, PatternIncludeMeta, tcell.KeyDown, dlg.OK},
@@ -94,10 +96,10 @@ func TestGroupSelectFocusFullPath(t *testing.T) {
 		key  tcell.Key
 		want dlg.ID
 	}{
-		{"down from dirs goes to full path when shown", PatternScopeDirs, tcell.KeyDown, PatternFullPath},
+		{"down from files goes to full path when shown", PatternScopeFiles, tcell.KeyDown, PatternFullPath},
 		{"right from case goes to full path when shown", PatternCase, tcell.KeyRight, PatternFullPath},
 		{"left from full path goes to case", PatternFullPath, tcell.KeyLeft, PatternCase},
-		{"up from full path goes to dirs", PatternFullPath, tcell.KeyUp, PatternScopeDirs},
+		{"up from full path goes to files", PatternFullPath, tcell.KeyUp, PatternScopeFiles},
 		{"down from full path goes to ok", PatternFullPath, tcell.KeyDown, dlg.OK},
 		{"up from ok goes to the full path checkbox drawn above it", dlg.OK, tcell.KeyUp, PatternFullPath},
 		{"up from cancel goes to full path when shown", dlg.Cancel, tcell.KeyUp, PatternFullPath},
@@ -123,7 +125,7 @@ func TestGroupSelectFocusTypes(t *testing.T) {
 		{"down from simple radio enters types", PatternSimpleRadio, tcell.KeyDown, first},
 		{"down within first type column", first, tcell.KeyDown, PatternTypeID(3)},
 		{"right to second type column", first, tcell.KeyRight, PatternTypeID(1)},
-		{"down from pattern is files only", PatternInput, tcell.KeyDown, PatternScopeFiles},
+		{"down from pattern is both", PatternInput, tcell.KeyDown, PatternScopeBoth},
 		{"up from pattern is the second type row", PatternInput, tcell.KeyUp, PatternTypeID(3)},
 		{"tab from radios is first type", PatternRegexRadio, tcell.KeyTab, first},
 		{"tab from types is pattern", PatternTypeID(2), tcell.KeyTab, PatternInput},
@@ -143,5 +145,49 @@ func TestPatternHintSimpleAutoShell(t *testing.T) {
 	}
 	if got := patternHintText("*[", panel.GroupPatternSimple, false, ""); got == "" {
 		t.Fatal("invalid auto-shell pattern should show a hint")
+	}
+}
+
+func TestScopeCountsForAndRadioNotes(t *testing.T) {
+	c := ScopeCounts{Files: 12, Dirs: 5, BothDirs: 3}
+	for _, tc := range []struct {
+		scope       panel.PatternScope
+		files, dirs int
+	}{{panel.ScopeFiles, 12, 0}, {panel.ScopeDirs, 0, 5}, {panel.ScopeBoth, 12, 3}} {
+		if f, d := c.For(tc.scope); f != tc.files || d != tc.dirs {
+			t.Fatalf("For(%v) = %d/%d, want %d/%d", tc.scope, f, d, tc.files, tc.dirs)
+		}
+	}
+
+	styles := theme.Default()
+	cell := func(s GroupSelectState, id dlg.ID) dlg.Item {
+		for _, g := range GroupSelectView(s, Layout{Width: 100, Height: 40}, styles).Groups {
+			for _, col := range g.Columns {
+				for _, it := range col {
+					for _, cell := range it.Cells {
+						if cell.ID == id {
+							return cell
+						}
+					}
+				}
+			}
+		}
+		t.Fatalf("no widget %q", id)
+		return dlg.Item{}
+	}
+	s := GroupSelectState{PatternMode: panel.GroupPatternShell, Scope: panel.ScopeFiles, PreviewShow: true, Preview: ScopeCounts{Files: 12, Dirs: 0, BothDirs: 5}}
+	f, d := styles.IconFile(), styles.IconFolder()
+	for id, want := range map[dlg.ID]string{
+		PatternScopeFiles: "12 " + f,
+		PatternScopeDirs:  "",
+		PatternScopeBoth:  "12 " + f + " 5 " + d,
+	} {
+		if got := cell(s, id); got.Note != want || strings.ContainsAny(got.Label, "0123456789") {
+			t.Fatalf("%s label/note = %q/%q, want plain label and note %q", id, got.Label, got.Note, want)
+		}
+	}
+	s.PreviewShow = false
+	if got := cell(s, PatternScopeBoth); got.Note != "" {
+		t.Fatalf("hidden preview note = %q, want none", got.Note)
 	}
 }

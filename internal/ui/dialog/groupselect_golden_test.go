@@ -33,13 +33,13 @@ func groupSelectGoldenState(t *testing.T, variant, focus string) GroupSelectStat
 	case "unselect":
 		st.Mode = "unselect"
 		typed("*.mp4")
-		st.PreviewShow, st.PreviewFiles, st.PreviewFolders = true, 3, 2
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2, BothDirs: 2}
 	case "typed":
 		typed("*.mp4")
-		st.PreviewShow, st.PreviewFiles, st.PreviewFolders = true, 3, 2
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2, BothDirs: 2}
 	case "many":
 		typed("*")
-		st.PreviewShow, st.PreviewFiles, st.PreviewFolders = true, 12345, 678
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 12345, Dirs: 678, BothDirs: 678}
 	case "zero":
 		typed("zzz")
 		st.PreviewShow = true
@@ -52,35 +52,35 @@ func groupSelectGoldenState(t *testing.T, variant, focus string) GroupSelectStat
 	case "scrolled":
 		typed(strings.Repeat("meadow-", 12))
 		st.TextScroll = 30
-		st.PreviewShow, st.PreviewFiles = true, 1
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 1}
 	case "options":
 		typed("*.zip")
 		st.Types[FilterTypeVideos], st.Types[FilterTypeArchives] = true, true
 		st.CaseSensitive, st.Scope = true, panel.ScopeBoth
 		st.PatternMode = panel.GroupPatternRegex
-		st.PreviewShow, st.PreviewFiles, st.PreviewFolders = true, 9, 1
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 9, Dirs: 1, BothDirs: 1}
 	case "scope-dirs":
 		typed("anchor")
 		st.Types[FilterTypePictures], st.Types[FilterTypeDocuments] = true, true
 		st.Scope = panel.ScopeDirs
-		st.PreviewShow, st.PreviewFolders = true, 4
+		st.PreviewShow, st.Preview = true, ScopeCounts{Dirs: 4, BothDirs: 4}
 	case "find":
 		st.Context = "find"
 		typed("lantern")
 		st.FullPath = true
-		st.PreviewShow, st.PreviewFiles = true, 5
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 5}
 	case "find-empty":
 		st.Context = "find"
 	case "output":
 		st.Context = "output"
 		st.Mode = "unselect"
 		typed("quartz")
-		st.PreviewShow, st.PreviewFiles = true, 2
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 2}
 	case "meta":
 		st.MetaColumnCount = 2
 		st.IncludeMetaColumns = true
 		typed("lantern")
-		st.PreviewShow, st.PreviewFiles = true, 5
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 5}
 	case "meta-only":
 		st.MetaColumnCount = 2
 		st.IncludeMetaColumns, st.OnlyMetaColumns = true, true

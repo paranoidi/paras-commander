@@ -135,9 +135,9 @@ type FilterDialogState struct {
 	Focus dlg.ID
 	SavedPatternScreens
 
-	// Live match-count preview shown right-aligned on the Pattern row, recomputed on every state
-	// change. PreviewShow is false while the pattern is empty or fails to compile.
-	PreviewFiles   int
-	PreviewFolders int
-	PreviewShow    bool
+	// Live match-count preview, recomputed on every state change: on each scope radio (the count
+	// that scope would match), or right-aligned on the Pattern row when the dialog has no scope
+	// radios. PreviewShow is false while the pattern is empty or fails to compile.
+	Preview     ScopeCounts
+	PreviewShow bool
 }

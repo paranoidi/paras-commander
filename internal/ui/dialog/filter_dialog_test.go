@@ -54,16 +54,16 @@ func TestDrawFilterDialogGrid(t *testing.T) {
 	if y := find("Audio"); !strings.Contains(rows[y], "Documents") {
 		t.Fatalf("second type row %q missing Documents", rows[y])
 	}
-	files := rows[find("Files")]
+	scopes := rows[find("Both")]
 	col := func(row, label string) int { return len([]rune(row[:strings.Index(row, label)])) }
 	for _, c := range [][2]string{{"Shell patterns", "Pictures"}, {"Regular expression", "Archives"}} {
 		if col(simple, c[0]) != col(videos, c[1]) {
 			t.Errorf("%s and %s are not in one column:\n%s\n%s", c[0], c[1], simple, videos)
 		}
 	}
-	for _, c := range [][2]string{{"Pictures", "Dirs"}, {"Archives", "Both"}} {
-		if col(videos, c[0]) != col(files, c[1]) {
-			t.Errorf("%s and %s are not in one column:\n%s\n%s", c[0], c[1], videos, files)
+	for _, c := range [][2]string{{"Pictures", "Files"}, {"Archives", "Dirs"}} {
+		if col(videos, c[0]) != col(scopes, c[1]) {
+			t.Errorf("%s and %s are not in one column:\n%s\n%s", c[0], c[1], videos, scopes)
 		}
 	}
 	// Right margin: the char before the right border is blank on the widest row.
@@ -122,7 +122,7 @@ func TestFilterFocusGrid(t *testing.T) {
 		{"first row up nothing", PatternSimpleRadio, tcell.KeyUp, shell, 0, PatternSimpleRadio},
 		{"tab radios to types", PatternRegexRadio, tcell.KeyTab, shell, 0, videos},
 		{"tab types to pattern", documents, tcell.KeyTab, shell, 0, PatternInput},
-		{"tab pattern to options", PatternInput, tcell.KeyTab, shell, 0, PatternScopeFiles},
+		{"tab pattern to options", PatternInput, tcell.KeyTab, shell, 0, PatternScopeBoth},
 		{"tab options to buttons", PatternInvert, tcell.KeyTab, shell, 0, dlg.OK},
 		{"tab buttons wraps", dlg.Cancel, tcell.KeyTab, shell, 0, PatternSimpleRadio},
 		{"backtab pattern to types", PatternInput, tcell.KeyBacktab, shell, 0, videos},

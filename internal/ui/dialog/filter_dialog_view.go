@@ -17,7 +17,8 @@ func FilterDialogView(s FilterDialogState, layout Layout, styles *theme.Theme) d
 		MetaCount: s.MetaColumnCount, IncludeMeta: s.IncludeMetaColumns, OnlyMeta: s.OnlyMetaColumns,
 		Text: s.Text, Cursor: s.TextCursor, Scroll: s.TextScroll, Placeholder: s.PrefillPending,
 		Invalid: filterPatternInvalid(s), Hint: hint,
-		Preview: patternPreviewText(s.PreviewShow, s.PreviewFiles, s.PreviewFolders, styles),
+		ScopeCount: scopeCountText(s.PreviewShow && FilterShowsScope(s), s.Preview, styles),
+		Preview:    patternPreviewText(s.PreviewShow && !FilterShowsScope(s), s.Preview.Files, 0, styles),
 	})
 }
 

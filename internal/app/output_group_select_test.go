@@ -55,18 +55,14 @@ func TestOutputGroupSelect(t *testing.T) {
 		press(tcell.KeyRune, r)
 	}
 	app.updateGroupSelectPreview()
-	if !gs.PreviewShow || gs.PreviewFiles != 2 || gs.PreviewFolders != 0 {
-		t.Fatalf("files preview = %d files %d dirs show=%v", gs.PreviewFiles, gs.PreviewFolders, gs.PreviewShow)
+	if want := (dialog.ScopeCounts{Files: 2, Dirs: 1, BothDirs: 1}); !gs.PreviewShow || gs.Preview != want {
+		t.Fatalf("preview = %+v show=%v, want %+v for every scope", gs.Preview, gs.PreviewShow, want)
 	}
-	gs.Scope = panel.ScopeBoth
-	app.updateGroupSelectPreview()
-	if !gs.PreviewShow || gs.PreviewFiles != 2 || gs.PreviewFolders != 1 {
-		t.Fatalf("preview = %d files %d dirs show=%v", gs.PreviewFiles, gs.PreviewFolders, gs.PreviewShow)
+	if files, dirs := gs.Preview.For(panel.ScopeFiles); files != 2 || dirs != 0 {
+		t.Fatalf("files scope = %d/%d", files, dirs)
 	}
-	gs.Scope = panel.ScopeDirs
-	app.updateGroupSelectPreview()
-	if gs.PreviewFiles != 0 || gs.PreviewFolders != 1 {
-		t.Fatalf("dirs-only preview = %d/%d", gs.PreviewFiles, gs.PreviewFolders)
+	if files, dirs := gs.Preview.For(panel.ScopeDirs); files != 0 || dirs != 1 {
+		t.Fatalf("dirs scope = %d/%d", files, dirs)
 	}
 	gs.Scope = panel.ScopeBoth
 	press(tcell.KeyEnter, 0)

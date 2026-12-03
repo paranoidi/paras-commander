@@ -32,7 +32,7 @@ func TestFilterDialogCompareTarget(t *testing.T) {
 	}
 	model.FilterDialog.Text = "*.txt"
 	h.updateFilterDialogPreview()
-	if !model.FilterDialog.PreviewShow || model.FilterDialog.PreviewFiles != 2 {
+	if !model.FilterDialog.PreviewShow || model.FilterDialog.Preview.Files != 2 {
 		t.Fatalf("preview = %+v, want 2 files", model.FilterDialog)
 	}
 	h.executeFilterDialog()
