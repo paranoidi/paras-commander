@@ -507,13 +507,13 @@ func TestGroupSelectScopeDirsDisablesTypes(t *testing.T) {
 	if gs.Apply(dlg.Event{ID: dialog.PatternTypeID(1)}) || gs.Types[1] {
 		t.Fatal("type toggle must be a no-op with the Dirs scope")
 	}
-	if spec := app.groupSelectSpec(gs); spec.Types != nil || spec.TypeLabel != "" {
+	if spec := app.groupSelectSpec(gs, gs.Scope); spec.Types != nil || spec.TypeLabel != "" {
 		t.Fatalf("spec types = %v %q, want ignored", spec.Types, spec.TypeLabel)
 	}
 	if !gs.Apply(dlg.Event{ID: dialog.PatternScopeFiles}) || gs.Scope != panel.ScopeFiles {
 		t.Fatal("Files radio must switch the scope away from Dirs")
 	}
-	if spec := app.groupSelectSpec(gs); spec.Types == nil {
+	if spec := app.groupSelectSpec(gs, gs.Scope); spec.Types == nil {
 		t.Fatal("checked type must apply again once the scope is not Dirs")
 	}
 }

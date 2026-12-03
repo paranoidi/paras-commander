@@ -92,13 +92,8 @@ func (h *Handler) StartGroupCount(req GroupSelectRequest, marked bool) {
 		return
 	}
 	match, err := NewPathMatcher(req)
-	if err != nil {
-		h.groupCountAcc.active = false
-		h.groupCountAcc.inFlight = false
-		return
-	}
-	dirsMatch, err := dirsScopeMatcher(req)
-	if err != nil {
+	dirsMatch, dirsErr := dirsScopeMatcher(req)
+	if err != nil || dirsErr != nil {
 		h.groupCountAcc.active = false
 		h.groupCountAcc.inFlight = false
 		return
@@ -110,14 +105,13 @@ func (h *Handler) StartGroupCount(req GroupSelectRequest, marked bool) {
 
 	indices, covered := h.findResultIndicesCovered(st)
 	snap := groupCountSnapshot{
-		entries:  st.Entries,
-		indices:  indices,
-		rootPath: st.RootPath,
-		marks:    st.MarkedPaths,
-		scope:    req.Scope,
-		matched:  marked,
-		match:    match,
-
+		entries:   st.Entries,
+		indices:   indices,
+		rootPath:  st.RootPath,
+		marks:     st.MarkedPaths,
+		scope:     req.Scope,
+		matched:   marked,
+		match:     match,
 		dirsMatch: dirsMatch,
 	}
 
@@ -203,14 +197,13 @@ func (h *Handler) ExtendGroupCount() (counts dialog.ScopeCounts, changed bool) {
 		return acc.counts, false
 	}
 	snap := groupCountSnapshot{
-		entries:  st.Entries,
-		indices:  deltaGroupCountIndices(indices, acc.watermark, covered),
-		rootPath: st.RootPath,
-		marks:    st.MarkedPaths,
-		scope:    acc.scope,
-		matched:  acc.matchState,
-		match:    acc.match,
-
+		entries:   st.Entries,
+		indices:   deltaGroupCountIndices(indices, acc.watermark, covered),
+		rootPath:  st.RootPath,
+		marks:     st.MarkedPaths,
+		scope:     acc.scope,
+		matched:   acc.matchState,
+		match:     acc.match,
 		dirsMatch: acc.dirsMatch,
 	}
 	delta, _ := countGroupMatchesSnapshot(context.Background(), snap)

@@ -721,11 +721,6 @@ func (t *Theme) PanelBottomIndicator(id string, fileListActive, chromeBlocked bo
 			return t.PanelActiveFrame
 		}
 		return t.PanelInactiveFrame
-	case PanelBottomIndicatorKeyFindParked:
-		if t.PanelStatusFindParked != (tcell.Style{}) {
-			return t.PanelStatusFindParked
-		}
-		fallthrough
 	case PanelBottomIndicatorKeyEntryCount:
 		if t.PanelStatusEntryCount != (tcell.Style{}) {
 			return t.PanelStatusEntryCount
@@ -737,6 +732,11 @@ func (t *Theme) PanelBottomIndicator(id string, fileListActive, chromeBlocked bo
 			return t.PanelActiveFrame
 		}
 		return t.PanelInactiveFrame
+	case PanelBottomIndicatorKeyFindParked:
+		if t.PanelStatusFindParked != (tcell.Style{}) {
+			return t.PanelStatusFindParked
+		}
+		fallthrough
 	case PanelBottomIndicatorKeyStash:
 		if t.PanelStatusStash != (tcell.Style{}) {
 			return t.PanelStatusStash

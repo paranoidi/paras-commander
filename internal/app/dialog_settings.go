@@ -496,23 +496,24 @@ func (a *App) groupSelectMeta(gs *dialog.GroupSelectState) panel.GroupSelectMeta
 	return ui.MetaMatchData(a.model.PanelMetaResults(a.focusedPanelID()), gs.IncludeMetaColumns, gs.OnlyMetaColumns)
 }
 
-// groupSelectSpec is the panel.FilterSpec for the dialog's current state (Invert unused).
-func (a *App) groupSelectSpec(gs *dialog.GroupSelectState) panel.FilterSpec {
+// groupSelectSpec is the panel.FilterSpec for the dialog's current state at scope (Invert
+// unused). Callers pass gs.Scope, or a fixed scope for the live preview's per-scope counts.
+func (a *App) groupSelectSpec(gs *dialog.GroupSelectState, scope panel.PatternScope) panel.FilterSpec {
 	spec := panel.FilterSpec{
 		Pattern: gs.Text, Mode: gs.PatternMode, CaseSensitive: gs.CaseSensitive,
-		Scope: gs.Scope,
+		Scope: scope,
 	}
-	spec.Types, spec.TypeLabel = dialog.FilterTypesRegexp(gs.Scope, gs.Types, a.config.Filter.Types)
+	spec.Types, spec.TypeLabel = dialog.FilterTypesRegexp(scope, gs.Types, a.config.Filter.Types)
 	return spec
 }
 
-// groupSelectRequest is the find/output-context request for the dialog's current state.
-func (a *App) groupSelectRequest(gs *dialog.GroupSelectState) findctrl.GroupSelectRequest {
-	spec := a.groupSelectSpec(gs)
+// groupSelectRequest is the find/output-context request for the dialog's current state at scope.
+func (a *App) groupSelectRequest(gs *dialog.GroupSelectState, scope panel.PatternScope) findctrl.GroupSelectRequest {
+	spec := a.groupSelectSpec(gs, scope)
 	return findctrl.GroupSelectRequest{
 		Mode:          findctrl.GroupSelectMode(gs.Mode),
 		Pattern:       gs.Text,
-		Scope:         gs.Scope,
+		Scope:         scope,
 		CaseSensitive: gs.CaseSensitive,
 		FullPath:      gs.FullPath,
 		PatternMode:   gs.PatternMode,
@@ -524,27 +525,8 @@ func (a *App) groupSelectRequest(gs *dialog.GroupSelectState) findctrl.GroupSele
 // groupSelectEmpty reports whether the dialog restricts nothing (no pattern, no types), in
 // which case there is nothing to apply.
 func (a *App) groupSelectEmpty() bool {
-	return a.groupSelectSpec(&a.model.GroupSelect).Empty()
-}
-
-// groupSelectPreviewEmpty is groupSelectEmpty judged at the Both scope, which the live preview
-// counts, so a types-only pattern still shows its counts on the radios.
-func (a *App) groupSelectPreviewEmpty() bool {
-	gs := a.model.GroupSelect
-	gs.Scope = panel.ScopeBoth
-	return a.groupSelectSpec(&gs).Empty()
-}
-
-// countGroupScopes counts the dialog's matches for every scope at once (dialog.CountScopes),
-// count being the context's counter for a copy of the state set to one scope.
-func (a *App) countGroupScopes(gs *dialog.GroupSelectState, count func(*dialog.GroupSelectState) (files, dirs int, err error)) (dialog.ScopeCounts, error) {
-	both := *gs
-	both.Scope = panel.ScopeBoth
-	return dialog.CountScopes(a.groupSelectSpec(&both).Types != nil, gs.Text == "", func(scope panel.PatternScope) (int, int, error) {
-		c := *gs
-		c.Scope = scope
-		return count(&c)
-	})
+	gs := &a.model.GroupSelect
+	return a.groupSelectSpec(gs, gs.Scope).Empty()
 }
 
 // updateGroupSelectPreview recomputes the group-select dialog's live result preview (matched
@@ -553,7 +535,13 @@ func (a *App) countGroupScopes(gs *dialog.GroupSelectState, count func(*dialog.G
 // fails to compile.
 func (a *App) updateGroupSelectPreview() {
 	gs := &a.model.GroupSelect
-	if !gs.Open || a.groupSelectPreviewEmpty() {
+	if !gs.Open {
+		return
+	}
+	// The live preview counts every scope at once, so emptiness is judged at the Both scope
+	// and a types-only pattern still shows its counts on the radios.
+	both := a.groupSelectSpec(gs, panel.ScopeBoth)
+	if both.Empty() {
 		gs.PreviewShow = false
 		a.groupSelectPreviewKey = groupSelectPreviewKey{}
 		return
@@ -572,8 +560,8 @@ func (a *App) updateGroupSelectPreview() {
 	}
 	if context == "output" {
 		var err error
-		gs.Preview, err = a.countGroupScopes(gs, func(c *dialog.GroupSelectState) (files, dirs int, err error) {
-			matches, err := a.outputGroupMatches(c)
+		gs.Preview, err = dialog.CountScopes(both.Types != nil, gs.Text == "", func(scope panel.PatternScope) (files, dirs int, err error) {
+			matches, err := a.outputGroupMatches(gs, scope)
 			for _, m := range matches {
 				if m.IsDir {
 					dirs++
@@ -588,9 +576,7 @@ func (a *App) updateGroupSelectPreview() {
 	}
 	if context == "dedup" {
 		// Dedup rows are all files: the Both scope's matcher counts them.
-		both := *gs
-		both.Scope = panel.ScopeBoth
-		match, err := a.dedupGroupMatcher(&both)
+		match, err := a.dedupGroupMatcher(gs, panel.ScopeBoth)
 		gs.Preview, gs.PreviewShow = dialog.ScopeCounts{}, err == nil
 		if err == nil {
 			gs.Preview.Files = a.dedupCtrl.GroupSelectCount(match, selectMode)
@@ -598,8 +584,8 @@ func (a *App) updateGroupSelectPreview() {
 		return
 	}
 	if context == "index-find" {
-		gs.Preview, _ = a.countGroupScopes(gs, func(c *dialog.GroupSelectState) (int, int, error) {
-			files, dirs := a.fileindexCtrl.CountGroupMatches(a.groupSelectRequest(c), !selectMode)
+		gs.Preview, _ = dialog.CountScopes(both.Types != nil, gs.Text == "", func(scope panel.PatternScope) (int, int, error) {
+			files, dirs := a.fileindexCtrl.CountGroupMatches(a.groupSelectRequest(gs, scope), !selectMode)
 			return files, dirs, nil
 		})
 		gs.PreviewShow = true
@@ -623,15 +609,17 @@ func (a *App) updateGroupSelectPreview() {
 		}
 		a.groupSelectPreviewKey = key
 		gs.PreviewShow = false
-		both := *gs
-		both.Scope = panel.ScopeBoth
-		a.findCtrl.StartGroupCount(a.groupSelectRequest(&both), !selectMode)
+		a.findCtrl.StartGroupCount(a.groupSelectRequest(gs, panel.ScopeBoth), !selectMode)
 		return
 	}
 	p := a.focusedPanel()
 	meta := a.groupSelectMeta(gs)
-	counts, err := a.countGroupScopes(gs, func(c *dialog.GroupSelectState) (int, int, error) {
-		return p.CountGroupMatches(a.groupSelectSpec(c), meta, !selectMode)
+	counts, err := dialog.CountScopes(both.Types != nil, gs.Text == "", func(scope panel.PatternScope) (int, int, error) {
+		spec := both
+		if scope != panel.ScopeBoth {
+			spec = a.groupSelectSpec(gs, scope)
+		}
+		return p.CountGroupMatches(spec, meta, !selectMode)
 	})
 	gs.Preview, gs.PreviewShow = counts, err == nil
 }
@@ -639,8 +627,8 @@ func (a *App) updateGroupSelectPreview() {
 // outputGroupMatches returns the output dialog's detected paths (deduped) that gs matches and
 // whose selection state in the active panel would flip (select: not yet selected; unselect:
 // selected). In-memory only: IsDir was captured at detection.
-func (a *App) outputGroupMatches(gs *dialog.GroupSelectState) ([]dialog.OutputPathMatch, error) {
-	req := a.groupSelectRequest(gs)
+func (a *App) outputGroupMatches(gs *dialog.GroupSelectState, scope panel.PatternScope) ([]dialog.OutputPathMatch, error) {
+	req := a.groupSelectRequest(gs, scope)
 	match, err := findctrl.NewPathMatcher(req)
 	if err != nil {
 		return nil, err
@@ -649,7 +637,7 @@ func (a *App) outputGroupMatches(gs *dialog.GroupSelectState) ([]dialog.OutputPa
 	selectMode := req.Mode == findctrl.GroupSelectModeSelect
 	var out []dialog.OutputPathMatch
 	for _, m := range a.model.CommandOutputDialog.UniquePaths() {
-		if !gs.Scope.Targets(m.IsDir) ||
+		if !scope.Targets(m.IsDir) ||
 			p.IsSelectedPath(m.Path) == selectMode || !match(m.Path) {
 			continue
 		}
@@ -660,16 +648,16 @@ func (a *App) outputGroupMatches(gs *dialog.GroupSelectState) ([]dialog.OutputPa
 
 // dedupGroupMatcher is the dedup-context predicate on a file's absolute path. Dedup rows to
 // (un)mark are all files, so the Dirs scope matches nothing.
-func (a *App) dedupGroupMatcher(gs *dialog.GroupSelectState) (func(string) bool, error) {
-	if !gs.Scope.Targets(false) {
+func (a *App) dedupGroupMatcher(gs *dialog.GroupSelectState, scope panel.PatternScope) (func(string) bool, error) {
+	if !scope.Targets(false) {
 		return func(string) bool { return false }, nil
 	}
-	return findctrl.NewPathMatcher(a.groupSelectRequest(gs))
+	return findctrl.NewPathMatcher(a.groupSelectRequest(gs, scope))
 }
 
 // applyDedupGroupSelect marks or unmarks the matching Find duplicates files and reports the result.
 func (a *App) applyDedupGroupSelect(gs *dialog.GroupSelectState) {
-	match, err := a.dedupGroupMatcher(gs)
+	match, err := a.dedupGroupMatcher(gs, gs.Scope)
 	if err != nil {
 		a.setTransientMessage(err.Error(), ui.MessageUrgencyCritical)
 		return
@@ -684,13 +672,13 @@ func (a *App) applyDedupGroupSelect(gs *dialog.GroupSelectState) {
 	if selectMode {
 		verb = "Selected"
 	}
-	a.setTransientMessage(fmt.Sprintf("%s %d files matching %s", verb, n, a.groupSelectRequest(gs).Describe()), ui.MessageUrgencyInfo)
+	a.setTransientMessage(fmt.Sprintf("%s %d files matching %s", verb, n, a.groupSelectRequest(gs, gs.Scope).Describe()), ui.MessageUrgencyInfo)
 }
 
 // applyOutputGroupSelect selects or unselects the matching detected output paths in the active
 // panel and reports the result.
 func (a *App) applyOutputGroupSelect(gs *dialog.GroupSelectState) {
-	matches, err := a.outputGroupMatches(gs)
+	matches, err := a.outputGroupMatches(gs, gs.Scope)
 	if err != nil {
 		a.setTransientMessage(err.Error(), ui.MessageUrgencyCritical)
 		return
@@ -699,7 +687,7 @@ func (a *App) applyOutputGroupSelect(gs *dialog.GroupSelectState) {
 		a.setTransientMessage("No matches", ui.MessageUrgencyWarn)
 		return
 	}
-	req := a.groupSelectRequest(gs)
+	req := a.groupSelectRequest(gs, gs.Scope)
 	p := a.focusedPanel()
 	paths := dialog.OutputMatchPaths(matches)
 	verb, conflicts := "Unselected", false
@@ -767,9 +755,9 @@ func (a *App) executeGroupSelect() {
 	}
 	switch context {
 	case "find":
-		a.findCtrl.ApplyGroupSelect(a.groupSelectRequest(gs))
+		a.findCtrl.ApplyGroupSelect(a.groupSelectRequest(gs, gs.Scope))
 	case "index-find":
-		a.fileindexCtrl.ApplyGroupSelect(a.groupSelectRequest(gs))
+		a.fileindexCtrl.ApplyGroupSelect(a.groupSelectRequest(gs, gs.Scope))
 	case "output":
 		a.applyOutputGroupSelect(gs)
 	case "dedup":
@@ -777,7 +765,7 @@ func (a *App) executeGroupSelect() {
 	default:
 		p := a.focusedPanel()
 		meta := a.groupSelectMeta(gs)
-		spec := a.groupSelectSpec(gs)
+		spec := a.groupSelectSpec(gs, gs.Scope)
 		what := findctrl.GroupSelectRequest{Pattern: gs.Text, TypeLabel: spec.TypeLabel}.Describe()
 		var err error
 		var matched bool
