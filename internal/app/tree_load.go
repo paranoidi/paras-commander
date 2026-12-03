@@ -200,7 +200,7 @@ func (a *App) startTreeChildDiskScans(panelID int, dirIDs []string) {
 			need = append(need, id)
 		}
 	}
-	if need = a.filterJobContendedPaths(need); len(need) > 0 {
+	if len(need) > 0 {
 		a.disk.engine.StartScanFromListing(need, a.disk.ignore, panelID,
 			listingVolumeGateForScan(pan, a.config.DiskUsage.DescendIntoMountPoints))
 	}

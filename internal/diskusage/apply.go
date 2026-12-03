@@ -161,8 +161,9 @@ func (e *Engine) SetRefreshIgnore(ignore ShouldIgnoreFolder, descendIntoMountPoi
 }
 
 // queueRefresh queues a refresh scan of each newly pending path, one job per path so the volume
-// gate measures that path's own device, next in line like StartScanFromListing. Any walk that
-// reaches the path first settles it instead (refreshPending).
+// gate measures that path's own device, behind everything queued so scans the user asked for run
+// first. They are background jobs, paced while a job shares their volume. Any walk that reaches
+// the path first settles it instead (refreshPending).
 func (e *Engine) queueRefresh(paths []string) {
 	if len(paths) == 0 {
 		return
@@ -176,9 +177,10 @@ func (e *Engine) queueRefresh(paths []string) {
 			ignore:         e.refreshIgnore,
 			sourcePanel:    anyPanel,
 			listingVolGate: ListingVolumeGate{Enabled: !e.refreshDescend, FromRoot: true},
+			background:     true,
 		})
 	}
-	e.pushFrontLocked(add...)
+	e.pushLocked(false, add...)
 }
 
 // createdLocked counts a new path, or a file overwritten in place, into its cached ancestors. A
@@ -399,4 +401,16 @@ func applyMoves[V any](m *pathMap[V], moves []keyMove) {
 	for _, x := range moved {
 		m.Set(x.k, x.v)
 	}
+}
+
+// SetVolumeContention sets the predicate telling whether a path shares a volume with a running
+// job. Walks of such a root use one worker, and refresh scans are also paced. It runs on the
+// disk-usage worker, so it must be goroutine-safe.
+func (e *Engine) SetVolumeContention(fn func(path string) bool) {
+	if e == nil {
+		return
+	}
+	e.jobMu.Lock()
+	e.contended = fn
+	e.jobMu.Unlock()
 }

@@ -139,7 +139,7 @@ func (a *App) applySelectionScanNeed(d selectionScanNeedPayload) bool {
 	if a.disk.engine == nil {
 		return changed
 	}
-	need := a.filterJobContendedPaths(d.Need)
+	need := d.Need
 	fp := strings.Join(need, "\n")
 	if fp == "" {
 		a.panelInst(d.PanelID).selectionSizeScanFP = ""

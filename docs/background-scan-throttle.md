@@ -50,6 +50,15 @@ over metadata the kernel already has cached runs at full disk speed.
 The adaptive throttle's pause is added to these sleeps, so even a fully
 throttled counting walk keeps making progress.
 
+## Disk-usage scans during jobs
+
+Folder sizes you ask for (selecting folders, expanding a folder in tree view,
+the disk-usage scan, the delete confirmation) are always calculated, even while
+a copy or move runs on the same disk. To stay out of the job's way they read
+with a single thread instead of several in parallel. The automatic scans that
+refresh sizes after files change go further: they wait their turn behind your
+requests and pause briefly between bursts until the job on that disk ends.
+
 ## Estimated totals
 
 When a copy or move is queued, the job starts with the size the panel already

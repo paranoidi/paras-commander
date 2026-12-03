@@ -71,7 +71,7 @@ func (a *App) applyFindDialogSelectionScanNeed(d findDialogSelectionScanNeedPayl
 	if !st.Open || st.MarkedSelGen() != d.Gen {
 		return
 	}
-	need := a.filterJobContendedPaths(d.Need)
+	need := d.Need
 	fp := strings.Join(need, "\n")
 	if fp == "" {
 		a.findDialogSelectionScanFP = ""

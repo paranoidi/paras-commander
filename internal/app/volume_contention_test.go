@@ -4,8 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
+	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -40,25 +43,45 @@ func addPausedJobOn(t *testing.T, app *App, dir string) {
 	}
 }
 
-func TestFilterJobContendedPaths(t *testing.T) {
-	app := testAppMinimal(t)
+func TestSelectionSizeScanRunsOnJobContendedVolume(t *testing.T) {
 	dir := t.TempDir()
-	// A path that cannot be stat'ed has no device to contend over, so it is always kept.
-	ghost := filepath.Join(dir, "no-such-directory")
-	in := []string{dir, ghost}
-
-	if got := app.filterJobContendedPaths(in); len(got) != 2 {
-		t.Fatalf("no unfinished jobs must pass paths through unchanged, got %v", got)
+	sub := filepath.Join(dir, "thicket")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sub, "acorn.dat"), make([]byte, 64), 0o644); err != nil {
+		t.Fatal(err)
 	}
 
+	app := testAppMinimal(t)
+	app.model.ViewMode = ui.ViewBrowser
+	app.disk.engine = diskusage.New()
+	app.applyDiskUsageConfig()
 	addPausedJobOn(t, app, dir)
-
-	got := app.filterJobContendedPaths(in)
-	if len(got) != 1 || got[0] != ghost {
-		t.Fatalf("contended dir should be dropped and %q kept, got %v", ghost, got)
+	app.model.Primary = panel.State{
+		Path:             pathloc.MustParse(dir),
+		Entries:          []localfs.Entry{{Name: "thicket", Path: sub, Type: localfs.EntryDirectory}},
+		SelectedPaths:    map[string]bool{sub: true},
+		SelectedDirPaths: map[string]bool{sub: true},
 	}
-	if in[0] != dir {
-		t.Fatalf("input slice must not be overwritten, got %v", in)
+
+	app.reconcileSelectionSizeScans(ui.PrimaryPanel)
+	waitForSelectionSizeScanFP(t, app, ui.PrimaryPanel)
+	if app.panelInst(ui.PrimaryPanel).selectionSizeScanFP == "" {
+		t.Fatal("scan was dropped while a job shares the volume")
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, ok := app.disk.engine.ByteSize(sub); ok {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if size, ok := app.disk.engine.ByteSize(sub); !ok || size != 64 {
+		t.Fatalf("ByteSize = %d, %v; want 64, true while the job is unfinished", size, ok)
+	}
+	if !app.pathVolumeContendsWithActiveJob(dir) {
+		t.Fatal("job must still be unfinished")
 	}
 }
 

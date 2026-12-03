@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -905,5 +906,73 @@ func TestWalkMergeYieldingPastLockBudgetCachesEverything(t *testing.T) {
 	}
 	if d := e.CacheVersion() - before; d < 3 {
 		t.Fatalf("cache version moved %d times, want one per lock hold (>= 3)", d)
+	}
+}
+
+func TestRefreshScanQueuesBehindUserScans(t *testing.T) {
+	t.Parallel()
+
+	release := make(chan struct{})
+	var mu sync.Mutex
+	var order []string
+	e := New()
+	e.runPlannerHook = func(_ uint64, childAbs []string, _ ShouldIgnoreFolder, _ int) {
+		mu.Lock()
+		order = append(order, childAbs[0])
+		first := len(order) == 1
+		mu.Unlock()
+		if first {
+			<-release
+		}
+	}
+
+	e.StartScanFromListing([]string{"/w/orchard"}, nil, 0, ListingVolumeGate{})
+	waitUntil(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(order) == 1 }, 2*time.Second, "first job should start")
+	e.StartScanFromListing([]string{"/w/meadow"}, nil, 0, ListingVolumeGate{})
+	e.queueRefresh([]string{"/w/willow"})
+	e.StartScanFromListing([]string{"/w/ember"}, nil, 0, ListingVolumeGate{})
+	close(release)
+
+	waitUntil(t, func() bool { mu.Lock(); defer mu.Unlock(); return len(order) == 4 }, 2*time.Second, "all jobs should run")
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"/w/orchard", "/w/ember", "/w/meadow", "/w/willow"}
+	if !slices.Equal(order, want) {
+		t.Fatalf("job order = %v, want %v (refresh scan last)", order, want)
+	}
+}
+
+func TestContendedWalkUsesOneWorker(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	for _, name := range []string{"anchor", "bramble", "cobble", "dune", "fjord", "grove"} {
+		writeSized(t, filepath.Join(root, name, "leaf.dat"), 4)
+	}
+	var running, peak atomic.Int32
+	e := New()
+	e.fsWalk = fswalk.Params{InitialWorkers: 4, MaxWorkers: 4, AdaptIntervalMS: 60000}
+	e.walkReadDir = func(p string) ([]fs.FileInfo, error) {
+		n := running.Add(1)
+		defer running.Add(-1)
+		for {
+			old := peak.Load()
+			if n <= old || peak.CompareAndSwap(old, n) {
+				break
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+		return ReadDirInfos(p)
+	}
+	e.SetVolumeContention(func(string) bool { return true })
+
+	// A refresh scan is background work, so it is paced as well as limited to one worker.
+	e.queueRefresh([]string{root})
+	waitUntil(t, func() bool { _, ok := e.Size(root); return ok && !e.DiskScanBusy() }, 10*time.Second, "scan did not finish")
+	if got := peak.Load(); got != 1 {
+		t.Fatalf("peak concurrent readdirs = %d, want 1", got)
+	}
+	if size, _ := e.Size(root); size != 24 {
+		t.Fatalf("size = %d, want 24", size)
 	}
 }

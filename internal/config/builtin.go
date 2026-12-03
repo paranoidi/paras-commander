@@ -67,6 +67,12 @@ const (
 	// pass (applied change batches, a walk's merge) before it yields to waiting readers.
 	DiskUsageLockBudget = 5 * time.Millisecond
 
+	// DiskUsageContendedYieldWork and DiskUsageContendedYieldInterval pace a background
+	// (refresh) disk-usage walk while a job shares its volume: after this much readdir time
+	// the walk sleeps for the interval, a 50% duty cycle, until the job ends.
+	DiskUsageContendedYieldWork     = 100 * time.Millisecond
+	DiskUsageContendedYieldInterval = 100 * time.Millisecond
+
 	// DefaultAdaptiveIOInitialWorkers is the starting concurrency shared by disk-usage walks, find indexing and find-duplicates reads.
 	DefaultAdaptiveIOInitialWorkers = 1
 	// DefaultAdaptiveIOMaxWorkers caps adaptive concurrency for disk-usage walks, find indexing and find-duplicates reads.

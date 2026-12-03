@@ -26,6 +26,9 @@ type scanJob struct {
 	// enqueuedAt is when the job was queued; SizePendingDue measures the pending marker delay
 	// from it.
 	enqueuedAt time.Time
+	// background marks work nobody asked for (refresh scans): while a job shares the root's
+	// volume its walk is paced, not just limited to one worker.
+	background bool
 }
 
 // anyPanel is the sourcePanel of a refresh scan: it is pending in every panel.
@@ -131,6 +134,10 @@ type Engine struct {
 	refreshIgnore  ShouldIgnoreFolder
 	refreshDescend bool
 
+	// contended reports whether a path shares a volume with a running job (SetVolumeContention);
+	// nil means never. Guarded by jobMu.
+	contended func(path string) bool
+
 	// applyMu guards pending, the filesystem change batches Apply queued for applyLoop.
 	applyMu   sync.Mutex
 	pending   [][]fschange.Change
@@ -221,7 +228,7 @@ func (e *Engine) workerLoop() {
 			if e.runPlannerHook != nil {
 				e.runPlannerHook(sess, job.childAbs, combined, job.sourcePanel)
 			} else {
-				e.runPlanner(ctx, sess, job.childAbs, combined, job.sourcePanel, job.origin)
+				e.runPlanner(ctx, sess, job.childAbs, combined, job.sourcePanel, job.origin, job.background)
 			}
 		}()
 	}
@@ -623,14 +630,14 @@ func (e *Engine) enqueue(job scanJob) {
 		return
 	}
 	e.jobMu.Lock()
-	e.pushFrontLocked(job)
+	e.pushLocked(true, job)
 	e.jobMu.Unlock()
 }
 
-// pushFrontLocked queues jobs, in order, ahead of everything queued. Their roots are cleaned and
-// a job without an enqueue time is stamped now (a requeued job keeps its own). It wakes the
-// worker and arms the pending marker reveal once for the push. Caller holds jobMu.
-func (e *Engine) pushFrontLocked(jobs ...scanJob) {
+// pushLocked queues jobs, in order, ahead of everything queued (front) or behind it. Their roots
+// are cleaned and a job without an enqueue time is stamped now (a requeued job keeps its own). It
+// wakes the worker and arms the pending marker reveal once for the push. Caller holds jobMu.
+func (e *Engine) pushLocked(front bool, jobs ...scanJob) {
 	now := time.Now()
 	for i := range jobs {
 		jobs[i].childAbs = cleanKeys(jobs[i].childAbs)
@@ -638,7 +645,11 @@ func (e *Engine) pushFrontLocked(jobs ...scanJob) {
 			jobs[i].enqueuedAt = now
 		}
 	}
-	e.queue = append(jobs, e.queue...)
+	if front {
+		e.queue = append(jobs, e.queue...)
+	} else {
+		e.queue = append(e.queue, jobs...)
+	}
 	e.jobCond.Signal()
 	e.armPendingReveal()
 }
@@ -682,14 +693,14 @@ func (e *Engine) StartPriorityScan(childAbs []string, shouldIgnore ShouldIgnoreF
 		e.gen.Add(1)
 		cancel = e.sessionCancel
 	}
-	e.pushFrontLocked(jobs...)
+	e.pushLocked(true, jobs...)
 	e.jobMu.Unlock()
 	if cancel != nil {
 		cancel()
 	}
 }
 
-func (e *Engine) runPlanner(ctx context.Context, sess uint64, childAbs []string, shouldIgnore ShouldIgnoreFolder, sourcePanel int, origin string) {
+func (e *Engine) runPlanner(ctx context.Context, sess uint64, childAbs []string, shouldIgnore ShouldIgnoreFolder, sourcePanel int, origin string, background bool) {
 	originComplete := false
 	if origin != "" && !e.sized(origin) {
 		childAbs, originComplete = withUnlistedChildren(origin, childAbs)
@@ -805,7 +816,10 @@ func (e *Engine) runPlanner(ctx context.Context, sess uint64, childAbs []string,
 				continue
 			}
 
-			if !e.walkAndMerge(ctx, sess, jobPath, walkIgnore) {
+			e.jobMu.Lock()
+			contended := e.contended
+			e.jobMu.Unlock()
+			if !e.walkAndMerge(ctx, sess, jobPath, walkIgnore, contended, background) {
 				e.mu.Lock()
 				delete(e.activeWalkRoots, jobPath)
 				e.mu.Unlock()
@@ -873,10 +887,22 @@ func (e *Engine) cacheOriginTotal(origin string, walked []string) {
 // mergeClockStride is how many keys walkAndMerge writes between lock-budget clock checks.
 const mergeClockStride = 256
 
-func (e *Engine) walkAndMerge(ctx context.Context, sess uint64, jobPath string, walkIgnore ShouldIgnoreFolder) bool {
+func (e *Engine) walkAndMerge(ctx context.Context, sess uint64, jobPath string, walkIgnore ShouldIgnoreFolder, contended func(string) bool, background bool) bool {
+	// A root on a volume a job is using walks with one worker; a background walk also sleeps
+	// between slices (pacedReadDir) until the job ends. Decided once per root.
+	walkParams, readDir := e.fsWalk, e.walkReadDir
+	if contended != nil && contended(jobPath) {
+		walkParams.InitialWorkers, walkParams.MaxWorkers = 1, 1
+		if background {
+			if readDir == nil {
+				readDir = ReadDirInfos
+			}
+			readDir = pacedReadDir(ctx, jobPath, contended, readDir)
+		}
+	}
 walk:
 	for rewalks := 0; ; rewalks++ {
-		tree := WalkFolder(ctx, jobPath, e.walkReadDir, walkIgnore, nil, e.fsWalk)
+		tree := WalkFolder(ctx, jobPath, readDir, walkIgnore, nil, walkParams)
 		if e.gen.Load() != sess {
 			return false
 		}
