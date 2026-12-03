@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ zzz                                                                 │     
     │                                                                     │     
-    │ ( ) Both                 (*) Files           ( ) Dirs               │     
+    │ (*) Both                 ( ) Files           ( ) Dirs               │     
     │ [ ] Exclude matches      [ ] Case sensitive                         │     
     ├─────────────────────────────────────────────────────────────────────┤     
     │                         [ OK ]  [ Cancel ]                          │     
@@ -48,7 +48,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
-aaaabbbbbbbbbcbbbbbbbbbbbbbbbbdddddbcbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaaaaa
+aaaabdddddbbbcbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbffgfffbbhhihhhhhhhbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

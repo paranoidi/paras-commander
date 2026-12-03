@@ -36,6 +36,7 @@ func (h *Handler) OpenFilterDialog() {
 		Target:             target,
 		FilterActive:       h.targetHasFilter(target),
 		PatternMode:        panel.GroupPatternSimple,
+		Scope:              panel.ScopeBoth,
 		MetaColumnCount:    metaCount,
 		IncludeMetaColumns: metaCount > 0,
 		Focus:              dialog.PatternInput,
@@ -196,7 +197,7 @@ func (h *Handler) executeCompareFilterDialog(spec panel.FilterSpec) {
 }
 
 // filterSpec builds the panel.FilterSpec for the dialog's current state. Where the scope row is
-// hidden (Compare / dedup rows are all files) the scope is Files.
+// hidden (Compare / dedup rows are all files) the scope is the default, Both.
 func (h *Handler) filterSpec() panel.FilterSpec { return h.filterSpecAt(h.model.FilterDialog.Scope) }
 
 // filterSpecAt is filterSpec for scope instead of the dialog's own (ignored where the dialog has

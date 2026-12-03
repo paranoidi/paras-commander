@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ lantern                                                             │     
     │                                                                     │     
-    │ ( ) Both 5              (*) Files 5        ( ) Dirs               │     
+    │ (*) Both 5              ( ) Files 5        ( ) Dirs               │     
     │ [ ] Case sensitive       [x] Match whole path                       │     
     ├─────────────────────────────────────────────────────────────────────┤     
     │                         [ OK ]  [ Cancel ]                          │     
@@ -48,7 +48,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
-aaaabbbbbbbbbcbfffbbbbbbbbbbbbdddddbcbbbbfffbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaaaaa
+aaaabdddddbbbcbfffbbbbbbbbbbbbbbbbbbcbbbbfffbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbcbbbbbbbbbbbbbbbbdddddggggggcgggggggggbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbhhihhhbbhhihhhhhhhbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

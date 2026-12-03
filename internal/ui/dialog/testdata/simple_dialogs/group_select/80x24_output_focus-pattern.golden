@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ quartz                                                              │     
     │                                                                     │     
-    │ ( ) Both 2              (*) Files 2        ( ) Dirs               │     
+    │ (*) Both 2              ( ) Files 2        ( ) Dirs               │     
     │ [ ] Case sensitive       [ ] Match whole path                       │     
     ├─────────────────────────────────────────────────────────────────────┤     
     │                         [ OK ]  [ Cancel ]                          │     
@@ -49,7 +49,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbffffffgffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
-aaaabbbbbbbbbdbhhhbbbbbbbbbbbbeeeeebdbbbbhhhbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbaaaaa
+aaaabeeeeebbbdbhhhbbbbbbbbbbbbbbbbbbdbbbbhhhbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbiijiiibbiijiiiiiiibbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

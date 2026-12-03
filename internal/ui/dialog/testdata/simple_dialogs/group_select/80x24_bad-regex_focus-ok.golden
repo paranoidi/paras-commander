@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ (harbor                                                             │     
     │ error parsing regexp: missing closing ): `(?i)(harbor`              │     
-    │ ( ) Both                 (*) Files           ( ) Dirs               │     
+    │ (*) Both                 ( ) Files           ( ) Dirs               │     
     │ [ ] Case sensitive                                                  │     
     ├─────────────────────────────────────────────────────────────────────┤     
     │                         [ OK ]  [ Cancel ]                          │     
@@ -49,7 +49,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaaaaa
 aaaabbfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbbaaaaa
-aaaabbbbbbbbbcbbbbbbbbbbbbbbbbdddddbcbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaaaaa
+aaaabdddddbbbcbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbgghgggbbiijiiiiiiibbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

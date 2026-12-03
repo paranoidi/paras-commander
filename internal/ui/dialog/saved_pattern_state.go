@@ -122,7 +122,7 @@ func SavedPatternLine(p filterpattern.Pattern) string {
 		on    bool
 		label string
 	}{
-		{p.Scope == filterpattern.ScopeDirs, "dirs"}, {p.Scope == filterpattern.ScopeBoth, "files and dirs"}, {p.Invert, "exclude matches"},
+		{p.Scope == filterpattern.ScopeFiles, "files"}, {p.Scope == filterpattern.ScopeDirs, "dirs"}, {p.Invert, "exclude matches"},
 		{p.CaseSensitive, "case sensitive"}, {p.FullPath, "whole path"}, {p.OnlyMeta, "only meta"},
 	} {
 		if f.on {
@@ -174,24 +174,24 @@ func FilterTypesFromNames(names []string) [FilterTypeCount]bool {
 
 func patternScopeName(s panel.PatternScope) string {
 	switch s {
+	case panel.ScopeFiles:
+		return filterpattern.ScopeFiles
 	case panel.ScopeDirs:
 		return filterpattern.ScopeDirs
-	case panel.ScopeBoth:
-		return filterpattern.ScopeBoth
 	default:
-		return filterpattern.ScopeFiles
+		return filterpattern.ScopeBoth
 	}
 }
 
-// patternScopeFromName maps a filters.toml scope to the dialog's; unknown or empty is Files.
+// patternScopeFromName maps a filters.toml scope to the dialog's; unknown or empty is Both.
 func patternScopeFromName(s string) panel.PatternScope {
 	switch s {
+	case filterpattern.ScopeFiles:
+		return panel.ScopeFiles
 	case filterpattern.ScopeDirs:
 		return panel.ScopeDirs
-	case filterpattern.ScopeBoth:
-		return panel.ScopeBoth
 	default:
-		return panel.ScopeFiles
+		return panel.ScopeBoth
 	}
 }
 
@@ -232,13 +232,13 @@ type patternFields struct {
 
 // saved returns the pattern and options as a saved pattern named name. Options the dialog does
 // not show are stored as the dialog opens with them: Include meta on (it is on whenever there are
-// meta columns), scope Files, the rest off.
+// meta columns), scope Both, the rest off.
 func (f patternFields) saved(name, description string) filterpattern.Pattern {
 	t := f.Toggles
 	p := filterpattern.Pattern{
 		Name: name, Description: description, Pattern: *f.Text, Mode: patternModeName(*t.Mode),
 		Types: FilterTypesToNames(*t.Types), CaseSensitive: *t.Case,
-		IncludeMeta: *t.IncludeMeta, OnlyMeta: *t.OnlyMeta, Scope: filterpattern.ScopeFiles,
+		IncludeMeta: *t.IncludeMeta, OnlyMeta: *t.OnlyMeta, Scope: filterpattern.ScopeBoth,
 	}
 	if f.ShowScope {
 		p.Scope = patternScopeName(*t.Scope)
@@ -265,7 +265,7 @@ func (f patternFields) load(p filterpattern.Pattern) {
 	*t.Mode = patternModeFromName(p.Mode)
 	*t.Types = FilterTypesFromNames(p.Types)
 	*t.Case = p.CaseSensitive
-	*t.Scope = panel.ScopeFiles
+	*t.Scope = panel.ScopeBoth
 	if f.ShowScope {
 		*t.Scope = patternScopeFromName(p.Scope)
 	}

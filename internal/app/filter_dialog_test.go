@@ -152,8 +152,8 @@ func TestFilterDialogScopeLettersAltLSelectsSimple(t *testing.T) {
 	app := newApp(t, screen, t.TempDir())
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
 	fd := &app.model.FilterDialog
-	if fd.Scope != panel.ScopeFiles {
-		t.Fatalf("scope at open = %v, want Files", fd.Scope)
+	if fd.Scope != panel.ScopeBoth {
+		t.Fatalf("scope at open = %v, want Both", fd.Scope)
 	}
 	for _, step := range []struct {
 		key  rune

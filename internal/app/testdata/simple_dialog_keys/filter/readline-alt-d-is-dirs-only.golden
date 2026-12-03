@@ -27,4 +27,4 @@ focus=pattern text="willow notes" cursor=12 scroll=0 mode=2 scope=0 invert=false
 == Home ==
 focus=pattern text="willow notes" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/0/0
 == Alt+d ==
-focus=pattern text="willow notes" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[] preview=true/0/0
+focus=pattern text="willow notes" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[] preview=true/0/0

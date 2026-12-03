@@ -28,8 +28,8 @@ func TestFilterSavedPatternRoundTrip(t *testing.T) {
 
 func TestFilterSavedPatternWithoutMetaStoresDefault(t *testing.T) {
 	p := FilterDialogState{Text: "x"}.SavedPattern("", "")
-	if p.Scope != filterpattern.ScopeFiles {
-		t.Fatalf("default scope saved as %q, want %q", p.Scope, filterpattern.ScopeFiles)
+	if p.Scope != filterpattern.ScopeBoth {
+		t.Fatalf("default scope saved as %q, want %q", p.Scope, filterpattern.ScopeBoth)
 	}
 	if !p.IncludeMeta || p.OnlyMeta {
 		t.Fatalf("no meta columns: IncludeMeta %v OnlyMeta %v, want the open default (on, off)", p.IncludeMeta, p.OnlyMeta)
@@ -38,9 +38,9 @@ func TestFilterSavedPatternWithoutMetaStoresDefault(t *testing.T) {
 
 func TestFilterLoadPatternDropsHiddenOptions(t *testing.T) {
 	p := filterpattern.Pattern{Pattern: "*.jpg", Mode: "bogus", Types: []string{"Pictures", "sculptures"}, Scope: filterpattern.ScopeDirs, IncludeMeta: true, OnlyMeta: true}
-	st := FilterDialogState{Target: FilterTargetCompare, Scope: panel.ScopeBoth}
+	st := FilterDialogState{Target: FilterTargetCompare, Scope: panel.ScopeFiles}
 	st.LoadPattern(p)
-	if st.Scope != panel.ScopeFiles || st.IncludeMetaColumns || st.OnlyMetaColumns {
+	if st.Scope != panel.ScopeBoth || st.IncludeMetaColumns || st.OnlyMetaColumns {
 		t.Fatalf("compare target kept panel-only options: %+v", st)
 	}
 	if st.PatternMode != panel.GroupPatternSimple {
@@ -62,7 +62,8 @@ func TestSavedPatternLine(t *testing.T) {
 		{filterpattern.Pattern{Name: "cedar"}, "cedar"},
 		{filterpattern.Pattern{Pattern: "*.log", Mode: "shell", Types: []string{"videos"}, Invert: true}, "shell: *.log · Videos · exclude matches"},
 		{filterpattern.Pattern{Types: []string{"videos"}, Scope: filterpattern.ScopeDirs}, "dirs"},
-		{filterpattern.Pattern{Pattern: "x", Mode: "simple", Scope: filterpattern.ScopeBoth}, "simple: x · files and dirs"},
+		{filterpattern.Pattern{Pattern: "x", Mode: "simple", Scope: filterpattern.ScopeFiles}, "simple: x · files"},
+		{filterpattern.Pattern{Pattern: "x", Mode: "simple", Scope: filterpattern.ScopeBoth}, "simple: x"},
 	} {
 		if got := SavedPatternLine(c.p); got != c.want {
 			t.Errorf("SavedPatternLine(%+v) = %q, want %q", c.p, got, c.want)

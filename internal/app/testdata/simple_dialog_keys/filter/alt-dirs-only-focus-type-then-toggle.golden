@@ -9,4 +9,4 @@ focus=simple text="" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false me
 == Right ==
 focus=shell text="" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=false/0/0
 == Alt+d ==
-focus=scopedirs text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[] preview=false/0/0
+focus=scopedirs text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[] preview=false/0/0

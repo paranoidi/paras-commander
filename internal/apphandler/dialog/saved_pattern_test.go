@@ -63,7 +63,7 @@ func TestFilterSaveAndLoadPattern(t *testing.T) {
 	}
 	saved := loadFilters(t, h)
 	want := filterpattern.Pattern{Name: "lantern", Pattern: "*.pebble", Mode: filterpattern.ModeShell,
-		Types: []string{"videos"}, Scope: filterpattern.ScopeFiles, Invert: true, IncludeMeta: true}
+		Types: []string{"videos"}, Scope: filterpattern.ScopeBoth, Invert: true, IncludeMeta: true}
 	if len(saved) != 1 || !saved[0].Equal(want) {
 		t.Fatalf("saved = %+v, want %+v", saved, want)
 	}

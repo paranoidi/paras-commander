@@ -3,22 +3,22 @@ focus=pattern text="" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false m
 == Alt+v ==
 focus=pattern text="" cursor=0 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[videos] preview=true/2/0
 == Alt+d ==
-focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=pattern text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Up ==
-focus=simple text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=simple text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Up ==
-focus=simple text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=simple text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Up ==
-focus=simple text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=simple text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Right ==
-focus=shell text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=shell text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Down ==
-focus=pattern text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=pattern text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Down ==
-focus=scopeboth text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=scopeboth text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Right ==
-focus=scopefiles text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=scopefiles text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Left ==
-focus=scopeboth text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=scopeboth text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0
 == Left ==
-focus=scopeboth text="" cursor=0 scroll=0 mode=2 scope=1 invert=false case=false meta=false/false types=[videos] preview=true/0/0
+focus=scopeboth text="" cursor=0 scroll=0 mode=2 scope=2 invert=false case=false meta=false/false types=[videos] preview=true/0/0

@@ -145,8 +145,8 @@ func TestPatternFilterScope(t *testing.T) {
 		spec FilterSpec
 		want []string
 	}{
-		{"files keeps every dir", FilterSpec{Pattern: "*.go"}, []string{"harbor", "match.go", "meadow"}},
-		{"files invert keeps every dir", FilterSpec{Pattern: "*.go", Invert: true}, []string{"harbor", "meadow", "other.txt"}},
+		{"files keeps every dir", FilterSpec{Pattern: "*.go", Scope: ScopeFiles}, []string{"harbor", "match.go", "meadow"}},
+		{"files invert keeps every dir", FilterSpec{Pattern: "*.go", Invert: true, Scope: ScopeFiles}, []string{"harbor", "meadow", "other.txt"}},
 		{"dirs hides files", FilterSpec{Pattern: "harb*", Scope: ScopeDirs}, []string{"harbor"}},
 		{"dirs invert hides files", FilterSpec{Pattern: "harb*", Scope: ScopeDirs, Invert: true}, []string{"meadow"}},
 		{"both filters dirs like files", FilterSpec{Pattern: "*.go", Scope: ScopeBoth}, []string{"match.go"}},
@@ -215,7 +215,7 @@ func TestFilterSpecLabelNamesNonDefaultScope(t *testing.T) {
 	}{
 		{FilterSpec{Pattern: "*.go"}, "Filter: *.go"},
 		{FilterSpec{Pattern: "2024*", Scope: ScopeDirs}, "Filter: dirs 2024*"},
-		{FilterSpec{Pattern: "*.go", Scope: ScopeBoth, Invert: true}, "Filter: all not *.go"},
+		{FilterSpec{Pattern: "*.go", Scope: ScopeFiles, Invert: true}, "Filter: files not *.go"},
 	} {
 		if got := tt.spec.Label(); got != tt.want {
 			t.Errorf("Label() = %q, want %q", got, tt.want)
@@ -300,9 +300,9 @@ func TestPatternFilterTypes(t *testing.T) {
 		want  []string // visible besides ".."
 		count int      // CountPatternMatches: entries the pattern matches, in scope
 	}{
-		{"types keeps dirs", FilterSpec{Types: types}, []string{"lantern.jpg", "meadow", "sesame.MKV", "thicket.mkv"}, 3},
-		{"types and pattern", FilterSpec{Types: types, Pattern: "thicket", Mode: GroupPatternSimple}, []string{"meadow", "thicket.mkv"}, 1},
-		{"invert", FilterSpec{Types: types, Invert: true}, []string{"meadow", "thicket.txt"}, 1},
+		{"types keeps dirs", FilterSpec{Types: types, Scope: ScopeFiles}, []string{"lantern.jpg", "meadow", "sesame.MKV", "thicket.mkv"}, 3},
+		{"types and pattern", FilterSpec{Types: types, Pattern: "thicket", Mode: GroupPatternSimple, Scope: ScopeFiles}, []string{"meadow", "thicket.mkv"}, 1},
+		{"invert", FilterSpec{Types: types, Invert: true, Scope: ScopeFiles}, []string{"meadow", "thicket.txt"}, 1},
 		{"types both hides dirs", FilterSpec{Types: types, Scope: ScopeBoth}, []string{"lantern.jpg", "sesame.MKV", "thicket.mkv"}, 3},
 		{"invert both", FilterSpec{Types: types, Invert: true, Scope: ScopeBoth}, []string{"meadow", "thicket.txt"}, 2},
 	}

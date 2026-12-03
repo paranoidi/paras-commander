@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ lantern                                                             │     
     │                                                                     │     
-    │ ( ) Both 5              (*) Files 5        ( ) Dirs               │     
+    │ (*) Both 5              ( ) Files 5        ( ) Dirs               │     
     │ [ ] Exclude matches      [ ] Case sensitive                         │     
     │ [x] Include meta columns [ ] Only meta columns                      │     
     ├─────────────────────────────────────────────────────────────────────┤     
@@ -50,7 +50,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbfffffffgfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
-aaaabbbbbbbbbdbhhhbbbbbbbbbbbbeeeeebdbbbbhhhbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbaaaaa
+aaaabeeeeebbbdbhhhbbbbbbbbbbbbbbbbbbdbbbbhhhbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabeeeeebbbbbbbbdbbbbbbbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

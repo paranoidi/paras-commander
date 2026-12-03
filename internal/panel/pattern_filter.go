@@ -13,17 +13,17 @@ import (
 const PatternMetaFilterID = "pattern-meta"
 
 // PatternScope is which kind of entry a Filter / Select group pattern applies to. The zero value
-// is ScopeFiles, the dialogs' default.
+// is ScopeBoth, the dialogs' default.
 type PatternScope int
 
 const (
+	// ScopeBoth matches files and directories alike.
+	ScopeBoth PatternScope = iota
 	// ScopeFiles matches files only. As a panel filter it leaves every directory visible, so the
 	// user keeps navigating while the files are narrowed.
-	ScopeFiles PatternScope = iota
+	ScopeFiles
 	// ScopeDirs matches directories only. As a panel filter it hides every file.
 	ScopeDirs
-	// ScopeBoth matches files and directories alike.
-	ScopeBoth
 )
 
 // Targets reports whether the scope applies to an entry of that kind.
@@ -56,14 +56,14 @@ type FilterSpec struct {
 func (f FilterSpec) Empty() bool { return f.Pattern == "" && f.Types == nil }
 
 // Label is the panel border label for the spec. The scope is named only when it is not the
-// default (ScopeFiles).
+// default (ScopeBoth).
 func (f FilterSpec) Label() string {
 	parts := []string{}
 	switch f.Scope {
+	case ScopeFiles:
+		parts = append(parts, "files")
 	case ScopeDirs:
 		parts = append(parts, "dirs")
-	case ScopeBoth:
-		parts = append(parts, "all")
 	}
 	if f.Invert {
 		parts = append(parts, "not")

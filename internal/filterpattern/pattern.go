@@ -39,7 +39,7 @@ type Pattern struct {
 	Mode string `toml:"mode"`
 	// Types are the checked file types, lowercase ("videos", "pictures", ...).
 	Types []string `toml:"types"`
-	// Scope is ScopeFiles, ScopeDirs or ScopeBoth; empty or unknown loads as ScopeFiles.
+	// Scope is ScopeFiles, ScopeDirs or ScopeBoth; empty or unknown loads as ScopeBoth.
 	Scope         string `toml:"scope"`
 	CaseSensitive bool   `toml:"case_sensitive"`
 	// Invert is a Filter dialog option; Select group ignores it.
