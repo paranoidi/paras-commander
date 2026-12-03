@@ -119,6 +119,7 @@ func (a *App) openConfigDialog() {
 		PanelScrollbar:         uiscrollbar.EffectiveStyle(sb),
 		PanelScrollbarInactive: a.config.UI.Scroll.ScrollbarInactive,
 		Mouse:                  a.config.UI.Mouse,
+		PanelEntryCounts:       a.config.UI.PanelEntryCounts,
 	}
 	def := config.DefaultCarouselSplit()
 	for i := range a.model.ConfigDialog.Split {
@@ -163,6 +164,8 @@ func (a *App) applyConfigDialog() {
 	a.config.UI.Scroll.Mode = scrollMode
 	a.config.UI.Scroll.Scrollbar = sb
 	a.config.UI.Mouse = a.model.ConfigDialog.Mouse
+	a.config.UI.PanelEntryCounts = a.model.ConfigDialog.PanelEntryCounts
+	a.model.PanelEntryCounts = a.config.UI.PanelEntryCounts
 	a.applyMouseConfig()
 	a.config.Carousel.Split = split
 	a.model.CarouselLayout = carouselLayoutFromConfig(a.config.Carousel)
@@ -175,6 +178,7 @@ func (a *App) applyConfigDialog() {
 		"ui": map[string]any{
 			"use_nerdfont_icons": val,
 			"mouse":              a.config.UI.Mouse,
+			"panel_entry_counts": a.config.UI.PanelEntryCounts,
 			"zoom": map[string]any{
 				"active_panel": zoom,
 				"orientation":  paneSplit,

@@ -1,7 +1,6 @@
 package dialog
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
@@ -135,14 +134,7 @@ func patternPreviewText(show bool, files, folders int, styles *theme.Theme) stri
 	if !show {
 		return ""
 	}
-	var parts []string
-	if files > 0 {
-		parts = append(parts, fmt.Sprintf("%d %s", files, styles.IconFile()))
-	}
-	if folders > 0 {
-		parts = append(parts, fmt.Sprintf("%d %s", folders, styles.IconFolder()))
-	}
-	return strings.Join(parts, " ")
+	return styles.EntryCountText(files, folders)
 }
 
 // ScopeCounts is a pattern dialog's live preview counted for every scope at once, so each

@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ anchor                                                              │     
     │                                                                     │     
-    │ ( ) Both 4              ( ) Files           (*) Dirs 4            │     
+    │ ( ) Both 4d              ( ) Files           (*) Dirs 4d            │     
     │ [ ] Exclude matches      [ ] Case sensitive                         │     
     ├─────────────────────────────────────────────────────────────────────┤     
     │                         [ OK ]  [ Cancel ]                          │     
@@ -50,7 +50,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbgggggghggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
-aaaabbbbbbbbbdbiiibbbbbbbbbbbbbbbbbbdbbbbbbbbbbbbbeeeeedbbbbiiibbbbbbbbbbbbaaaaa
+aaaabbbbbbbbbdbiibbbbbbbbbbbbbbbbbbbdbbbbbbbbbbbbbeeeeedbbbbiibbbbbbbbbbbbbaaaaa
 aaaabbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbjjkjjjbbjjkjjjjjjjbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

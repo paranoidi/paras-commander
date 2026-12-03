@@ -13,7 +13,7 @@
   │ Pattern:                   │  
   │ lantern                    │  
   │                            │  
-  │ (*) Both 5                │  
+  │ (*) Both 5f                │  
   │ [ ] Case sensitive         │  
   ├────────────────────────────┤  
   │     [ OK ]  [ Cancel ]     │  
@@ -47,7 +47,7 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbddddddddddddddddddddddddddbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabeeeeebbbcbfffbbbbbbbbbbbbbbbbaa
+aabeeeeebbbcbffbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbcbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbgghgggbbgghgggggggbbbbbbaa

@@ -13,7 +13,7 @@
     │ Pattern:                                                            │     
     │ *.mp4                                                               │     
     │                                                                     │     
-    │ (*) Both 3  2          ( ) Files 3        ( ) Dirs 2            │     
+    │ (*) Both 3f 2d           ( ) Files 3f        ( ) Dirs 2d            │     
     │ [ ] Case sensitive                                                  │     
     ├─────────────────────────────────────────────────────────────────────┤     
     │                         [ OK ]  [ Cancel ]                          │     
@@ -49,7 +49,7 @@ aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
-aaaabdddddbbbcbfffffffbbbbbbbbbbbbbbcbbbbfffbbbbbbbbbbbcbbbbfffbbbbbbbbbbbbaaaaa
+aaaabdddddbbbcbfffffbbbbbbbbbbbbbbbbcbbbbffbbbbbbbbbbbbcbbbbffbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa
 aaaabbbbbbbbbbbbbbbbbbbbbbbbbbgghgggbbiijiiiiiiibbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa

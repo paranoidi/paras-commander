@@ -25,6 +25,9 @@ const (
 	PanelBottomIndicatorQuickView      PanelBottomIndicatorID = "quick_view"
 	PanelBottomIndicatorOtherPanel     PanelBottomIndicatorID = "other_panel"
 	PanelBottomIndicatorFindParked     PanelBottomIndicatorID = "find_parked"
+	// PanelBottomIndicatorEntryCount is style-only: the count is not a registry segment (see
+	// panelBottomEntryCountStartX).
+	PanelBottomIndicatorEntryCount PanelBottomIndicatorID = "entry_count"
 )
 
 // PanelBottomEdge names which horizontal edge of the panel bottom row an indicator uses.
@@ -76,6 +79,9 @@ type PanelBottomIndicatorContext struct {
 	JobWriteStatus string
 	// FindParked shows the parked-find icon (Model.FindParkedOn).
 	FindParked bool
+	// EntryCountLabel is the padded file/folder count (" 12 X 5 Y "), empty when off, zero or
+	// dropped by finalizeBottomCtx for lack of room.
+	EntryCountLabel string
 }
 
 type panelBottomIndicatorSpec struct {
@@ -266,10 +272,56 @@ func panelBottomEdgeAvailableWidth(rect Rect, ctx PanelBottomIndicatorContext) i
 func panelBottomPhysicalRightLastFree(rect Rect, ctx PanelBottomIndicatorContext) int {
 	lastIn := rect.X + rect.Width - 2
 	labelW := panelBottomPhysicalRightTotalWidth(ctx)
-	if labelW == 0 || labelW > rect.Width-2 {
-		return lastIn
+	if labelW > rect.Width-2 {
+		labelW = 0
 	}
-	return lastIn - labelW
+	return lastIn - labelW - panelBottomEntryCountReservedWidth(ctx)
+}
+
+// panelBottomEntryCountReservedWidth is the width the entry count takes on the bottom row: its
+// label plus one border dash separating it from the rest of the right slot (or the corner).
+func panelBottomEntryCountReservedWidth(ctx PanelBottomIndicatorContext) int {
+	if ctx.EntryCountLabel == "" {
+		return 0
+	}
+	return utf8.RuneCountInString(ctx.EntryCountLabel) + 1
+}
+
+// panelEntryCountLabel is the padded file/folder count of the visible listing rows (the ".."
+// row excluded); empty when both are zero.
+func panelEntryCountLabel(state panel.State, styles *theme.Theme) string {
+	files, dirs := state.EntryCounts()
+	text := styles.EntryCountText(files, dirs)
+	if text == "" {
+		return ""
+	}
+	return " " + text + " "
+}
+
+// panelBottomRightSlotUsedWidth is the width the right slot's other content takes, counted from
+// the physical-right interior column: PhysicalRight, plus the End edge on Primary or the Start
+// edge (Selected hint) on Secondary. The entry count sits immediately left of it.
+func panelBottomRightSlotUsedWidth(rect Rect, ctx PanelBottomIndicatorContext) int {
+	used := panelBottomPhysicalRightTotalWidth(ctx)
+	if ctx.PanelID == SecondaryPanel {
+		return used + panelBottomStartEdgeUsedWidth(rect, ctx.PanelID, ctx)
+	}
+	return used + panelBottomEndEdgeTotalWidth(ctx)
+}
+
+// panelBottomEntryCountStartX is the single source of the entry count's first column. ok is
+// false when there is no label or it would not leave a border dash to its left (or would touch
+// the centered selection-size label): the count gives way to every other segment.
+func panelBottomEntryCountStartX(rect Rect, ctx PanelBottomIndicatorContext) (x int, ok bool) {
+	w := panelBottomEntryCountReservedWidth(ctx)
+	if w == 0 {
+		return 0, false
+	}
+	x = rect.X + rect.Width - 1 - panelBottomRightSlotUsedWidth(rect, ctx) - w
+	if x < rect.X+2 || (ctx.SelectionSizeCenterEnd > 0 && x <= ctx.SelectionSizeCenterEnd+1) {
+		return 0, false
+	}
+	return x, true
 }
 
 // panelBottomEndEdgeReservedStart returns the last column physical-left / center content may use
@@ -325,6 +377,9 @@ func finalizeBottomCtx(rect Rect, ctx *PanelBottomIndicatorContext) {
 		ctx.EndEdgePathMaxRunes = max(0, avail-fixed-4)
 	} else {
 		ctx.EndEdgePathMaxRunes = max(0, avail-fixed)
+	}
+	if _, ok := panelBottomEntryCountStartX(rect, *ctx); !ok {
+		ctx.EntryCountLabel = ""
 	}
 }
 
@@ -495,7 +550,8 @@ func drawPanelBottomIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIn
 	// Physical-left dash fill stops before End (Primary) / PhysicalRight (both).
 	leftMax := panelBottomEndEdgeReservedStart(rect, ctx)
 	if ctx.PanelID == SecondaryPanel {
-		leftMax = panelBottomPhysicalRightLastFree(rect, ctx)
+		// The Selected hint sits just left of PhysicalRight, so fill stops before it too.
+		leftMax = panelBottomPhysicalRightLastFree(rect, ctx) - panelBottomStartEdgeUsedWidth(rect, ctx.PanelID, ctx)
 	}
 
 	var startEdge, physicalLeft []panelBottomIndicatorSegment
@@ -547,6 +603,10 @@ func drawPanelBottomIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIn
 	drawPanelBottomEndEdgeIndicators(screen, rect, ctx.PanelID, ctx)
 	drawPanelTopEndEdgeIndicators(screen, rect, ctx.PanelID, ctx)
 	drawPanelPhysicalRightIndicators(screen, rect, ctx)
+	if x, ok := panelBottomEntryCountStartX(rect, ctx); ok && !ctx.ChromeBlocked {
+		primitive.TextOverlay(screen, x, y, utf8.RuneCountInString(ctx.EntryCountLabel), ctx.EntryCountLabel,
+			panelBottomIndicatorStyle(ctx, PanelBottomIndicatorEntryCount))
+	}
 }
 
 // drawPanelBottomStartEdgeIndicators paints corner-anchored segments (Selected).

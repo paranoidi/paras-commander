@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
@@ -307,5 +309,123 @@ func TestDrawPanelBottomIndicatorsJobWriteOnPhysicalRight(t *testing.T) {
 				t.Fatalf("panel %d job_write ends at col %d, want lastIn %d (row=%q)", panelID, rightmost, lastIn, row)
 			}
 		})
+	}
+}
+
+func entryCountTestState(files, dirs int, words ...string) panel.State {
+	entries := []localfs.Entry{{Name: "..", Type: localfs.EntryDirectory}}
+	for i := 0; i < dirs; i++ {
+		entries = append(entries, localfs.Entry{Name: "dir" + words[i%len(words)], Type: localfs.EntryDirectory})
+	}
+	for i := 0; i < files; i++ {
+		entries = append(entries, localfs.Entry{Name: "file" + words[i%len(words)], Type: localfs.EntryFile})
+	}
+	return panel.State{Path: pathloc.MustParse("/tmp"), Entries: entries}
+}
+
+// entryCountBottomRow draws the bottom row of a panel and returns it (interior columns only).
+func entryCountBottomRow(t *testing.T, width int, panelID int, mutate func(*PanelBottomIndicatorContext)) string {
+	t.Helper()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	defer screen.Fini()
+	const height = 8
+	screen.SetSize(width, height)
+	styles := theme.Default()
+	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
+	primitive.Box(screen, primitive.Rect(rect), styles.PanelActiveFrame, primitive.SharpBorder)
+	ctx := PanelBottomIndicatorContext{
+		PanelID:                panelID,
+		SyncDriverPanelID:      -1,
+		QuickViewDriverPanelID: -1,
+		State:                  entryCountTestState(3, 2, "harbor", "willow"),
+		Styles:                 styles,
+		BorderStyle:            styles.PanelActiveFrame,
+		SplitOrientation:       SplitHorizontal,
+	}
+	ctx.EntryCountLabel = panelEntryCountLabel(ctx.State, styles)
+	if mutate != nil {
+		mutate(&ctx)
+	}
+	finalizeBottomCtx(rect, &ctx)
+	drawPanelBottomIndicators(screen, rect, ctx)
+	return tcelltest.TextAt(screen, 1, height-1, width-2)
+}
+
+func TestPanelEntryCountLabel(t *testing.T) {
+	t.Parallel()
+	styles := theme.Default()
+	for _, tc := range []struct {
+		files, dirs int
+		want        string
+	}{
+		{3, 2, " 3f 2d "},
+		{4, 0, " 4f "},
+		{0, 5, " 5d "},
+		{0, 0, ""},
+	} {
+		if got := panelEntryCountLabel(entryCountTestState(tc.files, tc.dirs, "meadow"), styles); got != tc.want {
+			t.Errorf("counts %d/%d = %q, want %q", tc.files, tc.dirs, got, tc.want)
+		}
+	}
+}
+
+func TestEntryCountLeftmostInRightSlot(t *testing.T) {
+	t.Parallel()
+	styles := theme.Default()
+	label := " 3f 2d "
+	syncPrimary := panelSyncIndicatorLabel(PrimaryPanel, SplitHorizontal)
+
+	row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.SyncDriverPanelID = PrimaryPanel })
+	if !strings.HasSuffix(row, "─"+label+"─"+syncPrimary) {
+		t.Fatalf("primary bottom = %q, want a dash, the count, a dash, then sync %q", row, syncPrimary)
+	}
+
+	row = entryCountBottomRow(t, 60, SecondaryPanel, func(c *PanelBottomIndicatorContext) {
+		c.SelectedBottomHint = true
+		c.JobWriteMark, c.JobWriteStatus = true, "running"
+	})
+	tail := "─" + label + "─" + panelSelectedChromePadded + "─" + " " + string(styles.IconFilelistJob()) + " "
+	if !strings.HasSuffix(row, tail) {
+		t.Fatalf("secondary bottom = %q, want it to end with %q (count left of Selected hint)", row, tail)
+	}
+}
+
+func TestEntryCountOmitted(t *testing.T) {
+	t.Parallel()
+	styles := theme.Default()
+	f := styles.IconCountFiles()
+	if row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.EntryCountLabel = "" }); strings.Contains(row, f) {
+		t.Fatalf("config off: bottom = %q, want no count", row)
+	}
+	if row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) {
+		c.State = entryCountTestState(0, 0, "meadow")
+		c.EntryCountLabel = panelEntryCountLabel(c.State, styles)
+	}); strings.Contains(row, f) || strings.Contains(row, styles.IconCountFolders()) {
+		t.Fatalf("zero entries: bottom = %q, want no count", row)
+	}
+	// Narrow: sync (8 cols) leaves no room for the 9-col count plus a dash in a 16-col panel.
+	if row := entryCountBottomRow(t, 16, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.SyncDriverPanelID = PrimaryPanel }); strings.Contains(row, f) {
+		t.Fatalf("narrow panel: bottom = %q, want count dropped", row)
+	}
+	// Wide enough for sync alone but not sync + count.
+	w := len([]rune(panelSyncIndicatorLabel(PrimaryPanel, SplitHorizontal))) + 2 + 2
+	if row := entryCountBottomRow(t, w, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.SyncDriverPanelID = PrimaryPanel }); strings.Contains(row, f) || !strings.Contains(row, "Sync") {
+		t.Fatalf("width %d: bottom = %q, want sync kept and count dropped", w, row)
+	}
+}
+
+func TestEntryCountReservesLeftContent(t *testing.T) {
+	t.Parallel()
+	rect := Rect{Width: 50, Height: 8}
+	ctx := PanelBottomIndicatorContext{
+		PanelID: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
+		Styles: theme.Default(), EntryCountLabel: " 3 x 2 y ",
+	}
+	x, ok := panelBottomEntryCountStartX(rect, ctx)
+	if !ok || panelBottomPhysicalRightLastFree(rect, ctx) != x-1 {
+		t.Fatalf("start %d ok=%v lastFree=%d, want lastFree = start-1", x, ok, panelBottomPhysicalRightLastFree(rect, ctx))
 	}
 }

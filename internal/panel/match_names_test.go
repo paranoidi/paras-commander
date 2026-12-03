@@ -197,3 +197,40 @@ func TestContentHashCountsFollowVisibleTreeRows(t *testing.T) {
 }
 
 func mapPtr2(m map[string]int) uintptr { return reflect.ValueOf(m).Pointer() }
+
+func TestEntryCountsCachedAndTracksListing(t *testing.T) {
+	t.Parallel()
+	s, dir := matchNamesFixture(t, "lantern", "meadow")
+	if err := os.Mkdir(filepath.Join(dir, "orchard"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Refresh(10); err != nil {
+		t.Fatal(err)
+	}
+	if f, d := s.EntryCounts(); f != 2 || d != 1 {
+		t.Fatalf("counts = %d files %d dirs, want 2 1", f, d)
+	}
+	cp := s
+	if cp.entryCounts != s.entryCounts || s.entryCounts.gen != s.matchNamesRowsGen {
+		t.Fatal("counts not cached / shared with State copies")
+	}
+	added := filepath.Join(dir, "harbor")
+	if !s.InsertEntries([]localfs.Entry{{Name: "harbor", Path: added, Type: localfs.EntryFile}}, 10) {
+		t.Fatal("InsertEntries did nothing")
+	}
+	if f, d := s.EntryCounts(); f != 3 || d != 1 {
+		t.Fatalf("after insert = %d files %d dirs, want 3 1", f, d)
+	}
+}
+
+func TestClearEntriesDropsCachedCounts(t *testing.T) {
+	t.Parallel()
+	s, _ := matchNamesFixture(t, "lantern", "meadow")
+	if f, _ := s.EntryCounts(); f != 2 {
+		t.Fatalf("files = %d, want 2", f)
+	}
+	s.ClearEntries()
+	if f, d := s.EntryCounts(); f != 0 || d != 0 {
+		t.Fatalf("after ClearEntries = %d files %d dirs, want 0 0", f, d)
+	}
+}

@@ -47,16 +47,16 @@ func configKeyState(app *App) string {
 	case st.ResetDefaultsConfirm:
 		return fmt.Sprintf("reset-confirm focus=%d", configConfirmIndex(st.ResetDefaultsConfirmFocus))
 	}
-	return fmt.Sprintf("focus=%s nerd=%v zoom=%v stacked=%v mouse=%v mode=%s bar=%s split=[%s|%s|%s] cursors=[%d|%d|%d] msg=%q",
-		configFocusName(st), st.UseNerdfontIcons, st.ZoomActivePanel, st.PaneSplitStacked, st.Mouse, st.ScrollMode, st.PanelScrollbar,
+	return fmt.Sprintf("focus=%s nerd=%v zoom=%v stacked=%v counts=%v mouse=%v mode=%s bar=%s split=[%s|%s|%s] cursors=[%d|%d|%d] msg=%q",
+		configFocusName(st), st.UseNerdfontIcons, st.ZoomActivePanel, st.PaneSplitStacked, st.PanelEntryCounts, st.Mouse, st.ScrollMode, st.PanelScrollbar,
 		st.Split[0].Value, st.Split[1].Value, st.Split[2].Value, st.Split[0].Cursor, st.Split[1].Cursor, st.Split[2].Cursor, app.model.Message)
 }
 
 func configKeyOutcome(app *App, quit bool) string {
 	c := app.config
 	_, statErr := os.Stat(app.paths.ConfigFile)
-	return fmt.Sprintf("quit=%v nerd=%v zoom=%v orientation=%s mouse=%v mode=%s bar=%s split=%v editor-calls=%d file-exists=%v message=%q",
-		quit, c.UI.UseNerdfontIcons, c.UI.Zoom.ActivePanel, c.UI.Zoom.Orientation, c.UI.Mouse, c.UI.Scroll.Mode, c.UI.Scroll.Scrollbar,
+	return fmt.Sprintf("quit=%v nerd=%v zoom=%v orientation=%s counts=%v mouse=%v mode=%s bar=%s split=%v editor-calls=%d file-exists=%v message=%q",
+		quit, c.UI.UseNerdfontIcons, c.UI.Zoom.ActivePanel, c.UI.Zoom.Orientation, c.UI.PanelEntryCounts, c.UI.Mouse, c.UI.Scroll.Mode, c.UI.Scroll.Scrollbar,
 		c.Carousel.Split, *configKeyEditorCalls.get(app), statErr == nil, app.model.Message)
 }
 
@@ -103,18 +103,19 @@ func TestConfigDialogKeyScripts(t *testing.T) {
 		{"enter-radio", "Down Down Down Down Enter Right Enter"},
 		{"enter-ok", "Down Down Down Down Down Down Down Down Down Enter"},
 		{"space-ok", "Space Down Space Tab Tab Tab Tab Tab Tab Space"},
-		{"enter-cancel", "Space Down Down Down Down Down Down Down Down Down Down Right Enter"},
+		{"enter-cancel", "Space Down Down Down Down Down Down Down Down Down Down Down Right Enter"},
 		{"space-cancel", "Space Backtab Right Space"},
 		{"alt-d", "Down Down Down Alt+d"},
 		{"alt-z", "Alt+z"},
 		{"alt-s", "Alt+s Alt+s Alt+s Alt+o"},
 		{"alt-h", "Down Down Down Down Alt+h"},
+		{"alt-f", "Alt+f Alt+o"},
 		{"alt-i", "Alt+i"},
 		{"alt-e", "Alt+e Alt+t"},
 		{"alt-t-n-u-r", "Alt+t Alt+n Alt+u Alt+r"},
 		{"alt-upper", "Alt+D Alt+Z Alt+P"},
 		{"alt-unknown", "Alt+x Alt+q Alt+y Down"},
-		{"alt-from-input", "Down Down Down Down Down Down Down Down Alt+d Alt+p Alt+u"},
+		{"alt-from-input", "Down Down Down Down Down Down Down Down Down Alt+d Alt+p Alt+u"},
 		{"alt-o-applies", "Alt+d Alt+z Alt+o"},
 		{"alt-c-cancels", "Alt+d Alt+c"},
 		{"esc", "Alt+d Esc"},
@@ -122,8 +123,8 @@ func TestConfigDialogKeyScripts(t *testing.T) {
 		{"plain-o", "Alt+d o"},
 		{"plain-c", "Alt+d c"},
 		{"plain-letters", "d z h i e t n u r m p b x Down"},
-		{"plain-o-c-in-input", "Down Down Down Down Down Down Down o c"},
-		{"input-typing", "Down Down Down Down Down Down Down Down x y z Backspace"},
+		{"plain-o-c-in-input", "Down Down Down Down Down Down Down Down o c"},
+		{"input-typing", "Down Down Down Down Down Down Down Down Down x y z Backspace"},
 		{"input-typing-replaces-default", "Tab Tab Tab a"},
 		{"input-cursor", "Tab Tab Tab Left Left Right Home End Delete Backspace"},
 		{"input-second", "Tab Tab Tab Tab 5 0 %"},
@@ -139,7 +140,7 @@ func TestConfigDialogKeyScripts(t *testing.T) {
 		{"input-restore-default", "Tab Tab Tab Backspace Backspace Backspace Ctrl+L"},
 		{"f8-nofile", "F8"},
 		{"f4-stub-confirm", "F4"},
-		{"all-options-then-ok", "Space Down Space Down Space Down Space Down Down Space Down Down Down Space Alt+o"},
+		{"all-options-then-ok", "Space Down Space Down Space Down Space Down Space Down Down Space Down Down Down Space Alt+o"},
 	}
 	runKeyGoldenScripts(t, configKeyDialog("config_nofile", false), scripts)
 	fileScripts := []simpleKeyScript{

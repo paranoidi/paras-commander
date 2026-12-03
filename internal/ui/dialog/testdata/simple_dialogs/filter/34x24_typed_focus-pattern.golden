@@ -13,7 +13,7 @@
   │ Pattern:                   │  
   │ *.mp4                      │  
   │                            │  
-  │ (*) Both 3  2            │  
+  │ (*) Both 3f 2d             │  
   │ [ ] Exclude matches        │  
   ├────────────────────────────┤  
   │     [ OK ]  [ Cancel ]     │  
@@ -49,7 +49,7 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbeeeeefeeeeeeeeeeeeeeeeeeeebbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabgggggbbbdbhhhhhhhbbbbbbbbbbbbaa
+aabgggggbbbdbhhhhhbbbbbbbbbbbbbbaa
 aabbbbbbbdbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbiijiiibbiijiiiiiiibbbbbbaa

@@ -93,7 +93,9 @@ type PanelContext struct {
 	SyncDriverPanelID      int
 	QuickViewDriverPanelID int
 	// FindParked: Find is parked from this panel (bottom-right find icon).
-	FindParked                bool
+	FindParked bool
+	// EntryCounts shows the file/folder count on the bottom border (ui.panel_entry_counts).
+	EntryCounts               bool
 	SplitOrientation          SplitOrientation
 	SelectedBottomHint        bool
 	ShowSelectionSizeOnBottom bool
@@ -231,6 +233,10 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 		JobWriteMark:           jobWriteMark,
 		JobWriteStatus:         jobWriteStatus,
 		FindParked:             ctx.FindParked,
+	}
+	// The rows of a pending load are the previous directory's: show no count until it lands.
+	if ctx.EntryCounts && !state.ListingPending {
+		bottomCtx.EntryCountLabel = panelEntryCountLabel(state, panelStyle.Styles)
 	}
 	finalizeBottomCtx(rect, &bottomCtx)
 	drawPanelBottomIndicators(screen, rect, bottomCtx)

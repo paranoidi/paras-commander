@@ -13,7 +13,7 @@
   │ Pattern:                   │  
   │ lantern                    │  
   │                            │  
-  │ (*) Both 5                │  
+  │ (*) Both 5f                │  
   │ [ ] Case sensitive         │  
   │ [x] Include meta columns   │  
   ├────────────────────────────┤  
@@ -50,7 +50,7 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbddddddddddddddddddddddddddbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabeeeeebbbcbfffbbbbbbbbbbbbbbbbaa
+aabeeeeebbbcbffbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbcbbbbbbbbbbbbbbbbbbbbaa
 aabeeeeebbbbbbbbcbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

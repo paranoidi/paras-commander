@@ -74,6 +74,10 @@ Directories show a summary of their contents. Status is read in the background w
 - `M-g` opens the git menu. Its Filter group limits the panel to Staged, Unstaged, Tracked or Untracked entries. Its Actions group runs **Stage** (`S`), **Unstage** (`U`) and **Untrack** (`R`), the uppercase twins of the matching filter letters; they are the same actions as above, and with chord hints on (F3) the rows show their shortcuts. The filter is dropped when you leave the repository. Its **Commit** row runs `git commit` in your editor (the TUI is suspended meanwhile) when something is staged. **Push** (`P`) and **Pull** (`p`), matching lazygit, run `git push` / `git pull` in the background; credentials must come from an SSH agent or credential helper, since there is no terminal to prompt in.
 - Viewing (`F3`) or quick-viewing a modified file shows its diff; see [Quick view and preview](quick-view-preview.md). `C-M-j` / `C-M-k` jump between changes.
 
+## Entry count
+
+The bottom border of each panel shows how many files and folders the listing holds (rows shown in the current view, the `..` row excluded), for example `12 <file icon> 5 <folder icon>`, or `12f 5d` when Nerd Font icons are off. It sits at the left end of the group of indicators at the right of the border, and a zero count is left out. Every other indicator takes priority, so on a narrow panel the count disappears first. Turn it off with **Show file and folder counts** in the Configuration dialog (Options menu) or `panel_entry_counts` in [config.md](config.md#ui); the colour is the theme's `[panel.status] entry_count` and the icons are `[icons.count]`.
+
 ## Row indicators
 
 Symbols at the end of a name:

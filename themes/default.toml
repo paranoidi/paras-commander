@@ -195,6 +195,7 @@ selected = { fg = "fg" }
 selection_size = { fg = "selected" }
 dotfiles_hidden = { fg = "muted" }
 gitignore = { fg = "muted" }
+entry_count = { fg = "muted" }   # file/folder count in the bottom-border right slot
 stash = { fg = "selected", bold = true }
 find_parked = { fg = "attention", bold = true }   # find dialog parked from this panel
 entry_filter = { fg = "attention", bold = true }
@@ -607,6 +608,10 @@ screen = "\U000F03CC"
 
 [icons.search]
 icon = "\uf002"
+
+[icons.count]                 # file/folder counts: dialog scope counts and the panel bottom-border count
+files = "\uf15b"
+folders = "\uf07b"
 
 [icons.commands]
 # U+F1183 (nf-md-console_line); use 8-digit escape

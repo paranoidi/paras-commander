@@ -55,14 +55,14 @@ func TestConfigDialogMnemonicsUniqueAndVisible(t *testing.T) {
 			t.Fatalf("%q: shortcut %q does not appear in label %q", m.label, string(m.shortcut), m.label)
 		}
 	}
-	if len(seen) != 10 {
-		t.Fatalf("got %d mnemonics, want 10", len(seen))
+	if len(seen) != 11 {
+		t.Fatalf("got %d mnemonics, want 11", len(seen))
 	}
 }
 
 func TestConfigDialogMnemonicsExpectedSet(t *testing.T) {
 	t.Parallel()
-	want := "dzhineutrs"
+	want := "dzhfineutrs"
 	var got strings.Builder
 	for _, m := range configDialogMnemonics() {
 		got.WriteRune(unicode.ToLower(m.shortcut))

@@ -929,3 +929,30 @@ func TestBuiltInThemesListEveryEmbeddedTheme(t *testing.T) {
 		t.Fatalf("BuiltInThemes = %d themes (first %q), want %d embedded with default first", len(choices), choices[0].Name, len(files))
 	}
 }
+
+func TestEntryCountText(t *testing.T) {
+	th := Default()
+	f, d := th.IconCountFiles(), th.IconCountFolders()
+	if f == "" || d == "" {
+		t.Fatalf("default theme lacks [icons.count] glyphs: %q %q", f, d)
+	}
+	for _, tc := range []struct {
+		nerd        bool
+		files, dirs int
+		want        string
+	}{
+		{true, 12, 5, "12 " + f + " 5 " + d},
+		{true, 12, 0, "12 " + f},
+		{true, 0, 5, "5 " + d},
+		{true, 0, 0, ""},
+		{false, 12, 3, "12f 3d"},
+		{false, 12, 0, "12f"},
+		{false, 0, 3, "3d"},
+		{false, 0, 0, ""},
+	} {
+		th.UseNerdfontIcons = tc.nerd
+		if got := th.EntryCountText(tc.files, tc.dirs); got != tc.want {
+			t.Errorf("nerd=%v EntryCountText(%d, %d) = %q, want %q", tc.nerd, tc.files, tc.dirs, got, tc.want)
+		}
+	}
+}

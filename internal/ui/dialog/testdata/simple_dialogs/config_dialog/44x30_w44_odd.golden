@@ -8,6 +8,7 @@
   │ [ ] Use nerdfont icons               │  
   │ [ ] Zoom active panel                │  
   │ [ ] Start in horizontal split mode   │  
+  │ [ ] Show file and folder counts      │  
   ├──────────────────────────────────────┤  
   │ Scroll m… Scrollbar style:           │  
   │ ( ) Mini… ( ) None                   │  
@@ -22,7 +23,6 @@
   ├──────────────────────────────────────┤  
   │          [ OK ]  [ Cancel ]          │  
   └──────────────────────────────────────┘  
-                                            
                                             
                                             
                                             
@@ -46,6 +46,7 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabddddddcdddbbbbbcbbbbbbbbbbbbbbbbbbbbbbbaa
@@ -60,7 +61,6 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbgghgggbbgghgggggggbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

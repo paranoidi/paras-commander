@@ -211,6 +211,8 @@ type Model struct {
 	PanelVolumeInfo string
 	// OtherPanelMatchMarks mirrors ui.other_panel_match_marks (inactive panel marks names present in the active panel).
 	OtherPanelMatchMarks bool
+	// PanelEntryCounts mirrors ui.panel_entry_counts (file/folder count on the panel bottom border).
+	PanelEntryCounts bool
 	// PanelScrollbar mirrors [ui.scroll].scrollbar (none, thumb, bar).
 	PanelScrollbar uiscrollbar.Style
 	// PanelScrollbarInactive mirrors [ui.scroll].scrollbar_inactive.
@@ -1060,6 +1062,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			ActivePanel: model.ActivePanel, OtherPanelPath: side.OtherPanelPath,
 			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewDriverPanelID: quickViewDriver,
 			FindParked:       model.FindParkedOn(side.PanelID),
+			EntryCounts:      model.PanelEntryCounts,
 			SplitOrientation: model.SplitOrientation, SelectedBottomHint: side.SelectedBottomHint,
 			ShowSelectionSizeOnBottom: side.SelectionSizeOnFileBottom,
 			IsTransferTarget:          side.IsTransferTarget,

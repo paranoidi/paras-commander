@@ -176,11 +176,10 @@ func TestScopeCountsForAndRadioNotes(t *testing.T) {
 		return dlg.Item{}
 	}
 	s := GroupSelectState{PatternMode: panel.GroupPatternShell, Scope: panel.ScopeFiles, PreviewShow: true, Preview: ScopeCounts{Files: 12, Dirs: 0, BothDirs: 5}}
-	f, d := styles.IconFile(), styles.IconFolder()
 	for id, want := range map[dlg.ID]string{
-		PatternScopeFiles: "12 " + f,
+		PatternScopeFiles: "12f",
 		PatternScopeDirs:  "",
-		PatternScopeBoth:  "12 " + f + " 5 " + d,
+		PatternScopeBoth:  "12f 5d",
 	} {
 		if got := cell(s, id); got.Note != want || strings.ContainsAny(got.Label, "0123456789") {
 			t.Fatalf("%s label/note = %q/%q, want plain label and note %q", id, got.Label, got.Note, want)

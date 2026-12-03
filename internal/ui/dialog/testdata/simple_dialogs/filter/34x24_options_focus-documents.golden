@@ -13,7 +13,7 @@
   │ Pattern:                   │  
   │ *.zip                      │  
   │ error parsing regexp: mis… │  
-  │ (*) Both 9  1            │  
+  │ (*) Both 9f 1d             │  
   │ [x] Exclude matches        │  
   ├────────────────────────────┤  
   │     [ OK ]  [ Cancel ]     │  
@@ -48,7 +48,7 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbeeeeeeeeeeeeeeeeeeeeeeeeeebbaa
 aabbffffffffffffffffffffffffffbbaa
-aabdddddbbbcbgggggggbbbbbbbbbbbbaa
+aabdddddbbbcbgggggbbbbbbbbbbbbbbaa
 aabdddddbcbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbhhihhhbbhhihhhhhhhbbbbbbaa

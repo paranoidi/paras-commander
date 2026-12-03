@@ -337,9 +337,7 @@ func (a *App) applyOnePanelAsyncLoad(p panelAsyncLoadPayload) bool {
 			// The overlay held the previous directory's rows while this load was in flight
 			// (stale-while-revalidate); don't leave them masquerading as the failed target.
 			pan.Path = p.req.Loc
-			pan.Entries = nil
-			pan.Cursor = 0
-			pan.ScrollOffset = 0
+			pan.ClearEntries()
 		} else {
 			a.setErrorMessage("List failed", p.res.err)
 		}

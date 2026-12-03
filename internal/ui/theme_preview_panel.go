@@ -134,7 +134,7 @@ func drawThemeSampleListing(screen tcell.Screen, rect Rect, active bool, styles 
 	}
 	drawPanel(screen, rect, st,
 		PanelStyleConfig{Styles: styles, ScrollbarStyle: model.PanelScrollbar},
-		PanelContext{PanelID: id, FileListActive: active, CursorRowActive: active, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: id, FileListActive: active, CursorRowActive: active, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1, EntryCounts: true},
 		PanelDisplayConfig{
 			ShowIcons: model.UseNerdfontIcons, Painter: disk, ShowDiskUsage: diskUsage, JobMarks: marks, PinnedPaths: pinned,
 			ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout(), UserHomeDir: "/home/user",

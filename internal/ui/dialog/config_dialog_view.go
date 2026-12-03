@@ -15,6 +15,7 @@ const (
 	ConfigZoom            = dlg.ID("zoom")
 	ConfigHorizontalSplit = dlg.ID("hsplit")
 	ConfigMouse           = dlg.ID("mouse")
+	ConfigEntryCounts     = dlg.ID("entry-counts")
 
 	ConfigConfirmYes = dlg.ID("yes")
 	ConfigConfirmNo  = dlg.ID("no")
@@ -69,6 +70,7 @@ func ConfigDialogView(st ConfigDialogState) dlg.Spec {
 		check(ConfigNerdfont, "Use nerdfont icons", 'd', st.UseNerdfontIcons),
 		check(ConfigZoom, "Zoom active panel", 'z', st.ZoomActivePanel),
 		check(ConfigHorizontalSplit, configDialogHorizontalSplitLabel, 'h', st.PaneSplitStacked),
+		check(ConfigEntryCounts, "Show file and folder counts", 'f', st.PanelEntryCounts),
 		sep,
 	}
 
@@ -136,6 +138,8 @@ func (st *ConfigDialogState) Apply(ev dlg.Event) {
 		st.PaneSplitStacked = !st.PaneSplitStacked
 	case ConfigMouse:
 		st.Mouse = !st.Mouse
+	case ConfigEntryCounts:
+		st.PanelEntryCounts = !st.PanelEntryCounts
 	default:
 		if i, ok := dlg.IDIndex(ev.ID, configScrollModePrefix); ok && i < len(panel.ScrollModeDialogRadios()) {
 			st.ScrollMode = panel.ScrollModeDialogRadios()[i].Mode

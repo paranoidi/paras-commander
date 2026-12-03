@@ -480,6 +480,9 @@ type UIConfig struct {
 	// OtherPanelMatchMarks: when true, each panel marks rows whose name also exists in the other
 	// panel's directory (cyan for the active cursor's name).
 	OtherPanelMatchMarks bool `toml:"other_panel_match_marks"`
+	// PanelEntryCounts: when true, file panels show their file and folder counts on the bottom
+	// border, leftmost in the right-hand slot.
+	PanelEntryCounts bool `toml:"panel_entry_counts"`
 	// VolumeInfo selects the panel title's free-space label (VolumeInfoFull / Medium / Small /
 	// None); unknown values reset to DefaultVolumeInfo in Validate.
 	VolumeInfo string `toml:"volume_info"`
@@ -769,6 +772,7 @@ func Default() Config {
 			NarrowPanelsNameOnly:        DefaultNarrowPanelsNameOnly,
 			TabLabels:                   DefaultTabLabels,
 			OtherPanelMatchMarks:        DefaultOtherPanelMatchMarks,
+			PanelEntryCounts:            DefaultPanelEntryCounts,
 			VolumeInfo:                  DefaultVolumeInfo,
 			OtherCopiesOrientation:      DefaultOtherCopiesOrientation,
 			Tooltips:                    DefaultTooltips,

@@ -203,3 +203,16 @@ func (s State) SelectionListedBytes() int64 {
 func (s State) SelectionHasDirs() bool {
 	return s.selectionHasDirs || len(s.SelectedDirPaths) > 0
 }
+
+// ClearEntries empties the flat listing and resets the cursor and scroll, bumping the row
+// generation so every cache keyed on it (EntryCounts, NamesDirectlyIn, ContentHashCounts) and
+// the path index drop the old rows. Use it instead of assigning Entries = nil.
+func (s *State) ClearEntries() {
+	// ponytail: flat listing only (callers today: the quick-view overlay, never tree layout); clear
+	// TreeRoots / treeRows / TreeExpanded and the tree cursor too if a tree-layout panel calls it.
+	s.Entries = nil
+	s.Cursor = 0
+	s.ScrollOffset = 0
+	s.rebuildListingByPath()
+	s.rebuildFilter()
+}

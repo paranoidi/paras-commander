@@ -788,9 +788,7 @@ func (h *Handler) ApplyQuickViewSlow(p QuickViewSlowPayload) bool {
 		if !ov.ListingPending || ov.ListingPendingPath != p.Path {
 			return false
 		}
-		ov.Entries = nil
-		ov.Cursor = 0
-		ov.ScrollOffset = 0
+		ov.ClearEntries()
 		h.model.QuickViewSlowPath = p.Path
 		return true
 	}

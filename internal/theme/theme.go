@@ -172,6 +172,7 @@ type Theme struct {
 	PanelStatusSelectionSize  tcell.Style
 	PanelStatusOtherPanel     tcell.Style
 	PanelStatusFindParked     tcell.Style
+	PanelStatusEntryCount     tcell.Style
 	// PanelStatusImageSixel/ImageSixelTmux style the bottom-right image-protocol indicator in
 	// the file preview panel (previewpanel.Draw) when the active image is Sixel — ImageSixelTmux
 	// specifically for Sixel-under-tmux, a combination with a known display gap (see
@@ -685,6 +686,7 @@ const (
 	PanelBottomIndicatorKeyQuickView      = "quick_view"
 	PanelBottomIndicatorKeyOtherPanel     = "other_panel"
 	PanelBottomIndicatorKeyFindParked     = "find_parked"
+	PanelBottomIndicatorKeyEntryCount     = "entry_count"
 )
 
 // PanelBottomIndicator returns the style for a file-panel bottom-border segment.
@@ -724,6 +726,17 @@ func (t *Theme) PanelBottomIndicator(id string, fileListActive, chromeBlocked bo
 			return t.PanelStatusFindParked
 		}
 		fallthrough
+	case PanelBottomIndicatorKeyEntryCount:
+		if t.PanelStatusEntryCount != (tcell.Style{}) {
+			return t.PanelStatusEntryCount
+		}
+		if chromeBlocked {
+			return t.PanelBlockedFrame
+		}
+		if fileListActive {
+			return t.PanelActiveFrame
+		}
+		return t.PanelInactiveFrame
 	case PanelBottomIndicatorKeyStash:
 		if t.PanelStatusStash != (tcell.Style{}) {
 			return t.PanelStatusStash
@@ -845,14 +858,14 @@ func (t *Theme) IconWorking() string {
 	return t.icon(IconKeyWorking)
 }
 
-// IconFile returns the generic file icon (e.g. group-select result preview counts) from
-// [icons] file.
+// IconFile returns the generic file icon (list row icons in the pin and find-in-index dialogs)
+// from [icons] file.
 func (t *Theme) IconFile() string {
 	return t.icon(IconKeyFile)
 }
 
-// IconFolder returns the generic folder icon (e.g. group-select result preview counts) from
-// [icons] folder.
+// IconFolder returns the generic folder icon (list row icons in the pin and find-in-index
+// dialogs) from [icons] folder.
 func (t *Theme) IconFolder() string {
 	return t.icon(IconKeyFolder)
 }
@@ -1234,6 +1247,7 @@ var styleKeys = append([]string{
 	"panel.status.selection_size",
 	"panel.status.other_panel",
 	"panel.status.find_parked",
+	"panel.status.entry_count",
 	"panel.status.image_sixel",
 	"panel.status.image_sixel_tmux",
 	"panel.scrollbar.track",
@@ -1973,6 +1987,7 @@ func build(src source) (Theme, error) {
 		PanelStatusGitignore:                styles["panel.status.gitignore"],
 		PanelStatusStash:                    styles["panel.status.stash"],
 		PanelStatusFindParked:               styles["panel.status.find_parked"],
+		PanelStatusEntryCount:               styles["panel.status.entry_count"],
 		PanelStatusEntryFilter:              styles["panel.status.entry_filter"],
 		PanelStatusSelectionSize:            styles["panel.status.selection_size"],
 		PanelStatusOtherPanel:               styles["panel.status.other_panel"],

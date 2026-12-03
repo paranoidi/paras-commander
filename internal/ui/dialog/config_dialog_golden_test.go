@@ -69,7 +69,7 @@ func TestConfigDialogGoldenRender(t *testing.T) {
 	}
 
 	allOn := configGoldenState("zoom")
-	allOn.UseNerdfontIcons, allOn.ZoomActivePanel, allOn.PaneSplitStacked = true, true, true
+	allOn.UseNerdfontIcons, allOn.ZoomActivePanel, allOn.PaneSplitStacked, allOn.PanelEntryCounts = true, true, true, true
 	allOn.ScrollMode, allOn.PanelScrollbar = panel.ScrollModeCenter, uiscrollbar.StyleBar
 	add("all_on", 80, 30, allOn)
 	other := configGoldenState("zoom")

@@ -24,6 +24,12 @@ type hashCountsCache struct {
 	counts map[string]int
 }
 
+// entryCountsCache is a single-entry cache of EntryCounts, shared like matchNamesCache.
+type entryCountsCache struct {
+	gen         uint64
+	files, dirs int
+}
+
 // bumpMatchNamesGen marks the visible rows (Entries, treeRows, filteredIdx) as changed.
 func (s *State) bumpMatchNamesGen() {
 	s.matchNamesRowsGen = matchNamesGen.Add(1)
@@ -89,4 +95,28 @@ func (s *State) ContentHashCounts() map[string]int {
 		*cache = hashCountsCache{gen: s.matchNamesRowsGen, counts: counts}
 	}
 	return counts
+}
+
+// EntryCounts counts the visible rows (filter applied, tree layout: expanded children included)
+// as files and directories, excluding "..". Cached per row generation like NamesDirectlyIn.
+func (s *State) EntryCounts() (files, dirs int) {
+	cache := s.entryCounts
+	cacheable := cache != nil && s.matchNamesRowsGen != 0
+	if cacheable && cache.gen == s.matchNamesRowsGen {
+		return cache.files, cache.dirs
+	}
+	for i := range s.VisibleEntryCount() {
+		e, _, ok := s.VisibleEntry(i)
+		switch {
+		case !ok || e.Name == "..":
+		case e.Type == localfs.EntryDirectory:
+			dirs++
+		default:
+			files++
+		}
+	}
+	if cacheable {
+		*cache = entryCountsCache{gen: s.matchNamesRowsGen, files: files, dirs: dirs}
+	}
+	return files, dirs
 }
