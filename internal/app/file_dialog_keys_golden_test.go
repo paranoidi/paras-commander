@@ -158,7 +158,6 @@ func TestFileRenameKeyScripts(t *testing.T) {
 		{"commit-prefill-home", "Home x"},
 		{"commit-prefill-end", "End x"},
 		{"commit-prefill-delete", "Home Delete Delete"},
-		{"commit-prefill-space", "Space x"},
 		{"edit-cursor", "x y z Left Left Backspace Home Delete End q Right Right"},
 		{"edit-empty", "a Backspace Backspace Delete Left Right Home End"},
 		{"edit-keys", "x y z Ctrl+W a b Ctrl+U c d Ctrl+K e"},

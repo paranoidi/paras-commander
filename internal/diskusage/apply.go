@@ -180,7 +180,7 @@ func (e *Engine) queueRefresh(paths []string) {
 			background:     true,
 		})
 	}
-	e.pushLocked(false, add...)
+	e.pushLocked(add...)
 }
 
 // createdLocked counts a new path, or a file overwritten in place, into its cached ancestors. A

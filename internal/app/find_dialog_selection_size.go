@@ -71,8 +71,7 @@ func (a *App) applyFindDialogSelectionScanNeed(d findDialogSelectionScanNeedPayl
 	if !st.Open || st.MarkedSelGen() != d.Gen {
 		return
 	}
-	need := d.Need
-	fp := strings.Join(need, "\n")
+	fp := strings.Join(d.Need, "\n")
 	if fp == "" {
 		a.findDialogSelectionScanFP = ""
 		return
@@ -82,7 +81,7 @@ func (a *App) applyFindDialogSelectionScanNeed(d findDialogSelectionScanNeedPayl
 	}
 	a.findDialogSelectionScanFP = fp
 	a.disk.engine.StartScanFromListing(
-		need,
+		d.Need,
 		a.disk.ignore,
 		st.PanelID,
 		diskusage.ListingVolumeGate{

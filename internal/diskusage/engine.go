@@ -630,26 +630,29 @@ func (e *Engine) enqueue(job scanJob) {
 		return
 	}
 	e.jobMu.Lock()
-	e.pushLocked(true, job)
+	e.pushLocked(job)
 	e.jobMu.Unlock()
 }
 
-// pushLocked queues jobs, in order, ahead of everything queued (front) or behind it. Their roots
-// are cleaned and a job without an enqueue time is stamped now (a requeued job keeps its own). It
-// wakes the worker and arms the pending marker reveal once for the push. Caller holds jobMu.
-func (e *Engine) pushLocked(front bool, jobs ...scanJob) {
+// pushLocked queues jobs in order: background jobs behind everything queued, the rest ahead of
+// it. Their roots are cleaned and a job without an enqueue time is stamped now (a requeued job
+// keeps its own). It wakes the worker and arms the pending marker reveal once for the push.
+// Caller holds jobMu.
+func (e *Engine) pushLocked(jobs ...scanJob) {
 	now := time.Now()
-	for i := range jobs {
-		jobs[i].childAbs = cleanKeys(jobs[i].childAbs)
-		if jobs[i].enqueuedAt.IsZero() {
-			jobs[i].enqueuedAt = now
+	var front []scanJob
+	for _, j := range jobs {
+		j.childAbs = cleanKeys(j.childAbs)
+		if j.enqueuedAt.IsZero() {
+			j.enqueuedAt = now
+		}
+		if j.background {
+			e.queue = append(e.queue, j)
+		} else {
+			front = append(front, j)
 		}
 	}
-	if front {
-		e.queue = append(jobs, e.queue...)
-	} else {
-		e.queue = append(e.queue, jobs...)
-	}
+	e.queue = append(front, e.queue...)
 	e.jobCond.Signal()
 	e.armPendingReveal()
 }
@@ -693,7 +696,7 @@ func (e *Engine) StartPriorityScan(childAbs []string, shouldIgnore ShouldIgnoreF
 		e.gen.Add(1)
 		cancel = e.sessionCancel
 	}
-	e.pushLocked(true, jobs...)
+	e.pushLocked(jobs...)
 	e.jobMu.Unlock()
 	if cancel != nil {
 		cancel()
@@ -816,10 +819,7 @@ func (e *Engine) runPlanner(ctx context.Context, sess uint64, childAbs []string,
 				continue
 			}
 
-			e.jobMu.Lock()
-			contended := e.contended
-			e.jobMu.Unlock()
-			if !e.walkAndMerge(ctx, sess, jobPath, walkIgnore, contended, background) {
+			if !e.walkAndMerge(ctx, sess, jobPath, walkIgnore, background) {
 				e.mu.Lock()
 				delete(e.activeWalkRoots, jobPath)
 				e.mu.Unlock()
@@ -887,9 +887,12 @@ func (e *Engine) cacheOriginTotal(origin string, walked []string) {
 // mergeClockStride is how many keys walkAndMerge writes between lock-budget clock checks.
 const mergeClockStride = 256
 
-func (e *Engine) walkAndMerge(ctx context.Context, sess uint64, jobPath string, walkIgnore ShouldIgnoreFolder, contended func(string) bool, background bool) bool {
+func (e *Engine) walkAndMerge(ctx context.Context, sess uint64, jobPath string, walkIgnore ShouldIgnoreFolder, background bool) bool {
 	// A root on a volume a job is using walks with one worker; a background walk also sleeps
 	// between slices (pacedReadDir) until the job ends. Decided once per root.
+	e.jobMu.Lock()
+	contended := e.contended
+	e.jobMu.Unlock()
 	walkParams, readDir := e.fsWalk, e.walkReadDir
 	if contended != nil && contended(jobPath) {
 		walkParams.InitialWorkers, walkParams.MaxWorkers = 1, 1

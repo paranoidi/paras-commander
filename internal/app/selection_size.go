@@ -139,8 +139,7 @@ func (a *App) applySelectionScanNeed(d selectionScanNeedPayload) bool {
 	if a.disk.engine == nil {
 		return changed
 	}
-	need := d.Need
-	fp := strings.Join(need, "\n")
+	fp := strings.Join(d.Need, "\n")
 	if fp == "" {
 		a.panelInst(d.PanelID).selectionSizeScanFP = ""
 		return changed
@@ -150,7 +149,7 @@ func (a *App) applySelectionScanNeed(d selectionScanNeedPayload) bool {
 	}
 	a.panelInst(d.PanelID).selectionSizeScanFP = fp
 	a.disk.engine.StartScanFromListing(
-		need,
+		d.Need,
 		a.disk.ignore,
 		d.PanelID,
 		listingVolumeGateForScan(p, a.config.DiskUsage.DescendIntoMountPoints),
