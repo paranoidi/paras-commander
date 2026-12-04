@@ -83,3 +83,16 @@ For keeping the bools:
 Against: the invariant is a rule, not a type. A View enum (`Structure | Flat | Grouped`) touches about 20 production and 30 test sites.
 
 Do it when a fourth mode appears (for example grouping by tag), or when the dialog's View becomes a single three-way radio.
+
+## Config-mirrored model fields are written in several places
+
+Some `ui.Model` fields mirror config values and are written by more than one path:
+- `render()` (`internal/app/render.go`) copies `NarrowPanelsNameOnly`, `OtherPanelMatchMarks`, `PanelEntryCounts`, the zoom percents and the scrollbar style from `a.config` on every frame.
+- `applyConfigToModel` (`internal/app/config_reload.go`) copies `NarrowPanelsNameOnly`, `OtherPanelMatchMarks` and `PanelEntryCounts` again at startup and on reload.
+- The Configuration dialog apply (`internal/app/dialog_settings.go`) sets `PanelEntryCounts` and `PanelScrollbar` directly after updating `a.config`.
+
+Because `render()` runs before every paint, the other writes for those fields do nothing. Nothing is wrong today, since all writers read the same config value. The risk is that a new mirrored field gets added to only one path: if it is only in `applyConfigToModel` and the dialog forgets it, the dialog change shows only after a reload.
+
+The fix is to make `applyConfigToModel` the only writer and call it from the dialog apply. Then remove the per-frame copies from `render()`, and check that every path that changes `a.config` (dialog, reload, keybinding toggles) calls it.
+
+Why it is skipped: it touches every mirrored field at once and needs every `a.config` writer audited. Fixing one field (such as `PanelEntryCounts`) on its own would make it different from its neighbours. The duplicate writes cost a few assignments per frame. Do it when a mirrored field goes stale after a settings change, or when the next config-mirrored field is added.
