@@ -25,8 +25,7 @@ const (
 	PanelBottomIndicatorQuickView      PanelBottomIndicatorID = "quick_view"
 	PanelBottomIndicatorOtherPanel     PanelBottomIndicatorID = "other_panel"
 	PanelBottomIndicatorFindParked     PanelBottomIndicatorID = "find_parked"
-	// PanelBottomIndicatorEntryCount is style-only: the count is not a registry segment (see
-	// panelBottomEntryCountStartX).
+	// PanelBottomIndicatorEntryCount is the padded file/folder count (" 12 X 5 Y ").
 	PanelBottomIndicatorEntryCount PanelBottomIndicatorID = "entry_count"
 )
 
@@ -46,6 +45,9 @@ const (
 	PanelBottomEdgePhysicalRight
 	// PanelBottomEdgeEnd is the panel-relative end corner (sync, quick view, hidden other path).
 	PanelBottomEdgeEnd
+	// PanelBottomEdgeRightInner is the innermost cluster of the physical-right side: left of
+	// Primary's End / Secondary's Selected hint, which both sit left of PhysicalRight.
+	PanelBottomEdgeRightInner
 )
 
 // PanelBottomIndicatorContext carries panel chrome inputs for visibility and styling.
@@ -79,35 +81,43 @@ type PanelBottomIndicatorContext struct {
 	JobWriteStatus string
 	// FindParked shows the parked-find icon (Model.FindParkedOn).
 	FindParked bool
-	// EntryCountLabel is the padded file/folder count (" 12 X 5 Y "), empty when off, zero or
-	// dropped by finalizeBottomCtx for lack of room.
-	EntryCountLabel string
+	// EntryCounts shows the file/folder count segment (ui.panel_entry_counts).
+	EntryCounts bool
+	// Layout is the placement finalizeBottomCtx computed; the drawers and the cursor-name span
+	// read it instead of recomputing.
+	Layout panelBottomLayout
 }
 
 type panelBottomIndicatorSpec struct {
-	ID    PanelBottomIndicatorID
-	Edge  PanelBottomEdge
+	ID   PanelBottomIndicatorID
+	Edge PanelBottomEdge
+	// Order positions the segment within its edge (higher is further from the edge's anchor).
 	Order int
+	// Drop is the row-wide drop priority when space runs short: the highest Drop goes first.
+	Drop int
 }
 
-// panelBottomIndicatorRegistry is the single source of truth for segment order.
+// panelBottomIndicatorRegistry is the single source of truth for segment order, edge and drop
+// priority.
 var panelBottomIndicatorRegistry = []panelBottomIndicatorSpec{
-	{ID: PanelBottomIndicatorSelected, Edge: PanelBottomEdgeStart, Order: 0},
-	{ID: PanelBottomIndicatorDotfilesHidden, Edge: PanelBottomEdgePhysicalLeft, Order: 0},
-	{ID: PanelBottomIndicatorGitignore, Edge: PanelBottomEdgePhysicalLeft, Order: 1},
-	{ID: PanelBottomIndicatorStash, Edge: PanelBottomEdgePhysicalLeft, Order: 2},
-	{ID: PanelBottomIndicatorEntryFilter, Edge: PanelBottomEdgePhysicalLeft, Order: 4},
-	{ID: PanelBottomIndicatorFindParked, Edge: PanelBottomEdgePhysicalRight, Order: 0},
-	{ID: PanelBottomIndicatorJobWrite, Edge: PanelBottomEdgePhysicalRight, Order: 1},
-	{ID: PanelBottomIndicatorSync, Edge: PanelBottomEdgeEnd, Order: 0},
-	{ID: PanelBottomIndicatorQuickView, Edge: PanelBottomEdgeEnd, Order: 0},
-	{ID: PanelBottomIndicatorOtherPanel, Edge: PanelBottomEdgeEnd, Order: 1},
+	{ID: PanelBottomIndicatorSelected, Edge: PanelBottomEdgeStart, Order: 0, Drop: 2},
+	{ID: PanelBottomIndicatorDotfilesHidden, Edge: PanelBottomEdgePhysicalLeft, Order: 0, Drop: 5},
+	{ID: PanelBottomIndicatorGitignore, Edge: PanelBottomEdgePhysicalLeft, Order: 1, Drop: 6},
+	{ID: PanelBottomIndicatorStash, Edge: PanelBottomEdgePhysicalLeft, Order: 2, Drop: 7},
+	{ID: PanelBottomIndicatorEntryFilter, Edge: PanelBottomEdgePhysicalLeft, Order: 4, Drop: 8},
+	{ID: PanelBottomIndicatorFindParked, Edge: PanelBottomEdgePhysicalRight, Order: 0, Drop: 3},
+	{ID: PanelBottomIndicatorJobWrite, Edge: PanelBottomEdgePhysicalRight, Order: 1, Drop: 4},
+	{ID: PanelBottomIndicatorSync, Edge: PanelBottomEdgeEnd, Order: 0, Drop: 0},
+	{ID: PanelBottomIndicatorQuickView, Edge: PanelBottomEdgeEnd, Order: 0, Drop: 1},
+	{ID: PanelBottomIndicatorOtherPanel, Edge: PanelBottomEdgeEnd, Order: 1, Drop: 9},
+	{ID: PanelBottomIndicatorEntryCount, Edge: PanelBottomEdgeRightInner, Order: 0, Drop: 10},
 }
 
 type panelBottomIndicatorSegment struct {
 	ID    PanelBottomIndicatorID
 	Edge  PanelBottomEdge
 	Order int
+	Drop  int
 	Label string
 	Style tcell.Style
 }
@@ -146,6 +156,9 @@ func panelBottomIndicatorVisible(id PanelBottomIndicatorID, ctx PanelBottomIndic
 		return ctx.QuickViewDriverPanelID == ctx.PanelID
 	case PanelBottomIndicatorOtherPanel:
 		return ctx.HideInactivePanel && ctx.PanelID == ctx.ActivePanel && ctx.OtherPanelPath != ""
+	case PanelBottomIndicatorEntryCount:
+		// The rows of a pending load are the previous directory's: show no count until it lands.
+		return ctx.EntryCounts && !ctx.State.ListingPending
 	default:
 		return false
 	}
@@ -185,6 +198,13 @@ func panelBottomIndicatorLabel(id PanelBottomIndicatorID, ctx PanelBottomIndicat
 		return panelQuickViewIndicatorLabel(ctx.PanelID, ctx.SplitOrientation, ctx.ShowIcons)
 	case PanelBottomIndicatorOtherPanel:
 		return panelOtherPanelIndicatorLabel(ctx.PanelID, ctx)
+	case PanelBottomIndicatorEntryCount:
+		// Empty when both counts are zero (the ".." row is excluded).
+		files, dirs := ctx.State.EntryCounts()
+		if text := ctx.Styles.EntryCountText(files, dirs); text != "" {
+			return " " + text + " "
+		}
+		return ""
 	default:
 		return ""
 	}
@@ -192,70 +212,6 @@ func panelBottomIndicatorLabel(id PanelBottomIndicatorID, ctx PanelBottomIndicat
 
 func panelDotfilesHiddenChromePadded(styles *theme.Theme) string {
 	return " " + styles.IconHiddenDotfiles() + " "
-}
-
-// panelBottomPhysicalLeftChainStartX is the first column for the physical-left chain after any
-// selections-hint offset (preserves legacy layout when cross-dir selections use the corner).
-func panelBottomPhysicalLeftChainStartX(rect Rect, selectedBottomHint bool) int {
-	x := rect.X + 1
-	if selectedBottomHint {
-		selPadW := utf8.RuneCountInString(panelSelectedChromePadded)
-		x += 1 + selPadW
-	}
-	return x
-}
-
-func panelBottomEndEdgeSegments(ctx PanelBottomIndicatorContext) []panelBottomIndicatorSegment {
-	return panelBottomEdgeSegments(ctx, PanelBottomEdgeEnd)
-}
-
-func panelBottomPhysicalRightSegments(ctx PanelBottomIndicatorContext) []panelBottomIndicatorSegment {
-	return panelBottomEdgeSegments(ctx, PanelBottomEdgePhysicalRight)
-}
-
-func panelBottomEdgeSegments(ctx PanelBottomIndicatorContext, edge PanelBottomEdge) []panelBottomIndicatorSegment {
-	var out []panelBottomIndicatorSegment
-	for _, spec := range panelBottomIndicatorRegistry {
-		if spec.Edge != edge {
-			continue
-		}
-		if !panelBottomIndicatorVisible(spec.ID, ctx) {
-			continue
-		}
-		label := panelBottomIndicatorLabel(spec.ID, ctx)
-		if label == "" {
-			continue
-		}
-		out = append(out, panelBottomIndicatorSegment{
-			ID:    spec.ID,
-			Edge:  spec.Edge,
-			Order: spec.Order,
-			Label: label,
-			Style: panelBottomIndicatorStyle(ctx, spec.ID),
-		})
-	}
-	sort.SliceStable(out, func(i, j int) bool {
-		return out[i].Order < out[j].Order
-	})
-	return out
-}
-
-// panelBottomEndEdgeTotalWidth returns rune width reserved on the End edge for all visible segments.
-func panelBottomEndEdgeTotalWidth(ctx PanelBottomIndicatorContext) int {
-	return panelBottomSegmentsTotalWidth(panelBottomEndEdgeSegments(ctx))
-}
-
-// panelBottomPhysicalRightTotalWidth returns rune width of all visible PhysicalRight segments.
-func panelBottomPhysicalRightTotalWidth(ctx PanelBottomIndicatorContext) int {
-	return panelBottomSegmentsTotalWidth(panelBottomPhysicalRightSegments(ctx))
-}
-
-func panelBottomSegmentsTotalWidth(segs []panelBottomIndicatorSegment) int {
-	total := 0
-	for _, seg := range segs {
-		total += utf8.RuneCountInString(seg.Label)
-	}
-	return total
 }
 
 // panelBottomEdgeAvailableWidth is interior bottom-row width minus center selection-size reserve.
@@ -267,91 +223,29 @@ func panelBottomEdgeAvailableWidth(rect Rect, ctx PanelBottomIndicatorContext) i
 	return max(0, w)
 }
 
-// panelBottomPhysicalRightLastFree returns the last interior column that left/center content may
-// use before PhysicalRight overlays (always on the bottom row for both panels).
-func panelBottomPhysicalRightLastFree(rect Rect, ctx PanelBottomIndicatorContext) int {
-	lastIn := rect.X + rect.Width - 2
-	labelW := panelBottomPhysicalRightTotalWidth(ctx)
-	if labelW > rect.Width-2 {
-		labelW = 0
-	}
-	return lastIn - labelW - panelBottomEntryCountReservedWidth(ctx)
+// panelBottomPlaced is one segment with its resolved screen position.
+type panelBottomPlaced struct {
+	Seg  panelBottomIndicatorSegment
+	X, Y int
+	// Dash paints a border dash at X-1 (separator toward the left corner).
+	Dash bool
+	// DashAfter paints a border dash right after the label (the gap toward the corner side).
+	DashAfter bool
 }
 
-// panelBottomEntryCountReservedWidth is the width the entry count takes on the bottom row: its
-// label plus one border dash separating it from the rest of the right slot (or the corner).
-func panelBottomEntryCountReservedWidth(ctx PanelBottomIndicatorContext) int {
-	if ctx.EntryCountLabel == "" {
-		return 0
-	}
-	return utf8.RuneCountInString(ctx.EntryCountLabel) + 1
-}
-
-// panelEntryCountLabel is the padded file/folder count of the visible listing rows (the ".."
-// row excluded); empty when both are zero.
-func panelEntryCountLabel(state panel.State, styles *theme.Theme) string {
-	files, dirs := state.EntryCounts()
-	text := styles.EntryCountText(files, dirs)
-	if text == "" {
-		return ""
-	}
-	return " " + text + " "
-}
-
-// panelBottomRightSlotUsedWidth is the width the right slot's other content takes, counted from
-// the physical-right interior column: PhysicalRight, plus the End edge on Primary or the Start
-// edge (Selected hint) on Secondary. The entry count sits immediately left of it.
-func panelBottomRightSlotUsedWidth(rect Rect, ctx PanelBottomIndicatorContext) int {
-	used := panelBottomPhysicalRightTotalWidth(ctx)
-	if ctx.PanelID == SecondaryPanel {
-		return used + panelBottomStartEdgeUsedWidth(rect, ctx.PanelID, ctx)
-	}
-	return used + panelBottomEndEdgeTotalWidth(ctx)
-}
-
-// panelBottomEntryCountStartX is the single source of the entry count's first column. ok is
-// false when there is no label or it would not leave a border dash to its left (or would touch
-// the centered selection-size label): the count gives way to every other segment.
-func panelBottomEntryCountStartX(rect Rect, ctx PanelBottomIndicatorContext) (x int, ok bool) {
-	w := panelBottomEntryCountReservedWidth(ctx)
-	if w == 0 {
-		return 0, false
-	}
-	x = rect.X + rect.Width - 1 - panelBottomRightSlotUsedWidth(rect, ctx) - w
-	if x < rect.X+2 || (ctx.SelectionSizeCenterEnd > 0 && x <= ctx.SelectionSizeCenterEnd+1) {
-		return 0, false
-	}
-	return x, true
-}
-
-// panelBottomEndEdgeReservedStart returns the last column physical-left / center content may use
-// on the bottom interior row before End-edge (and PhysicalRight) overlays. For Secondary when End
-// paints on the left, the return is the last column of those left End overlays (callers that need
-// the right-side free limit also consult panelBottomPhysicalRightLastFree).
-func panelBottomEndEdgeReservedStart(rect Rect, ctx PanelBottomIndicatorContext) int {
-	rightFree := panelBottomPhysicalRightLastFree(rect, ctx)
-	if !panelEndEdgeOnBottomRow(ctx.PanelID, ctx.SplitOrientation) {
-		return rightFree
-	}
-	labelW := panelBottomEndEdgeTotalWidth(ctx)
-	if labelW == 0 || labelW > rect.Width-2 {
-		return rightFree
-	}
-	var endReserved int
-	if ctx.PanelID == SecondaryPanel {
-		endReserved = rect.X + labelW
-	} else {
-		// Primary End sits immediately left of PhysicalRight.
-		endReserved = rightFree - labelW
-	}
-	if ctx.SelectionSizeCenterStart > 0 && endReserved > ctx.SelectionSizeCenterStart-1 {
-		endReserved = ctx.SelectionSizeCenterStart - 1
-	}
-	return endReserved
+// panelBottomLayout is the one placement of every visible segment on a panel's frame rows.
+type panelBottomLayout struct {
+	Placed []panelBottomPlaced
+	// LeftEnd is the last bottom-row column the left cluster holds: after a PhysicalLeft chain it
+	// includes one trailing separator column. rect.X when the cluster is empty.
+	LeftEnd int
+	// RightStart is the first bottom-row column the right cluster holds (the corner column,
+	// rect.X+rect.Width-1, when empty). The free middle is LeftEnd+1 .. RightStart-1.
+	RightStart int
 }
 
 // finalizeBottomCtx computes the derived fields of ctx that depend on rect:
-// SelectionSizeLabel centering and EndEdgePathMaxRunes path budget.
+// SelectionSizeLabel centering, EndEdgePathMaxRunes path budget and the Layout.
 func finalizeBottomCtx(rect Rect, ctx *PanelBottomIndicatorContext) {
 	if ctx.SelectionSizeLabel != "" {
 		padded, startX, endX, ok := panelSelectionSizeCenterLayout(rect, ctx.SelectionSizeLabel)
@@ -363,24 +257,23 @@ func finalizeBottomCtx(rect Rect, ctx *PanelBottomIndicatorContext) {
 		}
 	}
 	avail := panelBottomEdgeAvailableWidth(rect, *ctx)
-	fixed := panelBottomPhysicalRightTotalWidth(*ctx)
+	// fixed is what the other-panel path label shares the row with (the label itself is sized
+	// from the remainder, so it is not counted).
+	fixed := 0
 	for _, spec := range panelBottomIndicatorRegistry {
-		if spec.Edge != PanelBottomEdgeEnd || spec.ID == PanelBottomIndicatorOtherPanel {
+		if spec.ID == PanelBottomIndicatorOtherPanel || (spec.Edge != PanelBottomEdgeEnd && spec.Edge != PanelBottomEdgePhysicalRight) {
 			continue
 		}
-		if !panelBottomIndicatorVisible(spec.ID, *ctx) {
-			continue
+		if panelBottomIndicatorVisible(spec.ID, *ctx) {
+			fixed += utf8.RuneCountInString(panelBottomIndicatorLabel(spec.ID, *ctx))
 		}
-		fixed += utf8.RuneCountInString(panelBottomIndicatorLabel(spec.ID, *ctx))
 	}
 	if ctx.HideInactivePanel && ctx.PanelID == ctx.ActivePanel && ctx.OtherPanelPath != "" {
 		ctx.EndEdgePathMaxRunes = max(0, avail-fixed-4)
 	} else {
 		ctx.EndEdgePathMaxRunes = max(0, avail-fixed)
 	}
-	if _, ok := panelBottomEntryCountStartX(rect, *ctx); !ok {
-		ctx.EntryCountLabel = ""
-	}
+	ctx.Layout = layoutPanelBottom(rect, *ctx)
 }
 
 // collectPanelBottomIndicators returns visible segments sorted by edge then order.
@@ -398,6 +291,7 @@ func collectPanelBottomIndicators(ctx PanelBottomIndicatorContext) []panelBottom
 			ID:    spec.ID,
 			Edge:  spec.Edge,
 			Order: spec.Order,
+			Drop:  spec.Drop,
 			Label: label,
 			Style: panelBottomIndicatorStyle(ctx, spec.ID),
 		})
@@ -411,232 +305,166 @@ func collectPanelBottomIndicators(ctx PanelBottomIndicatorContext) []panelBottom
 	return out
 }
 
-// dropPanelBottomIndicatorsForWidth removes lowest-priority segments on an edge until the
-// listed segments fit in maxCols (each segment needs a leading dash except the first on PhysicalLeft when offset already drew one — handled by caller).
-func dropPanelBottomIndicatorsForWidth(segs []panelBottomIndicatorSegment, maxCols int, leadingDash bool) []panelBottomIndicatorSegment {
-	if maxCols <= 0 || len(segs) == 0 {
-		return nil
+// dropHighestDrop returns segs without the segment of highest Drop (the last one on a tie).
+func dropHighestDrop(segs []panelBottomIndicatorSegment) []panelBottomIndicatorSegment {
+	drop := 0
+	for i, seg := range segs {
+		if seg.Drop >= segs[drop].Drop {
+			drop = i
+		}
 	}
-	for len(segs) > 0 {
-		need := 0
-		if leadingDash {
-			need++
-		}
-		for i, seg := range segs {
-			if i > 0 || leadingDash {
-				need++
-			}
-			need += utf8.RuneCountInString(seg.Label)
-		}
-		if need <= maxCols {
-			return segs
-		}
-		// Drop highest Order on this edge (last in stable sort for same edge).
-		drop := len(segs) - 1
-		for i := len(segs) - 2; i >= 0; i-- {
-			if segs[i].Order >= segs[drop].Order {
-				drop = i
-			}
-		}
-		segs = append(segs[:drop], segs[drop+1:]...)
-	}
-	return nil
+	return append(segs[:drop:drop], segs[drop+1:]...)
 }
 
-// drawPanelEndEdgeIndicators paints End-edge registry segments on a frame row (top or bottom).
-func drawPanelEndEdgeIndicators(screen tcell.Screen, rect Rect, panelID int, ctx PanelBottomIndicatorContext, y int) {
-	if ctx.ChromeBlocked {
-		return
+// layoutPanelBottom decides every visible segment's column once, dropping segments in Drop
+// order until the row fits. Primary's left cluster is Start then PhysicalLeft and its right
+// cluster PhysicalRight, End, RightInner (corner inward); Secondary's left is End then
+// PhysicalLeft and its right PhysicalRight, Start, RightInner. A stacked Secondary's End edge
+// sits on the top row and takes no bottom-row space.
+func layoutPanelBottom(rect Rect, ctx PanelBottomIndicatorContext) panelBottomLayout {
+	lay := panelBottomLayout{LeftEnd: rect.X, RightStart: rect.X + rect.Width - 1}
+	if rect.Width <= 4 || rect.Height < 2 {
+		return lay
 	}
-	segs := panelBottomEndEdgeSegments(ctx)
-	if len(segs) == 0 {
-		return
-	}
-	available := panelBottomEdgeAvailableWidth(rect, ctx)
-	totalW := panelBottomEndEdgeTotalWidth(ctx)
-	if totalW > available {
-		segs = dropPanelBottomIndicatorsForWidth(segs, available, false)
-	}
-	if len(segs) == 0 {
-		return
-	}
-	if panelID == SecondaryPanel {
-		// End edge on the inner-left; higher Order extends toward physical right.
-		x := rect.X + 1
-		for _, seg := range segs {
-			w := utf8.RuneCountInString(seg.Label)
-			if x+w-1 > rect.X+rect.Width-2 {
-				return
-			}
-			primitive.TextOverlay(screen, x, y, w, seg.Label, seg.Style)
-			x += w
+	var bottom, top []panelBottomIndicatorSegment
+	for _, seg := range collectPanelBottomIndicators(ctx) {
+		if seg.Edge == PanelBottomEdgeEnd && panelEndEdgeOnTopRow(ctx.PanelID, ctx.SplitOrientation) {
+			top = append(top, seg)
+		} else {
+			bottom = append(bottom, seg)
 		}
-		return
 	}
-	// Primary panel: anchor left of PhysicalRight (or at physical right when none); higher Order
-	// is rightmost within the End block.
-	prW := 0
-	if y == rect.Y+rect.Height-1 {
-		prW = panelBottomPhysicalRightTotalWidth(ctx)
-	}
-	x := rect.X + rect.Width - 1 - prW
-	for i := len(segs) - 1; i >= 0; i-- {
-		seg := segs[i]
-		w := utf8.RuneCountInString(seg.Label)
-		x -= w
-		if x < rect.X+1 {
-			return
+	for {
+		placed, ok := placePanelBottom(rect, ctx, bottom)
+		if ok || len(bottom) == 0 {
+			lay = placed
+			break
 		}
-		primitive.TextOverlay(screen, x, y, w, seg.Label, seg.Style)
+		bottom = dropHighestDrop(bottom)
 	}
+	for len(top) > 0 && panelBottomSegmentsWidth(top) > rect.Width-2 {
+		top = dropHighestDrop(top)
+	}
+	x := rect.X + 1
+	for _, seg := range top {
+		lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x, Y: rect.Y})
+		x += utf8.RuneCountInString(seg.Label)
+	}
+	return lay
 }
 
-// drawPanelBottomEndEdgeIndicators paints End-edge registry segments on the bottom frame row.
-func drawPanelBottomEndEdgeIndicators(screen tcell.Screen, rect Rect, panelID int, ctx PanelBottomIndicatorContext) {
-	if !panelEndEdgeOnBottomRow(panelID, ctx.SplitOrientation) {
-		return
+func panelBottomSegmentsWidth(segs []panelBottomIndicatorSegment) int {
+	total := 0
+	for _, seg := range segs {
+		total += utf8.RuneCountInString(seg.Label)
 	}
-	drawPanelEndEdgeIndicators(screen, rect, panelID, ctx, rect.Y+rect.Height-1)
+	return total
 }
 
-// drawPanelTopEndEdgeIndicators paints End-edge registry segments on the top frame row (stacked secondary).
-func drawPanelTopEndEdgeIndicators(screen tcell.Screen, rect Rect, panelID int, ctx PanelBottomIndicatorContext) {
-	if !panelEndEdgeOnTopRow(panelID, ctx.SplitOrientation) {
-		return
-	}
-	drawPanelEndEdgeIndicators(screen, rect, panelID, ctx, rect.Y)
-}
-
-// drawPanelPhysicalRightIndicators paints PhysicalRight registry segments on the bottom frame row
-// of both panels (physical right interior, independent of End-edge secondary-top behavior).
-func drawPanelPhysicalRightIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIndicatorContext) {
-	if ctx.ChromeBlocked {
-		return
-	}
-	segs := panelBottomPhysicalRightSegments(ctx)
-	if len(segs) == 0 {
-		return
-	}
-	available := panelBottomEdgeAvailableWidth(rect, ctx)
-	totalW := panelBottomPhysicalRightTotalWidth(ctx)
-	if totalW > available {
-		segs = dropPanelBottomIndicatorsForWidth(segs, available, false)
-	}
-	if len(segs) == 0 {
-		return
-	}
+// placePanelBottom arranges segs on the bottom row and reports whether both clusters fit: the
+// left cluster's last label column stays left of the right cluster (one free column more when the
+// entry count is present, so it never touches content) and clear of the selection-size span.
+func placePanelBottom(rect Rect, ctx PanelBottomIndicatorContext, segs []panelBottomIndicatorSegment) (lay panelBottomLayout, fits bool) {
 	y := rect.Y + rect.Height - 1
-	// Anchor at physical right border; higher Order is rightmost (at the corner).
-	x := rect.X + rect.Width - 1
-	for i := len(segs) - 1; i >= 0; i-- {
-		seg := segs[i]
-		w := utf8.RuneCountInString(seg.Label)
-		x -= w
-		if x < rect.X+1 {
-			return
+	byEdge := func(edge PanelBottomEdge) []panelBottomIndicatorSegment {
+		var out []panelBottomIndicatorSegment
+		for _, seg := range segs {
+			if seg.Edge == edge {
+				out = append(out, seg)
+			}
 		}
-		primitive.TextOverlay(screen, x, y, w, seg.Label, seg.Style)
+		return out
 	}
+	leftEdges := []PanelBottomEdge{PanelBottomEdgeStart, PanelBottomEdgePhysicalLeft}
+	rightEdges := []PanelBottomEdge{PanelBottomEdgePhysicalRight, PanelBottomEdgeEnd, PanelBottomEdgeRightInner}
+	if ctx.PanelID == SecondaryPanel {
+		leftEdges = []PanelBottomEdge{PanelBottomEdgeEnd, PanelBottomEdgePhysicalLeft}
+		rightEdges = []PanelBottomEdge{PanelBottomEdgePhysicalRight, PanelBottomEdgeStart, PanelBottomEdgeRightInner}
+	}
+
+	// Left cluster, corner inward: End is flush, the others are dash-separated.
+	x := rect.X + 1
+	chain := false
+	for _, edge := range leftEdges {
+		for _, seg := range byEdge(edge) {
+			w := utf8.RuneCountInString(seg.Label)
+			if edge == PanelBottomEdgeEnd {
+				lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x, Y: y})
+				x += w
+				continue
+			}
+			lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x + 1, Y: y, Dash: true})
+			x += 1 + w
+			chain = chain || edge == PanelBottomEdgePhysicalLeft
+		}
+	}
+	lastLeft := x - 1
+	lay.LeftEnd = lastLeft
+	if chain {
+		lay.LeftEnd++
+	}
+
+	// Right cluster, corner inward; higher Order sits nearer the corner. Start and RightInner
+	// keep a one-dash gap toward the corner side.
+	pos := rect.X + rect.Width - 1
+	for _, edge := range rightEdges {
+		gap := edge == PanelBottomEdgeStart || edge == PanelBottomEdgeRightInner
+		list := byEdge(edge)
+		for i := len(list) - 1; i >= 0; i-- {
+			end := pos
+			if gap {
+				end--
+			}
+			px := end - utf8.RuneCountInString(list[i].Label)
+			lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: list[i], X: px, Y: y, DashAfter: gap})
+			pos = px
+		}
+	}
+	lay.RightStart = pos
+
+	room := 1
+	if len(byEdge(PanelBottomEdgeRightInner)) > 0 {
+		room = 2
+	}
+	fits = lay.RightStart-lastLeft >= room
+	if ctx.SelectionSizeCenterStart > 0 {
+		fits = fits && lastLeft < ctx.SelectionSizeCenterStart && lay.RightStart-ctx.SelectionSizeCenterEnd >= room
+	}
+	return lay, fits
 }
 
-// drawPanelBottomIndicators paints Start-edge, PhysicalLeft-edge, End-edge, and PhysicalRight segments.
+// drawPanelBottomIndicators paints the layout: each placed segment with its separator dashes,
+// and dashes across the free middle after a PhysicalLeft chain. While ChromeBlocked only the left
+// cluster's Start and PhysicalLeft segments paint.
 func drawPanelBottomIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIndicatorContext) {
 	if rect.Width <= 4 || rect.Height < 2 {
 		return
 	}
-	all := collectPanelBottomIndicators(ctx)
-	y := rect.Y + rect.Height - 1
-	lastIn := rect.X + rect.Width - 2
-	// Physical-left dash fill stops before End (Primary) / PhysicalRight (both).
-	leftMax := panelBottomEndEdgeReservedStart(rect, ctx)
-	if ctx.PanelID == SecondaryPanel {
-		// The Selected hint sits just left of PhysicalRight, so fill stops before it too.
-		leftMax = panelBottomPhysicalRightLastFree(rect, ctx) - panelBottomStartEdgeUsedWidth(rect, ctx.PanelID, ctx)
+	lay := ctx.Layout
+	chain := false
+	for _, p := range lay.Placed {
+		chain = chain || p.Seg.Edge == PanelBottomEdgePhysicalLeft
 	}
-
-	var startEdge, physicalLeft []panelBottomIndicatorSegment
-	for _, seg := range all {
-		switch seg.Edge {
-		case PanelBottomEdgeStart:
-			startEdge = append(startEdge, seg)
-		case PanelBottomEdgePhysicalLeft:
-			physicalLeft = append(physicalLeft, seg)
+	if chain {
+		limit := lay.RightStart - 1
+		if ctx.SelectionSizeCenterStart > 0 {
+			limit = min(limit, ctx.SelectionSizeCenterStart-1)
+		}
+		for x := lay.LeftEnd; x <= limit; x++ {
+			screen.SetContent(x, rect.Y+rect.Height-1, '─', nil, ctx.BorderStyle)
 		}
 	}
-
-	drawPanelBottomStartEdgeIndicators(screen, rect, ctx, y, lastIn, startEdge)
-
-	if len(physicalLeft) > 0 {
-		x := panelBottomPhysicalLeftChainStartX(rect, ctx.SelectedBottomHint)
-		if x <= leftMax {
-			leadingDash := !ctx.SelectedBottomHint
-			maxCols := leftMax - x + 1
-			if ctx.SelectionSizeCenterStart > 0 {
-				maxCols = min(maxCols, ctx.SelectionSizeCenterStart-x)
-			}
-			physicalLeft = dropPanelBottomIndicatorsForWidth(physicalLeft, maxCols, leadingDash)
-			if len(physicalLeft) > 0 {
-				screen.SetContent(x, y, '─', nil, ctx.BorderStyle)
-				x++
-				for i, seg := range physicalLeft {
-					if i > 0 {
-						if x > leftMax {
-							break
-						}
-						screen.SetContent(x, y, '─', nil, ctx.BorderStyle)
-						x++
-					}
-					padW := utf8.RuneCountInString(seg.Label)
-					if x+padW-1 > leftMax {
-						break
-					}
-					primitive.TextOverlay(screen, x, y, padW, seg.Label, seg.Style)
-					x += padW
-				}
-				for xi := x; xi <= leftMax; xi++ {
-					screen.SetContent(xi, y, '─', nil, ctx.BorderStyle)
-				}
-			}
-		}
-	}
-
-	drawPanelBottomEndEdgeIndicators(screen, rect, ctx.PanelID, ctx)
-	drawPanelTopEndEdgeIndicators(screen, rect, ctx.PanelID, ctx)
-	drawPanelPhysicalRightIndicators(screen, rect, ctx)
-	if x, ok := panelBottomEntryCountStartX(rect, ctx); ok && !ctx.ChromeBlocked {
-		primitive.TextOverlay(screen, x, y, utf8.RuneCountInString(ctx.EntryCountLabel), ctx.EntryCountLabel,
-			panelBottomIndicatorStyle(ctx, PanelBottomIndicatorEntryCount))
-	}
-}
-
-// drawPanelBottomStartEdgeIndicators paints corner-anchored segments (Selected).
-func drawPanelBottomStartEdgeIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIndicatorContext, y, lastIn int, segs []panelBottomIndicatorSegment) {
-	if len(segs) == 0 {
-		return
-	}
-	available := panelBottomEdgeAvailableWidth(rect, ctx)
-	segs = dropPanelBottomIndicatorsForWidth(segs, available, true)
-	prW := panelBottomPhysicalRightTotalWidth(ctx)
-	for _, seg := range segs {
-		padW := utf8.RuneCountInString(seg.Label)
-		need := 1 + padW
-		if need > available {
+	for _, p := range lay.Placed {
+		if ctx.ChromeBlocked && p.Seg.Edge != PanelBottomEdgeStart && p.Seg.Edge != PanelBottomEdgePhysicalLeft {
 			continue
 		}
-		if ctx.PanelID == SecondaryPanel {
-			// Physical right outer corner holds job_write; Selected sits just left of it.
-			xTitle := lastIn - padW - prW
-			if xTitle < rect.X+1 {
-				continue
-			}
-			primitive.TextOverlay(screen, xTitle, y, padW, seg.Label, seg.Style)
-			if prW == 0 {
-				screen.SetContent(lastIn, y, '─', nil, ctx.BorderStyle)
-			}
-			continue
+		w := utf8.RuneCountInString(p.Seg.Label)
+		if p.Dash {
+			screen.SetContent(p.X-1, p.Y, '─', nil, ctx.BorderStyle)
 		}
-		x0 := rect.X + 1
-		screen.SetContent(x0, y, '─', nil, ctx.BorderStyle)
-		primitive.TextOverlay(screen, x0+1, y, padW, seg.Label, seg.Style)
+		primitive.TextOverlay(screen, p.X, p.Y, w, p.Seg.Label, p.Seg.Style)
+		if p.DashAfter {
+			screen.SetContent(p.X+w, p.Y, '─', nil, ctx.BorderStyle)
+		}
 	}
 }

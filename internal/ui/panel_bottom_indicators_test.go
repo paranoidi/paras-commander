@@ -45,61 +45,6 @@ func TestCollectPanelBottomIndicatorsOrder(t *testing.T) {
 	}
 }
 
-func TestDropPanelBottomIndicatorsForWidthDropsHigherOrderFirst(t *testing.T) {
-	t.Parallel()
-	segs := []panelBottomIndicatorSegment{
-		{ID: PanelBottomIndicatorGitignore, Order: 0, Label: " Gitignore "},
-	}
-	narrow := dropPanelBottomIndicatorsForWidth(segs, 5, true)
-	if len(narrow) != 0 {
-		t.Fatalf("narrow drop = %+v, want empty", narrow)
-	}
-	wide := dropPanelBottomIndicatorsForWidth(segs, 20, true)
-	if len(wide) != 1 {
-		t.Fatalf("wide drop = %+v, want one segment", wide)
-	}
-}
-
-func TestPanelBottomEndEdgeReservedStartReservesSyncOnLeftDriver(t *testing.T) {
-	t.Parallel()
-	rect := Rect{X: 0, Y: 0, Width: 40, Height: 10}
-	ctx := PanelBottomIndicatorContext{
-		Styles:                 &theme.Theme{},
-		PanelID:                PrimaryPanel,
-		SyncDriverPanelID:      PrimaryPanel,
-		QuickViewDriverPanelID: -1,
-	}
-	endX := panelBottomEndEdgeReservedStart(rect, ctx)
-	lastIn := rect.X + rect.Width - 2
-	syncW := len([]rune(panelSyncIndicatorLabel(PrimaryPanel, SplitHorizontal)))
-	want := lastIn - syncW
-	if endX != want {
-		t.Fatalf("endX = %d, want %d", endX, want)
-	}
-}
-
-func TestPanelBottomEndEdgeSegmentsOrdersOtherPanelLast(t *testing.T) {
-	t.Parallel()
-	ctx := PanelBottomIndicatorContext{
-		PanelID:                PrimaryPanel,
-		ActivePanel:            PrimaryPanel,
-		HideInactivePanel:      true,
-		OtherPanelPath:         "/var/log",
-		UserHomeDir:            "",
-		SyncDriverPanelID:      PrimaryPanel,
-		QuickViewDriverPanelID: -1,
-		EndEdgePathMaxRunes:    20,
-		Styles:                 theme.Default(),
-	}
-	end := panelBottomEndEdgeSegments(ctx)
-	if len(end) != 2 {
-		t.Fatalf("len = %d, want sync + other_panel", len(end))
-	}
-	if end[0].ID != PanelBottomIndicatorSync || end[1].ID != PanelBottomIndicatorOtherPanel {
-		t.Fatalf("order = %+v, want sync then other_panel", end)
-	}
-}
-
 func TestPanelBottomIndicatorStyleHonorsGitignoreAndDotfilesTheme(t *testing.T) {
 	t.Parallel()
 	status := tcell.StyleDefault.Foreground(tcell.ColorRed)
@@ -138,17 +83,6 @@ func TestPanelBottomIndicatorStyleUsesThemeAndFrame(t *testing.T) {
 	wantGit := styles.PanelBottomIndicator(theme.PanelBottomIndicatorKeyGitignore, true, false)
 	if got := panelBottomIndicatorStyle(ctx, PanelBottomIndicatorGitignore); got != wantGit {
 		t.Fatalf("gitignore style = %v, want %v", got, wantGit)
-	}
-}
-
-func TestPanelBottomPhysicalLeftChainStartXOffsetWithSelectionsHint(t *testing.T) {
-	t.Parallel()
-	rect := Rect{X: 10, Y: 0, Width: 30, Height: 8}
-	x := panelBottomPhysicalLeftChainStartX(rect, true)
-	selPadW := len([]rune(panelSelectedChromePadded))
-	want := rect.X + 1 + 1 + selPadW
-	if x != want {
-		t.Fatalf("x = %d, want %d", x, want)
 	}
 }
 
@@ -345,7 +279,7 @@ func entryCountBottomRow(t *testing.T, width int, panelID int, mutate func(*Pane
 		BorderStyle:            styles.PanelActiveFrame,
 		SplitOrientation:       SplitHorizontal,
 	}
-	ctx.EntryCountLabel = panelEntryCountLabel(ctx.State, styles)
+	ctx.EntryCounts = true
 	if mutate != nil {
 		mutate(&ctx)
 	}
@@ -354,7 +288,7 @@ func entryCountBottomRow(t *testing.T, width int, panelID int, mutate func(*Pane
 	return tcelltest.TextAt(screen, 1, height-1, width-2)
 }
 
-func TestPanelEntryCountLabel(t *testing.T) {
+func TestEntryCountLabel(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
 	for _, tc := range []struct {
@@ -366,9 +300,22 @@ func TestPanelEntryCountLabel(t *testing.T) {
 		{0, 5, " 5d "},
 		{0, 0, ""},
 	} {
-		if got := panelEntryCountLabel(entryCountTestState(tc.files, tc.dirs, "meadow"), styles); got != tc.want {
+		ctx := PanelBottomIndicatorContext{State: entryCountTestState(tc.files, tc.dirs, "meadow"), Styles: styles}
+		if got := panelBottomIndicatorLabel(PanelBottomIndicatorEntryCount, ctx); got != tc.want {
 			t.Errorf("counts %d/%d = %q, want %q", tc.files, tc.dirs, got, tc.want)
 		}
+	}
+}
+
+func TestEntryCountHiddenWhileListingPending(t *testing.T) {
+	t.Parallel()
+	ctx := PanelBottomIndicatorContext{State: entryCountTestState(3, 2, "meadow"), Styles: theme.Default(), EntryCounts: true}
+	if !panelBottomIndicatorVisible(PanelBottomIndicatorEntryCount, ctx) {
+		t.Fatal("count hidden without a pending load")
+	}
+	ctx.State.ListingPending = true
+	if panelBottomIndicatorVisible(PanelBottomIndicatorEntryCount, ctx) {
+		t.Fatal("count shown while the listing is pending")
 	}
 }
 
@@ -397,12 +344,11 @@ func TestEntryCountOmitted(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
 	f := styles.IconCountFiles()
-	if row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.EntryCountLabel = "" }); strings.Contains(row, f) {
+	if row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.EntryCounts = false }); strings.Contains(row, f) {
 		t.Fatalf("config off: bottom = %q, want no count", row)
 	}
 	if row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) {
 		c.State = entryCountTestState(0, 0, "meadow")
-		c.EntryCountLabel = panelEntryCountLabel(c.State, styles)
 	}); strings.Contains(row, f) || strings.Contains(row, styles.IconCountFolders()) {
 		t.Fatalf("zero entries: bottom = %q, want no count", row)
 	}
@@ -417,15 +363,206 @@ func TestEntryCountOmitted(t *testing.T) {
 	}
 }
 
-func TestEntryCountReservesLeftContent(t *testing.T) {
-	t.Parallel()
-	rect := Rect{Width: 50, Height: 8}
-	ctx := PanelBottomIndicatorContext{
-		PanelID: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
-		Styles: theme.Default(), EntryCountLabel: " 3 x 2 y ",
+// layoutTestCtx is a context with every kind of segment visible for the panel.
+func layoutTestCtx(panelID int, orientation SplitOrientation) PanelBottomIndicatorContext {
+	styles := theme.Default()
+	state := entryCountTestState(3, 2, "harbor", "willow")
+	state.GitignoreActive = true
+	state.DotfilesHiddenActive = true
+	return PanelBottomIndicatorContext{
+		PanelID:                panelID,
+		State:                  state,
+		SelectedBottomHint:     true,
+		SyncDriverPanelID:      panelID,
+		QuickViewDriverPanelID: -1,
+		Styles:                 styles,
+		BorderStyle:            styles.PanelActiveFrame,
+		SplitOrientation:       orientation,
+		JobWriteMark:           true,
+		JobWriteStatus:         "running",
+		EntryCounts:            true,
 	}
-	x, ok := panelBottomEntryCountStartX(rect, ctx)
-	if !ok || panelBottomPhysicalRightLastFree(rect, ctx) != x-1 {
-		t.Fatalf("start %d ok=%v lastFree=%d, want lastFree = start-1", x, ok, panelBottomPhysicalRightLastFree(rect, ctx))
+}
+
+// layoutCells maps each bottom-row column to the placed segment (or -1) holding it, failing the
+// test when two segments overlap or one leaves the interior.
+func layoutCells(t *testing.T, rect Rect, lay panelBottomLayout) map[int]PanelBottomIndicatorID {
+	t.Helper()
+	cells := map[int]PanelBottomIndicatorID{}
+	for _, p := range lay.Placed {
+		if p.Y != rect.Y+rect.Height-1 {
+			continue
+		}
+		w := len([]rune(p.Seg.Label))
+		if p.X < rect.X+1 || p.X+w-1 > rect.X+rect.Width-2 {
+			t.Fatalf("%s at %d..%d leaves the interior of %+v", p.Seg.ID, p.X, p.X+w-1, rect)
+		}
+		for x := p.X; x < p.X+w; x++ {
+			if prev, dup := cells[x]; dup {
+				t.Fatalf("column %d held by both %s and %s", x, prev, p.Seg.ID)
+			}
+			cells[x] = p.Seg.ID
+		}
+	}
+	return cells
+}
+
+func TestLayoutPanelBottomClusters(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name        string
+		panelID     int
+		orientation SplitOrientation
+		wantOrder   []PanelBottomIndicatorID // left to right on the bottom row
+		wantTopSync bool
+	}{
+		{"primary horizontal", PrimaryPanel, SplitHorizontal, []PanelBottomIndicatorID{
+			PanelBottomIndicatorSelected, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSync, PanelBottomIndicatorJobWrite}, false},
+		{"primary vertical", PrimaryPanel, SplitVertical, []PanelBottomIndicatorID{
+			PanelBottomIndicatorSelected, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSync, PanelBottomIndicatorJobWrite}, false},
+		{"secondary horizontal", SecondaryPanel, SplitHorizontal, []PanelBottomIndicatorID{
+			PanelBottomIndicatorSync, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSelected, PanelBottomIndicatorJobWrite}, false},
+		{"secondary vertical", SecondaryPanel, SplitVertical, []PanelBottomIndicatorID{
+			PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSelected, PanelBottomIndicatorJobWrite}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			rect := Rect{X: 5, Y: 2, Width: 90, Height: 8}
+			lay := layoutPanelBottom(rect, layoutTestCtx(tc.panelID, tc.orientation))
+			cells := layoutCells(t, rect, lay)
+			var got []PanelBottomIndicatorID
+			for x := rect.X + 1; x <= rect.X+rect.Width-2; x++ {
+				if id, ok := cells[x]; ok && (len(got) == 0 || got[len(got)-1] != id) {
+					got = append(got, id)
+				}
+			}
+			if fmt.Sprint(got) != fmt.Sprint(tc.wantOrder) {
+				t.Fatalf("bottom row order = %v, want %v", got, tc.wantOrder)
+			}
+			var topSync bool
+			for _, p := range lay.Placed {
+				if p.Seg.ID == PanelBottomIndicatorSync && p.Y == rect.Y {
+					topSync = true
+				}
+			}
+			if topSync != tc.wantTopSync {
+				t.Fatalf("sync on top row = %v, want %v", topSync, tc.wantTopSync)
+			}
+		})
+	}
+}
+
+// Secondary on a horizontal split paints Sync (End) and the PhysicalLeft chain from the same
+// corner; they must sit side by side rather than overlap.
+func TestSecondaryHorizontalSyncAndGitignoreDoNotOverlap(t *testing.T) {
+	t.Parallel()
+	row := entryCountBottomRow(t, 60, SecondaryPanel, func(c *PanelBottomIndicatorContext) {
+		c.SyncDriverPanelID = SecondaryPanel
+		c.State.GitignoreActive = true
+		c.EntryCounts = false
+	})
+	want := panelSyncIndicatorLabel(SecondaryPanel, SplitHorizontal) + "─" + panelGitignoreChromePadded
+	if !strings.HasPrefix(row, want) {
+		t.Fatalf("bottom = %q, want it to start with %q", row, want)
+	}
+}
+
+// The entry count drops before any other segment as the panel narrows, and every width stays
+// overlap free.
+func TestLayoutPanelBottomDropsEntryCountFirst(t *testing.T) {
+	t.Parallel()
+	for _, panelID := range []int{PrimaryPanel, SecondaryPanel} {
+		for _, orientation := range []SplitOrientation{SplitHorizontal, SplitVertical} {
+			full := layoutTestCtx(panelID, orientation)
+			countDroppedAlone := false
+			for width := 120; width >= 5; width-- {
+				rect := Rect{Width: width, Height: 8}
+				lay := layoutPanelBottom(rect, full)
+				layoutCells(t, rect, lay)
+				placed := map[PanelBottomIndicatorID]bool{}
+				for _, p := range lay.Placed {
+					placed[p.Seg.ID] = true
+				}
+				missing := 0
+				for _, seg := range collectPanelBottomIndicators(full) {
+					if !placed[seg.ID] {
+						missing++
+					}
+				}
+				if !placed[PanelBottomIndicatorEntryCount] && missing == 1 {
+					countDroppedAlone = true
+				}
+				if placed[PanelBottomIndicatorEntryCount] && missing > 0 {
+					t.Fatalf("panel %d %v width %d: count kept while %d other segment(s) dropped", panelID, orientation, width, missing)
+				}
+			}
+			if !countDroppedAlone {
+				t.Errorf("panel %d %v: no width drops only the count", panelID, orientation)
+			}
+		}
+	}
+}
+
+// The count keeps a free column on both sides of the centered selection-size label.
+func TestLayoutPanelBottomCountClearsSelectionSpan(t *testing.T) {
+	t.Parallel()
+	for _, panelID := range []int{PrimaryPanel, SecondaryPanel} {
+		for width := 20; width <= 100; width++ {
+			rect := Rect{Width: width, Height: 8}
+			ctx := layoutTestCtx(panelID, SplitHorizontal)
+			ctx.SelectedBottomHint = false
+			ctx.SelectionSizeLabel = "3 items (1 KiB)"
+			finalizeBottomCtx(rect, &ctx)
+			layoutCells(t, rect, ctx.Layout)
+			for _, p := range ctx.Layout.Placed {
+				w := len([]rune(p.Seg.Label))
+				if ctx.SelectionSizeCenterStart <= 0 {
+					continue
+				}
+				if p.X+w-1 >= ctx.SelectionSizeCenterStart && p.X <= ctx.SelectionSizeCenterEnd {
+					t.Fatalf("panel %d width %d: %s overlaps the selection span", panelID, width, p.Seg.ID)
+				}
+				if p.Seg.ID == PanelBottomIndicatorEntryCount && p.X-1 <= ctx.SelectionSizeCenterEnd && p.X > ctx.SelectionSizeCenterStart {
+					t.Fatalf("panel %d width %d: count touches the selection span", panelID, width)
+				}
+			}
+		}
+	}
+}
+
+// The cursor-name span is exactly the free gap between the clusters.
+func TestPanelBottomCenterOverlaySpanIsFreeGap(t *testing.T) {
+	t.Parallel()
+	for _, panelID := range []int{PrimaryPanel, SecondaryPanel} {
+		for _, orientation := range []SplitOrientation{SplitHorizontal, SplitVertical} {
+			for _, width := range []int{40, 60, 90} {
+				rect := Rect{X: 3, Width: width, Height: 8}
+				ctx := layoutTestCtx(panelID, orientation)
+				finalizeBottomCtx(rect, &ctx)
+				cells := layoutCells(t, rect, ctx.Layout)
+				start, end, ok := panelBottomCenterOverlaySpan(ctx)
+				if !ok {
+					if width >= 90 {
+						t.Fatalf("panel %d %v width %d: no span", panelID, orientation, width)
+					}
+					continue
+				}
+				for x := start; x <= end; x++ {
+					if id, held := cells[x]; held {
+						t.Fatalf("panel %d %v width %d: span %d..%d covers %s at %d", panelID, orientation, width, start, end, id, x)
+					}
+				}
+				if _, held := cells[start-1]; start-1 > rect.X && !held && start-1 != ctx.Layout.LeftEnd {
+					t.Fatalf("panel %d %v width %d: column %d before the span is neither held nor the chain separator", panelID, orientation, width, start-1)
+				}
+				if _, held := cells[end+1]; end+1 < rect.X+rect.Width-1 && !held {
+					t.Fatalf("panel %d %v width %d: column %d after the span is free", panelID, orientation, width, end+1)
+				}
+			}
+		}
 	}
 }

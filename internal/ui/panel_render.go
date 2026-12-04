@@ -233,10 +233,7 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 		JobWriteMark:           jobWriteMark,
 		JobWriteStatus:         jobWriteStatus,
 		FindParked:             ctx.FindParked,
-	}
-	// The rows of a pending load are the previous directory's: show no count until it lands.
-	if ctx.EntryCounts && !state.ListingPending {
-		bottomCtx.EntryCountLabel = panelEntryCountLabel(state, panelStyle.Styles)
+		EntryCounts:            ctx.EntryCounts,
 	}
 	finalizeBottomCtx(rect, &bottomCtx)
 	drawPanelBottomIndicators(screen, rect, bottomCtx)
@@ -342,7 +339,7 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	if selectionSizeLabel != "" {
 		drawPanelBottomSelectionSize(screen, rect, ctx.PanelID, bottomCtx)
 	} else {
-		drawPanelCursorNameHintForState(screen, rect, ctx.PanelID, state, bottomCtx, ctx.FileListActive, ctx.ChromeBlocked, titleStyle, display.ShowIcons, nameWidth, display.JobMarks, ctx.CursorNameHintFallbackOut, ctx.CursorNameHintPinnedOut)
+		drawPanelCursorNameHintForState(screen, rect, state, bottomCtx, ctx.FileListActive, ctx.ChromeBlocked, titleStyle, display.ShowIcons, nameWidth, display.JobMarks, ctx.CursorNameHintFallbackOut, ctx.CursorNameHintPinnedOut)
 	}
 }
 
@@ -951,7 +948,7 @@ func drawPanelCarousel(screen tcell.Screen, p panelCarouselParams) bool {
 	if selectionSizeLabel != "" {
 		drawPanelBottomSelectionSize(screen, rect, ctx.PanelID, bottomCtx)
 	} else {
-		drawPanelCursorNameHintForState(screen, rect, ctx.PanelID, state, bottomCtx, ctx.FileListActive, ctx.ChromeBlocked, titleStyle, display.ShowIcons, panelcarousel.CenterNameWidth(rect, display.CarouselLayout, state, display.ShowIcons, plan.ShowChild, panelStyle.ScrollbarStyle, visibleRows, measuredFitWidth, meta.Width), display.JobMarks, ctx.CursorNameHintFallbackOut, ctx.CursorNameHintPinnedOut)
+		drawPanelCursorNameHintForState(screen, rect, state, bottomCtx, ctx.FileListActive, ctx.ChromeBlocked, titleStyle, display.ShowIcons, panelcarousel.CenterNameWidth(rect, display.CarouselLayout, state, display.ShowIcons, plan.ShowChild, panelStyle.ScrollbarStyle, visibleRows, measuredFitWidth, meta.Width), display.JobMarks, ctx.CursorNameHintFallbackOut, ctx.CursorNameHintPinnedOut)
 	}
 	return true
 }

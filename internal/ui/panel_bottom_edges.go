@@ -5,11 +5,6 @@ func panelEndEdgeOnTopRow(panelID int, orientation SplitOrientation) bool {
 	return orientation == SplitVertical && panelID == SecondaryPanel
 }
 
-// panelEndEdgeOnBottomRow reports whether end-edge indicators paint on the bottom frame row.
-func panelEndEdgeOnBottomRow(panelID int, orientation SplitOrientation) bool {
-	return !panelEndEdgeOnTopRow(panelID, orientation)
-}
-
 func panelSyncIndicatorLabel(panelID int, orientation SplitOrientation) string {
 	if panelID == SecondaryPanel {
 		if orientation == SplitVertical {

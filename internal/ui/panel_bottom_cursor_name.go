@@ -47,107 +47,11 @@ func entryListingFullName(entry localfs.Entry, showFileIcons bool) string {
 }
 
 // panelBottomCenterOverlaySpan returns the inclusive horizontal span on the bottom interior row
-// where a centered cursor-name overlay may be painted without covering indicator labels.
-func panelBottomCenterOverlaySpan(rect Rect, panelID int, ctx PanelBottomIndicatorContext) (startX, endX int, ok bool) {
-	firstIn := rect.X + 1
-	lastIn := rect.X + rect.Width - 2
-	if lastIn < firstIn {
-		return 0, 0, false
-	}
-	endReserved := panelBottomEndEdgeReservedStart(rect, ctx)
-	rightFree := panelBottomPhysicalRightLastFree(rect, ctx)
-
-	if panelID == SecondaryPanel {
-		leftBound := firstIn
-		if panelBottomEndEdgeTotalWidth(ctx) > 0 && endReserved < lastIn {
-			leftBound = endReserved + 1
-		}
-		leftBound = max(leftBound, panelBottomPhysicalLeftChainEndX(rect, ctx, leftBound, rightFree)+1)
-		rightBound := rightFree - panelBottomStartEdgeUsedWidth(rect, panelID, ctx)
-		if ctx.SelectionSizeCenterEnd > 0 {
-			rightBound = min(rightBound, ctx.SelectionSizeCenterEnd)
-		}
-		if leftBound > rightBound {
-			return 0, 0, false
-		}
-		return leftBound, rightBound, true
-	}
-
-	leftBound := panelBottomStartEdgeEndX(rect, panelID, ctx, firstIn) + 1
-	rightBound := min(endReserved, rightFree)
-	leftBound = max(leftBound, panelBottomPhysicalLeftChainEndX(rect, ctx, leftBound, rightBound)+1)
-
-	if leftBound > rightBound {
-		return 0, 0, false
-	}
-	return leftBound, rightBound, true
-}
-
-func panelBottomStartEdgeEndX(rect Rect, panelID int, ctx PanelBottomIndicatorContext, firstIn int) int {
-	used := panelBottomStartEdgeUsedWidth(rect, panelID, ctx)
-	if used == 0 {
-		return firstIn - 1
-	}
-	if panelID == SecondaryPanel {
-		return rect.X + rect.Width - 2
-	}
-	return firstIn + used - 1
-}
-
-func panelBottomStartEdgeUsedWidth(rect Rect, panelID int, ctx PanelBottomIndicatorContext) int {
-	var startEdge []panelBottomIndicatorSegment
-	for _, seg := range collectPanelBottomIndicators(ctx) {
-		if seg.Edge == PanelBottomEdgeStart {
-			startEdge = append(startEdge, seg)
-		}
-	}
-	available := panelBottomEdgeAvailableWidth(rect, ctx)
-	startEdge = dropPanelBottomIndicatorsForWidth(startEdge, available, true)
-	if len(startEdge) == 0 {
-		return 0
-	}
-	padW := utf8.RuneCountInString(startEdge[0].Label)
-	return 1 + padW
-}
-
-func panelBottomPhysicalLeftChainEndX(rect Rect, ctx PanelBottomIndicatorContext, minX, maxX int) int {
-	var physicalLeft []panelBottomIndicatorSegment
-	for _, seg := range collectPanelBottomIndicators(ctx) {
-		if seg.Edge == PanelBottomEdgePhysicalLeft {
-			physicalLeft = append(physicalLeft, seg)
-		}
-	}
-	if len(physicalLeft) == 0 {
-		return minX - 1
-	}
-	x := panelBottomPhysicalLeftChainStartX(rect, ctx.SelectedBottomHint)
-	if x > maxX {
-		return minX - 1
-	}
-	maxCols := maxX - x + 1
-	if ctx.SelectionSizeCenterStart > 0 {
-		maxCols = min(maxCols, ctx.SelectionSizeCenterStart-x)
-	}
-	leadingDash := !ctx.SelectedBottomHint
-	physicalLeft = dropPanelBottomIndicatorsForWidth(physicalLeft, maxCols, leadingDash)
-	if len(physicalLeft) == 0 {
-		return minX - 1
-	}
-	if ctx.SelectedBottomHint {
-		x++
-	} else {
-		x++
-	}
-	for i, seg := range physicalLeft {
-		if i > 0 {
-			x++
-		}
-		x += utf8.RuneCountInString(seg.Label)
-	}
-	if x < minX {
-		return minX - 1
-	}
-	return x
+// where a centered cursor-name overlay may be painted without covering indicator labels: the free
+// middle of the finalized layout.
+func panelBottomCenterOverlaySpan(ctx PanelBottomIndicatorContext) (startX, endX int, ok bool) {
+	startX, endX = ctx.Layout.LeftEnd+1, ctx.Layout.RightStart-1
+	return startX, endX, startX <= endX
 }
 
 // CursorNameHintFallback holds the active panel cursor name when it must be shown above
@@ -202,7 +106,6 @@ func setCursorNameHintPinned(out *string, value string) {
 func drawPanelBottomCursorNameHint(
 	screen tcell.Screen,
 	rect Rect,
-	panelID int,
 	state panel.State,
 	ctx PanelBottomIndicatorContext,
 	fileListActive bool,
@@ -223,7 +126,7 @@ func drawPanelBottomCursorNameHint(
 		if state.CursorNameHintPinned == "" {
 			return
 		}
-		paintOrFallbackCursorNameHint(screen, rect, panelID, ctx, state.CursorNameHintPinned, titleStyle, fallbackOut)
+		paintOrFallbackCursorNameHint(screen, rect, ctx, state.CursorNameHintPinned, titleStyle, fallbackOut)
 		return
 	}
 	entry, _, ok := state.VisibleEntry(state.Cursor)
@@ -240,20 +143,19 @@ func drawPanelBottomCursorNameHint(
 		setCursorNameHintPinned(pinnedOut, "")
 		return
 	}
-	paintOrFallbackCursorNameHint(screen, rect, panelID, ctx, fullName, titleStyle, fallbackOut)
+	paintOrFallbackCursorNameHint(screen, rect, ctx, fullName, titleStyle, fallbackOut)
 	setCursorNameHintPinned(pinnedOut, fullName)
 }
 
 func paintOrFallbackCursorNameHint(
 	screen tcell.Screen,
 	rect Rect,
-	panelID int,
 	ctx PanelBottomIndicatorContext,
 	fullName string,
 	titleStyle tcell.Style,
 	fallbackOut *CursorNameHintFallback,
 ) {
-	startX, endX, spanOK := panelBottomCenterOverlaySpan(rect, panelID, ctx)
+	startX, endX, spanOK := panelBottomCenterOverlaySpan(ctx)
 	if spanOK {
 		y := rect.Y + rect.Height - 1
 		if paintPanelBottomCursorNameOverlay(screen, startX, endX, y, fullName, titleStyle, ctx.BorderStyle) {
@@ -299,7 +201,6 @@ func drawScreenCenteredCursorNameHint(screen tcell.Screen, rect Rect, fullName s
 func drawPanelCursorNameHintForState(
 	screen tcell.Screen,
 	rect Rect,
-	panelID int,
 	state panel.State,
 	ctx PanelBottomIndicatorContext,
 	fileListActive bool,
@@ -312,7 +213,7 @@ func drawPanelCursorNameHintForState(
 	pinnedOut *string,
 ) {
 	if state.CursorNameHintCoalesce {
-		drawPanelBottomCursorNameHint(screen, rect, panelID, state, ctx, fileListActive, chromeBlocked, titleStyle, showIcons, nameWidth, panellist.RowSuffix{}, ctx.Styles, fallbackOut, pinnedOut)
+		drawPanelBottomCursorNameHint(screen, rect, state, ctx, fileListActive, chromeBlocked, titleStyle, showIcons, nameWidth, panellist.RowSuffix{}, ctx.Styles, fallbackOut, pinnedOut)
 		return
 	}
 	entry, _, ok := state.VisibleEntry(state.Cursor)
@@ -327,5 +228,5 @@ func drawPanelCursorNameHintForState(
 		NewFileTier:      state.NewFileMarkTier(entry),
 		SubtreeSelection: subtreeMark,
 	}
-	drawPanelBottomCursorNameHint(screen, rect, panelID, state, ctx, fileListActive, chromeBlocked, titleStyle, showIcons, nameWidth, suffix, ctx.Styles, fallbackOut, pinnedOut)
+	drawPanelBottomCursorNameHint(screen, rect, state, ctx, fileListActive, chromeBlocked, titleStyle, showIcons, nameWidth, suffix, ctx.Styles, fallbackOut, pinnedOut)
 }
