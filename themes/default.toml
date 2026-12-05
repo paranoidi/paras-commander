@@ -44,6 +44,7 @@ button_bg = "black"           # face of an unfocused dialog button
 button_focus_bg = "cyan"      # face of the focused dialog button
 file_cursor_bg = "cyan"       # cursor row of an active file list (panels, duplicate finder)
 file_cursor_dim = "black"     # cursor row of an inactive, carousel-inactive or blocked panel
+row_hover_bg = "black"        # file-list row under the mouse pointer
 highlight_bg = "bright_blue"  # clickable part of the hovered footer entry, disk usage cursor on a selected row, mount mark
 usage_cursor_bg = "bright_cyan"  # disk usage bar on the active panel's cursor row
 range_bg = "bright_black"     # rows covered by a pending range select
@@ -150,6 +151,7 @@ cursor.range.base = { fg = "ink", bg = "selected", icon = "ink" }  # cursor row 
 cursor.range.selected = { fg = "ink", bg = "selected", bold = true, icon = "ink" }
 range.base = { bg = "range_bg" }   # other rows a pending range select covers; background only, rows keep their text colors
 range.unselect = { bg = "range_unselect_bg" }  # same, for a mouse drag that unselects them
+hover = { bg = "row_hover_bg" }  # row under the mouse pointer: the inactive cursor treatment on this background
 directory = { fg = "directory", bold = true }
 file = { fg = "fg" }
 info = { fg = "info_columns" }  # size / mtime / permissions / meta columns

@@ -151,10 +151,13 @@ type Theme struct {
 	// PanelRowRange and PanelRowRangeUnselect are the background of the other rows a pending range
 	// covers, when it selects and unselects them (panel.row.range[.unselect]; PanelListingRangeStyle).
 	PanelRowRange, PanelRowRangeUnselect tcell.Style
-	PanelCursorActiveUnique              tcell.Style
-	PanelCursorInactive                  tcell.Style
-	PanelActiveCursorSelected            tcell.Style
-	PanelInactiveCursorSelected          tcell.Style
+	// PanelRowHover is the background of the row under the mouse pointer (panel.row.hover;
+	// PanelListingHover).
+	PanelRowHover               tcell.Style
+	PanelCursorActiveUnique     tcell.Style
+	PanelCursorInactive         tcell.Style
+	PanelActiveCursorSelected   tcell.Style
+	PanelInactiveCursorSelected tcell.Style
 	// PanelCarouselInactiveCursor* styles preview-pane cursors in carousel mode.
 	PanelCarouselInactiveCursor         tcell.Style
 	PanelCarouselInactiveCursorSelected tcell.Style
@@ -1403,7 +1406,7 @@ func gfxTrailOf(key string) string {
 func extraStyleKeys() []string {
 	keys := []string{"menu.speed.cap", "menu.speed.text", "menu.status.separator", "message.sweep", "message.success", "footer.hover", "footer.hover.active", "jobs.row.hover", "panel.row.mark.other_match", "panel.row.mark.other_match.cursor",
 		"panel.row.mark.duplicate", "panel.row.mark.duplicate.cursor",
-		"panel.row.mark.range_anchor", "panel.row.cursor.range", "panel.row.cursor.range.selected", "panel.row.range", "panel.row.range.unselect", "dialog.text_select", "dialog.accent_alt", "panel.empty", "panel.scrollbar.match",
+		"panel.row.mark.range_anchor", "panel.row.cursor.range", "panel.row.cursor.range.selected", "panel.row.range", "panel.row.range.unselect", "panel.row.hover", "dialog.text_select", "dialog.accent_alt", "panel.empty", "panel.scrollbar.match",
 		"jobs.operations.success", "jobs.operations.failed", "jobs.operations.skipped", "jobs.progress.completed.fill", "panel.row.mark.job.removing",
 		"tooltip.text", "tooltip.info", "preview.search_icon"}
 	keys = append(keys, fileIndexStateStyleKeys()...)
@@ -1973,6 +1976,7 @@ func build(src source) (Theme, error) {
 		PanelCursorRangeSelected:            styles["panel.row.cursor.range.selected"],
 		PanelRowRange:                       styles["panel.row.range"],
 		PanelRowRangeUnselect:               styles["panel.row.range.unselect"],
+		PanelRowHover:                       styles["panel.row.hover"],
 		PanelCursorActive:                   styles["panel.active.row.cursor"],
 		PanelCursorActiveUnique:             styles["panel.active.row.cursor.unique"],
 		PanelCursorInactive:                 styles["panel.inactive.row.cursor"],

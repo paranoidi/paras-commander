@@ -44,7 +44,7 @@ red = 1
 bg = "#303446"       # background of the whole UI; "default" keeps the terminal's own
 surface = "bright_black"   # dialog / chip fill
 muted = "bright_black"     # dimmed text
-# ... 41 roles in all, listed in themes/default.toml
+# ... 42 roles in all, listed in themes/default.toml
 
 [menu.bar]
 active   = { fg = "fg" }
@@ -69,6 +69,7 @@ Colors come in two layers. `[palette]` holds only raw colors: the 16 ANSI slot n
 | `button_focus_bg` | `cyan` | face of the focused dialog button |
 | `file_cursor_bg` / `file_cursor_fg` | `cyan` / `black` | cursor row of an active file list (panels, duplicate finder) |
 | `file_cursor_dim` | `black` | cursor row of an inactive or blocked panel |
+| `row_hover_bg` | `black` | file-list row under the mouse pointer |
 | `highlight_bg` | `bright_blue` | clickable part of the hovered footer entry, disk usage cursor on a selected row, mount mark |
 | `usage_cursor_bg` | `bright_cyan` | disk usage bar on the active panel's cursor row |
 | `range_bg` / `range_unselect_bg` | `bright_black` / `red` | tints of rows covered by a pending range select / unselect |

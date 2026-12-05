@@ -31,7 +31,8 @@ focus_bg = "#5b6078"
 button_bg = "#24273a"
 button_focus_bg = "#5b6078"
 file_cursor_bg = "#6e738d"
-file_cursor_dim = "#363a4f"
+file_cursor_dim = "#303348"
+row_hover_bg = "#2a2e41"
 highlight_bg = "#b7bdf8"
 usage_cursor_bg = "#8b90bf"
 range_bg = "#2d3045"
@@ -97,7 +98,7 @@ frame = { fg = "inactive_frame" }  # keep the dim frame: repair would brighten i
 usage.cursor.selected = { fg = "ink", bg = "highlight_bg", bold = true }
 
 [panel.tab]
-active.base = { fg = "fg", bg = "file_cursor_dim", bold = true }  # surface0: the active tab  # tuned
+active.base = { fg = "fg", bg = "file_cursor_dim", bold = true }  # file_cursor_dim: the active tab  # tuned
 active.number = { fg = "accent", bold = true }  # mauve slot digit  # tuned
 inactive.base = { fg = "muted", bg = "menu_bg" }  # crust: the other tabs, darker than the panel  # tuned
 inactive.number = { fg = "accent", bold = true }  # mauve slot digit  # tuned

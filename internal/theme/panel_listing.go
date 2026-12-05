@@ -105,9 +105,14 @@ func (t *Theme) PanelListingCursor(base, style tcell.Style, opts PanelListingCur
 }
 
 // PanelListingHover is the treatment of the row under the mouse pointer (not the cursor row) in
-// every file listing (file list, Duplicates, Unique files): the inactive panel's cursor.
+// every file listing (file list, Duplicates, Unique files): the inactive panel's cursor on the
+// panel.row.hover background.
 func (t *Theme) PanelListingHover(base, style tcell.Style, selected bool) PanelListingCursorRow {
-	return t.PanelListingCursor(base, style, PanelListingCursorOpts{Selected: selected})
+	row := t.PanelListingCursor(base, style, PanelListingCursorOpts{Selected: selected})
+	_, bg, _ := t.PanelRowHover.Decompose()
+	row.Line = row.Line.Background(bg)
+	row.Info = row.Info.Background(bg)
+	return row
 }
 
 // PanelListingCursorInfoStyle is the cursor row's style for its info columns (size, date and the

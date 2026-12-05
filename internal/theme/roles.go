@@ -20,7 +20,7 @@ var ansiNames = [16]string{
 // lists every role explicitly and a test keeps it equal to this table.
 type roleDef struct{ name, palette string }
 
-// roleDefs are the 41 roles in presentation order (backgrounds, text, structure, states).
+// roleDefs are the 42 roles in presentation order (backgrounds, text, structure, states).
 var roleDefs = []roleDef{
 	// Backgrounds.
 	{"bg", "default"},
@@ -34,6 +34,7 @@ var roleDefs = []roleDef{
 	{"button_focus_bg", "cyan"},
 	{"file_cursor_bg", "cyan"},
 	{"file_cursor_dim", "black"},
+	{"row_hover_bg", "black"},
 	{"highlight_bg", "bright_blue"},
 	{"usage_cursor_bg", "bright_cyan"},
 	{"range_bg", "bright_black"},
