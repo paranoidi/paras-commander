@@ -101,16 +101,17 @@ inactive.number = { fg = "accent", bold = true }  # mauve slot digit  # tuned
 blocked = { fg = "faint", bg = "menu_bg" }  # every tab while a dialog or menu has focus, crust like the inactive tabs  # tuned
 
 [panel.blocked]
-disk_usage_overview = { fg = "faint" }  # tuned
-frame = { fg = "faint" }  # tuned
-header.base = { fg = "faint", bold = true }  # tuned
-header.carousel = { fg = "faint", bg = "bg", bold = true }  # tuned
-row.directory = { fg = "faint", bold = true }  # tuned
-row.file = { fg = "faint" }  # tuned
-row.symlink = { fg = "faint" }  # tuned
-surface = { fg = "faint" }  # tuned
-text = { fg = "faint" }  # tuned
-title = { fg = "faint" }  # tuned
+disk_usage_overview = { fg = "info_columns" }  # tuned
+frame = { fg = "info_columns" }  # tuned
+header.base = { fg = "info_columns", bold = true }  # tuned
+header.carousel = { fg = "info_columns", bg = "bg", bold = true }  # tuned
+row.cursor.base = { fg = "faint", bg = "file_cursor_dim" }  # overlay0 on the dim cursor row  # tuned
+row.directory = { fg = "info_columns", bold = true }  # tuned
+row.file = { fg = "info_columns" }  # tuned
+row.symlink = { fg = "info_columns" }  # tuned
+surface = { fg = "info_columns" }  # tuned
+text = { fg = "info_columns" }  # tuned
+title = { fg = "info_columns" }  # tuned
 
 [dialog]
 title = { fg = "dialog_title", bold = true }  # lavender: dialog titles on the top border  # tuned
