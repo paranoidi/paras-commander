@@ -151,44 +151,18 @@ func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 		}
 		items = append(items, dlg.Item{
 			ID: MetaEntryID(i), Kind: dlg.KindCheckbox, Label: metaEntryDisplayLabel(e), Mnemonic: shortcuts[len(specs)+i],
-			On: i < len(s.Checked) && s.Checked[i],
+			On: i < len(s.Checked) && s.Checked[i], Tooltip: e.Description,
 		})
 	}
 	groups = append(groups, grid.group(items), dlg.Group{Columns: [][]dlg.Item{{
 		{Kind: dlg.KindSeparator},
 		{ID: ColumnsSyncID, Kind: dlg.KindCheckbox, Label: columnsSyncLabel, Mnemonic: shortcuts[len(shortcuts)-1], On: s.SyncPanels},
 	}}})
-	if columnsHasDescriptions(s.Entries) {
-		groups = append(groups, dlg.Group{Columns: [][]dlg.Item{{
-			{Kind: dlg.KindSeparator},
-			{Kind: dlg.KindLabel, Label: columnsFocusedDescription(s)},
-		}}})
-	}
 	return dlg.Spec{
 		Title: "Columns", Width: max(grid.dialogWidth(), columnsMinWidth), MinWidth: columnsMinWidth, MinHeight: 5,
 		Groups: groups, MarkerWidth: s.MarkerWidth,
 		Buttons: dlg.OKCancelButtons(),
 	}
-}
-
-func columnsHasDescriptions(entries []MetaEntry) bool {
-	for _, e := range entries {
-		if e.Description != "" {
-			return true
-		}
-	}
-	return false
-}
-
-// columnsFocusedDescription is the description of the entry under the focus; it has no room in the
-// grid. The row stays reserved while any entry has one, so the dialog does not change height.
-func columnsFocusedDescription(s ColumnsDialogState) string {
-	for i, e := range s.Entries {
-		if s.Focus == MetaEntryID(i) {
-			return e.Description
-		}
-	}
-	return ""
 }
 
 // columnsGrid is the checkbox grid every section of the main screen shares.

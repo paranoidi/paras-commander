@@ -204,28 +204,20 @@ func TestColumnsDialogView_labelsAreClippedNotWidenedForever(t *testing.T) {
 	}
 }
 
-func TestColumnsDialogView_descriptionFollowsFocusAndKeepsItsRow(t *testing.T) {
-	st := gridState()
-	label := func(st dialog.ColumnsDialogState) (string, bool) {
-		spec := dialog.ColumnsDialogView(st, columnsScreenW, columnsScreenH)
-		items := spec.Groups[len(spec.Groups)-1].Columns[0]
-		if len(items) != 2 || items[1].Kind != dlg.KindLabel {
-			return "", false
+func TestColumnsDialogView_descriptionIsTheTooltip(t *testing.T) {
+	spec := dialog.ColumnsDialogView(gridState(), columnsScreenW, columnsScreenH)
+	var tips []string
+	for _, g := range spec.Groups {
+		for _, row := range g.Columns[0] {
+			for _, c := range row.Cells {
+				if c.ID == dialog.MetaEntryID(0) || c.ID == dialog.ColumnsFileID(0) {
+					tips = append(tips, c.Tooltip)
+				}
+			}
 		}
-		return items[1].Label, true
 	}
-	st.Focus = dialog.MetaEntryID(0)
-	if got, ok := label(st); !ok || got != "Word count" {
-		t.Fatalf("description = %q, row %v", got, ok)
-	}
-	st.Focus = dialog.ColumnsFileID(0)
-	if got, ok := label(st); !ok || got != "" {
-		t.Fatalf("file column: description = %q, row %v", got, ok)
-	}
-	st.Entries = []dialog.MetaEntry{{Name: "juniper"}}
-	st.Checked = []bool{false}
-	if _, ok := label(st); ok {
-		t.Fatal("no entry has a description: no row")
+	if len(tips) != 2 || tips[0] != "" || tips[1] != "Word count" {
+		t.Fatalf("tooltips = %q", tips)
 	}
 }
 

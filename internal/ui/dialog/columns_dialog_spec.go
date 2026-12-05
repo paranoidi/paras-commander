@@ -2,8 +2,8 @@ package dialog
 
 import "github.com/paranoidi/paras-commander/internal/panel"
 
-// metaEntryDisplayLabel is an entry's label in the checkbox grid; its description has its own row
-// (columnsFocusedDescription).
+// metaEntryDisplayLabel is an entry's label in the checkbox grid; its description is the
+// checkbox's tooltip.
 func metaEntryDisplayLabel(e MetaEntry) string {
 	if e.Label != "" {
 		return e.Label
