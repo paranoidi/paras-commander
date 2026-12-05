@@ -24,7 +24,7 @@ entry with the same name.
 
 ## Defining a column
 
-Each `[[entry]]` in `meta.toml` has a unique `name`, a `description` for the picker, and a script per entry type: `file` for files, `dirs` for directories. `%f` expands to the entry's absolute path (do not quote it). Scripts run through `sh -c`. The generated file lists every field in its header; the main ones:
+Each `[[entry]]` in `meta.toml` has a unique `name`, an optional `description` (shown as a tooltip on its checkbox in the Columns dialog; without one there is no tooltip), and a script per entry type: `file` for files, `dirs` for directories. `%f` expands to the entry's absolute path (do not quote it). Scripts run through `sh -c`. The generated file lists every field in its header; the main ones:
 
 ```toml
 [[entry]]

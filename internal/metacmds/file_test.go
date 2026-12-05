@@ -69,15 +69,15 @@ file = "echo test"
 	}
 }
 
-func TestDecode_missingDescription(t *testing.T) {
+func TestDecode_descriptionIsOptional(t *testing.T) {
 	toml := `
 [[entry]]
 name = "orphan"
 file = "echo test"
 `
-	_, err := metacmds.Decode([]byte(toml))
-	if err == nil {
-		t.Fatal("expected error for missing description, got nil")
+	mf, err := metacmds.Decode([]byte(toml))
+	if err != nil || len(mf.Entries) != 1 || mf.Entries[0].Description != "" {
+		t.Fatalf("mf = %+v, err = %v", mf, err)
 	}
 }
 

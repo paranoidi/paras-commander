@@ -30,8 +30,8 @@ const MetaStubTOML = `# meta.toml — Meta column commands
 # name            string   required
 #   Unique id shown in the meta picker.
 #
-# description     string   required
-#   Human-readable label in the picker.
+# description     string   optional
+#   Explanation shown as the Columns dialog checkbox's tooltip; none when absent.
 #
 # column          string   optional   default: name
 #   Panel list header text for this meta column.

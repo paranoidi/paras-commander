@@ -145,9 +145,6 @@ func Decode(data []byte) (*MetaFile, error) {
 		if strings.TrimSpace(e.Name) == "" {
 			return nil, fmt.Errorf("meta.toml: entry %d: name is required", i)
 		}
-		if strings.TrimSpace(e.Description) == "" {
-			return nil, fmt.Errorf("meta.toml: entry %d: description is required", i)
-		}
 		if strings.TrimSpace(e.File) == "" && strings.TrimSpace(e.Dirs) == "" {
 			return nil, fmt.Errorf("meta.toml: entry %d: at least one of file or dirs command is required", i)
 		}
