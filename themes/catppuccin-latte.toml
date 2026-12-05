@@ -23,6 +23,7 @@ bright_white = "#6c6f85"
 [roles]
 bg = "#eff1f5"
 surface = "#bcc0cc"
+bar_bg = "#bcc0cc"
 header_bg = "#1e66f5"
 inactive_header_bg = "#acb0be"
 menu_bg = "#dce0e8"
@@ -136,7 +137,7 @@ differs = { fg = "fg", bold = true }
 warn = { fg = "fg" }
 
 [panel.usage]
-selected = { fg = "fg_strong", bg = "surface", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }
+selected = { fg = "fg_strong", bg = "bar_bg", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }
 
 [panel.dedup]
 row.cursor.all_marked = { fg = "fg_strong", bg = "file_cursor_bg", bold = true }

@@ -35,6 +35,7 @@ bright_white = 15
 # Backgrounds
 bg = "default"                # base background of every cell without its own; also input and list backgrounds, progress tracks
 surface = "bright_black"      # dialog fill, chips, bar tracks, carousel header, speed pill
+bar_bg = "bright_black"       # active panel tab and disk usage bars
 header_bg = "blue"            # panel headers
 inactive_header_bg = "bright_black"  # header of the inactive panel
 menu_bg = "blue"              # menu dropdown fill and frame
@@ -240,8 +241,8 @@ match = { fg = "accent" }
 # file, preview_loading (icon strip), fileindex, git (status cells), suffix (name column marks).
 # An unlisted group keeps the icon's own color on the bar. Cursor row bars take the same table on
 # panel.active.usage.cursor, .cursor.selected and panel.inactive.usage.cursor, .cursor.selected.
-normal = { fg = "fg", bg = "surface", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }
-selected = { fg = "selected", bg = "surface", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }
+normal = { fg = "fg", bg = "bar_bg", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }
+selected = { fg = "selected", bg = "bar_bg", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }
 
 [terminal]
 text = { fg = "fg" }
@@ -298,7 +299,7 @@ usage.cursor.base = { fg = "fg", bg = "file_cursor_dim" }
 usage.cursor.selected = { fg = "selected", bg = "highlight_bg", bold = true }
 
 [panel.tab]                   # a panel's tab bar (more than one tab)
-active.base = { fg = "fg", bg = "surface", bold = true }
+active.base = { fg = "fg", bg = "bar_bg", bold = true }
 active.number = { fg = "fg_strong", bold = true }  # the slot digit; fg and attributes only, on the tab's own bg
 inactive.base = { fg = "fg", bg = "leader_bg" }
 inactive.number = { fg = "accent", bold = true }

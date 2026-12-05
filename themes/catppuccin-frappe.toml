@@ -23,6 +23,7 @@ bright_white = "#a5adce"
 [roles]
 bg = "#303446"
 surface = "#51576d"
+bar_bg = "#414559"
 header_bg = "#8caaee"
 inactive_header_bg = "#51576d"
 menu_bg = "#232634"
@@ -78,10 +79,6 @@ info = { fg = "info_columns" }  # keep the dark columns: repair would brighten t
 [panel.git]
 not_modified = { fg = "git_unchanged", bold = true }  # keep the dim mark: repair would brighten it  # tuned
 
-[panel.usage]
-normal = { fg = "fg", bg = "file_cursor_dim", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }  # tuned
-selected = { fg = "selected", bg = "file_cursor_dim", icon.file = "faint", icon.folder_open = "faint", icon.folder_mount = "faint", icon.folder_excluded = "faint", icon.fileindex = "faint", icon.git = "faint", icon.suffix = "faint" }  # tuned
-
 [panel.dedup]
 row.cursor.all_marked = { fg = "ink", bg = "file_cursor_bg", bold = true }
 row.cursor.keep = { fg = "ink", bg = "file_cursor_bg", bold = true }
@@ -98,7 +95,6 @@ frame = { fg = "inactive_frame" }  # keep the dim frame: repair would brighten i
 usage.cursor.selected = { fg = "ink", bg = "highlight_bg", bold = true }
 
 [panel.tab]
-active.base = { fg = "fg", bg = "file_cursor_dim", bold = true }  # file_cursor_dim: the active tab  # tuned
 active.number = { fg = "accent", bold = true }  # mauve slot digit  # tuned
 inactive.base = { fg = "muted", bg = "menu_bg" }  # crust: the other tabs, darker than the panel  # tuned
 inactive.number = { fg = "accent", bold = true }  # mauve slot digit  # tuned
