@@ -14,7 +14,6 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
-	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestThemeDialogAppliesThemeImmediately(t *testing.T) {
@@ -316,7 +315,6 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 	if !app.model.ThemeDialog.Open {
 		t.Fatal("theme dialog open = false, want true")
 	}
-	previewHint := func(page int) string { return fmt.Sprintf("Preview %d/%d", page, dialog.ThemePreviewPageCount()) }
 	keys := app.activeFooterKeys()
 	if len(keys) != 5 {
 		t.Fatalf("theme dialog footer len = %d, want Esc + F5 + PgDn + PgUp + F10", len(keys))
@@ -327,8 +325,8 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 	if keys[1].KeyLabel != "F5" || keys[1].Hint != "Reload on" {
 		t.Fatalf("second footer key = %+v, want F5 Reload on", keys[1])
 	}
-	if keys[2].KeyLabel != "PgDn" || keys[2].Hint != previewHint(1) {
-		t.Fatalf("third footer key = %+v, want PgDn %s", keys[2], previewHint(1))
+	if keys[2].KeyLabel != "PgDn" || keys[2].Hint != "Next" {
+		t.Fatalf("third footer key = %+v, want PgDn Next", keys[2])
 	}
 	if keys[3].KeyLabel != "PgUp" || keys[3].Hint != "Prev" {
 		t.Fatalf("fourth footer key = %+v, want PgUp Prev", keys[3])
@@ -340,8 +338,8 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
 	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
 	keys = app.activeFooterKeys()
-	if keys[1].Hint != "Reload off" || keys[2].Hint != previewHint(2) {
-		t.Fatalf("footer after both toggles = %q, %q, want Reload off, %s", keys[1].Hint, keys[2].Hint, previewHint(2))
+	if keys[1].Hint != "Reload off" || app.model.ThemeDialog.Page != 1 {
+		t.Fatalf("after F5 and PgDn: reload hint %q, page %d, want Reload off, page 1", keys[1].Hint, app.model.ThemeDialog.Page)
 	}
 	if ev, ok := keys[2].Event(); !ok || ev.Key() != tcell.KeyPgDn {
 		t.Fatalf("preview footer entry replays %v, want PgDn", ev)

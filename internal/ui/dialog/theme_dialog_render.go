@@ -1,6 +1,7 @@
 package dialog
 
 import (
+	"fmt"
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
@@ -238,6 +239,10 @@ func drawThemePreview(screen tcell.Screen, p dlg.Placement, pane draw.Rect, page
 	// where it meets the frame. Must be after all draw calls.
 	screen.SetContent(sepCol, rect.Y, '┬', nil, borderStyle)    // top border: tee down
 	screen.SetContent(sepCol, outerSepY, '┴', nil, borderStyle) // outer separator: tee up (no vertical below)
+
+	// Page counter on the outer separator, one rule cell before the right tee: "─ 2/5 ─┤".
+	label := fmt.Sprintf(" %d/%d ", page+1, len(themePreviewPages))
+	primitive.Text(screen, rightBorderCol-1-utf8.RuneCountInString(label), outerSepY, utf8.RuneCountInString(label), label, borderStyle)
 }
 
 // themeInputPageRows is the rows of the input page: a blank row, four input demos of three rows,
