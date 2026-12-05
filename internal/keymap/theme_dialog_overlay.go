@@ -4,8 +4,8 @@ package keymap
 func DefaultThemeDialogOverlayKeys() map[string][]string {
 	return map[string][]string{
 		ActionThemeToggleAutoReload: {"F5"},
-		ActionThemeNextPreview:      {"F6"},
-		ActionThemePrevPreview:      {"S-F6"},
+		ActionThemeNextPreview:      {"pgdn"},
+		ActionThemePrevPreview:      {"pgup"},
 	}
 }
 

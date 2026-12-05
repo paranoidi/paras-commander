@@ -194,15 +194,15 @@ func TestThemeDialogPreviewPageCyclesBackwards(t *testing.T) {
 	app.openThemeDialog()
 	defer app.closeThemeDialog()
 	n := dialog.ThemePreviewPageCount()
-	shiftF6 := tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModShift)
-	app.handleKey(shiftF6)
+	pgUp := tcell.NewEventKey(tcell.KeyPgUp, 0, tcell.ModNone)
+	app.handleKey(pgUp)
 	if app.model.ThemeDialog.Page != n-1 {
-		t.Fatalf("Shift+F6 on page 1 gave page %d, want the last (%d)", app.model.ThemeDialog.Page, n-1)
+		t.Fatalf("PgUp on page 1 gave page %d, want the last (%d)", app.model.ThemeDialog.Page, n-1)
 	}
 	for want := n - 2; want >= 0; want-- {
-		app.handleKey(shiftF6)
+		app.handleKey(pgUp)
 		if app.model.ThemeDialog.Page != want {
-			t.Fatalf("Shift+F6 gave page %d, want %d", app.model.ThemeDialog.Page, want)
+			t.Fatalf("PgUp gave page %d, want %d", app.model.ThemeDialog.Page, want)
 		}
 	}
 }
@@ -215,12 +215,12 @@ func TestThemeDialogPreviewPageCycles(t *testing.T) {
 		t.Fatal("the picker should open on preview page 1")
 	}
 	for i := 1; i <= dialog.ThemePreviewPageCount(); i++ {
-		app.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
 		if want := i % dialog.ThemePreviewPageCount(); app.model.ThemeDialog.Page != want {
-			t.Fatalf("after %d F6 presses page = %d, want %d (wraps after the last page)", i, app.model.ThemeDialog.Page, want)
+			t.Fatalf("after %d PgDn presses page = %d, want %d (wraps after the last page)", i, app.model.ThemeDialog.Page, want)
 		}
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
 	app.closeThemeDialog()
 	app.openThemeDialog()
 	if app.model.ThemeDialog.Page != 0 {

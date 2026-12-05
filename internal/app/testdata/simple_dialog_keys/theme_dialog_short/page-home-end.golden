@@ -1,7 +1,7 @@
 == open ==
 focus=filter query="" selected=0 style=default
 == PgDn ==
-focus=filter query="" selected=3 style=dune-3
+focus=filter query="" selected=0 style=default
 == PgUp ==
 focus=filter query="" selected=0 style=default
 == End ==
@@ -9,7 +9,7 @@ focus=filter query="" selected=0 style=default
 == Home ==
 focus=filter query="" selected=0 style=default
 == PgDn ==
-focus=filter query="" selected=3 style=dune-3
+focus=filter query="" selected=0 style=default
 == End ==
 focus=filter query="" selected=0 style=default
 == PgUp ==

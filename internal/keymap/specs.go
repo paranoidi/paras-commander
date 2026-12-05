@@ -1460,7 +1460,7 @@ func DefaultActionSpecs() []ActionSpec {
 			Title:        "Theme picker: previous preview page",
 			Section:      "View",
 			DefaultKeys:  nil, // overlay: DefaultThemeDialogOverlayKeys
-			PreferredKey: "S-F6",
+			PreferredKey: "pgup",
 			Keywords:     []string{"theme", "preview", "page", "previous", "back", "menu", "jobs", "progress"},
 		},
 		{
@@ -1468,7 +1468,7 @@ func DefaultActionSpecs() []ActionSpec {
 			Title:        "Theme picker: next preview page",
 			Section:      "View",
 			DefaultKeys:  nil, // overlay: DefaultThemeDialogOverlayKeys
-			PreferredKey: "F6",
+			PreferredKey: "pgdn",
 			Keywords:     []string{"theme", "preview", "page", "next", "menu", "jobs", "progress"},
 		},
 

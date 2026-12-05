@@ -657,7 +657,7 @@ func themeDialogOverlayFooterKeys(keys *keymap.Map, st dialog.ThemeDialogState) 
 		out = append(out, menu.FunctionKey{KeyLabel: lbl, Hint: "Reload" + onOff(st.AutoReload)})
 	}
 	hint := fmt.Sprintf("Preview %d/%d", st.Page+1, dialog.ThemePreviewPageCount())
-	return appendShiftTwinFooterKey(out, keys, keymap.ActionThemeNextPreview, keymap.ActionThemePrevPreview, hint, "Back", "Prev "+hint)
+	return appendShiftTwinFooterKey(out, keys, keymap.ActionThemeNextPreview, keymap.ActionThemePrevPreview, hint, "Back", "Prev")
 }
 
 func pinDialogOverlayFooterKeys(keys *keymap.Map) []menu.FunctionKey {

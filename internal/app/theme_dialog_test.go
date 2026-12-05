@@ -318,8 +318,8 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 	}
 	previewHint := func(page int) string { return fmt.Sprintf("Preview %d/%d", page, dialog.ThemePreviewPageCount()) }
 	keys := app.activeFooterKeys()
-	if len(keys) != 4 {
-		t.Fatalf("theme dialog footer len = %d, want Esc + F5 + F6 + F10", len(keys))
+	if len(keys) != 5 {
+		t.Fatalf("theme dialog footer len = %d, want Esc + F5 + PgDn + PgUp + F10", len(keys))
 	}
 	if keys[0].Key != tcell.KeyEsc || keys[0].Hint != "Close" {
 		t.Fatalf("first footer key = %+v, want Esc Close", keys[0])
@@ -327,21 +327,24 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 	if keys[1].KeyLabel != "F5" || keys[1].Hint != "Reload on" {
 		t.Fatalf("second footer key = %+v, want F5 Reload on", keys[1])
 	}
-	if keys[2].KeyLabel != "F6" || keys[2].Hint != previewHint(1) {
-		t.Fatalf("third footer key = %+v, want F6 %s", keys[2], previewHint(1))
+	if keys[2].KeyLabel != "PgDn" || keys[2].Hint != previewHint(1) {
+		t.Fatalf("third footer key = %+v, want PgDn %s", keys[2], previewHint(1))
 	}
-	if keys[3].Key != tcell.KeyF10 {
-		t.Fatalf("fourth footer key = %+v, want F10", keys[3])
+	if keys[3].KeyLabel != "PgUp" || keys[3].Hint != "Prev" {
+		t.Fatalf("fourth footer key = %+v, want PgUp Prev", keys[3])
+	}
+	if keys[4].Key != tcell.KeyF10 {
+		t.Fatalf("fifth footer key = %+v, want F10", keys[4])
 	}
 	// Each toggle shows its state, and a footer click replays the key.
 	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
 	keys = app.activeFooterKeys()
 	if keys[1].Hint != "Reload off" || keys[2].Hint != previewHint(2) {
 		t.Fatalf("footer after both toggles = %q, %q, want Reload off, %s", keys[1].Hint, keys[2].Hint, previewHint(2))
 	}
-	if ev, ok := keys[2].Event(); !ok || ev.Key() != tcell.KeyF6 {
-		t.Fatalf("preview footer entry replays %v, want F6", ev)
+	if ev, ok := keys[2].Event(); !ok || ev.Key() != tcell.KeyPgDn {
+		t.Fatalf("preview footer entry replays %v, want PgDn", ev)
 	}
 }
 
