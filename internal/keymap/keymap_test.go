@@ -602,19 +602,19 @@ func TestDefaultBundleFlattenDialogOverlayShiftArrows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	if got := bundle.FlattenDialog.MenuBindingLabel(ActionDestinationActivePanel); got != "S-←" {
+	if got := bundle.FlattenDialog.MenuBindingLabel(ActionOpenInPrimary); got != "S-←" {
 		t.Fatalf("FlattenDialog Active MenuBindingLabel = %q, want S-←", got)
 	}
 	id, ok := bundle.FlattenDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
-	if !ok || id != ActionDestinationActivePanel {
-		t.Fatalf("FlattenDialog Shift+Left = %q %v, want %q", id, ok, ActionDestinationActivePanel)
+	if !ok || id != ActionOpenInPrimary {
+		t.Fatalf("FlattenDialog Shift+Left = %q %v, want %q", id, ok, ActionOpenInPrimary)
 	}
-	if got := bundle.FlattenDialog.MenuBindingLabel(ActionDestinationInactivePanel); got != "S-→" {
+	if got := bundle.FlattenDialog.MenuBindingLabel(ActionOpenInSecondary); got != "S-→" {
 		t.Fatalf("FlattenDialog Inactive MenuBindingLabel = %q, want S-→", got)
 	}
 	id, ok = bundle.FlattenDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
-	if !ok || id != ActionDestinationInactivePanel {
-		t.Fatalf("FlattenDialog Shift+Right = %q %v, want %q", id, ok, ActionDestinationInactivePanel)
+	if !ok || id != ActionOpenInSecondary {
+		t.Fatalf("FlattenDialog Shift+Right = %q %v, want %q", id, ok, ActionOpenInSecondary)
 	}
 }
 
@@ -623,19 +623,19 @@ func TestDefaultBundleTransferDialogOverlayShiftArrows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	if got := bundle.TransferDialog.MenuBindingLabel(ActionDestinationActivePanel); got != "S-←" {
+	if got := bundle.TransferDialog.MenuBindingLabel(ActionOpenInPrimary); got != "S-←" {
 		t.Fatalf("TransferDialog Active MenuBindingLabel = %q, want S-←", got)
 	}
 	id, ok := bundle.TransferDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
-	if !ok || id != ActionDestinationActivePanel {
-		t.Fatalf("TransferDialog Shift+Left = %q %v, want %q", id, ok, ActionDestinationActivePanel)
+	if !ok || id != ActionOpenInPrimary {
+		t.Fatalf("TransferDialog Shift+Left = %q %v, want %q", id, ok, ActionOpenInPrimary)
 	}
-	if got := bundle.TransferDialog.MenuBindingLabel(ActionDestinationInactivePanel); got != "S-→" {
+	if got := bundle.TransferDialog.MenuBindingLabel(ActionOpenInSecondary); got != "S-→" {
 		t.Fatalf("TransferDialog Inactive MenuBindingLabel = %q, want S-→", got)
 	}
 	id, ok = bundle.TransferDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
-	if !ok || id != ActionDestinationInactivePanel {
-		t.Fatalf("TransferDialog Shift+Right = %q %v, want %q", id, ok, ActionDestinationInactivePanel)
+	if !ok || id != ActionOpenInSecondary {
+		t.Fatalf("TransferDialog Shift+Right = %q %v, want %q", id, ok, ActionOpenInSecondary)
 	}
 }
 

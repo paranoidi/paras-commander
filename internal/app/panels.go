@@ -802,10 +802,14 @@ func (a *App) tryDispatchSelectedStrip(actionID string) bool {
 		p.ClearSelection()
 		a.model.ActiveSubFocus = ui.SubFocusFileList
 		a.setTransientMessage("Selection cleared", ui.MessageUrgencyInfo)
-	case keymap.ActionNavOpen, keymap.ActionDestinationActivePanel:
+	case keymap.ActionNavOpen:
 		a.navigateFromSelectedStrip()
-	case keymap.ActionDestinationInactivePanel:
-		a.openSelectedStripInInactive()
+	case keymap.ActionOpenInPrimary, keymap.ActionOpenInSecondary:
+		if a.openInPanelID(actionID) == a.model.ActivePanel {
+			a.navigateFromSelectedStrip()
+		} else {
+			a.openSelectedStripInInactive()
+		}
 	case keymap.ActionPanelSelectedToggleTree:
 		a.toggleSelectedStripTree()
 	case keymap.ActionPanelTreeExpand:

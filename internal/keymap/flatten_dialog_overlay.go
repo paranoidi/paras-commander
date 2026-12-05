@@ -3,10 +3,7 @@ package keymap
 // DefaultFlattenDialogOverlayKeys holds chords that apply only while the flatten
 // dialog destination row is focused.
 func DefaultFlattenDialogOverlayKeys() map[string][]string {
-	return map[string][]string{
-		ActionDestinationActivePanel:   {"S-left"},
-		ActionDestinationInactivePanel: {"S-right"},
-	}
+	return withOpenInPanelKeys(map[string][]string{})
 }
 
 // AllowedInFlattenDialogOverlay reports whether actionID may appear under

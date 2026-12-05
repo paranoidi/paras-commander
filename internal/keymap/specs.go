@@ -1613,7 +1613,7 @@ func DefaultActionSpecs() []ActionSpec {
 			Views:        HelpDedup | HelpUnique | HelpCopies,
 			DefaultKeys:  nil, // overlays: DefaultOpenInPanelKeys
 			PreferredKey: "S-left",
-			Keywords:     []string{"find dialog", "pin dialog", "dedup", "left panel", "reveal", "cd"},
+			Keywords:     []string{"find dialog", "pin dialog", "dedup", "left panel", "reveal", "cd", "copy dialog", "move dialog", "flatten dialog", "destination", "selected strip"},
 		},
 		{
 			ID:           ActionOpenInSecondary,
@@ -1623,7 +1623,7 @@ func DefaultActionSpecs() []ActionSpec {
 			Views:        HelpDedup | HelpUnique | HelpCopies,
 			DefaultKeys:  nil, // overlays: DefaultOpenInPanelKeys
 			PreferredKey: "S-right",
-			Keywords:     []string{"find dialog", "pin dialog", "dedup", "right panel", "reveal", "cd"},
+			Keywords:     []string{"find dialog", "pin dialog", "dedup", "right panel", "reveal", "cd", "copy dialog", "move dialog", "flatten dialog", "destination", "selected strip"},
 		},
 		{
 			ID:           ActionPinRemove,
@@ -1640,22 +1640,6 @@ func DefaultActionSpecs() []ActionSpec {
 			DefaultKeys:  nil, // overlay: DefaultPinDialogOverlayKeys
 			PreferredKey: "S-F8",
 			Keywords:     []string{"pin dialog", "unpin", "delete", "remove", "clear all"},
-		},
-		{
-			ID:           ActionDestinationActivePanel,
-			Title:        "Set destination to active panel path",
-			Section:      "File",
-			DefaultKeys:  nil, // overlay: shared by DefaultFlattenDialogOverlayKeys / DefaultTransferDialogOverlayKeys
-			PreferredKey: "S-left",
-			Keywords:     []string{"flatten dialog", "copy dialog", "move dialog", "destination", "active panel"},
-		},
-		{
-			ID:           ActionDestinationInactivePanel,
-			Title:        "Set destination to inactive panel path",
-			Section:      "File",
-			DefaultKeys:  nil, // overlay: shared by DefaultFlattenDialogOverlayKeys / DefaultTransferDialogOverlayKeys
-			PreferredKey: "S-right",
-			Keywords:     []string{"flatten dialog", "copy dialog", "move dialog", "destination", "inactive panel", "passive"},
 		},
 		{
 			ID:          ActionRemoteSFTPLink,

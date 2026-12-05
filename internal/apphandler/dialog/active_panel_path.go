@@ -7,26 +7,26 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
 
-// DestinationShortcutFooterKeys builds the "Active path"/"Inactive path" footer hints shared by
-// every dialog overlay that binds ActionDestinationActivePanel/ActionDestinationInactivePanel.
-// Shared by the transfer, flatten, and extract dialogs.
+// DestinationShortcutFooterKeys builds the "Path ◄"/"Path ►" footer hints shared by every dialog
+// overlay that binds ActionOpenInPrimary/ActionOpenInSecondary as destination shortcuts (the panel
+// drawn left/top and right/bottom). Shared by the transfer, flatten, and extract dialogs.
 func DestinationShortcutFooterKeys(keys *keymap.Map, eligible bool) []menu.FunctionKey {
 	if keys == nil || !eligible {
 		return nil
 	}
 	var out []menu.FunctionKey
-	if lbl := keys.MenuBindingLabel(keymap.ActionDestinationActivePanel); lbl != "" {
-		out = append(out, menu.FunctionKey{KeyLabel: lbl, Hint: "Active path ◄"})
+	if lbl := keys.MenuBindingLabel(keymap.ActionOpenInPrimary); lbl != "" {
+		out = append(out, menu.FunctionKey{KeyLabel: lbl, Hint: "Path ◄"})
 	}
-	if lbl := keys.MenuBindingLabel(keymap.ActionDestinationInactivePanel); lbl != "" {
-		out = append(out, menu.FunctionKey{KeyLabel: lbl, Hint: "Inactive path ►"})
+	if lbl := keys.MenuBindingLabel(keymap.ActionOpenInSecondary); lbl != "" {
+		out = append(out, menu.FunctionKey{KeyLabel: lbl, Hint: "Path ►"})
 	}
 	return out
 }
 
-// tryDestinationShortcut calls apply with the active or inactive panel path when ev matches a
-// chord bound to ActionDestinationActivePanel/ActionDestinationInactivePanel in keys, gated by
-// eligible. Shared by the transfer, flatten, and extract dialogs.
+// tryDestinationShortcut calls apply with the path of the panel drawn in the first (left/top) or
+// second (right/bottom) slot when ev matches a chord bound to ActionOpenInPrimary/
+// ActionOpenInSecondary in keys, gated by eligible. Shared by the transfer, flatten, and extract dialogs.
 func (h *Handler) tryDestinationShortcut(ev *tcell.EventKey, keys *keymap.Map, eligible bool, apply func(path string)) bool {
 	if keys == nil || !eligible {
 		return false
@@ -36,11 +36,11 @@ func (h *Handler) tryDestinationShortcut(ev *tcell.EventKey, keys *keymap.Map, e
 		return false
 	}
 	switch id {
-	case keymap.ActionDestinationActivePanel:
-		apply(h.host.FocusedPanel().PathString())
+	case keymap.ActionOpenInPrimary:
+		apply(h.host.PanelByID(h.model.FirstSlotPanel()).PathString())
 		return true
-	case keymap.ActionDestinationInactivePanel:
-		apply(h.host.DestinationPanel().PathString())
+	case keymap.ActionOpenInSecondary:
+		apply(h.host.PanelByID(h.model.SecondSlotPanel()).PathString())
 		return true
 	default:
 		return false
@@ -52,14 +52,14 @@ func (h *Handler) transferDialogDestinationFooterEligible() bool {
 	return d.Open && d.FocusOnDest()
 }
 
-// TransferDialogOverlayFooterKeys builds the transfer dialog's "Active path"/"Inactive path"
+// TransferDialogOverlayFooterKeys builds the transfer dialog's "Path ◄"/"Path ►"
 // footer hints when its destination field is focused.
 func (h *Handler) TransferDialogOverlayFooterKeys(keys *keymap.Map) []menu.FunctionKey {
 	return DestinationShortcutFooterKeys(keys, h.transferDialogDestinationFooterEligible())
 }
 
-// TryTransferDialogDestinationShortcut sets the transfer (copy/move) destination to the active
-// or inactive panel path when the user presses a chord from [dialog.transfer]
+// TryTransferDialogDestinationShortcut sets the transfer (copy/move) destination to the path of
+// the left/top or right/bottom panel when the user presses a chord from [dialog.transfer]
 // while the destination row is focused.
 func (h *Handler) TryTransferDialogDestinationShortcut(ev *tcell.EventKey) bool {
 	return h.tryDestinationShortcut(ev, h.keysTransferDialog, h.transferDialogDestinationFooterEligible(),
@@ -77,13 +77,13 @@ func (h *Handler) flattenDialogDestinationFooterEligible() bool {
 	return h.model.FlattenDialog.Open && h.model.FlattenDialog.FocusOnDest()
 }
 
-// FlattenDialogOverlayFooterKeys builds the flatten dialog's "Active path"/"Inactive path"
+// FlattenDialogOverlayFooterKeys builds the flatten dialog's "Path ◄"/"Path ►"
 // footer hints when its destination field is focused.
 func (h *Handler) FlattenDialogOverlayFooterKeys(keys *keymap.Map) []menu.FunctionKey {
 	return DestinationShortcutFooterKeys(keys, h.flattenDialogDestinationFooterEligible())
 }
 
-// TryFlattenDialogDestinationShortcut sets the flatten destination to the active or inactive
+// TryFlattenDialogDestinationShortcut sets the flatten destination to the left/top or right/bottom
 // panel path when the user presses a chord from [dialog.flatten] while the destination row is
 // focused.
 func (h *Handler) TryFlattenDialogDestinationShortcut(ev *tcell.EventKey) bool {
@@ -105,14 +105,14 @@ func (h *Handler) destinationDialogFooterEligible() bool {
 	return d.Open && dialog.FileDialogHasDestinationField(d.DialogType) && d.FileDialogFocusedField() == 0
 }
 
-// DestinationDialogOverlayFooterKeys builds the destination-field dialogs' "Active path"/"Inactive
-// path" footer hints when the destination field is focused. They reuse the [dialog.transfer] overlay.
+// DestinationDialogOverlayFooterKeys builds the destination-field dialogs' "Path ◄"/"Path ►"
+// footer hints when the destination field is focused. They reuse the [dialog.transfer] overlay.
 func (h *Handler) DestinationDialogOverlayFooterKeys(keys *keymap.Map) []menu.FunctionKey {
 	return DestinationShortcutFooterKeys(keys, h.destinationDialogFooterEligible())
 }
 
-// tryDestinationDialogShortcut sets the destination field to the active or inactive panel path
-// when the user presses a chord from [dialog.transfer] while the destination row is focused.
+// tryDestinationDialogShortcut sets the destination field to the left/top or right/bottom panel
+// path when the user presses a chord from [dialog.transfer] while the destination row is focused.
 func (h *Handler) tryDestinationDialogShortcut(ev *tcell.EventKey) bool {
 	return h.tryDestinationShortcut(ev, h.keysTransferDialog, h.destinationDialogFooterEligible(),
 		h.applyDialogDestination)

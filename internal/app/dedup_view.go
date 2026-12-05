@@ -528,10 +528,8 @@ func (a *App) handleDedupStripKey(action string, event *tcell.EventKey) bool {
 		a.dedupViewFile(c.StripFile())
 	case keymap.ActionPanelSelectedToggleTree:
 		c.ToggleStripTree()
-	case keymap.ActionDestinationActivePanel:
-		c.OpenStripRowInPanel(a.model.ActivePanel)
-	case keymap.ActionDestinationInactivePanel:
-		c.OpenStripRowInPanel(a.otherBrowserPanelID())
+	case keymap.ActionOpenInPrimary, keymap.ActionOpenInSecondary:
+		c.OpenStripRowInPanel(a.openInPanelID(action))
 	case keymap.ActionPanelTreeCollapseAll, keymap.ActionDedupCollapseAll,
 		keymap.ActionPanelTreeExpandAllShallow, keymap.ActionDedupExpandAll:
 		c.FoldStripRows(action)

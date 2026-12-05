@@ -398,15 +398,10 @@ const (
 	// Cancel mnemonic, so it is bound to M-t; M-S-u is indistinguishable from M-u in terminals).
 	ActionDialogInputCapitalizeWord = "ui.input.capitalize-word"
 
-	// ActionDestinationActivePanel / ActionDestinationInactivePanel set a dialog's destination
-	// path field to the active/inactive panel path. Bound via [dialog.flatten] and
-	// [dialog.transfer] (also used by the extract dialog), not [main].
-	ActionDestinationActivePanel   = "ui.destination-active"
-	ActionDestinationInactivePanel = "ui.destination-inactive"
-
 	// ActionOpenInPrimary / ActionOpenInSecondary point the panel drawn in the first (left/top) or
 	// second (right/bottom) visual slot, whichever panel that is, at the highlighted result in the
-	// find and pin dialogs and the dedup view. Default chords: DefaultOpenInPanelKeys.
+	// find and pin dialogs and the dedup view, and set the destination field of the transfer,
+	// flatten, extract and rsync dialogs to that panel's path. Default chords: DefaultOpenInPanelKeys.
 	ActionOpenInPrimary   = "ui.open-primary"
 	ActionOpenInSecondary = "ui.open-secondary"
 )
@@ -782,9 +777,6 @@ var KnownActions = map[string]struct{}{
 	ActionDialogInputUpcaseWord:       {},
 	ActionDialogInputDowncaseWord:     {},
 	ActionDialogInputCapitalizeWord:   {},
-
-	ActionDestinationActivePanel:   {},
-	ActionDestinationInactivePanel: {},
 }
 
 func init() {

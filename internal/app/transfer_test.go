@@ -13,6 +13,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/theme"
+	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -407,11 +408,11 @@ func TestTransferDestinationFooterShowsActiveAndInactive(t *testing.T) {
 		t.Fatalf("Focus = %q, want the destination", app.model.TransferDialog.Focus)
 	}
 	keys := app.activeFooterKeys()
-	if !footerHasHint(keys, "Active path ◄", "S-←") {
-		t.Fatalf("footer = %+v, want Active S-← hint", keys)
+	if !footerHasHint(keys, "Path ◄", "S-←") {
+		t.Fatalf("footer = %+v, want Path ◄ S-← hint", keys)
 	}
-	if !footerHasHint(keys, "Inactive path ►", "S-→") {
-		t.Fatalf("footer = %+v, want Inactive S-→ hint", keys)
+	if !footerHasHint(keys, "Path ►", "S-→") {
+		t.Fatalf("footer = %+v, want Path ► S-→ hint", keys)
 	}
 }
 
@@ -451,6 +452,38 @@ func TestTransferDestinationShortcutSetsActiveAndInactivePath(t *testing.T) {
 	}
 }
 
+// With the panels swapped, S-left still means the panel drawn on the left (the secondary one).
+func TestTransferDestinationShortcutFollowsSwappedPanels(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "a.txt"))
+	dstDir := filepath.Join(dir, "dest")
+	if err := os.Mkdir(dstDir, 0o755); err != nil {
+		t.Fatalf("mkdir dest: %v", err)
+	}
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, dir)
+	if err := app.otherBrowserPanel().Load(dstDir); err != nil {
+		t.Fatalf("inactive Load: %v", err)
+	}
+	applyNextInterruptEvent(t, app, screen)
+	app.model.SwapPanes = true
+	if app.model.FirstSlotPanel() != ui.SecondaryPanel {
+		t.Fatal("swapped panels must draw the secondary panel first")
+	}
+
+	p := app.focusedPanel()
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	if len(p.SelectedPaths) == 0 {
+		t.Fatal("expected current entry tagged after Insert")
+	}
+	app.dialogCtrl.OpenCopyDialog()
+
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	if want := dialogctrl.TransferPrefilledDestination(app.otherBrowserPanel().PathString()).Value; app.model.TransferDialog.Destination.Value != want {
+		t.Fatalf("after Shift+Left destination = %q, want the left-drawn panel path %q", app.model.TransferDialog.Destination.Value, want)
+	}
+}
+
 func TestTransferDestinationShortcutNoOpDuringSelfCopyRename(t *testing.T) {
 	dir := t.TempDir()
 	aaa := filepath.Join(dir, "aaa")
@@ -471,8 +504,8 @@ func TestTransferDestinationShortcutNoOpDuringSelfCopyRename(t *testing.T) {
 	want := app.model.TransferDialog.SelfCopyNewName.Value
 
 	keys := app.activeFooterKeys()
-	if footerHasHint(keys, "Active path ◄", "S-←") || footerHasHint(keys, "Inactive path ►", "S-→") {
-		t.Fatalf("footer = %+v, must not show Active/Inactive during self-copy rename", keys)
+	if footerHasHint(keys, "Path ◄", "S-←") || footerHasHint(keys, "Path ►", "S-→") {
+		t.Fatalf("footer = %+v, must not show Path hints during self-copy rename", keys)
 	}
 
 	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
@@ -752,11 +785,11 @@ func TestPathPickerHostFooterShowsPathsOnCopyAndSymlinkDialogs(t *testing.T) {
 	if keys[5].Hint != "All" || keys[5].KeyLabel != "*" {
 		t.Fatalf("all footer = %+v, want * All", keys[5])
 	}
-	if !footerHasHint(keys, "Active path ◄", "S-←") {
-		t.Fatalf("footer = %+v, want Active S-← hint", keys)
+	if !footerHasHint(keys, "Path ◄", "S-←") {
+		t.Fatalf("footer = %+v, want Path ◄ S-← hint", keys)
 	}
-	if !footerHasHint(keys, "Inactive path ►", "S-→") {
-		t.Fatalf("footer = %+v, want Inactive S-→ hint", keys)
+	if !footerHasHint(keys, "Path ►", "S-→") {
+		t.Fatalf("footer = %+v, want Path ► S-→ hint", keys)
 	}
 
 	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))

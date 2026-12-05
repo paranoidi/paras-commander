@@ -40,8 +40,8 @@ func TestExtractDestinationShortcutsAndFooter(t *testing.T) {
 	}
 
 	keys := app.activeFooterKeys()
-	if !footerHasHint(keys, "Active path ◄", "S-←") || !footerHasHint(keys, "Inactive path ►", "S-→") {
-		t.Fatalf("footer = %+v, want Active/Inactive path hints", keys)
+	if !footerHasHint(keys, "Path ◄", "S-←") || !footerHasHint(keys, "Path ►", "S-→") {
+		t.Fatalf("footer = %+v, want Path hints", keys)
 	}
 	dest := func() string { return app.model.FileDialog.Fields[0].Value }
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
