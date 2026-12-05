@@ -911,8 +911,14 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 		a.doListNav(func() { activePanel.Bottom(viewportRows) })
 	case keymap.ActionNavOpen:
 		return true, a.handleNavOpen(activePanel, viewportRows)
-	case keymap.ActionPanelOpenDirInOther, keymap.ActionPanelOpenDirInOtherFocus, keymap.ActionPanelOpenDirInOtherNewTab:
+	case keymap.ActionOpenInPrimary, keymap.ActionOpenInSecondary,
+		keymap.ActionPanelOpenDirInOther, keymap.ActionPanelOpenDirInOtherFocus, keymap.ActionPanelOpenDirInOtherNewTab:
 		if a.model.ViewMode != ui.ViewBrowser {
+			break
+		}
+		// Slot-based variants follow on-screen position: pointing at the active panel's own slot is a no-op.
+		if (actionID == keymap.ActionOpenInPrimary || actionID == keymap.ActionOpenInSecondary) &&
+			a.openInPanelID(actionID) == a.model.ActivePanel {
 			break
 		}
 		entry, ok := activePanel.CurrentEntry()

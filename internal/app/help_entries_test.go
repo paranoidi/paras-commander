@@ -70,7 +70,6 @@ func TestBrowserHelpExcludesOtherViewAndDialogActions(t *testing.T) {
 		keymap.ActionMessagesClear,
 		keymap.ActionFindSelectAll,
 		keymap.ActionBookmarkDelete,
-		keymap.ActionOpenInPrimary,
 		keymap.ActionAppShowHelp,
 		"panel.disk-usage-abort-all",
 	} {

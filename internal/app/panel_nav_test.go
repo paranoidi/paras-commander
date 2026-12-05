@@ -669,3 +669,34 @@ func TestOpenParentInOtherPanelSelectsActiveDir(t *testing.T) {
 		t.Fatalf("right cursor entry = %+v ok=%v, want meadow", entry, ok)
 	}
 }
+
+// Shift+Left/Right open the cursor directory in the panel drawn on that side, also after a swap.
+func TestShiftArrowOpensDirByOnScreenSideAfterSwap(t *testing.T) {
+	root := t.TempDir()
+	alpha := filepath.Join(root, "alpha")
+	if err := os.MkdirAll(alpha, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, root)
+	app.dispatch(keymap.ActionPanelSwapPanes) // Primary is now drawn on the right
+
+	right := app.panelByID(ui.PrimaryPanel)
+	for i := 0; i < right.VisibleEntryCount(); i++ {
+		if entry, _, ok := right.VisibleEntry(i); ok && entry.Name == "alpha" {
+			right.Cursor = i
+			break
+		}
+	}
+	app.model.ActivePanel = ui.PrimaryPanel
+
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift)) // own side: no-op
+	if got := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()); got != filepath.Clean(root) {
+		t.Fatalf("Shift+Right on right panel moved left panel to %q", got)
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	applyNextInterruptEvent(t, app, screen)
+	if got := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()); got != filepath.Clean(alpha) {
+		t.Fatalf("left panel path = %q want %q", got, alpha)
+	}
+}

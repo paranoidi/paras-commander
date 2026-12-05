@@ -62,6 +62,7 @@ On an [index view](fileindex.md) Jump to directory searches the directories the 
 - `C-M-S-o`: open the highlighted directory in the other panel and move focus to it. It needs a terminal that reports extended keys; elsewhere it arrives as `C-M-o`.
 - `C-M-o` / `C-M-i`: open the highlighted directory, or the current path, in a new [tab](tabs.md) of the other panel; focus stays where it is. `C-M-i` needs a terminal that reports extended keys; most others send it as `Alt+Tab`, which is not bound.
 - `S-↑`: open the parent directory in the other panel, with the cursor on the current directory.
+- `S-←` / `S-→`: open the highlighted directory in the panel drawn on that side (left/top or right/bottom), following a panel swap. Pointing at the active panel's own side does nothing.
 
 ## Options
 
