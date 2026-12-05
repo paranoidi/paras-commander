@@ -624,7 +624,7 @@ func DefaultActionSpecs() []ActionSpec {
 			Views:        HelpBrowser,
 			Title:        "Open current path in other panel",
 			Section:      "Navigation",
-			DefaultKeys:  []string{"S-left", "S-down", "M-i"},
+			DefaultKeys:  []string{"S-down", "M-i"},
 			PreferredKey: "M-i",
 			Keywords:     []string{"inactive", "split", "cd", "cwd", "other panel"},
 		},

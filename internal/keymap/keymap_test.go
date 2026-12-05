@@ -240,7 +240,7 @@ func TestDefaultLookupMatchesSimulationKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModMeta|tcell.ModAlt), ActionPanelOpenDirInOther, true},
 		{tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift), ActionPanelOpenDirInOther, true},
 		{tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenDirInOtherFocus, true},
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift), ActionPanelOpenActivePathInOther, true},
+		{tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModShift), ActionPanelOpenActivePathInOther, true},
 		{tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt), ActionPanelSortDialog, true},
 		{tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModAlt), ActionPanelOpenSelectedRoot, true},
 		{tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenSelectedRoot, true},
