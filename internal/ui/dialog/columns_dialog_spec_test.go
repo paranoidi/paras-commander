@@ -265,3 +265,30 @@ func TestColumnsDialogView_phaseTitles(t *testing.T) {
 		}
 	}
 }
+
+func TestColumnsDialog_syncCheckboxRendersTogglesAndHasItsOwnMnemonic(t *testing.T) {
+	s := dialog.ColumnsDialogState{Entries: []dialog.MetaEntry{{Name: "juniper"}, {Name: "kestrel"}}, Checked: []bool{false, false}}
+	var sync dlg.Item
+	for _, g := range dialog.ColumnsDialogView(s, columnsScreenW, columnsScreenH).Groups {
+		for _, it := range g.Columns[0] {
+			if it.ID == dialog.ColumnsSyncID {
+				sync = it
+			}
+		}
+	}
+	if sync.Kind != dlg.KindCheckbox || sync.Label != "Same columns in both panels" || sync.On {
+		t.Fatalf("sync item = %+v", sync)
+	}
+	for _, r := range dialog.ColumnsDialogShortcuts(s.Entries)[:len(panel.Columns())+len(s.Entries)] {
+		if r == sync.Mnemonic {
+			t.Fatalf("sync mnemonic %q collides", r)
+		}
+	}
+	if sync.Mnemonic == 0 || sync.Mnemonic == 'o' || sync.Mnemonic == 'c' {
+		t.Fatalf("sync mnemonic = %q", sync.Mnemonic)
+	}
+	s.Apply(dlg.Event{ID: dialog.ColumnsSyncID})
+	if !s.SyncPanels {
+		t.Fatal("Apply did not toggle SyncPanels")
+	}
+}

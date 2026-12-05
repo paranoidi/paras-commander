@@ -55,6 +55,8 @@ type ColumnsDialogState struct {
 	// HiddenMeta is the meta columns of the panel or a loaded profile that the panel's directory
 	// does not offer. They have no checkbox, and OK and save keep them.
 	HiddenMeta []string
+	// SyncPanels is the "Same columns in both panels" checkbox.
+	SyncPanels bool
 	Focus      dlg.ID // the focused widget of the current phase; empty is its first
 	// MarkerWidth is the theme's checkbox marker width (dlg.MarkerWidth), set at open; 0 lays
 	// out for the ASCII marker.
@@ -85,6 +87,11 @@ const (
 	ColumnsSaveNameInput dlg.ID = "columns-save-name"
 	ColumnsSaveDescInput dlg.ID = "columns-save-desc"
 )
+
+// ColumnsSyncID is the widget ID of the "Same columns in both panels" checkbox.
+const ColumnsSyncID dlg.ID = "columns-sync"
+
+const columnsSyncLabel = "Same columns in both panels"
 
 const (
 	// savedPromptWidth and savedPickerWidth size the save prompt and the picker of saved column
@@ -147,7 +154,10 @@ func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 			On: i < len(s.Checked) && s.Checked[i],
 		})
 	}
-	groups = append(groups, grid.group(items))
+	groups = append(groups, grid.group(items), dlg.Group{Columns: [][]dlg.Item{{
+		{Kind: dlg.KindSeparator},
+		{ID: ColumnsSyncID, Kind: dlg.KindCheckbox, Label: columnsSyncLabel, Mnemonic: shortcuts[len(shortcuts)-1], On: s.SyncPanels},
+	}}})
 	if columnsHasDescriptions(s.Entries) {
 		groups = append(groups, dlg.Group{Columns: [][]dlg.Item{{
 			{Kind: dlg.KindSeparator},
@@ -289,6 +299,10 @@ func savePromptSpec(title string, nameID dlg.ID, name PromptField, descID dlg.ID
 // Apply folds a checkbox activation from dlg.HandleKey into the state. OK and Cancel are the
 // caller's to handle.
 func (s *ColumnsDialogState) Apply(ev dlg.Event) {
+	if ev.ID == ColumnsSyncID {
+		s.SyncPanels = !s.SyncPanels
+		return
+	}
 	if i, ok := ColumnsFileIndex(ev.ID); ok {
 		id := panel.Columns()[i].ID
 		if s.FileColumns.Has(id) {

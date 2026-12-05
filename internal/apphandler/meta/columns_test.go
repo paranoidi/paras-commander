@@ -437,3 +437,35 @@ func TestTabColumns_snapshotIsACopy(t *testing.T) {
 		t.Fatalf("snapshot names = %v, want a copy", snap.names)
 	}
 }
+
+func TestSyncColumns_dialogOKAndCycleReachTheOtherPanelAndStoredTabs(t *testing.T) {
+	h, fh := columnsHandler(t)
+	fh.panels[1] = testPanel(t, t.TempDir(), nil)
+	h.model.ColumnsDialog = dialog.ColumnsDialogState{
+		Open: true, FileColumns: panel.ColumnsBrief.With(panel.ColumnOwner), SyncPanels: true,
+		Entries: []dialog.MetaEntry{{Name: "meadow"}}, Checked: []bool{true},
+	}
+	h.ActivateSelection()
+	if !h.syncColumns || fh.panels[1].Columns != fh.panels[0].Columns || !slices.Equal(h.activeEntries[1], []string{"meadow"}) {
+		t.Fatalf("other panel: columns %v meta %v", fh.panels[1].Columns.Names(), h.activeEntries[1])
+	}
+	if len(fh.stored) != 1 || !slices.Equal(fh.stored[0], []string{"meadow"}) {
+		t.Fatalf("stored = %v", fh.stored)
+	}
+	h.CycleProfile(0)
+	if fh.panels[1].ColumnProfile != fh.panels[0].ColumnProfile || len(h.activeEntries[1]) != len(h.activeEntries[0]) || len(fh.stored) != 2 {
+		t.Fatalf("cycle: %q vs %q, stored %d", fh.panels[1].ColumnProfile, fh.panels[0].ColumnProfile, len(fh.stored))
+	}
+}
+
+func TestSyncColumns_offLeavesTheOtherPanelAlone(t *testing.T) {
+	h, fh := columnsHandler(t)
+	fh.panels[1] = testPanel(t, t.TempDir(), nil)
+	before := fh.panels[1].Columns
+	h.model.ColumnsDialog = dialog.ColumnsDialogState{Open: true, FileColumns: panel.ColumnsBrief.With(panel.ColumnOwner)}
+	h.ActivateSelection()
+	h.CycleProfile(0)
+	if fh.panels[1].Columns != before || len(fh.stored) != 0 {
+		t.Fatalf("other panel changed: %v, stored %v", fh.panels[1].Columns.Names(), fh.stored)
+	}
+}

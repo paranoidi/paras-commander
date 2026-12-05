@@ -12,8 +12,8 @@ func metaEntryDisplayLabel(e MetaEntry) string {
 }
 
 // ColumnsDialogShortcuts returns the Alt mnemonic of each checkbox: the file columns' pinned ones,
-// then one per meta entry. OK/Cancel letters (o, c) are reserved; duplicates across rows get the
-// next available letter from each entry's display label.
+// then one per meta entry, then the sync checkbox. OK/Cancel letters (o, c) are reserved;
+// duplicates across rows get the next available letter from each entry's display label.
 func ColumnsDialogShortcuts(entries []MetaEntry) []rune {
 	specs := panel.Columns()
 	labels := make([]string, 0, len(specs)+len(entries))
@@ -26,5 +26,6 @@ func ColumnsDialogShortcuts(entries []MetaEntry) []rune {
 		labels = append(labels, metaEntryDisplayLabel(e))
 		pinned = append(pinned, 0)
 	}
+	labels, pinned = append(labels, columnsSyncLabel), append(pinned, 0)
 	return assignDialogMnemonics(labels, pinned, true)
 }

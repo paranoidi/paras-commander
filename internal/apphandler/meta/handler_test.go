@@ -48,6 +48,12 @@ type fakeHost struct {
 	// fit is what PanelMetaFit reports; fitHidden makes it report the panel off screen.
 	fit       ui.PanelMetaFit
 	fitHidden bool
+	// stored records SyncStoredTabColumns calls.
+	stored [][]string
+}
+
+func (f *fakeHost) SyncStoredTabColumns(_ panel.ColumnSet, _ string, names []string) {
+	f.stored = append(f.stored, names)
 }
 
 func (f *fakeHost) PanelMetaFit(int) (ui.PanelMetaFit, bool) { return f.fit, !f.fitHidden }

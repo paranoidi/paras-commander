@@ -1,7 +1,7 @@
 == open ==
 focus=item0 phase=0 files=[size] checked=[false true false]
 == Down ==
-focus=ok phase=0 files=[size] checked=[false true false]
+focus=columns-sync phase=0 files=[size] checked=[false true false]
 == Down ==
 focus=ok phase=0 files=[size] checked=[false true false]
 == Down ==
@@ -9,10 +9,10 @@ focus=ok phase=0 files=[size] checked=[false true false]
 == Alt+v ==
 focus=item2 phase=0 files=[size] checked=[false true true]
 == Down ==
-focus=cancel phase=0 files=[size] checked=[false true true]
+focus=columns-sync phase=0 files=[size] checked=[false true true]
 == Down ==
-focus=cancel phase=0 files=[size] checked=[false true true]
+focus=ok phase=0 files=[size] checked=[false true true]
 == Down ==
-focus=cancel phase=0 files=[size] checked=[false true true]
+focus=ok phase=0 files=[size] checked=[false true true]
 == Alt+l ==
 focus=item0 phase=0 files=[size] checked=[true true true]

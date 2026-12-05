@@ -37,6 +37,7 @@ func (h *Handler) OpenDialog(panelID int) {
 		MarkerWidth:    h.host.DialogMarkerWidth(),
 		SearchIcon:     h.host.PickerSearchIcon(),
 		DefaultProfile: h.config.Panels.DefaultColumnProfile,
+		SyncPanels:     h.syncColumns,
 	}
 }
 
@@ -81,7 +82,9 @@ func (h *Handler) ActivateSelection() {
 	st := h.model.ColumnsDialog
 	names := dialogMetaNames(&st)
 	h.CloseDialog()
+	h.syncColumns = st.SyncPanels
 	h.applyColumns(st.PanelID, st.FileColumns, h.matchingProfile(st.FileColumns, names), names)
+	h.syncPanelColumns(st.PanelID)
 }
 
 // DialogOK presses OK on the dialog's current phase.

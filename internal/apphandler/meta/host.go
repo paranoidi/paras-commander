@@ -38,6 +38,9 @@ type Host interface {
 	// ReloadPanelListing re-reads the panel's directory: a change of columns needs a fact the
 	// current listing did not fetch.
 	ReloadPanelListing(panelID int)
+	// SyncStoredTabColumns gives every stored (not live) tab of both panels the file columns,
+	// profile and meta columns names.
+	SyncStoredTabColumns(set panel.ColumnSet, profile string, names []string)
 	// SyncFilteredListRanks and ClampFilteredListSelection rank the profile pickers like every
 	// other fuzzy-filtered list.
 	SyncFilteredListRanks(lines []string, query string, matchRangeSlots int, caseInsensitive bool) (ranked []int, matchRanges [][]search.Range)

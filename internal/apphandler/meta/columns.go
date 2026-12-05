@@ -34,6 +34,18 @@ func (h *Handler) profileColumns(profile columnprofile.Profile) panel.ColumnSet 
 	return set
 }
 
+// syncPanelColumns copies src's columns to the other panel and to every stored tab of both
+// panels while the dialog's "Same columns in both panels" is on.
+func (h *Handler) syncPanelColumns(src int) {
+	p := h.host.PanelByID(src)
+	if !h.syncColumns || p == nil {
+		return
+	}
+	names := h.activeEntries[src]
+	h.applyColumns(1-src, p.Columns, p.ColumnProfile, names)
+	h.host.SyncStoredTabColumns(p.Columns, p.ColumnProfile, names)
+}
+
 // dropMetaSort falls back to Name at once, like an explicit Sort dialog apply, rather than leaving
 // the panel sorted by a column that just vanished from the header.
 func (h *Handler) dropMetaSort(panelID int, p *panel.State) {
@@ -123,6 +135,7 @@ func (h *Handler) CycleProfile(panelID int) {
 	}
 	next := columnprofile.Next(h.profiles, p.ColumnProfile)
 	h.ApplyProfile(panelID, next)
+	h.syncPanelColumns(panelID)
 	h.host.SetTransientMessage("Columns: "+next.Name, ui.MessageUrgencyInfo)
 }
 
@@ -196,6 +209,11 @@ type TabColumns struct {
 	names       []string
 	inIndexView bool
 	autoColumns *columnSnapshot
+}
+
+// WithMeta is t showing the meta columns names, as after a user change of columns.
+func (t TabColumns) WithMeta(names []string) TabColumns {
+	return TabColumns{names: slices.Clone(names)}
 }
 
 // TabColumns snapshots panelID's meta columns for the tab being left.

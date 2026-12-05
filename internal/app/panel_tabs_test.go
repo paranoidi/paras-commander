@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/config"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
@@ -837,5 +839,28 @@ func TestOpenInOtherPanelNewTabWithoutFreeSlot(t *testing.T) {
 	}
 	if got := usedSlots(app, ui.SecondaryPanel); !slices.Equal(got, before) || app.panelInst(ui.SecondaryPanel).activeTab != 1 {
 		t.Fatalf("slots = %v active %d, want %v active 1", got, app.panelInst(ui.SecondaryPanel).activeTab, before)
+	}
+}
+
+func TestSyncStoredTabColumnsReachesEveryTabAndFixesMetaSort(t *testing.T) {
+	app, screen, _ := tabsApp(t)
+	app.selectTab(ui.PrimaryPanel, 2)
+	settleTabLoads(t, app, screen)
+	app.selectTab(ui.PrimaryPanel, 1) // slot 2 is stored now
+	stored := app.panelInst(ui.PrimaryPanel).tabs[1]
+	stored.state.Sort = panel.SortState{Mode: panel.SortMeta, MetaColumn: "meadow"}
+	set := panel.ColumnsBrief.With(panel.ColumnOwner)
+
+	metaHost{appShellHost{app}}.SyncStoredTabColumns(set, "orchard", []string{"lantern"})
+
+	if stored.state.Columns != set || stored.state.ColumnProfile != "orchard" {
+		t.Fatalf("columns %v profile %q", stored.state.Columns.Names(), stored.state.ColumnProfile)
+	}
+	if stored.state.Sort.Mode != panel.SortName || stored.state.Sort.MetaColumn != "" {
+		t.Fatalf("Sort = %+v, want the Name fallback", stored.state.Sort)
+	}
+	app.selectTab(ui.PrimaryPanel, 2)
+	if got := app.metaCtrl.TabColumns(ui.PrimaryPanel); !reflect.DeepEqual(got, (meta.TabColumns{}).WithMeta([]string{"lantern"})) {
+		t.Fatalf("tab columns = %+v", got)
 	}
 }

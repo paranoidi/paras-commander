@@ -3,6 +3,10 @@ focus=item0 phase=0 files=[size] checked=[false true false]
 == Enter ==
 focus=item0 phase=0 files=[size] checked=[true true false]
 == Down ==
+focus=columns-sync phase=0 files=[size] checked=[true true false]
+== Enter ==
+focus=columns-sync phase=0 files=[size] checked=[true true false]
+== Down ==
 focus=ok phase=0 files=[size] checked=[true true false]
 == Enter ==
 CLOSED: meta columns=[lantern orchard] file columns=[size] profile="" message=""

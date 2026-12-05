@@ -1,6 +1,6 @@
 # Columns and column profiles
 
-Every panel shows the file name plus the columns you choose. Choose them in one dialog, save a choice as a named profile, and switch between profiles with one key. Each panel has its own columns.
+Every panel shows the file name plus the columns you choose. Choose them in one dialog, save a choice as a named profile, and switch between profiles with one key. Each panel has its own columns unless you tick "Same columns in both panels".
 
 ## The Columns dialog
 
@@ -25,6 +25,8 @@ The file columns come first and are always shown:
 **Fileindex** lists the [fileindex columns](fileindex.md#columns). It is hidden unless the index database exists and opens.
 
 The checkboxes sit in three aligned columns, or fewer on a narrow terminal. A meta column's description shows on the line below them while the checkbox has focus.
+
+Below the columns, **Same columns in both panels** keeps both panels, and every open or future tab in them, on the same columns. OK applies the ticked columns to both panels and all their tabs, and cycling profiles changes both panels too. Index views still switch columns on their own. The box starts each session as set by `[panels].sync_columns` ([Configuration](config.md)); ticking it in the dialog lasts until you quit and is not saved.
 
 `F4` opens `meta.toml` in `$EDITOR` and reloads the list. A `meta.toml` that is skipped as untrusted or fails to load is reported as a message.
 

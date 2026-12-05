@@ -51,6 +51,9 @@ type Handler struct {
 	// changes them, so the profile cycle needs no I/O.
 	profiles []columnprofile.Profile
 
+	// syncColumns is the Columns dialog's "Same columns in both panels" state: seeded from
+	// [panels].sync_columns, changed only by the dialog, never persisted.
+	syncColumns bool
 	// activeEntries holds ordered entry names for active meta columns per panel.
 	activeEntries [2][]string
 	// navPath holds the last panel path for which meta was run (used to detect navigation).
@@ -123,6 +126,7 @@ func New(deps Deps) *Handler {
 		keysColumnsDialog: deps.KeysColumnsDialog,
 		keysDialogInput:   deps.KeysDialogInput,
 		profiles:          deps.Profiles,
+		syncColumns:       deps.Config.Panels.SyncColumns,
 	}
 }
 

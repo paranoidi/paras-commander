@@ -150,6 +150,9 @@ type PanelsConfig struct {
 	// waits for its remembered expanded tree folders; folders that miss it collapse. Non-positive
 	// values reset to DefaultTreeRestoreTimeoutMS in Validate.
 	TreeRestoreTimeoutMS int `toml:"tree_restore_timeout_ms"`
+	// SyncColumns is the value the Columns dialog's "Same columns in both panels" checkbox starts
+	// a session with; the dialog never writes it back.
+	SyncColumns bool `toml:"sync_columns"`
 }
 
 // ExecuteRule is one [[panels.execute_rules]] entry (see PanelsConfig.ExecuteRules).

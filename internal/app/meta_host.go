@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/search"
@@ -65,6 +66,25 @@ func (h metaHost) SaveDefaultProfile(name string) error {
 func (h metaHost) ReloadPanelListing(panelID int) {
 	if err := h.app.panelByID(panelID).Refresh(h.app.panelViewportRows(panelID)); err != nil {
 		h.app.setErrorMessage("Refresh failed", err)
+	}
+}
+
+func (h metaHost) SyncStoredTabColumns(set panel.ColumnSet, profile string, names []string) {
+	for _, id := range []int{0, 1} {
+		inst := h.app.panelInst(id)
+		if inst == nil {
+			continue
+		}
+		for _, t := range inst.tabs {
+			if t == nil {
+				continue
+			}
+			t.state.Columns, t.state.ColumnProfile = set, profile
+			t.columns = t.columns.WithMeta(names)
+			if s := &t.state.Sort; s.Mode == panel.SortMeta && !slices.Contains(names, s.MetaColumn) {
+				s.Mode, s.MetaColumn = panel.SortName, ""
+			}
+		}
 	}
 }
 
