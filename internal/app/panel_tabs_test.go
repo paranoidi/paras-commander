@@ -783,3 +783,59 @@ func TestCycleTabSlot(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenInOtherPanelNewTabActions(t *testing.T) {
+	for _, actionID := range []string{keymap.ActionPanelOpenDirInOtherNewTab, keymap.ActionPanelOpenActivePathInOtherNewTab} {
+		t.Run(actionID, func(t *testing.T) {
+			app, screen, dir := tabsApp(t)
+			left := app.panelByID(ui.PrimaryPanel)
+			want := dir
+			if actionID == keymap.ActionPanelOpenDirInOtherNewTab {
+				want = filepath.Join(dir, "willow")
+				found := false
+				for i := 0; i < left.VisibleEntryCount(); i++ {
+					if e, _, ok := left.VisibleEntry(i); ok && e.Name == "willow" {
+						left.Cursor, found = i, true
+					}
+				}
+				if !found {
+					t.Fatal("willow not listed")
+				}
+			}
+			inst := app.panelInst(ui.SecondaryPanel)
+			app.model.ActivePanel = ui.PrimaryPanel
+			app.dispatch(actionID)
+			settleTabLoads(t, app, screen)
+			if inst.activeTab != 2 || !slices.Equal(usedSlots(app, ui.SecondaryPanel), []int{1, 2}) {
+				t.Fatalf("slots %v active %d, want 1 2 active 2", usedSlots(app, ui.SecondaryPanel), inst.activeTab)
+			}
+			if inst.tabs[0] == nil || inst.tabs[0].state.Path.String() != dir {
+				t.Fatalf("slot 1 = %+v, want the previous tab at %s", inst.tabs[0], dir)
+			}
+			if got := app.panelByID(ui.SecondaryPanel).Path.String(); got != want {
+				t.Fatalf("secondary path = %q, want %q", got, want)
+			}
+			if app.model.ActivePanel != ui.PrimaryPanel {
+				t.Fatalf("ActivePanel = %d, want primary", app.model.ActivePanel)
+			}
+		})
+	}
+}
+
+func TestOpenInOtherPanelNewTabWithoutFreeSlot(t *testing.T) {
+	app, screen, _ := tabsApp(t)
+	for slot := 2; slot <= config.TabSlots; slot++ {
+		app.selectTab(ui.SecondaryPanel, slot)
+	}
+	app.selectTab(ui.SecondaryPanel, 1)
+	settleTabLoads(t, app, screen)
+	before := usedSlots(app, ui.SecondaryPanel)
+	app.model.ActivePanel = ui.PrimaryPanel
+	app.dispatch(keymap.ActionPanelOpenActivePathInOtherNewTab)
+	if app.model.Message != noFreeTabMessage {
+		t.Fatalf("toast = %q, want %q", app.model.Message, noFreeTabMessage)
+	}
+	if got := usedSlots(app, ui.SecondaryPanel); !slices.Equal(got, before) || app.panelInst(ui.SecondaryPanel).activeTab != 1 {
+		t.Fatalf("slots = %v active %d, want %v active 1", got, app.panelInst(ui.SecondaryPanel).activeTab, before)
+	}
+}

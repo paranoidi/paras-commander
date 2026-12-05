@@ -68,85 +68,87 @@ const (
 	// ActionUserMenuBack is bound via [dialog.user_menu], not [main].
 	ActionUserMenuBack = "usermenu.back"
 	// ActionEditConfig is bound via [dialog.user_menu], [dialog.columns] and [dialog.config], not [main].
-	ActionEditConfig                  = "ui.edit-config"
-	ActionPanelFindDialog             = "panel.find-dialog"
-	ActionPanelJumpDialog             = "panel.jump-dialog"
-	ActionFindView                    = "find.view"
-	ActionFindEdit                    = "find.edit"
-	ActionFindSelectAll               = "find.select-all"
-	ActionFindUnselectAll             = "find.unselect-all"
-	ActionFindSelectGroup             = "find.select-group"
-	ActionFindUnselectGroup           = "find.unselect-group"
-	ActionFindSelectParentDirs        = "find.select-parent-dirs"
-	ActionFindToggleAdvanced          = "find.toggle-advanced"
-	ActionFindCycleMatchMode          = "find.cycle-match-mode"
-	ActionFindResetAdvanced           = "find.reset-advanced"
-	ActionPanelRefresh                = "panel.refresh"
-	ActionPanelSelectToggle           = "panel.select-toggle"
-	ActionPanelSelectRange            = "panel.select-range"
-	ActionPanelSelectGroup            = "panel.select-group"
-	ActionPanelUnselectGroup          = "panel.unselect-group"
-	ActionPanelInvertSelection        = "panel.invert-selection"
-	ActionPanelClearSelection         = "panel.clear-selection"
-	ActionPanelStashToggle            = "panel.stash-toggle"
-	ActionPanelSortDialog             = "panel.sort-dialog"
-	ActionPanelCycleSort              = "panel.cycle-sort"
-	ActionPanelCycleColumnProfile     = "panel.cycle-column-profile"
-	ActionPanelToggleCarousel         = "panel.toggle-carousel"
-	ActionPanelToggleTree             = "panel.toggle-tree"
-	ActionPanelTreeExpand             = "panel.tree-expand"
-	ActionPanelTreeCollapse           = "panel.tree-collapse"
-	ActionPanelTreeCollapseAll        = "panel.tree-collapse-all"
-	ActionPanelTreeCollapseAllFull    = "panel.tree-collapse-all-full"
-	ActionPanelTreeExpandAllShallow   = "panel.tree-expand-all-shallow"
-	ActionPanelTreeExpandAllFull      = "panel.tree-expand-all-full"
-	ActionPanelTreePrevSiblingDir     = "panel.tree-prev-sibling-dir"
-	ActionPanelTreeNextSiblingDir     = "panel.tree-next-sibling-dir"
-	ActionPanelToggleZoomActivePanel  = "panel.toggle-zoom-active-panel"
-	ActionPanelToggleSplitOrientation = "panel.toggle-split-orientation"
-	ActionPanelSwapPanes              = "panel.swap-panes"
-	ActionPanelReverseSort            = "panel.reverse-sort"
-	ActionPanelFilterOpen             = "panel.filter-open"
-	ActionPanelToggleHidden           = "panel.toggle-hidden"
-	ActionPanelCloseTab               = "panel.close-tab"
-	ActionPanelNextTab                = "panel.next-tab"
-	ActionPanelPrevTab                = "panel.prev-tab"
-	ActionGitStage                    = "git.stage"
-	ActionGitUnstage                  = "git.unstage"
-	ActionGitUntrack                  = "git.untrack"
-	ActionBookmarkOpen                = "bookmark.open"
-	ActionBookmarkAdd                 = "bookmark.add"
-	ActionBookmarkDelete              = "bookmark.delete"
-	ActionPanelDiskUsageScan          = "panel.disk-usage-scan"
-	ActionPanelDiskUsageClear         = "panel.disk-usage-clear"
-	ActionPanelDirSize                = "panel.dir-size"
-	ActionPanelFocusSelected          = "panel.focus-selected"
-	ActionPanelSelectedToggleTree     = "panel.selected-toggle-tree" // bound via [selected], not [main]
-	ActionPanelOpenSelectedRoot       = "panel.open-selected-root"
-	ActionPanelSelectParentDirs       = "panel.select-parent-dirs"
-	ActionPanelToggleHideInactive     = "panel.toggle-hide-inactive"
-	ActionPanelExternalBrowser        = "panel.external-browser"
-	ActionPanelOpenDirInOther         = "panel.open-dir-in-other"
-	ActionPanelOpenDirInOtherFocus    = "panel.open-dir-in-other-focus"
-	ActionPanelOpenActivePathInOther  = "panel.open-active-path-in-other"
-	ActionPanelOpenParentInOther      = "panel.open-parent-in-other"
-	ActionPanelToggleSync             = "panel.toggle-sync"
-	ActionPanelColumns                = "panel.columns"
-	ActionPanelMetaEdit               = "panel.meta-edit"
-	ActionColumnsSaveProfile          = "panel.columns.save-profile"    // bound via [dialog.columns], not [main]
-	ActionColumnsLoadProfile          = "panel.columns.load-profile"    // bound via [dialog.columns], not [main]
-	ActionColumnsDeleteProfile        = "panel.columns.delete-profile"  // bound via [dialog.columns], not [main]
-	ActionColumnsDefaultProfile       = "panel.columns.default-profile" // bound via [dialog.columns], not [main]
-	ActionPatternLoad                 = "panel.pattern.load"            // bound via [dialog.pattern], not [main]
-	ActionPatternSave                 = "panel.pattern.save"            // bound via [dialog.pattern], not [main]
-	ActionPatternHistory              = "panel.pattern.history"         // bound via [dialog.pattern], not [main]
-	ActionPatternDelete               = "panel.pattern.delete"          // bound via [dialog.pattern], not [main]
-	ActionThemePrevPreview            = "theme.prev-preview"            // bound via [dialog.theme], not [main]
-	ActionThemeNextPreview            = "theme.next-preview"            // bound via [dialog.theme], not [main]
-	ActionThemeToggleAutoReload       = "theme.toggle-auto-reload"      // bound via [dialog.theme], not [main]
-	ActionPanelComparePanels          = "panel.compare-panels"
-	ActionPanelFindDuplicates         = "panel.find-duplicates"
-	ActionPanelFilterDialog           = "panel.filter-dialog"
+	ActionEditConfig                       = "ui.edit-config"
+	ActionPanelFindDialog                  = "panel.find-dialog"
+	ActionPanelJumpDialog                  = "panel.jump-dialog"
+	ActionFindView                         = "find.view"
+	ActionFindEdit                         = "find.edit"
+	ActionFindSelectAll                    = "find.select-all"
+	ActionFindUnselectAll                  = "find.unselect-all"
+	ActionFindSelectGroup                  = "find.select-group"
+	ActionFindUnselectGroup                = "find.unselect-group"
+	ActionFindSelectParentDirs             = "find.select-parent-dirs"
+	ActionFindToggleAdvanced               = "find.toggle-advanced"
+	ActionFindCycleMatchMode               = "find.cycle-match-mode"
+	ActionFindResetAdvanced                = "find.reset-advanced"
+	ActionPanelRefresh                     = "panel.refresh"
+	ActionPanelSelectToggle                = "panel.select-toggle"
+	ActionPanelSelectRange                 = "panel.select-range"
+	ActionPanelSelectGroup                 = "panel.select-group"
+	ActionPanelUnselectGroup               = "panel.unselect-group"
+	ActionPanelInvertSelection             = "panel.invert-selection"
+	ActionPanelClearSelection              = "panel.clear-selection"
+	ActionPanelStashToggle                 = "panel.stash-toggle"
+	ActionPanelSortDialog                  = "panel.sort-dialog"
+	ActionPanelCycleSort                   = "panel.cycle-sort"
+	ActionPanelCycleColumnProfile          = "panel.cycle-column-profile"
+	ActionPanelToggleCarousel              = "panel.toggle-carousel"
+	ActionPanelToggleTree                  = "panel.toggle-tree"
+	ActionPanelTreeExpand                  = "panel.tree-expand"
+	ActionPanelTreeCollapse                = "panel.tree-collapse"
+	ActionPanelTreeCollapseAll             = "panel.tree-collapse-all"
+	ActionPanelTreeCollapseAllFull         = "panel.tree-collapse-all-full"
+	ActionPanelTreeExpandAllShallow        = "panel.tree-expand-all-shallow"
+	ActionPanelTreeExpandAllFull           = "panel.tree-expand-all-full"
+	ActionPanelTreePrevSiblingDir          = "panel.tree-prev-sibling-dir"
+	ActionPanelTreeNextSiblingDir          = "panel.tree-next-sibling-dir"
+	ActionPanelToggleZoomActivePanel       = "panel.toggle-zoom-active-panel"
+	ActionPanelToggleSplitOrientation      = "panel.toggle-split-orientation"
+	ActionPanelSwapPanes                   = "panel.swap-panes"
+	ActionPanelReverseSort                 = "panel.reverse-sort"
+	ActionPanelFilterOpen                  = "panel.filter-open"
+	ActionPanelToggleHidden                = "panel.toggle-hidden"
+	ActionPanelCloseTab                    = "panel.close-tab"
+	ActionPanelNextTab                     = "panel.next-tab"
+	ActionPanelPrevTab                     = "panel.prev-tab"
+	ActionGitStage                         = "git.stage"
+	ActionGitUnstage                       = "git.unstage"
+	ActionGitUntrack                       = "git.untrack"
+	ActionBookmarkOpen                     = "bookmark.open"
+	ActionBookmarkAdd                      = "bookmark.add"
+	ActionBookmarkDelete                   = "bookmark.delete"
+	ActionPanelDiskUsageScan               = "panel.disk-usage-scan"
+	ActionPanelDiskUsageClear              = "panel.disk-usage-clear"
+	ActionPanelDirSize                     = "panel.dir-size"
+	ActionPanelFocusSelected               = "panel.focus-selected"
+	ActionPanelSelectedToggleTree          = "panel.selected-toggle-tree" // bound via [selected], not [main]
+	ActionPanelOpenSelectedRoot            = "panel.open-selected-root"
+	ActionPanelSelectParentDirs            = "panel.select-parent-dirs"
+	ActionPanelToggleHideInactive          = "panel.toggle-hide-inactive"
+	ActionPanelExternalBrowser             = "panel.external-browser"
+	ActionPanelOpenDirInOther              = "panel.open-dir-in-other"
+	ActionPanelOpenDirInOtherFocus         = "panel.open-dir-in-other-focus"
+	ActionPanelOpenActivePathInOther       = "panel.open-active-path-in-other"
+	ActionPanelOpenParentInOther           = "panel.open-parent-in-other"
+	ActionPanelOpenDirInOtherNewTab        = "panel.open-dir-in-other-new-tab"
+	ActionPanelOpenActivePathInOtherNewTab = "panel.open-active-path-in-other-new-tab"
+	ActionPanelToggleSync                  = "panel.toggle-sync"
+	ActionPanelColumns                     = "panel.columns"
+	ActionPanelMetaEdit                    = "panel.meta-edit"
+	ActionColumnsSaveProfile               = "panel.columns.save-profile"    // bound via [dialog.columns], not [main]
+	ActionColumnsLoadProfile               = "panel.columns.load-profile"    // bound via [dialog.columns], not [main]
+	ActionColumnsDeleteProfile             = "panel.columns.delete-profile"  // bound via [dialog.columns], not [main]
+	ActionColumnsDefaultProfile            = "panel.columns.default-profile" // bound via [dialog.columns], not [main]
+	ActionPatternLoad                      = "panel.pattern.load"            // bound via [dialog.pattern], not [main]
+	ActionPatternSave                      = "panel.pattern.save"            // bound via [dialog.pattern], not [main]
+	ActionPatternHistory                   = "panel.pattern.history"         // bound via [dialog.pattern], not [main]
+	ActionPatternDelete                    = "panel.pattern.delete"          // bound via [dialog.pattern], not [main]
+	ActionThemePrevPreview                 = "theme.prev-preview"            // bound via [dialog.theme], not [main]
+	ActionThemeNextPreview                 = "theme.next-preview"            // bound via [dialog.theme], not [main]
+	ActionThemeToggleAutoReload            = "theme.toggle-auto-reload"      // bound via [dialog.theme], not [main]
+	ActionPanelComparePanels               = "panel.compare-panels"
+	ActionPanelFindDuplicates              = "panel.find-duplicates"
+	ActionPanelFilterDialog                = "panel.filter-dialog"
 
 	// Pin dialog: an ad-hoc, session-only pin list of files/directories, added/removed from
 	// the main panel, Find dialog, Compare view, and Dedup view.
@@ -484,107 +486,109 @@ var KnownActions = map[string]struct{}{
 	ActionTerminalGrow:        {},
 	ActionTerminalShrink:      {},
 
-	ActionPanelSwitch:                 {},
-	ActionPanelViMotionToggle:         {},
-	ActionNavUp:                       {},
-	ActionNavDown:                     {},
-	ActionNavPageUp:                   {},
-	ActionNavPageDown:                 {},
-	ActionNavTop:                      {},
-	ActionNavBottom:                   {},
-	ActionNavOpen:                     {},
-	ActionNavParent:                   {},
-	ActionNavHome:                     {},
-	ActionNavForward:                  {},
-	ActionNavBackward:                 {},
-	ActionNavNavigateTo:               {},
-	ActionPanelHistoryDialog:          {},
-	ActionPanelGitFilterMenu:          {},
-	ActionPanelFolderColorMenu:        {},
-	ActionPanelHistoryBothPanels:      {},
-	ActionHelpTextEditKeys:            {},
-	ActionHelpLegend:                  {},
-	ActionHelpFindByKey:               {},
-	ActionUserMenuBack:                {},
-	ActionEditConfig:                  {},
-	ActionPanelFindDialog:             {},
-	ActionPanelJumpDialog:             {},
-	ActionFindView:                    {},
-	ActionFindEdit:                    {},
-	ActionFindSelectAll:               {},
-	ActionFindUnselectAll:             {},
-	ActionFindSelectGroup:             {},
-	ActionFindUnselectGroup:           {},
-	ActionFindSelectParentDirs:        {},
-	ActionFindToggleAdvanced:          {},
-	ActionFindCycleMatchMode:          {},
-	ActionFindResetAdvanced:           {},
-	ActionPanelRefresh:                {},
-	ActionPanelSelectToggle:           {},
-	ActionPanelSelectRange:            {},
-	ActionPanelSelectGroup:            {},
-	ActionPanelUnselectGroup:          {},
-	ActionPanelInvertSelection:        {},
-	ActionPanelClearSelection:         {},
-	ActionPanelStashToggle:            {},
-	ActionPanelSortDialog:             {},
-	ActionPanelCycleSort:              {},
-	ActionPanelCycleColumnProfile:     {},
-	ActionPanelToggleCarousel:         {},
-	ActionPanelToggleTree:             {},
-	ActionPanelTreeExpand:             {},
-	ActionPanelTreeCollapse:           {},
-	ActionPanelTreeCollapseAll:        {},
-	ActionPanelTreeCollapseAllFull:    {},
-	ActionPanelTreeExpandAllShallow:   {},
-	ActionPanelTreeExpandAllFull:      {},
-	ActionPanelTreePrevSiblingDir:     {},
-	ActionPanelTreeNextSiblingDir:     {},
-	ActionPanelToggleZoomActivePanel:  {},
-	ActionPanelToggleSplitOrientation: {},
-	ActionPanelSwapPanes:              {},
-	ActionPanelReverseSort:            {},
-	ActionPanelFilterOpen:             {},
-	ActionPanelToggleHidden:           {},
-	ActionPanelCloseTab:               {},
-	ActionPanelNextTab:                {},
-	ActionPanelPrevTab:                {},
-	ActionGitStage:                    {},
-	ActionGitUnstage:                  {},
-	ActionGitUntrack:                  {},
-	ActionBookmarkOpen:                {},
-	ActionBookmarkAdd:                 {},
-	ActionBookmarkDelete:              {},
-	ActionPanelDiskUsageScan:          {},
-	ActionPanelDiskUsageClear:         {},
-	ActionPanelDirSize:                {},
-	ActionPanelFocusSelected:          {},
-	ActionPanelSelectedToggleTree:     {},
-	ActionPanelOpenSelectedRoot:       {},
-	ActionPanelSelectParentDirs:       {},
-	ActionPanelToggleHideInactive:     {},
-	ActionPanelExternalBrowser:        {},
-	ActionPanelOpenDirInOther:         {},
-	ActionPanelOpenDirInOtherFocus:    {},
-	ActionPanelOpenActivePathInOther:  {},
-	ActionPanelOpenParentInOther:      {},
-	ActionPanelToggleSync:             {},
-	ActionPanelColumns:                {},
-	ActionPanelMetaEdit:               {},
-	ActionColumnsSaveProfile:          {},
-	ActionColumnsLoadProfile:          {},
-	ActionColumnsDeleteProfile:        {},
-	ActionColumnsDefaultProfile:       {},
-	ActionPatternLoad:                 {},
-	ActionPatternSave:                 {},
-	ActionPatternHistory:              {},
-	ActionPatternDelete:               {},
-	ActionThemePrevPreview:            {},
-	ActionThemeNextPreview:            {},
-	ActionThemeToggleAutoReload:       {},
-	ActionPanelComparePanels:          {},
-	ActionPanelFindDuplicates:         {},
-	ActionPanelFilterDialog:           {},
+	ActionPanelSwitch:                      {},
+	ActionPanelViMotionToggle:              {},
+	ActionNavUp:                            {},
+	ActionNavDown:                          {},
+	ActionNavPageUp:                        {},
+	ActionNavPageDown:                      {},
+	ActionNavTop:                           {},
+	ActionNavBottom:                        {},
+	ActionNavOpen:                          {},
+	ActionNavParent:                        {},
+	ActionNavHome:                          {},
+	ActionNavForward:                       {},
+	ActionNavBackward:                      {},
+	ActionNavNavigateTo:                    {},
+	ActionPanelHistoryDialog:               {},
+	ActionPanelGitFilterMenu:               {},
+	ActionPanelFolderColorMenu:             {},
+	ActionPanelHistoryBothPanels:           {},
+	ActionHelpTextEditKeys:                 {},
+	ActionHelpLegend:                       {},
+	ActionHelpFindByKey:                    {},
+	ActionUserMenuBack:                     {},
+	ActionEditConfig:                       {},
+	ActionPanelFindDialog:                  {},
+	ActionPanelJumpDialog:                  {},
+	ActionFindView:                         {},
+	ActionFindEdit:                         {},
+	ActionFindSelectAll:                    {},
+	ActionFindUnselectAll:                  {},
+	ActionFindSelectGroup:                  {},
+	ActionFindUnselectGroup:                {},
+	ActionFindSelectParentDirs:             {},
+	ActionFindToggleAdvanced:               {},
+	ActionFindCycleMatchMode:               {},
+	ActionFindResetAdvanced:                {},
+	ActionPanelRefresh:                     {},
+	ActionPanelSelectToggle:                {},
+	ActionPanelSelectRange:                 {},
+	ActionPanelSelectGroup:                 {},
+	ActionPanelUnselectGroup:               {},
+	ActionPanelInvertSelection:             {},
+	ActionPanelClearSelection:              {},
+	ActionPanelStashToggle:                 {},
+	ActionPanelSortDialog:                  {},
+	ActionPanelCycleSort:                   {},
+	ActionPanelCycleColumnProfile:          {},
+	ActionPanelToggleCarousel:              {},
+	ActionPanelToggleTree:                  {},
+	ActionPanelTreeExpand:                  {},
+	ActionPanelTreeCollapse:                {},
+	ActionPanelTreeCollapseAll:             {},
+	ActionPanelTreeCollapseAllFull:         {},
+	ActionPanelTreeExpandAllShallow:        {},
+	ActionPanelTreeExpandAllFull:           {},
+	ActionPanelTreePrevSiblingDir:          {},
+	ActionPanelTreeNextSiblingDir:          {},
+	ActionPanelToggleZoomActivePanel:       {},
+	ActionPanelToggleSplitOrientation:      {},
+	ActionPanelSwapPanes:                   {},
+	ActionPanelReverseSort:                 {},
+	ActionPanelFilterOpen:                  {},
+	ActionPanelToggleHidden:                {},
+	ActionPanelCloseTab:                    {},
+	ActionPanelNextTab:                     {},
+	ActionPanelPrevTab:                     {},
+	ActionGitStage:                         {},
+	ActionGitUnstage:                       {},
+	ActionGitUntrack:                       {},
+	ActionBookmarkOpen:                     {},
+	ActionBookmarkAdd:                      {},
+	ActionBookmarkDelete:                   {},
+	ActionPanelDiskUsageScan:               {},
+	ActionPanelDiskUsageClear:              {},
+	ActionPanelDirSize:                     {},
+	ActionPanelFocusSelected:               {},
+	ActionPanelSelectedToggleTree:          {},
+	ActionPanelOpenSelectedRoot:            {},
+	ActionPanelSelectParentDirs:            {},
+	ActionPanelToggleHideInactive:          {},
+	ActionPanelExternalBrowser:             {},
+	ActionPanelOpenDirInOther:              {},
+	ActionPanelOpenDirInOtherFocus:         {},
+	ActionPanelOpenActivePathInOther:       {},
+	ActionPanelOpenParentInOther:           {},
+	ActionPanelOpenDirInOtherNewTab:        {},
+	ActionPanelOpenActivePathInOtherNewTab: {},
+	ActionPanelToggleSync:                  {},
+	ActionPanelColumns:                     {},
+	ActionPanelMetaEdit:                    {},
+	ActionColumnsSaveProfile:               {},
+	ActionColumnsLoadProfile:               {},
+	ActionColumnsDeleteProfile:             {},
+	ActionColumnsDefaultProfile:            {},
+	ActionPatternLoad:                      {},
+	ActionPatternSave:                      {},
+	ActionPatternHistory:                   {},
+	ActionPatternDelete:                    {},
+	ActionThemePrevPreview:                 {},
+	ActionThemeNextPreview:                 {},
+	ActionThemeToggleAutoReload:            {},
+	ActionPanelComparePanels:               {},
+	ActionPanelFindDuplicates:              {},
+	ActionPanelFilterDialog:                {},
 
 	ActionPanelPinDialog:  {},
 	ActionPanelPinToggle:  {},

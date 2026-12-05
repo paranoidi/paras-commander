@@ -907,7 +907,7 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 		a.doListNav(func() { activePanel.Bottom(viewportRows) })
 	case keymap.ActionNavOpen:
 		return true, a.handleNavOpen(activePanel, viewportRows)
-	case keymap.ActionPanelOpenDirInOther, keymap.ActionPanelOpenDirInOtherFocus:
+	case keymap.ActionPanelOpenDirInOther, keymap.ActionPanelOpenDirInOtherFocus, keymap.ActionPanelOpenDirInOtherNewTab:
 		if a.model.ViewMode != ui.ViewBrowser {
 			break
 		}
@@ -920,7 +920,11 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 			a.setErrorMessage("Open in other panel failed", err)
 			break
 		}
-		if !a.openPathInInactivePanel(loc, "", "Open in other panel failed") {
+		if actionID == keymap.ActionPanelOpenDirInOtherNewTab {
+			if !a.openInNewTabOfInactivePanel(loc) {
+				break
+			}
+		} else if !a.openPathInInactivePanel(loc, "", "Open in other panel failed") {
 			break
 		}
 		if actionID == keymap.ActionPanelOpenDirInOtherFocus {
@@ -933,6 +937,11 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 			break
 		}
 		a.openPathInInactivePanel(activePanel.Path, "", "Open current path in other panel failed")
+	case keymap.ActionPanelOpenActivePathInOtherNewTab:
+		if a.model.ViewMode != ui.ViewBrowser {
+			break
+		}
+		a.openInNewTabOfInactivePanel(activePanel.Path)
 	case keymap.ActionPanelOpenParentInOther:
 		cur := activePanel.Path
 		parent := cur.Up()

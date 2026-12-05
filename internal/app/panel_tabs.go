@@ -452,9 +452,8 @@ func (a *App) openCopiesInTabs(copies []fi.CopyFile) {
 			a.setErrorMessage("Open copies in tabs", err)
 			return
 		}
-		st := inst.state.Duplicate()
-		st.WithIndex = true
-		tabs[i] = &panelTab{state: st, columns: a.metaCtrl.TabColumns(panelID), resume: loc, resumeName: name}
+		tabs[i] = a.resumeTab(panelID, inst, loc, name)
+		tabs[i].state.WithIndex = true
 	}
 	for i, t := range tabs {
 		inst.tabs[free[i]-1] = t
@@ -462,4 +461,34 @@ func (a *App) openCopiesInTabs(copies []fi.CopyFile) {
 	a.syncTabBar(panelID)
 	a.ensurePanelsVisible()
 	a.selectTab(panelID, free[0])
+}
+
+// resumeTab builds a tab for panelID that copies inst's current state and, once shown, navigates
+// to loc with the cursor on name.
+func (a *App) resumeTab(panelID int, inst *panelInstance, loc pathloc.Path, name string) *panelTab {
+	return &panelTab{state: inst.state.Duplicate(), columns: a.metaCtrl.TabColumns(panelID), resume: loc, resumeName: name}
+}
+
+// openInNewTabOfInactivePanel opens loc in the lowest free tab slot of the inactive browser panel
+// and shows it there; with no free slot it warns and changes nothing. Latched sync is turned off.
+// Focus stays on the active panel.
+func (a *App) openInNewTabOfInactivePanel(loc pathloc.Path) bool {
+	id := a.otherBrowserPanelID()
+	inst := a.browserTabInst(id)
+	if inst == nil {
+		return false
+	}
+	free := freeTabSlots(inst)
+	if len(free) == 0 {
+		a.setTransientMessage(noFreeTabMessage, ui.MessageUrgencyWarn)
+		return false
+	}
+	inst.tabs[free[0]-1] = a.resumeTab(id, inst, loc, "")
+	a.syncTabBar(id)
+	a.ensurePanelsVisible()
+	a.selectTab(id, free[0])
+	if a.disableSyncFollowIfEnabled() {
+		a.setTransientMessage("Open in other panel — sync disabled", ui.MessageUrgencyWarn)
+	}
+	return true
 }
