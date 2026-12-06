@@ -1540,28 +1540,14 @@ func (h *Handler) SelectToggleAndAdvance() {
 		return
 	}
 	st := &h.model.DedupView
-	if st.FocusCopies && row.Value.Kind == ui.DedupRowDir {
-		if h.copiesFollowFile() {
+	if row.Value.Kind == ui.DedupRowDir {
+		if st.FocusCopies && h.copiesFollowFile() {
 			h.toggleCopiesFolderMarks(row)
 		} else {
-			h.toggleMainFolderMarks(row) // twin-directory copies: every duplicate under the folder
+			h.toggleMainFolderMarks(row) // main pane, or twin-directory copies: every duplicate under the folder
 		}
-		_, rows := h.focusedPane()
-		next := ui.DedupNextDirRowIndex(rows, st.Copies.Selected)
-		if next >= len(rows) {
-			next = len(rows) - 1
-		}
-		st.Copies.Selected = next
-		return
-	}
-	if !st.FocusCopies && row.Value.Kind == ui.DedupRowDir {
-		h.toggleMainFolderMarks(row)
-		_, rows := h.focusedPane()
-		next := ui.DedupNextDirRowIndex(rows, st.Main.Selected)
-		if next >= len(rows) {
-			next = len(rows) - 1
-		}
-		st.Main.Selected = next
+		pane, rows := h.focusedPane()
+		h.setSelected(pane, min(ui.DedupNextDirRowIndex(rows, pane.Selected), len(rows)-1))
 		return
 	}
 	if row.Value.Kind != ui.DedupRowFile {

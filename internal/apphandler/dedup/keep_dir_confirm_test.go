@@ -1,6 +1,7 @@
 package dedup
 
 import (
+	"slices"
 	"testing"
 
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
@@ -148,4 +149,29 @@ func TestKeepCopiesDirAsks(t *testing.T) {
 	if model.DedupView.Kept["/scan/birch/widget.txt"] || !model.DedupView.Kept["/scan/cedar/widget.txt"] {
 		t.Fatalf("keep this did not replace: %v", model.DedupView.Kept)
 	}
+}
+
+// Insert on a main-pane dir row advances to the next dir and the copies pane follows it.
+func TestSelectToggleOnDirSyncsCopies(t *testing.T) {
+	h, model := keepDirFixture(t)
+	model.DedupSnapshot.DirGroups = []comparepkg.DedupDirGroup{{Size: 150, Files: 2, Rels: []string{"amber", "cedar"}, Hidden: []bool{false, false}}}
+	h.syncDedupList()
+	selectDirRow(t, h, model, "birch")
+	h.SelectToggleAndAdvance()
+	if got := model.DedupList[model.DedupView.Main.Selected].Value.DirRel; got != "cedar" {
+		t.Fatalf("cursor on %q, want cedar", got)
+	}
+	stale := rowIDs(model.DedupCopiesList)
+	h.syncCopies()
+	if want := rowIDs(model.DedupCopiesList); len(want) == 0 || !slices.Equal(stale, want) {
+		t.Fatalf("copies pane not synced: %v, want %v", stale, want)
+	}
+}
+
+func rowIDs(rows []ui.DedupRow) []string {
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	return ids
 }
