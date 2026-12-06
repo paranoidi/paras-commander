@@ -226,7 +226,7 @@ func (a *App) tryDispatchUnique(actionID string) bool {
 		a.uniqueCtrl.SelectEdge(false)
 	case keymap.ActionNavBottom:
 		a.uniqueCtrl.SelectEdge(true)
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		if path, ok := a.uniqueCtrl.OpenableFile(); ok {
 			a.openFileExternally(path)
 		} else {

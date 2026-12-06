@@ -64,7 +64,7 @@ func (a *App) actionFromKeyEvent(ev *tcell.EventKey) string {
 func (a *App) embeddedPanelAction(ev *tcell.EventKey, id string) string {
 	switch id {
 	case keymap.ActionDedupToggleNode, keymap.ActionUniqueToggleNode:
-		return keymap.ActionNavOpen
+		return keymap.ActionNavOpenCurrent
 	case keymap.ActionDedupCollapse, keymap.ActionUniqueCollapse:
 		return keymap.ActionNavParent
 	case keymap.ActionDedupExpandCopies:

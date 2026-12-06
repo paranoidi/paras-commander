@@ -190,6 +190,36 @@ func TestUndoConfirmKeyScripts(t *testing.T) {
 	})
 }
 
+// ---- open files confirm ----
+
+var openFilesKeyDialog = keyGoldenDialog{
+	name: "open_files_confirm",
+	setup: func(t *testing.T, dir string) *App {
+		app := newApp(t, newScreen(t, 80, 24), dir)
+		app.model.Message = ""
+		// Paths are never touched: the golden scripts only answer No, or Yes into the stubbed launcher.
+		app.model.OpenFilesConfirm = dialog.OpenFilesConfirmState{
+			Open: true, Focus: dialog.OpenFilesYes, Paths: make([]string, 6),
+		}
+		return app
+	},
+	state:   func(app *App) string { return "focus=" + string(app.model.OpenFilesConfirm.Focus) },
+	open:    func(app *App) bool { return app.model.OpenFilesConfirm.Open },
+	outcome: func(app *App, _ bool) string { return fmt.Sprintf("message=%q", app.model.Message) },
+}
+
+func TestOpenFilesConfirmKeyScripts(t *testing.T) {
+	runKeyGoldenScripts(t, openFilesKeyDialog, []simpleKeyScript{
+		{"enter-yes", "Enter"},
+		{"right-no-enter", "Right Enter"},
+		{"alt-y", "Alt+y"},
+		{"alt-n", "Alt+n"},
+		{"plain-n", "n"},
+		{"esc", "Esc"},
+		{"alt-unknown", "Alt+x Alt+q"},
+	})
+}
+
 // ---- quit confirm ----
 
 func quitName(st dialog.QuitConfirmState) string { return string(st.Focus) }

@@ -114,7 +114,7 @@ func TestChooserEnterWritesAndQuits(t *testing.T) {
 	if !app.model.Primary.SelectVisibleEntry("picked.txt") {
 		t.Fatal("SelectVisibleEntry(picked.txt) = false")
 	}
-	if quit := app.handleNavOpen(&app.model.Primary, 10); !quit {
+	if quit := app.handleNavOpen(&app.model.Primary, 10, true); !quit {
 		t.Fatal("handleNavOpen = false, want quit")
 	}
 	data, err := os.ReadFile(chooserOut)
@@ -146,7 +146,7 @@ func TestChooserEnterDirectoryDoesNotWrite(t *testing.T) {
 	if !app.model.Primary.SelectVisibleEntry("nested") {
 		t.Fatal("SelectVisibleEntry(nested) = false")
 	}
-	if quit := app.handleNavOpen(&app.model.Primary, 10); quit {
+	if quit := app.handleNavOpen(&app.model.Primary, 10, true); quit {
 		t.Fatal("handleNavOpen quit on directory")
 	}
 	// The nested load races the startup quick-view overlay load for the screen event queue,

@@ -261,6 +261,11 @@ func (a *App) modalActiveDialog(event *tcell.EventKey) (activeDialog, bool) {
 			OK:     func() { a.answerUndoConfirm(m.UndoConfirm.Focus == dialog.UndoYes) },
 			Cancel: func() { a.answerUndoConfirm(false) },
 		})
+	case m.OpenFilesConfirm.Open:
+		return found(func() dlg.Spec { return dialog.OpenFilesConfirmView(m.OpenFilesConfirm) }, &m.OpenFilesConfirm.Focus, noQuit(a.applyOpenFilesConfirmEvent), dialogButtons{
+			OK:     func() { a.answerOpenFilesConfirm(m.OpenFilesConfirm.Focus == dialog.OpenFilesYes) },
+			Cancel: func() { a.answerOpenFilesConfirm(false) },
+		})
 	case m.DiskUsagePrompt.Open:
 		return found(func() dlg.Spec { return dialog.DiskUsagePromptView(m.DiskUsagePrompt) }, &m.DiskUsagePrompt.Focus, noQuit(a.applyDiskUsagePromptEvent), dialogButtons{
 			OK:     func() { a.answerDiskUsagePrompt(m.DiskUsagePrompt.Focus) },

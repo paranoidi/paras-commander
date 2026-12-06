@@ -733,7 +733,7 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 			a.armPanelDrag(id, row, y)
 			return false, true
 		}
-		return a.finishResolvedKeyboardAction(keymap.ActionNavOpen)
+		return a.finishResolvedKeyboardAction(keymap.ActionNavOpenCurrent)
 	case pressed&tcell.Button2 != 0: // tcell: Button2 is the right button
 		return false, a.openLeaderMenuByMouse()
 	}

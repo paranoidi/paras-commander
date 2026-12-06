@@ -33,7 +33,7 @@ func TestActionFromKeyMapsNavigationKeys(t *testing.T) {
 		{name: "insert", key: tcell.KeyInsert, want: keymap.ActionPanelSelectToggle},
 		{name: "enter", key: tcell.KeyEnter, want: keymap.ActionNavOpen},
 		{name: "left", key: tcell.KeyLeft, want: keymap.ActionNavParent},
-		{name: "right", key: tcell.KeyRight, want: keymap.ActionNavOpen},
+		{name: "right", key: tcell.KeyRight, want: keymap.ActionNavOpenCurrent},
 		{name: "backspace", key: tcell.KeyBackspace, want: keymap.ActionNavParent},
 		{name: "tab", key: tcell.KeyTab, want: keymap.ActionPanelSwitch},
 		{name: "hide inactive panel", key: tcell.KeyBacktab, want: keymap.ActionPanelToggleHideInactive},

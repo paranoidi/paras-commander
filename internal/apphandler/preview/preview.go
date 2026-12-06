@@ -280,7 +280,7 @@ func (h *Handler) TryDispatchFilePreviewFocus(actionID string) bool {
 			h.model.ActiveSubFocus = ui.SubFocusFileList
 		}
 		return true
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		return true
 	case keymap.ActionPanelFocusSelected:
 		if !h.host.FocusSelectedStrip() {

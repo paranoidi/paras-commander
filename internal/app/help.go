@@ -591,7 +591,7 @@ func (a *App) activateCompareHelpAction(actionID string) bool {
 		a.selectCompareEdge(false)
 	case keymap.ActionNavBottom:
 		a.selectCompareEdge(true)
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		a.compareCtrl.DiscardReturn()
 		a.compareCtrl.NavigateFromSelection(visible)
 		a.closeCompareView()
@@ -641,7 +641,7 @@ func (a *App) activateDedupHelpAction(actionID string) bool {
 	case keymap.ActionNavBottom:
 		a.dedupCtrl.SelectEdge(true)
 		a.dedupCtrl.EnsureSelectionVisible(visible)
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		a.dedupCtrl.NavigateFromSelection()
 		a.closeDedupView()
 	default:

@@ -164,7 +164,7 @@ func (a *App) tryDispatchCopies(actionID string) bool {
 		a.copiesCtrl.SelectEdge(false)
 	case keymap.ActionNavBottom:
 		a.copiesCtrl.SelectEdge(true)
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		if path, ok := a.copiesCtrl.CursorPath(); ok {
 			a.openFileExternally(path)
 		}

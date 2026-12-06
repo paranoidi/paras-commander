@@ -22,6 +22,7 @@ const (
 	PrimaryModalDedupEmptyDirs
 	PrimaryModalDedupKeep
 	PrimaryModalUndo
+	PrimaryModalOpenFiles
 	PrimaryModalDiskUsagePrompt
 	PrimaryModalFindRelocate
 )

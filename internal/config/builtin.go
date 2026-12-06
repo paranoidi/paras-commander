@@ -799,3 +799,7 @@ const (
 	DefaultFilterTypeAudio     = `(?i)\.(mp3|flac|wav|ogg|oga|opus|m4a|aac|wma|alac|aiff?|ape|mka|mid|midi|dsf|wv)$`
 	DefaultFilterTypeDocuments = `(?i)\.(pdf|docx?|odt|rtf|txt|md|xlsx?|ods|csv|pptx?|odp|epub|mobi|djvu|tex|pages|numbers|key)$`
 )
+
+// OpenSelectedConfirmThreshold is the most selected files Enter opens externally without asking:
+// opening more than this many shows a Yes/No confirmation first. Not a user option.
+const OpenSelectedConfirmThreshold = 5

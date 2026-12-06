@@ -50,6 +50,7 @@ const (
 	ActionNavTop                 = "nav.top"
 	ActionNavBottom              = "nav.bottom"
 	ActionNavOpen                = "nav.open"
+	ActionNavOpenCurrent         = "nav.open-current"
 	ActionNavParent              = "nav.parent"
 	ActionNavHome                = "nav.home"
 	ActionNavForward             = "nav.forward"
@@ -490,6 +491,7 @@ var KnownActions = map[string]struct{}{
 	ActionNavTop:                           {},
 	ActionNavBottom:                        {},
 	ActionNavOpen:                          {},
+	ActionNavOpenCurrent:                   {},
 	ActionNavParent:                        {},
 	ActionNavHome:                          {},
 	ActionNavForward:                       {},

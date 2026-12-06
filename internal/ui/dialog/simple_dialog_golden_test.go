@@ -94,6 +94,13 @@ func TestUndoConfirmGoldenRender(t *testing.T) {
 	runSimpleGoldens(t, "undo_confirm", cases)
 }
 
+func TestOpenFilesConfirmGoldenRender(t *testing.T) {
+	st := OpenFilesConfirmState{Open: true, Focus: OpenFilesYes, Paths: make([]string, 7)}
+	runSimpleGoldens(t, "open_files_confirm", []simpleGolden{{"80x24_focus-yes", 80, 24, func(s tcell.Screen, l Layout) {
+		DrawOpenFilesConfirmDialog(s, l, st, asciiDialogStyles())
+	}}})
+}
+
 func TestDiskUsagePromptGoldenRender(t *testing.T) {
 	var cases []simpleGolden
 	for _, scanning := range []bool{false, true} {

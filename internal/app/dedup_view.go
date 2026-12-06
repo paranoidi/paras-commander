@@ -477,7 +477,7 @@ func (a *App) handleDedupViewKey(event *tcell.EventKey) bool {
 	case keymap.ActionNavBottom:
 		a.dedupCtrl.SelectEdge(true)
 		a.dedupCtrl.EnsureSelectionVisible(visible)
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		if a.dedupOpenSelectedFile() {
 			return false
 		}
@@ -522,7 +522,7 @@ func (a *App) handleDedupStripKey(action string, event *tcell.EventKey) bool {
 		c.SelectEdge(true)
 	case keymap.ActionPanelSelectToggle:
 		c.UnmarkStripRow()
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		c.RevealStripRow()
 	case keymap.ActionFileView:
 		a.dedupViewFile(c.StripFile())
