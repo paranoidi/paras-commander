@@ -9,31 +9,40 @@ import (
 // Terminals without an extended-key mode send Alt+Shift+O as the bytes ESC O, which tcell reads as the
 // start of an application-mode function-key sequence (SS3, e.g. ESC O A for Up). tcell then waits for a
 // third byte with no timeout and drops the pair when a non-function-key byte (or nothing useful) follows,
-// so Alt+Shift+O, the default "Other copies" key (M-O), never reached the app. Inside tmux it worked only
-// because tmux re-encodes the key.
+// so Alt+Shift+O, the default "Other copies" key (M-O), never reached the app. Alt+Shift+N is sent as
+// ESC N, which tcell reads as SS2 and drops together with the next byte. Inside tmux both worked only
+// because tmux re-encodes the keys. Upstream: gdamore/tcell#1242.
 //
-// altShiftTty fixes that below tcell: ESC O not followed by a byte tcell knows as an SS3 final becomes
-// the modifyOtherKeys form of Alt+Shift+O, which tcell decodes as rune 'O' with ModAlt, the same event
-// the legacy ESC-prefix path gives Alt+o.
+// altShiftTty fixes that below tcell: ESC N, and ESC O not followed by a byte tcell knows as an SS3
+// final, become the modifyOtherKeys form of Alt+Shift+N / Alt+Shift+O, which tcell decodes as rune 'N'
+// / 'O' with ModAlt, the same event the legacy ESC-prefix path gives Alt+n.
 //
 // ponytail: a terminal that splits a real ESC O A across two reads would turn into Alt+Shift+O then 'A';
 // terminals write one key per write, so this is a ceiling, not an observed case. Paste content holding a
-// literal ESC O is rewritten too.
+// literal ESC N or ESC O is rewritten too.
 
 // altShiftOSeq is Alt+Shift+O as xterm modifyOtherKeys: ESC [ 27 ; 3 ; 79 ~ (3 = Alt, 79 = 'O').
 var altShiftOSeq = []byte("\x1b[27;3;79~")
 
+// altShiftNSeq is Alt+Shift+N as xterm modifyOtherKeys: ESC [ 27 ; 3 ; 78 ~. SS2 (ESC N) has no input use.
+var altShiftNSeq = []byte("\x1b[27;3;78~")
+
 // ss3Finals are the bytes tcell accepts after ESC O (its ss3Keys table); anything else is not an SS3 key.
 const ss3Finals = "ABCDFHPQRStuvlwx"
 
-// rewriteAltShiftO returns b with every bare ESC O (see above) replaced by altShiftOSeq. It returns b itself
-// when there is nothing to rewrite.
-func rewriteAltShiftO(b []byte) []byte {
-	if !bytes.Contains(b, []byte("\x1bO")) {
+// rewriteAltShift returns b with every ESC N replaced by altShiftNSeq and every bare ESC O (see above) by
+// altShiftOSeq. It returns b itself when there is nothing to rewrite.
+func rewriteAltShift(b []byte) []byte {
+	if !bytes.Contains(b, []byte("\x1bO")) && !bytes.Contains(b, []byte("\x1bN")) {
 		return b
 	}
 	out := make([]byte, 0, len(b)+len(altShiftOSeq))
 	for i := 0; i < len(b); i++ {
+		if b[i] == 0x1b && i+1 < len(b) && b[i+1] == 'N' {
+			out = append(out, altShiftNSeq...)
+			i++ // consumed the 'N' as well
+			continue
+		}
 		if b[i] == 0x1b && i+1 < len(b) && b[i+1] == 'O' {
 			if i+2 < len(b) && bytes.IndexByte([]byte(ss3Finals), b[i+2]) >= 0 {
 				out = append(out, b[i], b[i+1]) // a real application-mode key: leave it to tcell
@@ -48,7 +57,7 @@ func rewriteAltShiftO(b []byte) []byte {
 	return out
 }
 
-// altShiftTty applies rewriteAltShiftO to everything tcell reads from the terminal. The rewrite can grow a
+// altShiftTty applies rewriteAltShift to everything tcell reads from the terminal. The rewrite can grow a
 // read past tcell's buffer, so the overflow waits in pending for the next Read.
 type altShiftTty struct {
 	tcell.Tty
@@ -62,7 +71,7 @@ func (t *altShiftTty) Read(p []byte) (int, error) {
 		if n == 0 {
 			return 0, err
 		}
-		t.pending = rewriteAltShiftO(raw[:n])
+		t.pending = rewriteAltShift(raw[:n])
 		if len(t.pending) == n { // unchanged: avoid the copy-out dance below
 			c := copy(p, t.pending)
 			t.pending = t.pending[c:]

@@ -11,7 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 )
 
-func TestRewriteAltShiftO(t *testing.T) {
+func TestRewriteAltShift(t *testing.T) {
 	cases := []struct{ name, in, want string }{
 		{"bare", "\x1bO", "\x1b[27;3;79~"},
 		{"followed by non-SS3 key", "\x1bOz1", "\x1b[27;3;79~z1"},
@@ -23,9 +23,12 @@ func TestRewriteAltShiftO(t *testing.T) {
 		{"two in a row", "\x1bO\x1bO", "\x1b[27;3;79~\x1b[27;3;79~"},
 		{"between keys", "a\x1bOb", "a\x1b[27;3;79~b"},
 		{"arrow then alt+shift+o", "\x1bOA\x1bO", "\x1bOA\x1b[27;3;79~"},
+		{"alt+shift+n", "\x1bN", "\x1b[27;3;78~"},
+		{"alt+shift+n keeps next key", "\x1bNq", "\x1b[27;3;78~q"},
+		{"alt+n lowercase untouched", "\x1bn", "\x1bn"},
 	}
 	for _, c := range cases {
-		if got := string(rewriteAltShiftO([]byte(c.in))); got != c.want {
+		if got := string(rewriteAltShift([]byte(c.in))); got != c.want {
 			t.Errorf("%s: rewrite(%q) = %q, want %q", c.name, c.in, got, c.want)
 		}
 	}
@@ -73,6 +76,17 @@ func tcellKeyEvents(raw []byte) []*tcell.EventKey {
 	return out
 }
 
+// TestTcellStillDropsBareEscN is the ESC N twin of TestTcellStillDropsBareEscO: it fails once tcell posts
+// Alt+N for ESC N itself (gdamore/tcell#1242), the cue to drop the ESC N rewrite from rewriteAltShift.
+func TestTcellStillDropsBareEscN(t *testing.T) {
+	for _, k := range tcellKeyEvents([]byte("\x1bN")) {
+		if k.Key() == tcell.KeyRune && k.Rune() == 'N' {
+			t.Fatalf("tcell now decodes ESC N as %v itself (gdamore/tcell#1242 fixed?): drop the ESC N rewrite "+
+				"in internal/app/altshift_tty.go and this test", k)
+		}
+	}
+}
+
 // TestTcellStillDropsBareEscO is a tripwire, not a regression test. It PASSES while tcell still has the
 // bug the Alt+Shift+O workaround exists for, and FAILS once a tcell upgrade fixes it, which is the cue to
 // delete the workaround. See commit c5170a25 "fix(input): deliver Alt+Shift+O outside tmux".
@@ -99,16 +113,26 @@ To retire it (git show c5170a25 lists the files):
 // End to end: the bytes WezTerm sends for Alt+Shift+O, run through the rewrite and tcell's real input
 // parser, resolve to the default "Other copies" binding. Without the rewrite tcell posts no event at all.
 func TestAltShiftOReachesOtherCopiesBinding(t *testing.T) {
-	got := tcellKeyEvents(rewriteAltShiftO([]byte("\x1bO")))
-	if len(got) != 1 || got[0].Key() != tcell.KeyRune || got[0].Rune() != 'O' || got[0].Modifiers()&tcell.ModAlt == 0 {
-		t.Fatalf("rewritten ESC O decoded to %v, want one Alt+'O' key", got)
+	assertRewriteReachesBinding(t, "\x1bO", 'O', "M-O")
+}
+
+// The bytes WezTerm sends for Alt+Shift+N resolve to the M-N binding; without the rewrite tcell drops them.
+func TestAltShiftNReachesBinding(t *testing.T) {
+	assertRewriteReachesBinding(t, "\x1bN", 'N', "M-N")
+}
+
+func assertRewriteReachesBinding(t *testing.T, raw string, r rune, key string) {
+	t.Helper()
+	got := tcellKeyEvents(rewriteAltShift([]byte(raw)))
+	if len(got) != 1 || got[0].Key() != tcell.KeyRune || got[0].Rune() != r || got[0].Modifiers()&tcell.ModAlt == 0 {
+		t.Fatalf("rewritten %q decoded to %v, want one Alt+%q key", raw, got, r)
 	}
 
-	want, err := keymap.ParseKey("M-O")
+	want, err := keymap.ParseKey(key)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if ch := keymap.CanonicalChord(keymap.EventChord(got[0])); ch != keymap.CanonicalChord(want) {
-		t.Fatalf("event chord %+v does not match the M-O binding %+v", ch, keymap.CanonicalChord(want))
+		t.Fatalf("event chord %+v does not match the %s binding %+v", ch, key, keymap.CanonicalChord(want))
 	}
 }

@@ -76,7 +76,7 @@ Options -> Test keyboard checks whether your terminal (and tmux, if you use it) 
 | `Alt+O` | Alt or Option is not sent as Meta (macOS Terminal and iTerm2: set Option to act as Meta / Esc+) | every Alt chord, such as `M-Enter` and `M-A` |
 | `Ctrl+Left` | modified cursor keys are lost (tmux: `xterm-keys` / `extended-keys`) | `M-Left`, `S-Up`, `M-S-PgDn` |
 | `Shift+F3` | shifted function keys are not reported (terminfo, F13-F24) | `S-F2`..`S-F10` |
-| `Alt+Shift+N` | the terminal sends Alt+Shift+letters in legacy form, which `pc` cannot read (WezTerm: set `config.enable_kitty_keyboard = true` in `wezterm.lua`); if nothing happens, press `Esc` twice to skip | `M-O`, `M-P` |
+| `Alt+Shift+N` | Alt+Shift+letter does not arrive as the uppercase letter with Alt | `M-O`, `M-D` and the other Alt+Shift letter chords |
 
 While Test asks, every key you press is taken as the answer, including Enter, Esc and `F10`; the prompt at the bottom of the dialog names the key to press, and the list shows a success, failed or skipped mark for each key. A wrong key gets one more try: the row shows what arrived and asks again, and a second wrong key counts as failed. A failed key shows what actually arrived and a short fix. Press `Esc` to skip a key that does nothing at all in your terminal. After the last key the bottom line shows how many keys arrived correctly; Test runs the checks again and Close (or `Esc`) leaves. Close is focused when every key passed, Test otherwise.
 
@@ -91,7 +91,7 @@ set -as terminal-features 'xterm*:extkeys'
 
 ## Terminal limits
 
-Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal with the kitty keyboard protocol, `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Outside tmux, `M-N`, `M-O` and `M-P` (Alt+Shift+N, O and P) can be lost in terminals that use legacy Alt encoding (the Alt+Shift+N check in Test keyboard shows it). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
+Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal with the kitty keyboard protocol, `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
 
 ## Related
 

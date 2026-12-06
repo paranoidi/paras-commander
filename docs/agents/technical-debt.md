@@ -97,14 +97,10 @@ The fix is to make `applyConfigToModel` the only writer and call it from the dia
 
 Why it is skipped: it touches every mirrored field at once and needs every `a.config` writer audited. Fixing one field (such as `PanelEntryCounts`) on its own would make it different from its neighbours. The duplicate writes cost a few assignments per frame. Do it when a mirrored field goes stale after a settings change, or when the next config-mirrored field is added.
 
-## Legacy Alt+N/O/P lost in tcell; Shift fold in EventChord
+## tty wrapper rewrites legacy Alt+Shift+N / Alt+Shift+O
 
-tcell's legacy input parser reads `ESC N`, `ESC O`, `ESC P` (and `ESC X`, `ESC ^`, `ESC _`, `ESC ]`) as SS2, SS3, DCS, SOS, PM, APC and OSC introducers instead of Alt plus the letter. In terminals that use legacy Alt encoding (WezTerm by default, outside tmux) Alt+Shift+N, Alt+Shift+O and Alt+Shift+P never arrive, and SS2/SS3 also swallow the next byte. Inside tmux the extended-keys CSI sequences avoid the problem. The bug is filed upstream at gdamore/tcell; v3 main has the same code.
+`internal/app/altshift_tty.go` wraps tcell's tty on unix (`newTerminalScreen` in `newscreen_unix.go`) and rewrites input bytes before tcell parses them. Stock tcell reads `ESC N` and `ESC O` as SS2 and SS3 introducers, so in terminals with legacy Alt encoding (WezTerm outside tmux) `M-N` and `M-O` never arrive, and SS2 also eats the next byte. `rewriteAltShift` turns every `ESC N`, and every `ESC O` not followed by an SS3 final, into the modifyOtherKeys form (`ESC [27;3;78~` / `ESC [27;3;79~`), which tcell decodes as Alt+`N` / Alt+`O`. `ESC P` already arrives as Alt+P. Upstream: gdamore/tcell#1242 (v3 main has the same code).
 
-The workaround is the kitty keyboard protocol in the terminal (WezTerm: `enable_kitty_keyboard = true`). Kitty CSI-u reports Alt+Shift+n as the lowercase codepoint plus Shift, so `keymap.EventChord` folds Shift plus a lowercase letter (non-Ctrl) into the uppercase rune. Without the fold, `Map.Lookup` strips Shift and matches the Alt+lowercase binding instead.
+For: stock tcell, so upgrades need no fork work. Against: it is a byte-level filter outside the parser. A real `ESC O A` split across two reads would become Alt+Shift+O then `A`, and pasted text holding a literal `ESC N` / `ESC O` is rewritten too. Rejected alternatives: a patched tcell through a `go.mod` replace (fixes it in the parser with the ESC timeout, but every tcell upgrade needs a rebase), and the kitty keyboard protocol in WezTerm (`enable_kitty_keyboard`), which breaks keys in other programs. `keymap.EventChord` still folds Shift plus a lowercase letter into the uppercase rune, so kitty-protocol terminals reporting Alt+Shift+n as `n` plus Shift work too.
 
-For the workaround: no pc-side parser, no new dependency. Against: it needs a terminal setting, and the user docs have to mention it.
-
-Relevance: affects only the Alt+Shift+N/O/P chords in legacy-Alt terminals.
-
-Removal: when tcell decodes `ESC N` as Alt+N and `ESC O` / `ESC P` as Alt after the ESC timeout, the user-docs note about WezTerm can go. The fold stays (harmless and correct for kitty terminals). If upstream stalls, the proper fix is a patched tcell through a `go.mod` replace.
+Relevance: medium; it is the `M-N` / `M-O` fileindex chords. Removal: the tripwire tests `TestTcellStillDropsBareEscN` / `TestTcellStillDropsBareEscO` (`internal/app/altshift_tty_test.go`) fail once a tcell upgrade decodes the bytes itself. Then drop that half of `rewriteAltShift`, and when both halves are gone delete the wrapper and `newscreen_*.go` and call `tcell.NewScreen()` in `internal/app/app.go`.
