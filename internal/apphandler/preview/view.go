@@ -443,7 +443,7 @@ func (h *Handler) handleFilePreviewScrollKey(event *tcell.EventKey) bool {
 		h.fullscreenPreviewScrollToEnd()
 		return true
 	case tcell.KeyRight:
-		// Default binding maps Right to nav.open; consume the unmodified arrow so chord
+		// Default binding maps Right to nav.open-current; consume the unmodified arrow so chord
 		// bindings (e.g. history forward) still resolve below when modifiers are set.
 		if event.Modifiers() == tcell.ModNone {
 			return true

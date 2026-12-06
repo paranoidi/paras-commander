@@ -155,7 +155,7 @@ func (a *App) inputMode() InputMode {
 		return InputModeMessagesView
 	case a.viewActiveForInput(ui.ViewJobs):
 		return InputModeJobsView
-	case a.model.TransferDialog.Open, a.model.FlattenDialog.Open, a.model.QuitConfirm.Open, a.model.DedupEmptyDirsConfirm.Open, a.model.DedupKeepConfirm.Open, a.model.UndoConfirm.Open, a.model.DiskUsagePrompt.Open, a.model.FindRelocate.Open, a.model.StashRestoreDialog.Open, a.model.CompareSelection.Open:
+	case a.model.TransferDialog.Open, a.model.FlattenDialog.Open, a.model.QuitConfirm.Open, a.model.DedupEmptyDirsConfirm.Open, a.model.DedupKeepConfirm.Open, a.model.UndoConfirm.Open, a.model.OpenFilesConfirm.Open, a.model.DiskUsagePrompt.Open, a.model.FindRelocate.Open, a.model.StashRestoreDialog.Open, a.model.CompareSelection.Open:
 		return InputModeDialog
 	case a.model.Menu.Open:
 		return InputModeMenu
@@ -1059,7 +1059,7 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 				resolvedAction = keymap.ActionNavUp
 				viMotionNav = true
 			case 'l':
-				resolvedAction = keymap.ActionNavOpen
+				resolvedAction = keymap.ActionNavOpenCurrent
 				viMotionNav = true
 			default:
 				actionID, ok := a.keys.ActionForLeaderKey(event.Rune())

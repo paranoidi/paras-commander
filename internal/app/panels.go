@@ -690,7 +690,7 @@ func listNavAction(actionID string) bool {
 // concern that folder-change actions should not affect.
 func browserFolderChangeNavAction(actionID string) bool {
 	switch actionID {
-	case keymap.ActionNavOpen, keymap.ActionNavParent:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent, keymap.ActionNavParent:
 		return true
 	default:
 		return false
@@ -804,7 +804,7 @@ func (a *App) tryDispatchSelectedStrip(actionID string) bool {
 		p.ClearSelection()
 		a.model.ActiveSubFocus = ui.SubFocusFileList
 		a.setTransientMessage("Selection cleared", ui.MessageUrgencyInfo)
-	case keymap.ActionNavOpen:
+	case keymap.ActionNavOpen, keymap.ActionNavOpenCurrent:
 		a.navigateFromSelectedStrip()
 	case keymap.ActionOpenInPrimary, keymap.ActionOpenInSecondary:
 		if a.openInPanelID(actionID) == a.model.ActivePanel {
@@ -894,7 +894,7 @@ func (a *App) otherBrowserPanel() *panel.State {
 
 // tryDispatchNavigation handles list-navigation and directory-navigation actions.
 // handled reports whether actionID was consumed; quit reports whether the app should exit
-// (only ActionNavOpen can request this, via handleNavOpen/handleChooserOpen).
+// (only ActionNavOpen and ActionNavOpenCurrent can request this, via handleNavOpen/handleChooserOpen).
 func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 	viewportRows := a.focusedViewportRows()
 	activePanel := a.focusedPanel()
@@ -912,7 +912,9 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 	case keymap.ActionNavBottom:
 		a.doListNav(func() { activePanel.Bottom(viewportRows) })
 	case keymap.ActionNavOpen:
-		return true, a.handleNavOpen(activePanel, viewportRows)
+		return true, a.handleNavOpen(activePanel, viewportRows, true)
+	case keymap.ActionNavOpenCurrent:
+		return true, a.handleNavOpen(activePanel, viewportRows, false)
 	case keymap.ActionOpenInPrimary, keymap.ActionOpenInSecondary,
 		keymap.ActionPanelOpenDirInOther, keymap.ActionPanelOpenDirInOtherFocus, keymap.ActionPanelOpenDirInOtherNewTab:
 		if a.model.ViewMode != ui.ViewBrowser {
