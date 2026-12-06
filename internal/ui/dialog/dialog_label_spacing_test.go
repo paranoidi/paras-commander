@@ -302,7 +302,7 @@ func TestDialogLabelsAreFollowedByContentRow(t *testing.T) {
 				st.StartProbing()
 				DrawKeyTestDialog(screen, layout, st, styles, "")
 			},
-			labels: []string{"Press Ctrl+M (1 of 5)"},
+			labels: []string{"Press Ctrl+M (1 of 6)"},
 		},
 		{
 			name: "dedup progress",

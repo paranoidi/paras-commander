@@ -33,9 +33,9 @@ func keyTestGoldenState(variant, focus string) KeyTestDialogState {
 	case "mixed":
 		record(pass, fail("Enter"), skip)
 	case "allok":
-		record(pass, pass, pass, pass, pass)
+		record(pass, pass, pass, pass, pass, pass)
 	case "failed":
-		record(fail("Enter"), fail("1"), pass, skip, fail("F15"))
+		record(fail("Enter"), fail("1"), pass, skip, fail("F15"), skip)
 	case "explain", "explainhint":
 		st.StartExplaining()
 		now := time.Now()

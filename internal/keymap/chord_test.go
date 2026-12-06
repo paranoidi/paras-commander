@@ -47,3 +47,22 @@ func TestRemapViMotionKeyPassesThroughNonRuneKeys(t *testing.T) {
 		t.Fatalf("non-rune key should pass through unchanged, got %v", out)
 	}
 }
+
+// Kitty CSI-u delivers Alt+Shift+n as 'n' with Shift; it must hit M-N, not M-n.
+func TestLookupFoldsShiftIntoUppercaseRune(t *testing.T) {
+	b, err := DefaultBundle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt|tcell.ModShift)
+	if id, ok := b.Global.Lookup(ev); !ok || id != ActionFileIndexCopiesInTabs {
+		t.Fatalf("Alt+Shift+n = %q, %v; want %s", id, ok, ActionFileIndexCopiesInTabs)
+	}
+	plain := tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt)
+	if id, _ := b.Global.Lookup(plain); id != ActionPanelPinDialog {
+		t.Fatalf("Alt+n = %q; want %s", id, ActionPanelPinDialog)
+	}
+	if c := EventChord(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModCtrl|tcell.ModShift)); c.Mod&tcell.ModShift == 0 || c.Rune != 'x' {
+		t.Fatalf("Ctrl+Shift chord changed: %+v", c)
+	}
+}

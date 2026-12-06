@@ -70,7 +70,15 @@ func EventChord(ev *tcell.EventKey) Chord {
 		key = tcell.KeyBackspace
 	}
 	if key == tcell.KeyRune {
-		return Chord{Key: tcell.KeyRune, Rune: ev.Rune(), Mod: mod}
+		r := ev.Rune()
+		// Kitty CSI-u reports Alt+Shift+n as 'n' + Shift, so fold Shift into the uppercase rune
+		// like ParseKey does. Needed because tcell decodes legacy ESC N/O/P as SS2/SS3/DCS (upstream
+		// tcell issue), making kitty keyboard mode the workaround in WezTerm. Ctrl chords keep Shift.
+		if mod&tcell.ModShift != 0 && mod&tcell.ModCtrl == 0 && unicode.IsLower(r) {
+			r = unicode.ToUpper(r)
+			mod &^= tcell.ModShift
+		}
+		return Chord{Key: tcell.KeyRune, Rune: r, Mod: mod}
 	}
 	return Chord{Key: key, Mod: mod}
 }

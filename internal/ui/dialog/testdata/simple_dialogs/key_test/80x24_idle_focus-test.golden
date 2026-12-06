@@ -1,12 +1,12 @@
 -- text --
                                                                                 
-                                                                                
         ┌─────────────────────── Test keyboard ────────────────────────┐        
         │ ? C-m                                                        │        
         │ ? C-1                                                        │        
         │ ? M-o                                                        │        
         │ ? C-left                                                     │        
         │ ? S-F3                                                       │        
+        │ ? M-N                                                        │        
         ├──────────────────────────────────────────────────────────────┤        
         │ Not tested yet.                                              │        
         │ Test asks for each key; Explain shows what arrives.          │        
@@ -26,8 +26,8 @@ g fg=0x100000007 bg=0x100000000 attrs=0 ul=0 ulc=0x0
 h fg=0x100000007 bg=0x100000000 attrs=1 ul=0 ulc=0x0
 -- styles --
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
+aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa

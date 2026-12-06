@@ -1,14 +1,14 @@
 -- text --
                                                                                 
-                                                                                
         ┌─────────────────────── Test keyboard ────────────────────────┐        
         │ * C-m      ok                                                │        
         │ * C-1      ok                                                │        
         │ * M-o      ok                                                │        
         │ * C-left   ok                                                │        
         │ * S-F3     ok                                                │        
+        │ * M-N      ok                                                │        
         ├──────────────────────────────────────────────────────────────┤        
-        │ All 5 keys arrived correctly.                                │        
+        │ All 6 keys arrived correctly.                                │        
         │ Test asks for each key; Explain shows what arrives.          │        
         ├──────────────────────────────────────────────────────────────┤        
         │               [ Test ]  [ Explain ]  [ Close ]               │        
@@ -26,8 +26,8 @@ g fg=0x100000000 bg=0x100000006 attrs=0 ul=0 ulc=0x0
 h fg=0x100000007 bg=0x100000006 attrs=1 ul=0 ulc=0x0
 -- styles --
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
+aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa
 aaaaaaaabbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaa

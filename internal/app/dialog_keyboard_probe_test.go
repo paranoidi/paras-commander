@@ -158,6 +158,7 @@ func TestKeyTestProbingCapturesRawKeys(t *testing.T) {
 		{tcell.KeyRune, 'o', tcell.ModAlt, dialog.KeyTestPassed, ""},      // Alt+O is the dialog OK chord elsewhere
 		{tcell.KeyEsc, 0, tcell.ModNone, dialog.KeyTestSkipped, ""},       // Esc skips instead of closing
 		{tcell.KeyF3, 0, tcell.ModShift, dialog.KeyTestPassed, ""},        // Shift+F3
+		{tcell.KeyRune, 'n', tcell.ModAlt, dialog.KeyTestFailed, "M-n"},   // Alt+Shift+N arrived without Shift
 	}
 	for i, s := range steps {
 		if quit := probeKey(app, s.key, s.r, s.mod); quit {
@@ -184,6 +185,7 @@ func TestKeyTestCSIuChordsPass(t *testing.T) {
 	probeKey(app, tcell.KeyRune, 'o', tcell.ModAlt)
 	probeKey(app, tcell.KeyLeft, 0, tcell.ModCtrl)
 	probeKey(app, tcell.KeyF3, 0, tcell.ModShift)
+	probeKey(app, tcell.KeyRune, 'n', tcell.ModAlt|tcell.ModShift) // kitty protocol
 	if st.Phase != dialog.KeyTestSummary || !st.AllPassed() {
 		t.Fatalf("results = %+v, want all passed", st.Results)
 	}

@@ -65,6 +65,11 @@ func TestProbeMatchesEventShapes(t *testing.T) {
 		{"S-F3 CSI 1;2R", "S-F3", tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModShift), true, "S-F3"},
 		{"S-F3 plain F3", "S-F3", tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone), false, "F3"},
 		{"S-F3 as F15", "S-F3", tcell.NewEventKey(tcell.KeyF15, 0, tcell.ModNone), false, ""},
+
+		// M-N: legacy Alt+Shift+n is the rune 'N' with Alt; the kitty protocol sends 'n' with Shift.
+		{"M-N legacy", "M-N", tcell.NewEventKey(tcell.KeyRune, 'N', tcell.ModAlt), true, "M-N"},
+		{"M-N kitty", "M-N", tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt|tcell.ModShift), true, ""},
+		{"M-N lowercase alt", "M-N", tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt), false, "M-n"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

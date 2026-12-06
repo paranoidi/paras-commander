@@ -28,6 +28,7 @@ var TerminalProbes = []TerminalProbe{
 	{Key: "M-o", Label: "Alt+O", Hint: "set Alt/Option to send Meta"},
 	{Key: "C-left", Label: "Ctrl+Left", Hint: "tmux: set extended-keys on"},
 	{Key: "S-F3", Label: "Shift+F3", Hint: "shifted F-keys not reported"},
+	{Key: "M-N", Label: "Alt+Shift+N", Hint: "enable kitty keyboard protocol"},
 }
 
 // ProbeMatches reports whether ev is the chord p asks for. It compares the raw event, not the

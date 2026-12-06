@@ -96,3 +96,15 @@ Because `render()` runs before every paint, the other writes for those fields do
 The fix is to make `applyConfigToModel` the only writer and call it from the dialog apply. Then remove the per-frame copies from `render()`, and check that every path that changes `a.config` (dialog, reload, keybinding toggles) calls it.
 
 Why it is skipped: it touches every mirrored field at once and needs every `a.config` writer audited. Fixing one field (such as `PanelEntryCounts`) on its own would make it different from its neighbours. The duplicate writes cost a few assignments per frame. Do it when a mirrored field goes stale after a settings change, or when the next config-mirrored field is added.
+
+## Legacy Alt+N/O/P lost in tcell; Shift fold in EventChord
+
+tcell's legacy input parser reads `ESC N`, `ESC O`, `ESC P` (and `ESC X`, `ESC ^`, `ESC _`, `ESC ]`) as SS2, SS3, DCS, SOS, PM, APC and OSC introducers instead of Alt plus the letter. In terminals that use legacy Alt encoding (WezTerm by default, outside tmux) Alt+Shift+N, Alt+Shift+O and Alt+Shift+P never arrive, and SS2/SS3 also swallow the next byte. Inside tmux the extended-keys CSI sequences avoid the problem. The bug is filed upstream at gdamore/tcell; v3 main has the same code.
+
+The workaround is the kitty keyboard protocol in the terminal (WezTerm: `enable_kitty_keyboard = true`). Kitty CSI-u reports Alt+Shift+n as the lowercase codepoint plus Shift, so `keymap.EventChord` folds Shift plus a lowercase letter (non-Ctrl) into the uppercase rune. Without the fold, `Map.Lookup` strips Shift and matches the Alt+lowercase binding instead.
+
+For the workaround: no pc-side parser, no new dependency. Against: it needs a terminal setting, and the user docs have to mention it.
+
+Relevance: affects only the Alt+Shift+N/O/P chords in legacy-Alt terminals.
+
+Removal: when tcell decodes `ESC N` as Alt+N and `ESC O` / `ESC P` as Alt after the ESC timeout, the user-docs note about WezTerm can go. The fold stays (harmless and correct for kitty terminals). If upstream stalls, the proper fix is a patched tcell through a `go.mod` replace.
