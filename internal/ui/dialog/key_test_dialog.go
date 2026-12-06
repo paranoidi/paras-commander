@@ -68,6 +68,9 @@ type KeyTestDialogState struct {
 	Phase   KeyTestPhase
 	Index   int
 	Results []KeyTestResult
+	// Retry is what arrived on the first wrong press of the current probe, "" when no retry is
+	// pending. The probe is then asked again; a second wrong press records the failure (Fail).
+	Retry string
 	// Scroll is the first visible row of the list while the buttons show.
 	Scroll int
 	// Focus is the focused widget of the button row ("" = Test, the first button). A run that
@@ -98,6 +101,7 @@ func (s KeyTestDialogState) Capturing() bool {
 func (s *KeyTestDialogState) StartProbing() {
 	s.Phase = KeyTestProbing
 	s.Index = 0
+	s.Retry = ""
 	s.Results = make([]KeyTestResult, len(keymap.TerminalProbes))
 	s.Scroll = 0
 	s.Focus = ""
@@ -148,12 +152,23 @@ func (s *KeyTestDialogState) ExpireExit(now time.Time) bool {
 	return true
 }
 
-// Record stores the outcome of the current probe and moves on; after the last one the phase is
-// the summary.
+// Fail handles a wrong key (received is what arrived): the first one for a probe only sets Retry
+// and asks the same probe again, in case the wrong key was a slip; the second records the failure.
+func (s *KeyTestDialogState) Fail(received string) {
+	if s.Retry == "" {
+		s.Retry = received
+		return
+	}
+	s.Record(KeyTestResult{Status: KeyTestFailed, Received: received})
+}
+
+// Record stores the outcome of the current probe, clears any pending Retry and moves on; after the
+// last one the phase is the summary.
 func (s *KeyTestDialogState) Record(r KeyTestResult) {
 	if s.Phase != KeyTestProbing || s.Index >= len(s.Results) {
 		return
 	}
+	s.Retry = ""
 	s.Results[s.Index] = r
 	s.Index++
 	if s.Index >= len(s.Results) {
@@ -195,7 +210,11 @@ func KeyTestDialogView(state KeyTestDialogState, layout Layout, styles *theme.Th
 	case KeyTestProbing:
 		line1 = "All keys done."
 		if state.Index < len(probes) {
-			line1 = fmt.Sprintf("Press %s (%d of %d)", probes[state.Index].Label, state.Index+1, len(probes))
+			again := ""
+			if state.Retry != "" {
+				again = " again"
+			}
+			line1 = fmt.Sprintf("Press %s%s (%d of %d)", probes[state.Index].Label, again, state.Index+1, len(probes))
 		}
 		line2 = "Esc skips a key that does nothing."
 	case KeyTestExplaining:
@@ -273,6 +292,9 @@ func keyTestRows(state KeyTestDialogState, styles *theme.Theme) []dlg.ListRow {
 			status, text = "canceled", "skipped"
 		case state.Phase == KeyTestProbing && i == state.Index:
 			status, text = "running", "waiting ..."
+			if state.Retry != "" {
+				text = "received " + state.Retry + ", try again"
+			}
 		}
 		rows = append(rows, keyTestRow(styles, status, p.Key, text))
 	}

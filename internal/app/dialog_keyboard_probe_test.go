@@ -161,6 +161,12 @@ func TestKeyTestProbingCapturesRawKeys(t *testing.T) {
 		{tcell.KeyRune, 'n', tcell.ModAlt, dialog.KeyTestFailed, "M-n"},   // Alt+Shift+N arrived without Shift
 	}
 	for i, s := range steps {
+		if s.want == dialog.KeyTestFailed { // the first wrong key only asks again
+			probeKey(app, s.key, s.r, s.mod)
+			if st.Index != i || st.Retry != s.recv {
+				t.Fatalf("step %d: index %d retry %q after the first wrong key", i, st.Index, st.Retry)
+			}
+		}
 		if quit := probeKey(app, s.key, s.r, s.mod); quit {
 			t.Fatalf("step %d quit the app", i)
 		}

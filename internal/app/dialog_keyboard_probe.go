@@ -63,7 +63,8 @@ func (a *App) applyKeyTestExplainExit() bool {
 }
 
 // handleKeyTestProbeKey records the raw key as the current probe's answer: a pass when it is the
-// chord asked for, a skip on a bare Esc, else a failure carrying what arrived.
+// chord asked for, a skip on a bare Esc, else a wrong key: the first one asks again, the second
+// is a failure carrying what arrived.
 func (a *App) handleKeyTestProbeKey(event *tcell.EventKey) {
 	st := &a.model.KeyTestDialog
 	p := keymap.TerminalProbes[st.Index]
@@ -73,7 +74,7 @@ func (a *App) handleKeyTestProbeKey(event *tcell.EventKey) {
 	case event.Key() == tcell.KeyEsc && event.Modifiers() == tcell.ModNone:
 		st.Record(dialog.KeyTestResult{Status: dialog.KeyTestSkipped})
 	default:
-		st.Record(dialog.KeyTestResult{Status: dialog.KeyTestFailed, Received: keymap.ProbeReceived(event)})
+		st.Fail(keymap.ProbeReceived(event))
 	}
 	if st.Phase == dialog.KeyTestSummary {
 		a.markKeyboardTested() // a run that reached the summary is a done setup step

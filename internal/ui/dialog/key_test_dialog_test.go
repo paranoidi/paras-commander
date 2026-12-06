@@ -13,8 +13,8 @@ import (
 )
 
 // keyTestGoldenState builds a dialog state. variant: "idle" (just opened), "start" (first probe
-// asked), "mixed" (probing, fourth asked after a pass, a failure and a skip), "allok" and "failed"
-// (summary, every kind of outcome), "explain" (a few keys explained), "explainhint" (the same after a
+// asked), "retry" (third asked again after a wrong key), "mixed" (probing, fourth asked after a
+// pass, a failure and a skip), "allok" and "failed" (summary, every kind of outcome), "explain" (a few keys explained), "explainhint" (the same after a
 // first Esc). focus: test, close.
 func keyTestGoldenState(variant, focus string) KeyTestDialogState {
 	st := NewKeyTestDialogState()
@@ -32,6 +32,9 @@ func keyTestGoldenState(variant, focus string) KeyTestDialogState {
 	switch variant {
 	case "mixed":
 		record(pass, fail("Enter"), skip)
+	case "retry":
+		record(pass, pass)
+		st.Fail("Enter")
 	case "allok":
 		record(pass, pass, pass, pass, pass, pass)
 	case "failed":
@@ -63,6 +66,7 @@ func TestKeyTestDialogGoldenRender(t *testing.T) {
 	add(80, 24, "idle", "test")
 	add(80, 24, "start", "test")
 	add(80, 24, "mixed", "test")
+	add(80, 24, "retry", "test")
 	add(80, 24, "allok", "close")
 	add(80, 24, "failed", "test")
 	add(80, 24, "failed", "close")
@@ -93,6 +97,24 @@ func TestKeyTestRecordAdvancesAndEnds(t *testing.T) {
 	st.Record(KeyTestResult{Status: KeyTestFailed}) // ignored in the summary
 	if !st.AllPassed() {
 		t.Fatal("a record in the summary changed a result")
+	}
+}
+
+func TestKeyTestFailGivesOneRetry(t *testing.T) {
+	st := NewKeyTestDialogState()
+	st.StartProbing()
+	st.Fail("Enter")
+	if st.Index != 0 || st.Retry != "Enter" || st.Results[0].Status != KeyTestPending {
+		t.Fatalf("after first wrong key: index %d retry %q result %+v", st.Index, st.Retry, st.Results[0])
+	}
+	st.Fail("F10")
+	if st.Index != 1 || st.Retry != "" || st.Results[0] != (KeyTestResult{Status: KeyTestFailed, Received: "F10"}) {
+		t.Fatalf("after second wrong key: index %d retry %q result %+v", st.Index, st.Retry, st.Results[0])
+	}
+	st.Fail("x")
+	st.Record(KeyTestResult{Status: KeyTestPassed})
+	if st.Index != 2 || st.Retry != "" || st.Results[1].Status != KeyTestPassed {
+		t.Fatalf("wrong then pass: index %d retry %q result %+v", st.Index, st.Retry, st.Results[1])
 	}
 }
 
