@@ -865,7 +865,7 @@ func TestIndexFindPinToggleOnResult(t *testing.T) {
 	a, screen, dir, _ := fileIndexApp(t)
 	openIndexFind(t, a, screen, dir)
 	typeIndexFindQuery(t, a, screen, "harbor", 1)
-	want := "fileindex://" + filepath.Join(dir, "harbor.txt")
+	want := filepath.Join(dir, "harbor.txt")
 	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
 	if len(a.model.PinnedItems) != 1 || a.model.PinnedItems[0].Path != want || !a.model.IndexFindDialog.Open {
 		t.Fatalf("pinned = %+v open=%v, want %s pinned and the dialog open", a.model.PinnedItems, a.model.IndexFindDialog.Open, want)
@@ -873,6 +873,14 @@ func TestIndexFindPinToggleOnResult(t *testing.T) {
 	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
 	if len(a.model.PinnedItems) != 0 {
 		t.Fatalf("second toggle should unpin: %+v", a.model.PinnedItems)
+	}
+	// A result gone from disk is refused with an error toast.
+	if err := os.Remove(want); err != nil {
+		t.Fatal(err)
+	}
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
+	if len(a.model.PinnedItems) != 0 || !strings.Contains(a.model.Message, "Selected path no longer exists") {
+		t.Fatalf("pins=%+v status=%q, want refusal", a.model.PinnedItems, a.model.Message)
 	}
 }
 

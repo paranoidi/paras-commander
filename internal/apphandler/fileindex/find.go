@@ -2,6 +2,7 @@ package fileindex
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -477,19 +478,19 @@ func (h *Handler) editCursor() {
 	h.host.EditFile(r.Path)
 }
 
-// pinCursor pins or unpins the result under the cursor by its fileindex:// path, the path
-// pinning from a fileindex:// panel gives.
+// pinCursor pins or unpins the result under the cursor by its real filesystem path; a result
+// gone from disk is refused.
 func (h *Handler) pinCursor() {
 	r, ok := h.cursorResult()
 	if !ok {
 		return
 	}
-	loc, err := pathloc.FileIndex(r.Path)
-	if err != nil {
-		h.host.SetErrorMessage("Find in index", err)
+	// ponytail: one Lstat on the UI thread, immediate feedback for a single keypress.
+	if _, err := os.Lstat(r.Path); err != nil {
+		h.host.SetTransientMessage("Selected path no longer exists", ui.MessageUrgencyError)
 		return
 	}
-	h.host.PinTogglePath(filepath.Base(r.Path), loc.String(), r.IsDir)
+	h.host.PinTogglePath(filepath.Base(r.Path), r.Path, r.IsDir)
 }
 
 // toggleAdvanced shows or hides the advanced section. Showing it moves focus to the selected
