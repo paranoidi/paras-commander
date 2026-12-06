@@ -1133,13 +1133,67 @@ func TestLoadFromPathsAdaptiveIOParams(t *testing.T) {
 
 func TestFileIndexAutoScanDefaults(t *testing.T) {
 	cfg := Default()
-	if cfg.FileIndex.AutoScan || cfg.FileIndex.AutoScanMaxBytes != 8<<30 {
-		t.Fatalf("defaults = %v, %d", cfg.FileIndex.AutoScan, cfg.FileIndex.AutoScanMaxBytes)
+	if cfg.FileIndex.AutoScan || cfg.FileIndex.AutoScanMaxSize != 8<<30 {
+		t.Fatalf("defaults = %v, %d", cfg.FileIndex.AutoScan, cfg.FileIndex.AutoScanMaxSize)
 	}
-	cfg.FileIndex.AutoScanMaxBytes = -5
-	_ = cfg.Validate()
-	if cfg.FileIndex.AutoScanMaxBytes != 0 {
-		t.Fatalf("negative limit = %d, want it clamped to 0", cfg.FileIndex.AutoScanMaxBytes)
+}
+
+func TestByteSizeUnmarshalText(t *testing.T) {
+	for _, tc := range []struct {
+		in      string
+		want    ByteSize
+		wantErr bool
+	}{
+		{"8GiB", 8 << 30, false},
+		{"8 GiB", 8 << 30, false},
+		{"512MiB", 512 << 20, false},
+		{"8 GB", 8_000_000_000, false},
+		{"1024", 1024, false},
+		{"0", 0, false},
+		{"lots", 0, true},
+		{"-5", 0, true},
+		{"", 0, true},
+		{"99999999 EiB", 0, true},
+	} {
+		var got ByteSize
+		err := got.UnmarshalText([]byte(tc.in))
+		if (err != nil) != tc.wantErr || got != tc.want {
+			t.Errorf("UnmarshalText(%q) = %d, %v; want %d, err=%v", tc.in, got, err, tc.want, tc.wantErr)
+		}
+	}
+}
+
+func TestByteSizeMarshalRoundTrip(t *testing.T) {
+	for _, tc := range []struct {
+		in   ByteSize
+		text string
+	}{
+		{8 << 30, "8GiB"},
+		{512 << 20, "512MiB"},
+		{1536 << 20, "1536MiB"},
+		{1000, "1000B"},
+		{0, "0B"},
+		{1, "1B"},
+	} {
+		text, err := tc.in.MarshalText()
+		if err != nil || string(text) != tc.text {
+			t.Errorf("MarshalText(%d) = %q, %v; want %q", int64(tc.in), text, err, tc.text)
+		}
+		var back ByteSize
+		if err := back.UnmarshalText(text); err != nil || back != tc.in {
+			t.Errorf("round trip of %d via %q = %d, %v", int64(tc.in), text, int64(back), err)
+		}
+	}
+}
+
+func TestLoadRejectsInvalidAutoScanMaxSize(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(file, []byte("[fileindex]\nauto_scan_max_size = \"lots\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := LoadFromPaths(Paths{ConfigFile: file})
+	if err == nil || !strings.Contains(err.Error(), "invalid size") {
+		t.Fatalf("LoadFromPaths() error = %v, want invalid size", err)
 	}
 }
 

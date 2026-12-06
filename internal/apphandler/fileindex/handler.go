@@ -355,7 +355,7 @@ type AutoScanPayload struct {
 
 // AutoScan looks up the indexed size of the local directory dir on a goroutine and posts an
 // AutoScanPayload; HandleAutoScan then queues the scan when the size is within
-// [fileindex].auto_scan_max_bytes.
+// [fileindex].auto_scan_max_size.
 func (h *Handler) AutoScan(panelID int, dir pathloc.Path) {
 	host, ok := pathloc.HostOf(dir.String())
 	if !ok || h.index == nil {
@@ -376,7 +376,7 @@ func (h *Handler) AutoScan(panelID int, dir pathloc.Path) {
 // fileindex.
 func (h *Handler) HandleAutoScan(p AutoScanPayload) {
 	pan := h.host.PanelByID(p.PanelID)
-	if p.Err != nil || p.Bytes > h.config.FileIndex.AutoScanMaxBytes ||
+	if p.Err != nil || p.Bytes > int64(h.config.FileIndex.AutoScanMaxSize) ||
 		pan == nil || !pan.WithIndex || !pan.Path.Equal(p.Dir) {
 		return
 	}

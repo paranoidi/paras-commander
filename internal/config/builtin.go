@@ -539,9 +539,9 @@ const (
 	// DefaultFileIndexAutoScan is [fileindex].auto_scan: Browse with fileindex does not queue a
 	// scan of a directory that differs from the index by itself.
 	DefaultFileIndexAutoScan = false
-	// DefaultFileIndexAutoScanMaxBytes is [fileindex].auto_scan_max_bytes: an automatic scan only
-	// starts for a directory whose indexed size is at most this many bytes (8 GiB).
-	DefaultFileIndexAutoScanMaxBytes int64 = 8 << 30
+	// DefaultFileIndexAutoScanMaxSize is [fileindex].auto_scan_max_size: an automatic scan only
+	// starts for a directory whose indexed size is at most this size (8 GiB).
+	DefaultFileIndexAutoScanMaxSize ByteSize = 8 << 30
 	// DefaultFileIndexHash is [fileindex].hash: scans hash the files they index.
 	DefaultFileIndexHash = true
 	// DefaultFileIndexStartBrowseWith is [fileindex].start_browse_with: panels start without the overlay.

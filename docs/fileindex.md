@@ -172,7 +172,7 @@ default), a panel that shows an already indexed local directory with a differenc
 from the index (new, changed or missing files, or a changed subdirectory) queues
 a recursive scan of that directory by itself and shows "Changes detected,
 updating fileindex". It only does so when the directory's indexed size is at most
-`auto_scan_max_bytes` (default 8 GiB), so a huge tree is never scanned unasked.
+`auto_scan_max_size` (default `"8GiB"`), so a huge tree is never scanned unasked.
 A directory the index has never seen is left alone, and each visit scans at most
 once, so a difference the scan cannot remove (such as a file the scan rules skip)
 does not scan again until you leave the directory and come back.
