@@ -57,7 +57,7 @@ type IndexFindViewContext struct {
 	Styles         *theme.Theme
 	ShowIcons      bool
 	ScrollbarStyle uiscrollbar.Style
-	// RowMarks resolves pin / job marks by a row's fileindex:// path (nil = none).
+	// RowMarks resolves job marks by a row's fileindex:// path and the pin mark by its real path (nil = none).
 	RowMarks RowMarksFunc
 }
 
@@ -222,7 +222,9 @@ func IndexFindDialogView(st *IndexFindDialogState, ctx IndexFindViewContext) dlg
 				}
 			}
 			if ctx.RowMarks != nil {
+				// Job marks by the fileindex:// path, pins by the real path the dialog pins.
 				row.Marks = ctx.RowMarks(pathloc.FileIndexPrefix + r.Path)
+				row.Marks.Pinned = ctx.RowMarks(r.Path).Pinned
 			}
 			rows = append(rows, row)
 		}
