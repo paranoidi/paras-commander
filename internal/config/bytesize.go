@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/dustin/go-humanize"
 )
@@ -14,8 +15,13 @@ type ByteSize int64
 var byteSizeUnits = [...]string{"B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"}
 
 // UnmarshalText parses a human size (go-humanize ParseBytes); negative or overflowing values fail.
+// A bare one-letter unit ("8G", "512m") is binary, as in du and ls: "8G" is "8GiB".
 func (b *ByteSize) UnmarshalText(text []byte) error {
-	n, err := humanize.ParseBytes(string(text))
+	s := strings.TrimSpace(string(text))
+	if len(s) > 1 && strings.ContainsRune("kKmMgGtTpPeE", rune(s[len(s)-1])) {
+		s += "iB"
+	}
+	n, err := humanize.ParseBytes(s)
 	if err != nil {
 		return fmt.Errorf("invalid size %q (want e.g. \"8GiB\", \"512MiB\" or a byte count): %w", text, err)
 	}

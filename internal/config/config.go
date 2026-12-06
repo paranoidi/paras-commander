@@ -958,7 +958,7 @@ func Default() Config {
 			DefaultProfile:       DefaultFileIndexProfile,
 			BrowserScanMaxDepth:  DefaultFileIndexBrowserScanMaxDepth,
 			AutoScan:             DefaultFileIndexAutoScan,
-			AutoScanMaxSize:     DefaultFileIndexAutoScanMaxSize,
+			AutoScanMaxSize:      DefaultFileIndexAutoScanMaxSize,
 			Hash:                 DefaultFileIndexHash,
 			ScanCommitIntervalMS: DefaultFileIndexScanCommitIntervalMS,
 			StartBrowseWith:      DefaultFileIndexStartBrowseWith,
