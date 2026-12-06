@@ -3,6 +3,8 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -12,33 +14,36 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 )
 
-// selectedOpenFixture selects n files in a fresh directory, parks the cursor on the first and
-// stubs the single-file and shared-application open seams.
+// selectedOpenFixture is a fresh directory of files and subdirectories with the single-file and
+// shared-application open seams stubbed.
 type selectedOpenFixture struct {
 	app      *App
 	screen   tcell.SimulationScreen
-	names    []string
+	root     string
+	names    []string   // file names
+	dirs     []string   // directory names
 	opened   []string   // runDetachedXDGOpen paths
 	launches [][]string // runDetachedLaunch calls (application id, paths...)
 }
 
-func newSelectedOpenFixture(t *testing.T, n int) *selectedOpenFixture {
+func newOpenFixture(t *testing.T, files, dirs []string) *selectedOpenFixture {
 	t.Helper()
-	words := []string{"anchor", "birch", "cobalt", "dune", "ember", "fjord", "garnet", "harbor"}
 	root := t.TempDir()
-	var names []string
-	for _, w := range words[:n] {
-		name := w + "-lantern.txt"
+	for _, name := range files {
 		if err := os.WriteFile(filepath.Join(root, name), []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		names = append(names, name)
+	}
+	for _, name := range dirs {
+		if err := os.Mkdir(filepath.Join(root, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, root)
 	app.config.Panels.OpenFilesExternally = true
 	app.config.Panels.RunExecutablesOnEnter = false
-	f := &selectedOpenFixture{app: app, screen: screen, names: names}
+	f := &selectedOpenFixture{app: app, screen: screen, root: root, names: files, dirs: dirs}
 	oldX, oldApp, oldLaunch := runDetachedXDGOpen, defaultAppForPath, runDetachedLaunch
 	runDetachedXDGOpen = func(p string) error { f.opened = append(f.opened, p); return nil }
 	defaultAppForPath = func(string) (string, error) { return "viewer.desktop", nil }
@@ -47,11 +52,27 @@ func newSelectedOpenFixture(t *testing.T, n int) *selectedOpenFixture {
 		return nil
 	}
 	t.Cleanup(func() { runDetachedXDGOpen, defaultAppForPath, runDetachedLaunch = oldX, oldApp, oldLaunch })
-	for _, name := range f.names {
-		app.focusedPanel().AddSelection(filepath.Join(root, name))
-	}
-	selectEntryByName(t, app, f.names[0])
 	return f
+}
+
+// newSelectedOpenFixture selects n files in a fresh directory and parks the cursor on the first.
+func newSelectedOpenFixture(t *testing.T, n int) *selectedOpenFixture {
+	t.Helper()
+	words := []string{"anchor", "birch", "cobalt", "dune", "ember", "fjord", "garnet", "harbor"}
+	var names []string
+	for _, w := range words[:n] {
+		names = append(names, w+"-lantern.txt")
+	}
+	f := newOpenFixture(t, names, nil)
+	f.selectNames(names...)
+	selectEntryByName(t, f.app, names[0])
+	return f
+}
+
+func (f *selectedOpenFixture) selectNames(names ...string) {
+	for _, name := range names {
+		f.app.focusedPanel().AddSelection(filepath.Join(f.root, name))
+	}
 }
 
 func (f *selectedOpenFixture) drainUntil(t *testing.T, cond func() bool) {
@@ -116,5 +137,78 @@ func TestNavOpenSelectionOverThresholdAsksFirst(t *testing.T) {
 				t.Fatalf("launched after declining: %v", f.launches)
 			}
 		})
+	}
+}
+
+func (f *selectedOpenFixture) openedBase() []string {
+	var out []string
+	for _, p := range f.launches {
+		for _, q := range p[1:] {
+			out = append(out, filepath.Base(q))
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func TestNavOpenSelectionIgnoresCursorPosition(t *testing.T) {
+	files := []string{"marble-quartz.txt", "willow-prairie.txt", "saddle-meadow.txt"}
+	f := newOpenFixture(t, files, nil)
+	f.selectNames(files[0], files[1])
+	selectEntryByName(t, f.app, files[2]) // unselected cursor file
+	f.app.dispatch(keymap.ActionNavOpen)
+	f.drainUntil(t, func() bool { return len(f.launches) > 0 })
+	if got, want := f.openedBase(), files[:2]; !slices.Equal(got, want) {
+		t.Fatalf("opened %v, want %v", got, want)
+	}
+	if len(f.opened) != 0 {
+		t.Fatalf("cursor file opened too: %v", f.opened)
+	}
+}
+
+func TestNavOpenSelectionWithCursorOnDirectoryEntersDirectory(t *testing.T) {
+	files := []string{"timber-orchard.txt"}
+	f := newOpenFixture(t, files, []string{"pebble-valley"})
+	f.selectNames(files...)
+	selectEntryByName(t, f.app, "pebble-valley")
+	f.app.dispatch(keymap.ActionNavOpen)
+	want := filepath.Join(f.root, "pebble-valley")
+	f.drainUntil(t, func() bool { return f.app.focusedPanel().PathString() == want })
+	if len(f.launches) != 0 || len(f.opened) != 0 {
+		t.Fatalf("opened files: launches=%v opened=%v", f.launches, f.opened)
+	}
+}
+
+func TestNavOpenSingleSelectedFileOpens(t *testing.T) {
+	files := []string{"ginger-canyon.txt", "velvet-harvest.txt"}
+	f := newOpenFixture(t, files, nil)
+	f.selectNames(files[0])
+	selectEntryByName(t, f.app, files[1])
+	f.app.dispatch(keymap.ActionNavOpen)
+	f.drainUntil(t, func() bool { return len(f.launches) > 0 })
+	if got := f.openedBase(); !slices.Equal(got, files[:1]) {
+		t.Fatalf("opened %v, want %v", got, files[:1])
+	}
+}
+
+func TestNavOpenDirectoriesOnlySelectionEntersCursorDirectory(t *testing.T) {
+	f := newOpenFixture(t, nil, []string{"ripple-summit", "cinder-meadow"})
+	f.selectNames("ripple-summit")
+	selectEntryByName(t, f.app, "cinder-meadow")
+	f.app.dispatch(keymap.ActionNavOpen)
+	want := filepath.Join(f.root, "cinder-meadow")
+	f.drainUntil(t, func() bool { return f.app.focusedPanel().PathString() == want })
+	if len(f.launches) != 0 || len(f.opened) != 0 {
+		t.Fatalf("opened files: launches=%v opened=%v", f.launches, f.opened)
+	}
+}
+
+func TestNavOpenWithoutSelectionOpensCursorFile(t *testing.T) {
+	files := []string{"quill-thunder.txt", "amber-gravel.txt"}
+	f := newOpenFixture(t, files, nil)
+	selectEntryByName(t, f.app, files[1])
+	f.app.dispatch(keymap.ActionNavOpen)
+	if len(f.opened) != 1 || filepath.Base(f.opened[0]) != files[1] || len(f.launches) != 0 {
+		t.Fatalf("opened=%v launches=%v, want only %s", f.opened, f.launches, files[1])
 	}
 }

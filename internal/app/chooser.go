@@ -86,13 +86,34 @@ func (a *App) applyChooserSelect(raw string) error {
 	return nil
 }
 
-// handleNavOpen enters directories via panel.Enter; when the selection is a POSIX-executable
-// regular file and run_executables_on_enter is enabled, runs it in the Commands view; otherwise
-// when open_files_externally is enabled, launches xdg-open on the path. In chooser mode,
-// Enter on a regular file writes the absolute path to the chooser file and quits. withSelection
-// (nav.open) lets a selected cursor file open the whole selection; without it (nav.open-current)
-// only the entry under the cursor opens.
+// handleNavOpen opens what Enter or Right targets. withSelection (nav.open) first opens the
+// selected files when the cursor is on a file and the panel has a selection (openSelectedFiles);
+// without it (nav.open-current), with the cursor on a directory (or ..), or when the selection
+// holds no file, only the entry under the cursor is acted on (openCursor).
 func (a *App) handleNavOpen(activePanel *panel.State, viewportRows int, withSelection bool) bool {
+	if withSelection && a.selectionOpensExternally(activePanel) {
+		// Opening the selection lists every selected entry: let the panel learn them off the UI
+		// goroutine first, then open as if Enter had just been pressed.
+		open := func() {
+			if !a.openSelectedFiles(activePanel) {
+				a.openCursor(activePanel, viewportRows)
+			}
+		}
+		if a.dialogCtrl.AwaitSelectionResolve("Open", open) {
+			return false
+		}
+		if a.openSelectedFiles(activePanel) {
+			return false
+		}
+	}
+	return a.openCursor(activePanel, viewportRows)
+}
+
+// openCursor enters the directory under the cursor via panel.Enter; when the entry is a
+// POSIX-executable regular file and run_executables_on_enter is enabled, runs it in the Commands
+// view; otherwise when open_files_externally is enabled, launches xdg-open on the path. In chooser
+// mode, a regular file writes its absolute path to the chooser file and quits.
+func (a *App) openCursor(activePanel *panel.State, viewportRows int) bool {
 	entered, err := activePanel.Enter(viewportRows)
 	if err != nil {
 		a.setErrorMessage("Enter failed", err)
@@ -107,30 +128,6 @@ func (a *App) handleNavOpen(activePanel *panel.State, viewportRows int, withSele
 	if !a.fileListFocused() {
 		return false
 	}
-	// Opening the selection lists every selected entry: let the panel learn them off the UI
-	// goroutine first, then open as if Enter had just been pressed.
-	if withSelection && a.selectionOpensExternally(activePanel) &&
-		a.dialogCtrl.AwaitSelectionResolve("Open", func() { a.openCurrentFile(activePanel, true) }) {
-		return false
-	}
-	return a.openCurrentFile(activePanel, withSelection)
-}
-
-// openCurrentFile opens the selected files (withSelection only), runs the executable, or opens the
-// file under the cursor (Enter on a file entry). Opening more than config.OpenSelectedConfirmThreshold
-// selected files asks first.
-func (a *App) openCurrentFile(activePanel *panel.State, withSelection bool) bool {
-	if withSelection {
-		paths, unresolved := a.selectedFilesToOpen(activePanel)
-		if unresolved {
-			a.setTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
-			return false // opening just the cursor file would drop the rest of the selection
-		}
-		if paths != nil {
-			a.openFilesConfirmed(paths)
-			return false
-		}
-	}
 	if path, ok := a.resolveExecutableOpenPath(activePanel); ok {
 		a.runExecutableFromPanel(path)
 		return false
@@ -144,34 +141,39 @@ func (a *App) openCurrentFile(activePanel *panel.State, withSelection bool) bool
 }
 
 // selectionOpensExternally reports whether Enter may open the selection: open_files_externally is
-// on and the cursor is on a selected file.
+// on, not in chooser mode, the file list has focus, the panel has a selection and the cursor is not
+// on a directory (or ..), which Enter always enters.
 func (a *App) selectionOpensExternally(activePanel *panel.State) bool {
-	if !a.config.Panels.OpenFilesExternally {
+	if !a.config.Panels.OpenFilesExternally || a.chooserMode() || !a.fileListFocused() ||
+		len(activePanel.SelectedPaths) == 0 {
 		return false
 	}
-	cur, ok := activePanel.CurrentEntry()
-	return ok && cur.Type != localfs.EntryDirectory && activePanel.SelectedPaths[pathloc.Clean(cur.Path)]
+	entry, ok := activePanel.CurrentEntry()
+	return ok && !entry.ResolvesToDir()
 }
 
-// selectedFilesToOpen returns the selected paths when selectionOpensExternally and at least two
-// entries are selected; otherwise nil. unresolved is true when the panel has no entry for some
-// selected path (the caller did not wait on the selection gate).
-func (a *App) selectedFilesToOpen(activePanel *panel.State) (paths []string, unresolved bool) {
-	if !a.selectionOpensExternally(activePanel) {
-		return nil, false
+// openSelectedFiles opens the selected non-directory entries together (asking first above
+// config.OpenSelectedConfirmThreshold). It reports false when the selection holds no file, so the
+// caller falls back to the cursor entry. A selection the panel cannot fully resolve (the caller
+// skipped the selection gate) opens nothing and shows a warning, as opening only the known files
+// would drop the rest.
+func (a *App) openSelectedFiles(activePanel *panel.State) bool {
+	entries, unresolved := activePanel.SelectedEntriesKnown()
+	if len(unresolved) > 0 {
+		a.setTransientMessage(ui.UnresolvedSelectionMessage, ui.MessageUrgencyWarn)
+		return true
 	}
-	entries, unresolvedPaths := activePanel.SelectedEntriesKnown()
-	if len(unresolvedPaths) > 0 {
-		return nil, true
+	var paths []string
+	for _, e := range entries {
+		if !e.ResolvesToDir() {
+			paths = append(paths, e.Path)
+		}
 	}
-	if len(entries) < 2 {
-		return nil, false
+	if len(paths) == 0 {
+		return false
 	}
-	paths = make([]string, len(entries))
-	for i, e := range entries {
-		paths[i] = e.Path
-	}
-	return paths, false
+	a.openFilesConfirmed(paths)
+	return true
 }
 
 func (a *App) handleChooserOpen(activePanel *panel.State) bool {
