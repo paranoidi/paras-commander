@@ -1131,6 +1131,18 @@ func TestLoadFromPathsAdaptiveIOParams(t *testing.T) {
 	}
 }
 
+func TestFileIndexAutoScanDefaults(t *testing.T) {
+	cfg := Default()
+	if cfg.FileIndex.AutoScan || cfg.FileIndex.AutoScanMaxBytes != 8<<30 {
+		t.Fatalf("defaults = %v, %d", cfg.FileIndex.AutoScan, cfg.FileIndex.AutoScanMaxBytes)
+	}
+	cfg.FileIndex.AutoScanMaxBytes = -5
+	_ = cfg.Validate()
+	if cfg.FileIndex.AutoScanMaxBytes != 0 {
+		t.Fatalf("negative limit = %d, want it clamped to 0", cfg.FileIndex.AutoScanMaxBytes)
+	}
+}
+
 func TestFileIndexBrowserScanMaxDepth(t *testing.T) {
 	cfg := Default()
 	if cfg.FileIndex.BrowserScanMaxDepth != 3 || cfg.FileIndex.AutoDriftDepth() != 3 {

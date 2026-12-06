@@ -536,6 +536,12 @@ const (
 	// FileIndexBrowserScanMaxDepthUnlimited is the [fileindex].browser_scan_max_depth value for
 	// no depth limit; lower values are clamped to it.
 	FileIndexBrowserScanMaxDepthUnlimited = -1
+	// DefaultFileIndexAutoScan is [fileindex].auto_scan: Browse with fileindex does not queue a
+	// scan of a directory that differs from the index by itself.
+	DefaultFileIndexAutoScan = false
+	// DefaultFileIndexAutoScanMaxBytes is [fileindex].auto_scan_max_bytes: an automatic scan only
+	// starts for a directory whose indexed size is at most this many bytes (8 GiB).
+	DefaultFileIndexAutoScanMaxBytes int64 = 8 << 30
 	// DefaultFileIndexHash is [fileindex].hash: scans hash the files they index.
 	DefaultFileIndexHash = true
 	// DefaultFileIndexStartBrowseWith is [fileindex].start_browse_with: panels start without the overlay.

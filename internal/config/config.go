@@ -216,6 +216,11 @@ type FileIndexConfig struct {
 	// BrowserScanMaxDepth is how many directory levels the automatic check of indexed folders
 	// descends while browsing with fileindex: N levels, -1 unlimited, 0 off (see AutoDriftDepth).
 	BrowserScanMaxDepth int `toml:"browser_scan_max_depth"`
+	// AutoScan makes Browse with fileindex queue a scan of an indexed directory that differs from
+	// the index, when its indexed size is at most AutoScanMaxBytes.
+	AutoScan bool `toml:"auto_scan"`
+	// AutoScanMaxBytes is the largest indexed size (bytes) of a directory AutoScan scans.
+	AutoScanMaxBytes int64 `toml:"auto_scan_max_bytes"`
 	// Hash makes scans hash the files they index; false stops a scan after the walk and prune.
 	Hash bool `toml:"hash"`
 	// StartBrowseWith makes both panels start in Browse with fileindex.
@@ -952,6 +957,8 @@ func Default() Config {
 			Workers:              DefaultFileIndexWorkers,
 			DefaultProfile:       DefaultFileIndexProfile,
 			BrowserScanMaxDepth:  DefaultFileIndexBrowserScanMaxDepth,
+			AutoScan:             DefaultFileIndexAutoScan,
+			AutoScanMaxBytes:     DefaultFileIndexAutoScanMaxBytes,
 			Hash:                 DefaultFileIndexHash,
 			ScanCommitIntervalMS: DefaultFileIndexScanCommitIntervalMS,
 			StartBrowseWith:      DefaultFileIndexStartBrowseWith,
@@ -1270,6 +1277,7 @@ func (c *Config) validateCompareDedupShell(builtin *Config) {
 	}
 	c.FileIndex.Workers = min(max(c.FileIndex.Workers, 0), FileIndexWorkersMax)
 	c.FileIndex.BrowserScanMaxDepth = max(c.FileIndex.BrowserScanMaxDepth, FileIndexBrowserScanMaxDepthUnlimited)
+	c.FileIndex.AutoScanMaxBytes = max(c.FileIndex.AutoScanMaxBytes, 0)
 	c.FileIndex.ScanCommitIntervalMS = min(max(c.FileIndex.ScanCommitIntervalMS, FileIndexScanCommitIntervalMinMS), FileIndexScanCommitIntervalMaxMS)
 }
 

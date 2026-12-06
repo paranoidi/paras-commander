@@ -221,6 +221,8 @@ func (h *Handler) HandleWake(data any) bool {
 		h.HandleDifferences(p)
 	case DifferencesQueuedPayload:
 		h.HandleDifferencesQueued(p)
+	case AutoScanPayload:
+		h.HandleAutoScan(p)
 	default:
 		return false
 	}
@@ -337,6 +339,61 @@ func (h *Handler) ScanAfterCommand(dir pathloc.Path) {
 		task.ReportsOwnOutcome = true
 		h.addTask(task, paths)
 	})
+}
+
+// autoScanToast is the toast shown when an automatic scan starts; the fileindex icon, when the
+// theme has one, goes in front.
+const autoScanToast = "Changes detected, updating fileindex"
+
+// AutoScanPayload carries the indexed size of dir, looked up for the automatic scan of panelID.
+type AutoScanPayload struct {
+	PanelID int
+	Dir     pathloc.Path
+	Bytes   int64
+	Err     error
+}
+
+// AutoScan looks up the indexed size of the local directory dir on a goroutine and posts an
+// AutoScanPayload; HandleAutoScan then queues the scan when the size is within
+// [fileindex].auto_scan_max_bytes.
+func (h *Handler) AutoScan(panelID int, dir pathloc.Path) {
+	host, ok := pathloc.HostOf(dir.String())
+	if !ok || h.index == nil {
+		return
+	}
+	loc, err := pathloc.FileIndex(host) // SubtreeSize reads fileindex:// paths only
+	if err != nil {
+		return
+	}
+	go func() {
+		bytes, _, err := h.index.SubtreeSize(context.Background(), loc.String())
+		h.post(AutoScanPayload{PanelID: panelID, Dir: dir, Bytes: bytes, Err: err})
+	}()
+}
+
+// HandleAutoScan queues the recursive scan of p.Dir (and toasts) unless the size lookup failed,
+// the directory is over the limit, or the panel has since left it or stopped browsing with
+// fileindex.
+func (h *Handler) HandleAutoScan(p AutoScanPayload) {
+	pan := h.host.PanelByID(p.PanelID)
+	if p.Err != nil || p.Bytes > h.config.FileIndex.AutoScanMaxBytes ||
+		pan == nil || !pan.WithIndex || !pan.Path.Equal(p.Dir) {
+		return
+	}
+	dir, ok := pathloc.HostOf(p.Dir.String())
+	if !ok {
+		return
+	}
+	// The size lookup opened the database, so no WithIndex prompt is needed.
+	paths := []string{dir}
+	task := h.index.ScanTask(paths)
+	task.ReportsOwnOutcome = true
+	h.addTask(task, paths)
+	msg := autoScanToast
+	if icon := h.host.Styles().IconFileIndex(); icon != "" {
+		msg = icon + " " + msg
+	}
+	h.host.SetTransientMessage(msg, ui.MessageUrgencyInfo)
 }
 
 // Prune queues a prune of the active panel's directory.

@@ -12,6 +12,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fileindex"
+	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -390,4 +392,47 @@ func (a *App) handleIndexOverlayPayload(data any) (eventOutcome, bool) {
 		return eventOutcome{}, true
 	}
 	return eventOutcome{}, false
+}
+
+// reconcileIndexAutoScan asks the fileindex handler for an automatic scan of the local directory
+// panelID shows with Browse with fileindex on, once per visit, when its listing differs from the
+// index ([fileindex].auto_scan). Idempotent; called from reconcileAfterEvent.
+func (a *App) reconcileIndexAutoScan(panelID int) {
+	inst := a.panelInst(panelID)
+	if inst == nil {
+		return
+	}
+	p := inst.state
+	if !p.Path.Equal(inst.autoScanDir) {
+		inst.autoScanDir = pathloc.Path{}
+	}
+	if !a.config.FileIndex.AutoScan || !p.WithIndex || !p.Path.IsLocal() || p.ListingPending ||
+		!inst.autoScanDir.IsZero() || !autoScanWanted(p.Entries) {
+		return
+	}
+	dir := p.Path.String()
+	if m, ok := ui.EntryPathJobMark(dir, a.model.JobPathMarks, false); ok &&
+		jobs.Type(m.Type) == jobs.TypeTask && jobs.Status(m.Status).IsActive() {
+		return
+	}
+	inst.autoScanDir = p.Path // set first: a mismatch that survives the scan must not loop
+	a.fileindexCtrl.AutoScan(panelID, p.Path)
+}
+
+// autoScanWanted reports whether a listing of an indexed directory differs from the index: some
+// row has an index state and some row is new, changed, missing or differs. A directory the index
+// never saw (all new or excluded) is not wanted.
+func autoScanWanted(entries []localfs.Entry) bool {
+	var indexed, mismatch bool
+	for _, e := range entries {
+		switch e.IndexStatus {
+		case localfs.IndexStatusIndexed, localfs.IndexStatusUnhashed, localfs.IndexStatusTagged, localfs.IndexStatusUnchecked:
+			indexed = true
+		case localfs.IndexStatusChanged, localfs.IndexStatusMissing, localfs.IndexStatusDiffers:
+			indexed, mismatch = true, true // such rows exist only in an indexed directory
+		case localfs.IndexStatusNew:
+			mismatch = true
+		}
+	}
+	return indexed && mismatch
 }

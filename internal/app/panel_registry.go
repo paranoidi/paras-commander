@@ -6,6 +6,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/sched"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -46,6 +47,9 @@ type panelInstance struct {
 	// explicitDrift records the explicit drift requests and results of the current listing.
 	drift         indexDriftState
 	explicitDrift explicitDriftNames
+	// autoScanDir is the directory an automatic fileindex scan was last requested for (zero:
+	// none); it clears when the panel leaves it (reconcileIndexAutoScan).
+	autoScanDir pathloc.Path
 
 	// diskIdle / metaIdle are the idle re-sort timers (idle_sort.go).
 	diskIdle diskIdleSortPanel
