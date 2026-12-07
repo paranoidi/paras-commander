@@ -56,8 +56,12 @@ func TestDanglingDirsAfterCascadeStopsAtSurvivingContent(t *testing.T) {
 	// the whole subtree) must be skipped without failing the other chains.
 	vanished := filepath.Join(root, "thicket", "bramble.txt")
 
-	sources := []pathloc.Path{pathloc.FileMust(acorn), pathloc.FileMust(pebble), pathloc.FileMust(vanished)}
-	got, err := DanglingDirsAfter(context.Background(), sources, []pathloc.Path{pathloc.FileMust(root)})
+	stop := pathloc.FileMust(root)
+	var sources []DanglingSource
+	for _, p := range []string{acorn, pebble, vanished} {
+		sources = append(sources, DanglingSource{Path: pathloc.FileMust(p), Stop: stop})
+	}
+	got, err := DanglingDirsAfter(context.Background(), sources)
 	if err != nil {
 		t.Fatalf("DanglingDirsAfter: %v", err)
 	}
@@ -69,9 +73,9 @@ func TestDanglingDirsAfterCascadeStopsAtSurvivingContent(t *testing.T) {
 	}
 }
 
-// The climb never goes above the stop holding the source (the directory the panel showed), and a
-// source under no stop does not climb: emptying willow/hollow/ from a panel on willow/hollow must
-// not offer willow/, though willow/ holds nothing else.
+// The climb never goes above the source's own stop (the directory its job's panel showed), and a
+// source not under its stop does not climb: emptying willow/hollow/ from a panel on willow/hollow
+// must not offer willow/, though willow/ holds nothing else. Another job's stop never applies.
 func TestDanglingDirsAfterNeverAboveStop(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -83,7 +87,7 @@ func TestDanglingDirsAfterNeverAboveStop(t *testing.T) {
 		}
 	}
 	// The moved files are gone already; only their former paths are passed in.
-	moved := []pathloc.Path{loc("willow/hollow/burrow/acorn.txt")}
+	acorn := loc("willow/hollow/burrow/acorn.txt")
 	rel := func(dirs []pathloc.Path) []string {
 		out := make([]string, len(dirs))
 		for i, d := range dirs {
@@ -91,9 +95,9 @@ func TestDanglingDirsAfterNeverAboveStop(t *testing.T) {
 		}
 		return out
 	}
-	check := func(name string, sources, stops []pathloc.Path, want ...string) {
+	check := func(name string, sources []DanglingSource, want ...string) {
 		t.Helper()
-		got, err := DanglingDirsAfter(context.Background(), sources, stops)
+		got, err := DanglingDirsAfter(context.Background(), sources)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -101,11 +105,14 @@ func TestDanglingDirsAfterNeverAboveStop(t *testing.T) {
 			t.Fatalf("%s: %v, want %v", name, rel(got), want)
 		}
 	}
-	check("stop at the panel directory", moved, []pathloc.Path{loc("willow/hollow")}, "willow/hollow")
-	check("deepest stop wins", moved, []pathloc.Path{loc("willow"), loc("willow/hollow/burrow")}, "willow/hollow/burrow")
-	check("stop higher up", moved, []pathloc.Path{loc("willow")}, "willow")
-	check("under no stop", moved, []pathloc.Path{loc("ridge")}, "willow/hollow/burrow")
-	check("no stops", moved, nil, "willow/hollow/burrow")
+	check("stop at the panel directory", []DanglingSource{{acorn, loc("willow/hollow")}}, "willow/hollow")
+	check("stop higher up", []DanglingSource{{acorn, loc("willow")}}, "willow")
+	check("not under its stop", []DanglingSource{{acorn, loc("ridge")}}, "willow/hollow/burrow")
+	check("no stop", []DanglingSource{{Path: acorn}}, "willow/hollow/burrow")
+	check("another job's stop does not apply", []DanglingSource{
+		{acorn, loc("ridge")},
+		{loc("ridge/crest/pebble.txt"), loc("willow")},
+	}, "willow/hollow/burrow", "ridge/crest")
 }
 
 func TestEmptyDirRootsClimbsToStop(t *testing.T) {

@@ -479,21 +479,44 @@ func dirHasOnlyDotEntries(entries []fsbackend.Entry) bool {
 	return true
 }
 
+// DanglingSource is a path removed by a completed job and the directory its dangling-dirs
+// climb may not go above (the job's Job.DanglingDirStop; zero checks the parent alone).
+type DanglingSource struct {
+	Path pathloc.Path
+	Stop pathloc.Path
+}
+
 // DanglingDirsAfter reports directories left empty by removing sources (e.g. after a
 // move or delete job completes): starting from each source's parent, it climbs upward
 // while every remaining entry in the directory is itself a qualifying (already-empty
 // or fully-emptied-below) directory, stopping at the first ancestor with any other
-// content. It never climbs above the deepest of stops holding the parent (the stop itself
-// can qualify), and a parent under no stop does not climb. Only the topmost directory of each emptied chain
+// content. It never climbs above the source's own Stop (the stop itself can qualify), and
+// a parent not under its Stop does not climb. Only the topmost directory of each emptied chain
 // is returned (removing it recursively covers the rest and avoids re-prompting for the
 // children next time). Nonexistent parents (already removed as part of the operation)
 // are skipped rather than treated as an error; unexpected listing failures on parents
 // that do exist are still returned, matching RemoveEmptyDirsUnder's error style.
-func DanglingDirsAfter(ctx context.Context, sources, stops []pathloc.Path) ([]pathloc.Path, error) {
+// ponytail: a parent shared by sources with different stops climbs once, to the first stop
+// seen (the candidate check ends the later climbs), so it can under-offer, never over-reach.
+func DanglingDirsAfter(ctx context.Context, sources []DanglingSource) ([]pathloc.Path, error) {
 	candidates := make(map[string]bool)
 	var order []pathloc.Path
-	for _, parent := range skipIndexPaths(uniqueParentDirs(sources)) {
-		if err := climbDanglingChain(ctx, parent, deepestStop(stops, parent), candidates, &order); err != nil {
+	seen := make(map[[2]string]bool, len(sources))
+	for _, src := range sources {
+		parent := src.Path.Parent()
+		if parent.Scheme() == pathloc.SchemeFileIndex {
+			continue
+		}
+		stop := src.Stop
+		if !stop.IsZero() && !pathloc.EqualOrUnder(stop, parent) {
+			stop = pathloc.Path{}
+		}
+		key := [2]string{parent.String(), stop.String()}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if err := climbDanglingChain(ctx, parent, stop, candidates, &order); err != nil {
 			return nil, err
 		}
 	}
@@ -515,33 +538,6 @@ func skipIndexPaths(paths []pathloc.Path) []pathloc.Path {
 		}
 	}
 	return out
-}
-
-// uniqueParentDirs returns each path's parent directory, first-seen order, deduplicated.
-func uniqueParentDirs(paths []pathloc.Path) []pathloc.Path {
-	seen := make(map[string]bool, len(paths))
-	out := make([]pathloc.Path, 0, len(paths))
-	for _, p := range paths {
-		parent := p.Parent()
-		key := parent.String()
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		out = append(out, parent)
-	}
-	return out
-}
-
-// deepestStop is the deepest of stops that dir is equal to or under, or the zero Path.
-func deepestStop(stops []pathloc.Path, dir pathloc.Path) pathloc.Path {
-	var best pathloc.Path
-	for _, s := range stops {
-		if pathloc.EqualOrUnder(s, dir) && (best.IsZero() || pathloc.EqualOrUnder(best, s)) {
-			best = s
-		}
-	}
-	return best
 }
 
 // climbDanglingChain walks dir upward, marking it and each qualifying ancestor as a

@@ -272,7 +272,7 @@ func TestFileIndexCleanupSkipsFileIndexPaths(t *testing.T) {
 	if err := RemoveEmptyDirsUnder(context.Background(), []pathloc.Path{gone.Parent()}); err != nil {
 		t.Fatal(err)
 	}
-	dirs, err := DanglingDirsAfter(context.Background(), []pathloc.Path{gone}, []pathloc.Path{pathloc.MustParse(root)})
+	dirs, err := DanglingDirsAfter(context.Background(), []DanglingSource{{Path: gone, Stop: pathloc.MustParse(root)}})
 	if err != nil || len(dirs) != 0 {
 		t.Fatalf("dangling = %v, %v; want none", dirs, err)
 	}

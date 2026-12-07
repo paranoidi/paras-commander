@@ -138,17 +138,11 @@ func (h *Handler) setDanglingDirStop(job *jobs.Job) {
 	}
 }
 
-// danglingStash is the sources of completed jobs waiting for the dangling-dirs check, with
-// the jobs' stop directories (Job.DanglingDirStop).
-type danglingStash struct {
-	sources []pathloc.Path
-	stops   []pathloc.Path
-}
-
-func (s *danglingStash) add(job *jobs.Job) {
-	s.sources = append(s.sources, job.Sources...)
-	if !job.DanglingDirStop.IsZero() {
-		s.stops = append(s.stops, job.DanglingDirStop)
+// stashDangling queues job's sources, each with the job's own stop directory, for the
+// dangling-dirs check.
+func stashDangling(stash *[]ops.DanglingSource, job *jobs.Job) {
+	for _, src := range job.Sources {
+		*stash = append(*stash, ops.DanglingSource{Path: src, Stop: job.DanglingDirStop})
 	}
 }
 
@@ -158,10 +152,10 @@ func (s *danglingStash) add(job *jobs.Job) {
 // filesystem I/O here — this runs on the event-batch path.
 func (h *Handler) stashDanglingSourcesForCompletedJob(job *jobs.Job) {
 	if job.PromptDanglingDirs {
-		h.pendingDanglingSources.add(job)
+		stashDangling(&h.pendingDanglingSources, job)
 	}
 	if job.RemoveDanglingDirs {
-		h.pendingRemoveDanglingSources.add(job)
+		stashDangling(&h.pendingRemoveDanglingSources, job)
 	}
 }
 
@@ -179,13 +173,13 @@ func (h *Handler) promptDanglingDirsIfAny() {
 }
 
 // danglingPaths takes the stashed sources and returns the directories they left empty.
-func danglingPaths(stash *danglingStash) []string {
-	st := *stash
-	*stash = danglingStash{}
-	if len(st.sources) == 0 {
+func danglingPaths(stash *[]ops.DanglingSource) []string {
+	sources := *stash
+	*stash = nil
+	if len(sources) == 0 {
 		return nil
 	}
-	dirs, err := ops.DanglingDirsAfter(context.Background(), st.sources, st.stops)
+	dirs, err := ops.DanglingDirsAfter(context.Background(), sources)
 	if err != nil {
 		return nil
 	}

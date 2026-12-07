@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/sched"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -57,10 +58,10 @@ type Handler struct {
 	// PromptDanglingDirs set, stashed in scanBatchFlags and drained (FS-checked,
 	// then possibly prompted) in ApplyRefreshes — never on the event-batch path,
 	// which must stay free of filesystem I/O.
-	pendingDanglingSources danglingStash
+	pendingDanglingSources []ops.DanglingSource
 	// pendingRemoveDanglingSources is the same for RemoveDanglingDirs jobs, whose empty
 	// directories are queued for deletion without a prompt.
-	pendingRemoveDanglingSources danglingStash
+	pendingRemoveDanglingSources []ops.DanglingSource
 
 	// jobBlockerNextGen invalidates in-flight quick-blocker chain timers.
 	jobBlockerNextGen atomic.Uint64
