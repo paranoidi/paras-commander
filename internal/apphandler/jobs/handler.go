@@ -77,6 +77,9 @@ func (h *Handler) closeJobsView() {
 	h.model.JobsView = ui.JobsViewState{}
 	h.model.JobsResultFilterDialog = dialog.JobsResultFilterDialogState{}
 	h.stopOpsWork()
+	if h.refreshDestListing || h.refreshSourceListing {
+		h.postJobsWakeImmediate() // re-lists held while the view covered the file lists
+	}
 }
 
 // ReconcileSeenFinished marks finished jobs seen once the jobs view has been left. It is a
@@ -1412,19 +1415,25 @@ func (h *Handler) ApplyRefreshes() bool {
 		return true
 	default:
 		didProgress := h.refreshProgress
-		now := time.Now()
-		reloadDest := h.refreshDestListing || (didProgress && now.Sub(h.lastDestRelist) >= config.JobProgressSlowRefreshInterval)
-		if reloadDest {
-			h.lastDestRelist = now
-		}
 		h.refreshProgress = false
-		h.refreshDestListing = false
-		reloadSources := h.refreshSourceListing
-		h.refreshSourceListing = false
+		now := time.Now()
 		if didProgress && h.config.Jobs.FreeSpaceOnProgressWake && now.Sub(h.lastFreeSpace) >= config.JobProgressSlowRefreshInterval {
 			h.lastFreeSpace = now
 			h.host.RequestBothPanelsVolumeSpaceRefreshAsync()
 		}
+		if h.model.ViewMode == ui.ViewJobs {
+			// The jobs view covers the file lists: hold the re-list until it closes
+			// (closeJobsView posts a wake) or the next wake outside it.
+			h.refreshDestListing = h.refreshDestListing || didProgress
+			return false
+		}
+		reloadDest := h.refreshDestListing || (didProgress && now.Sub(h.lastDestRelist) >= config.JobProgressSlowRefreshInterval)
+		if reloadDest {
+			h.lastDestRelist = now
+		}
+		h.refreshDestListing = false
+		reloadSources := h.refreshSourceListing
+		h.refreshSourceListing = false
 		h.reloadJobPanels(reloadDest, reloadSources)
 		return false
 	}

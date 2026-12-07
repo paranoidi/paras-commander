@@ -545,6 +545,41 @@ func TestFreeSpaceRefreshRateLimited(t *testing.T) {
 	}
 }
 
+// TestJobsViewHoldsPanelRelist: while the jobs view covers the file lists, progress does not
+// re-list them; leaving the view wakes the handler and the held re-list runs.
+func TestJobsViewHoldsPanelRelist(t *testing.T) {
+	t.Parallel()
+	screen := tcell.NewSimulationScreen("UTF-8")
+	if err := screen.Init(); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	t.Cleanup(screen.Fini)
+	dst := &panel.State{Path: pathloc.MustParse("/dst")}
+	loads := 0
+	dst.ScheduleAsyncLoad = func(panel.AsyncLoadRequest) bool { loads++; return true }
+	model := &ui.Model{ViewMode: ui.ViewJobs, JobPathMarks: []ui.JobPathMark{{
+		Type: string(jobs.TypeCopy), Status: string(jobs.StatusRunning),
+		Sources: []string{"/src/maple.txt"}, Destination: "/dst", DestIsDir: true,
+	}}}
+	h := New(Deps{
+		Host:   jobsHostPanelsStub{primary: &panel.State{Path: pathloc.MustParse("/src")}, secondary: dst},
+		Screen: screen, Model: model, State: jobs.NewState(), Config: config.Default(),
+	})
+	h.refreshProgress = true
+	h.ApplyRefreshes()
+	if loads != 0 {
+		t.Fatalf("loads in jobs view = %d, want 0", loads)
+	}
+	h.closeJobsView()
+	if !screen.HasPendingEvent() {
+		t.Fatal("closing the jobs view must post a wake for the held re-list")
+	}
+	h.ApplyRefreshes()
+	if loads != 1 {
+		t.Fatalf("loads after leaving = %d, want 1", loads)
+	}
+}
+
 // TestAddTransferJobMoveNeverSetsDereferenceSymlinks guards the enforcement choke point:
 // a Move request must never carry DereferenceSymlinks through onto the resulting Job, even
 // when the request (transfer dialog / TransferPreserve) asked for it — the option only makes
