@@ -522,6 +522,29 @@ func TestByteOnlyProgressDefersRelist(t *testing.T) {
 	}
 }
 
+// freeSpaceCountHost counts free-space refresh requests.
+type freeSpaceCountHost struct {
+	jobsHostPanelsStub
+	n *int
+}
+
+func (h freeSpaceCountHost) RequestBothPanelsVolumeSpaceRefreshAsync() { *h.n++ }
+
+// TestFreeSpaceRefreshRateLimited: back-to-back progress wakes refresh free space once.
+func TestFreeSpaceRefreshRateLimited(t *testing.T) {
+	t.Parallel()
+	n := 0
+	host := freeSpaceCountHost{jobsHostPanelsStub{primary: &panel.State{}, secondary: &panel.State{}}, &n}
+	h := New(Deps{Host: host, Model: &ui.Model{}, State: jobs.NewState(), Config: config.Default()})
+	for range 3 {
+		h.refreshProgress = true
+		h.ApplyRefreshes()
+	}
+	if n != 1 {
+		t.Fatalf("free-space refreshes = %d, want 1", n)
+	}
+}
+
 // TestAddTransferJobMoveNeverSetsDereferenceSymlinks guards the enforcement choke point:
 // a Move request must never carry DereferenceSymlinks through onto the resulting Job, even
 // when the request (transfer dialog / TransferPreserve) asked for it — the option only makes

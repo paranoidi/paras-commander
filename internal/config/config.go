@@ -643,7 +643,8 @@ type JobsConfig struct {
 	// jobs (the animated bar replaces it); the spinner still appears for disk-usage scans,
 	// running commands, and directory loads.
 	ProgressLightbar bool `toml:"progress_lightbar"`
-	// FreeSpaceOnProgressWake runs async statfs on both panels when a progress UI wake is applied (see applyJobRefreshes).
+	// FreeSpaceOnProgressWake runs async statfs on both panels when a progress UI wake is applied,
+	// at most once per JobProgressSlowRefreshInterval (see ApplyRefreshes).
 	FreeSpaceOnProgressWake bool `toml:"free_space_on_progress_wake"`
 	// FreeSpacePollIntervalSecs is how often to refresh panel free space while any job is unfinished (0 disables).
 	FreeSpacePollIntervalSecs int `toml:"free_space_poll_interval_secs"`

@@ -214,7 +214,7 @@ const (
 	DefaultProgressUIWakeDebounceMS = 150
 	// JobProgressSlowRefreshInterval is the minimum spacing of job-progress work that need not
 	// follow every progress wake: re-listing the destination panels while no new item started
-	// (a growing file's size and time).
+	// (a growing file's size and time) and the free_space_on_progress_wake statfs.
 	JobProgressSlowRefreshInterval = time.Second
 
 	// DefaultBlockerDialogNextDebounceMS waits after answering one quick blocker dialog before
@@ -262,7 +262,8 @@ const (
 	// DefaultJobsOperationsOrder lists the newest Operations row at the top.
 	DefaultJobsOperationsOrder = JobsOperationsOrderNewestFirst
 
-	// DefaultFreeSpaceOnProgressWake schedules async statfs on both panels after each progress UI wake.
+	// DefaultFreeSpaceOnProgressWake schedules async statfs on both panels after progress UI wakes,
+	// at most once per JobProgressSlowRefreshInterval.
 	DefaultFreeSpaceOnProgressWake = true
 	// DefaultFreeSpacePollIntervalSecs is the period for background volume free-space refresh while jobs run (0 disables).
 	DefaultFreeSpacePollIntervalSecs = 5

@@ -44,6 +44,8 @@ type Handler struct {
 	refreshSourceListing bool
 	// lastDestRelist is when progress last re-listed the destination panels (ApplyRefreshes).
 	lastDestRelist time.Time
+	// lastFreeSpace is when progress last refreshed both panels' free space (ApplyRefreshes).
+	lastFreeSpace time.Time
 
 	affectVisible             bool
 	lastBatchMenuBarStripOnly bool

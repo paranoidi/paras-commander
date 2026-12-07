@@ -1421,7 +1421,8 @@ func (h *Handler) ApplyRefreshes() bool {
 		h.refreshDestListing = false
 		reloadSources := h.refreshSourceListing
 		h.refreshSourceListing = false
-		if didProgress && h.config.Jobs.FreeSpaceOnProgressWake {
+		if didProgress && h.config.Jobs.FreeSpaceOnProgressWake && now.Sub(h.lastFreeSpace) >= config.JobProgressSlowRefreshInterval {
+			h.lastFreeSpace = now
 			h.host.RequestBothPanelsVolumeSpaceRefreshAsync()
 		}
 		h.reloadJobPanels(reloadDest, reloadSources)
