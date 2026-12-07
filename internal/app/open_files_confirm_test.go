@@ -17,13 +17,15 @@ import (
 // selectedOpenFixture is a fresh directory of files and subdirectories with the single-file and
 // shared-application open seams stubbed.
 type selectedOpenFixture struct {
-	app      *App
-	screen   tcell.SimulationScreen
-	root     string
-	names    []string   // file names
-	dirs     []string   // directory names
-	opened   []string   // runDetachedXDGOpen paths
-	launches [][]string // runDetachedLaunch calls (application id, paths...)
+	app    *App
+	screen tcell.SimulationScreen
+	root   string
+	names  []string // file names
+	dirs   []string // directory names
+	opened []string // runDetachedXDGOpen paths
+	// launches records runDetachedLaunch calls (application id, paths...). The stub runs on the
+	// launcher goroutine, so read launches only after its result has landed (launchReported).
+	launches [][]string
 }
 
 func newOpenFixture(t *testing.T, files, dirs []string) *selectedOpenFixture {
@@ -73,6 +75,13 @@ func (f *selectedOpenFixture) selectNames(names ...string) {
 	for _, name := range names {
 		f.app.focusedPanel().AddSelection(filepath.Join(f.root, name))
 	}
+}
+
+// launchReported reports whether the shared-application launch result has been handled. The
+// launcher goroutine posts that result after calling runDetachedLaunch, so once it lands the
+// stub's writes to launches are visible to the test goroutine.
+func (f *selectedOpenFixture) launchReported() bool {
+	return strings.Contains(f.app.model.Message, "files externally")
 }
 
 func (f *selectedOpenFixture) drainUntil(t *testing.T, cond func() bool) {
@@ -129,7 +138,7 @@ func TestNavOpenSelectionOverThresholdAsksFirst(t *testing.T) {
 				t.Fatal("confirm still open after answering")
 			}
 			if tc.open {
-				f.drainUntil(t, func() bool { return strings.Contains(f.app.model.Message, "Opened") })
+				f.drainUntil(t, f.launchReported)
 				if len(f.launches) != 1 || len(f.launches[0]) != n+1 {
 					t.Fatalf("launches = %v, want one launch with %d files", f.launches, n)
 				}
@@ -157,7 +166,7 @@ func TestNavOpenSelectionIgnoresCursorPosition(t *testing.T) {
 	f.selectNames(files[0], files[1])
 	selectEntryByName(t, f.app, files[2]) // unselected cursor file
 	f.app.dispatch(keymap.ActionNavOpen)
-	f.drainUntil(t, func() bool { return len(f.launches) > 0 })
+	f.drainUntil(t, f.launchReported)
 	if got, want := f.openedBase(), files[:2]; !slices.Equal(got, want) {
 		t.Fatalf("opened %v, want %v", got, want)
 	}
@@ -185,7 +194,7 @@ func TestNavOpenSingleSelectedFileOpens(t *testing.T) {
 	f.selectNames(files[0])
 	selectEntryByName(t, f.app, files[1])
 	f.app.dispatch(keymap.ActionNavOpen)
-	f.drainUntil(t, func() bool { return len(f.launches) > 0 })
+	f.drainUntil(t, f.launchReported)
 	if got := f.openedBase(); !slices.Equal(got, files[:1]) {
 		t.Fatalf("opened %v, want %v", got, files[:1])
 	}
