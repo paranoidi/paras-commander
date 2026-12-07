@@ -325,6 +325,7 @@ func (a *App) applyOnePanelAsyncLoad(p panelAsyncLoadPayload) bool {
 	}
 	isOverlay := !ui.IsBrowserPanel(p.panelID)
 	inst.pendingReq = nil
+	wasLoadingIcon := pan.ShowLoadingIcon
 	pan.ListingPending = false
 	pan.ListingPendingPath = ""
 	pan.ShowLoadingIcon = false
@@ -356,10 +357,13 @@ func (a *App) applyOnePanelAsyncLoad(p panelAsyncLoadPayload) bool {
 		p.req.Loc.HasPrefix(p.res.loc) && a.closeVanishedTab(p.panelID) {
 		return true
 	}
+	indicatorsChanged := pan.GitignoreActive != p.res.gitignoreActive || pan.DotfilesHiddenActive != p.res.dotfilesHiddenActive
 	pan.GitignoreActive = p.res.gitignoreActive
 	pan.DotfilesHiddenActive = p.res.dotfilesHiddenActive
 	if p.req.SkipUnchanged && pan.ListingUnchanged(p.res.loc, p.res.entries) {
-		return true
+		// Nothing on screen changed unless the loading icon or a filter indicator did: skip the
+		// repaint (job re-lists land here every progress wake).
+		return wasLoadingIcon || indicatorsChanged
 	}
 	// The prefetch ids were computed for req.Loc; if the listing landed elsewhere (ancestor climb)
 	// they say nothing about the folders remembered there, so nothing may be collapsed.

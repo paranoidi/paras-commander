@@ -572,3 +572,57 @@ func TestTreeSameDirectoryReloadNeverCollapsesOrToasts(t *testing.T) {
 		t.Fatal("reload must not toast")
 	}
 }
+
+// TestUnchangedRefreshSkipsRepaint: a RefreshIfChanged whose listing equals the rows shown (job
+// re-lists on every progress wake) clears the pending state without asking for a repaint.
+func TestUnchangedRefreshSkipsRepaint(t *testing.T) {
+	screen := newScreen(t, 80, 24)
+	root := t.TempDir()
+	app := newApp(t, screen, root)
+	app.config.SFTP.ListTimeoutSecs = 5
+
+	sub := filepath.Join(root, "lantern")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	loc, err := pathloc.File(sub)
+	if err != nil {
+		t.Fatalf("pathloc.File: %v", err)
+	}
+	swapFetchListingForAsyncLoad(t, func(ctx context.Context, snap panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
+		return nil, loc, false, false, nil
+	})
+	pan := app.panelByID(ui.PrimaryPanel)
+	if err := pan.NavigateTo(sub, "", app.focusedViewportRows()); err != nil {
+		t.Fatalf("NavigateTo: %v", err)
+	}
+	applyNextInterruptEvent(t, app, screen)
+
+	if err := pan.RefreshIfChanged(app.focusedViewportRows()); err != nil {
+		t.Fatalf("RefreshIfChanged: %v", err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if !screen.HasPendingEvent() {
+			time.Sleep(time.Millisecond)
+			continue
+		}
+		ie, ok := screen.PollEvent().(*tcell.EventInterrupt)
+		if !ok {
+			continue
+		}
+		d, ok := ie.Data().(panelAsyncLoadPayload)
+		if !ok {
+			app.handleInterruptPayload(ie.Data())
+			continue
+		}
+		if app.applyPanelAsyncLoad(d) {
+			t.Fatal("unchanged refresh asked for a repaint")
+		}
+		if pan.ListingPending {
+			t.Fatal("ListingPending should clear")
+		}
+		return
+	}
+	t.Fatal("refresh result never arrived")
+}
