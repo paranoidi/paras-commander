@@ -33,7 +33,7 @@ func applyAndWait(x *Index, batches ...[]fschange.Change) {
 
 func changeCounter(x *Index) *atomic.Int32 {
 	var n atomic.Int32
-	x.OnChange = func([]string) { n.Add(1) }
+	x.OnChange = func([]string, func()) { n.Add(1) }
 	return &n
 }
 
@@ -191,4 +191,35 @@ func TestApplyNilIndexAndCloseInFlight(t *testing.T) {
 	}
 	x.Apply([]fschange.Change{{Kind: fschange.Removed, Path: filepath.Join(root, "harbor.txt")}}) // closed: ignored
 	x.WaitApplied()
+}
+
+// A followed change stays pending for its directories, and those above them, until the listing
+// reload OnChange asks for has started (its shown).
+func TestApplyPendingUntilShown(t *testing.T) {
+	x, root := scanned(t)
+	shownCh := make(chan func(), 1)
+	x.OnChange = func(_ []string, shown func()) { shownCh <- shown }
+	from, to := filepath.Join(root, "lantern", "meadow.txt"), filepath.Join(root, "meadow.txt")
+	if err := os.Rename(from, to); err != nil {
+		t.Fatal(err)
+	}
+	x.Apply([]fschange.Change{{Kind: fschange.Renamed, From: from, Path: to}})
+	if !x.ApplyPending(root) || !x.ApplyPending(filepath.Join(root, "lantern")) {
+		t.Fatal("a queued rename is not pending for its directories")
+	}
+	shown := <-shownCh
+	if _, ok := recorded(t, x, to); !ok {
+		t.Fatal("the rename was not applied before OnChange")
+	}
+	if !x.ApplyPending(root) {
+		t.Fatal("applied but not shown: still pending")
+	}
+	if x.ApplyPending(filepath.Join(root, "harbor")) {
+		t.Fatal("pending for an unrelated directory")
+	}
+	shown()
+	shown() // a second call is harmless
+	if x.ApplyPending(root) {
+		t.Fatal("still pending once shown")
+	}
 }

@@ -360,3 +360,30 @@ func EntryPathJobMarkStatusFromEntries(absPath string, jobList []JobEntry) (bool
 func EntryPathMarkedByJobsFromEntries(absPath string, jobList []JobEntry) bool {
 	return EntryPathMarkedByJobs(absPath, JobPathMarksFromEntries(jobList))
 }
+
+// DirTouchedByJobs reports whether an unfinished job other than a task (a copy, move, delete,
+// extract...) takes from or writes into dir's tree: a source's directory or its destination is in
+// the tree or above it. While one runs, the tree's listing is in the middle of a change.
+func DirTouchedByJobs(dir pathloc.Path, jobMarks []JobPathMark) bool {
+	if dir.IsZero() {
+		return false
+	}
+	related := func(raw string) bool {
+		p, err := pathloc.Parse(raw)
+		return err == nil && pathloc.TreesOverlap(dir, p)
+	}
+	for _, j := range jobMarks {
+		if jobs.Status(j.Status).IsFinished() || jobs.Type(j.Type) == jobs.TypeTask {
+			continue
+		}
+		if j.Destination != "" && related(j.Destination) {
+			return true
+		}
+		for _, sd := range j.index().sourceDirs {
+			if related(sd) {
+				return true
+			}
+		}
+	}
+	return false
+}

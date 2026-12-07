@@ -213,7 +213,7 @@ func TestEditTagsReportsSkippedAndOtherCopies(t *testing.T) {
 func TestApplyScopesOnChange(t *testing.T) {
 	x, root := scanned(t)
 	var got [][]string
-	x.OnChange = func(dirs []string) { got = append(got, dirs) }
+	x.OnChange = func(dirs []string, _ func()) { got = append(got, dirs) }
 	lantern := filepath.Join(root, "lantern")
 	meadow, moved := filepath.Join(lantern, "meadow.txt"), filepath.Join(root, "meadow.txt")
 	mustRenameFile(t, meadow, moved)

@@ -177,6 +177,9 @@ updating fileindex". It only does so when the directory's indexed size is at mos
 A directory the index has never seen is left alone, and each visit scans at most
 once, so a difference the scan cannot remove (such as a file the scan rules skip)
 does not scan again until you leave the directory and come back.
+While a pc job works in the directory, and until the index has followed pc's own
+moves, renames and deletes there, it waits: those never trigger a scan by
+themselves. What is left after that does, such as the new files a copy brought.
 
 ## Browsing the index
 

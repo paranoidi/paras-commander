@@ -61,7 +61,11 @@ func (a *App) explicitDriftFor(panelID int) *explicitDriftNames {
 // indexChangedPayload asks the event loop to refresh what shows index data (refreshIndexViewsIn),
 // after the index changed (a scan or prune ended, a scan tagged a path, an entry was removed or
 // moved). dirs names the directories changed; nil means anything may have.
-type indexChangedPayload struct{ dirs []string }
+// shown (may be nil) is fileindex.Index.OnChange's: called once the reloads have started.
+type indexChangedPayload struct {
+	dirs  []string
+	shown func()
+}
 
 // indexScanWakePayload is posted (throttled) after a running scan committed results; the directories
 // wait in asyncWakeQueues.indexScan.
@@ -95,10 +99,12 @@ func (a *App) wireIndexOverlay() {
 		p.WithIndex = a.config.FileIndex.StartBrowseWith
 	}
 	forget := a.disk.engine.ForgetSized
-	a.fileIndex.OnChange = func(dirs []string) {
+	a.fileIndex.OnChange = func(dirs []string, shown func()) {
 		forget()
-		if a.screen != nil {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(indexChangedPayload{dirs: dirs}))
+		if a.screen == nil || a.screen.PostEvent(tcell.NewEventInterrupt(indexChangedPayload{dirs: dirs, shown: shown})) != nil {
+			if shown != nil {
+				shown()
+			}
 		}
 	}
 	a.fileIndex.OnScanCommit = a.queueIndexScanWake
@@ -386,6 +392,9 @@ func (a *App) handleIndexOverlayPayload(data any) (eventOutcome, bool) {
 		return eventOutcome{}, true
 	case indexChangedPayload:
 		a.refreshIndexViewsIn(d.dirs)
+		if d.shown != nil {
+			d.shown()
+		}
 		return eventOutcome{}, true
 	case indexScanWakePayload:
 		a.handleIndexScanWake()
@@ -396,7 +405,9 @@ func (a *App) handleIndexOverlayPayload(data any) (eventOutcome, bool) {
 
 // reconcileIndexAutoScan asks the fileindex handler for an automatic scan of the local directory
 // panelID shows with Browse with fileindex on, once per visit, when its listing differs from the
-// index ([fileindex].auto_scan). Idempotent; called from reconcileAfterEvent.
+// index ([fileindex].auto_scan). It waits while a job works in the directory's tree or the index
+// has yet to follow pc's own changes there (fileindex.Index.ApplyPending): those differences are
+// not changes made outside pc. Idempotent; called from reconcileAfterEvent.
 func (a *App) reconcileIndexAutoScan(panelID int) {
 	inst := a.panelInst(panelID)
 	if inst == nil {
@@ -413,6 +424,11 @@ func (a *App) reconcileIndexAutoScan(panelID int) {
 	dir := p.Path.String()
 	if m, ok := ui.EntryPathJobMark(dir, a.model.JobPathMarks, false); ok &&
 		jobs.Type(m.Type) == jobs.TypeTask && jobs.Status(m.Status).IsActive() {
+		return
+	}
+	// pc's own change in progress: the listing differs only until the job ends and the index has
+	// followed it, and the reload that follows decides again.
+	if ui.DirTouchedByJobs(p.Path, a.model.JobPathMarks) || a.fileIndex.ApplyPending(a.fileIndex.ShownDir(p.Path)) {
 		return
 	}
 	inst.autoScanDir = p.Path // set first: a mismatch that survives the scan must not loop

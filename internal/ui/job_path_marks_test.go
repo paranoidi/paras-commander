@@ -693,3 +693,35 @@ func TestEntryPathJobMarkUnsettledKeepsDoneTaskSource(t *testing.T) {
 		t.Error("the outer started root does not mark a row under a done inner root")
 	}
 }
+
+func TestDirTouchedByJobs(t *testing.T) {
+	mark := func(typ jobs.Type, st jobs.Status, dest string, srcs ...string) JobPathMark {
+		return JobPathMark{ID: "1", Type: string(typ), Status: string(st), Sources: srcs, Destination: dest, DestIsDir: true}
+	}
+	dir := func(s string) pathloc.Path {
+		p, err := pathloc.File(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	move := mark(jobs.TypeMove, jobs.StatusRunning, "/willow/sorrel", "/willow/pebble.txt")
+	for _, tc := range []struct {
+		dir  string
+		m    JobPathMark
+		want bool
+	}{
+		{"/willow", move, true},             // sources and destination in it
+		{"/willow/sorrel", move, true},      // the destination
+		{"/", move, true},                   // above both
+		{"/meadow", move, false},            // unrelated
+		{"/willow/sorrel/deep", move, true}, // under the destination
+		{"/willow", mark(jobs.TypeMove, jobs.StatusCompleted, "/willow/sorrel", "/willow/pebble.txt"), false},
+		{"/willow", mark(jobs.TypeTask, jobs.StatusRunning, "", "/willow"), false},
+		{"/willow", mark(jobs.TypeDelete, jobs.StatusQueued, "", "/willow/pebble.txt"), true},
+	} {
+		if got := DirTouchedByJobs(dir(tc.dir), []JobPathMark{tc.m}); got != tc.want {
+			t.Errorf("DirTouchedByJobs(%s, %s %s) = %v, want %v", tc.dir, tc.m.Type, tc.m.Status, got, tc.want)
+		}
+	}
+}

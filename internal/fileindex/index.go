@@ -57,8 +57,9 @@ type Index struct {
 	// OnChange, when set, is called (from the goroutine that made it) after a change to what the
 	// index holds: a scan or prune task ends, an entry is moved or removed, or the database is
 	// created or upgraded. dirs names the directories whose listings changed, as the index records
-	// them; nil means anything may have.
-	OnChange func(dirs []string)
+	// them; nil means anything may have. shown, when not nil, must be called once the listings of
+	// dirs reload (or will not): until then ApplyPending holds for them.
+	OnChange func(dirs []string, shown func())
 	// OnScanCommit, when set, is called while a scan runs, after each commit, with the directories
 	// it changed. It runs on the path that commits and must return quickly. The task's end still
 	// calls OnChange.
@@ -68,8 +69,10 @@ type Index struct {
 	applyMu      sync.Mutex
 	applyPending []queuedChanges
 	applyDone    chan struct{} // set while a drain runs, closed when it ends
-	// gone counts, per path as the index records it, the queued changes that took it off the disk.
-	gone map[string]int
+	// gone counts, per path as the index records it, the queued changes that took it off the disk;
+	// pendingDirs counts, per directory, the queued changes whose OnChange has yet to fire for it.
+	gone        map[string]int
+	pendingDirs map[string]int
 
 	// linkedDirs maps a directory Overlay was given (a path string) to the path the index records it
 	// under, where the two differ (ShownDir).

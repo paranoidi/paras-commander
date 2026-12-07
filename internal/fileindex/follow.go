@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/paranoidi/fileindex/db"
@@ -39,9 +40,11 @@ func (x *Index) Apply(batch []fschange.Change) {
 	if len(gone) == 0 {
 		return
 	}
-	x.holdGone(gone)
+	q := queuedChanges{changes: slices.Clone(batch), gone: gone}
+	q.dirs = batchDirs([]queuedChanges{q})
 	x.applyMu.Lock()
-	x.applyPending = append(x.applyPending, queuedChanges{changes: slices.Clone(batch), gone: gone})
+	x.hold(q)
+	x.applyPending = append(x.applyPending, q)
 	if x.applyDone != nil {
 		x.applyMu.Unlock()
 		return
@@ -77,20 +80,23 @@ func (x *Index) drainApplies(done chan struct{}) {
 			x.writeMu.Unlock()
 		}
 		// After the commit and before OnChange: see goneNow.
-		for _, b := range batches {
-			x.releaseGone(b.gone)
+		x.release(batches, func(q queuedChanges) []string { return q.gone }, &x.gone)
+		// Once the reload OnChange asks for has started: see ApplyPending.
+		settle := sync.OnceFunc(func() { x.release(batches, func(q queuedChanges) []string { return q.dirs }, &x.pendingDirs) })
+		if !changed {
+			settle()
+			continue
 		}
-		if changed {
-			x.changedIn(batchDirs(batches))
-			time.Sleep(applyPause)
-		}
+		x.changedThen(batchDirs(batches), settle)
+		time.Sleep(applyPause)
 	}
 }
 
-// queuedChanges is one reported batch waiting to be applied, with its gonePaths.
+// queuedChanges is one reported batch waiting to be applied, with its gonePaths and batchDirs.
 type queuedChanges struct {
 	changes []fschange.Change
 	gone    []string
+	dirs    []string
 }
 
 // batchDirs are the directories whose listings the batches can have changed: those a path left or
@@ -138,31 +144,52 @@ func gonePaths(batch []fschange.Change) []string {
 	return paths
 }
 
-func (x *Index) holdGone(paths []string) {
-	if len(paths) == 0 {
-		return
-	}
-	x.applyMu.Lock()
-	defer x.applyMu.Unlock()
+// hold counts q's gone paths and directories as pending; the caller holds applyMu.
+func (x *Index) hold(q queuedChanges) {
 	if x.gone == nil {
-		x.gone = make(map[string]int, len(paths))
+		x.gone = map[string]int{}
 	}
-	for _, p := range paths {
+	if x.pendingDirs == nil {
+		x.pendingDirs = map[string]int{}
+	}
+	for _, p := range q.gone {
 		x.gone[p]++
+	}
+	for _, d := range q.dirs {
+		x.pendingDirs[d]++
 	}
 }
 
-func (x *Index) releaseGone(paths []string) {
-	if len(paths) == 0 {
-		return
+// release takes the paths of of each batch back out of the pending counts in m.
+func (x *Index) release(batches []queuedChanges, of func(queuedChanges) []string, m *map[string]int) {
+	x.applyMu.Lock()
+	defer x.applyMu.Unlock()
+	for _, b := range batches {
+		for _, p := range of(b) {
+			if (*m)[p]--; (*m)[p] <= 0 {
+				delete(*m, p)
+			}
+		}
+	}
+}
+
+// ApplyPending reports whether a change pc made in host's tree (a directory as the index records
+// it, ShownDir) is still on its way into the panels: queued, being applied, or applied with the
+// reload OnChange asks for not started yet (its shown not called). Until then a listing of the tree
+// can show differences the index is about to follow, so they say nothing about changes made outside
+// pc. It takes only a lock (UI goroutine).
+func (x *Index) ApplyPending(host string) bool {
+	if x == nil || host == "" {
+		return false
 	}
 	x.applyMu.Lock()
 	defer x.applyMu.Unlock()
-	for _, p := range paths {
-		if x.gone[p]--; x.gone[p] <= 0 {
-			delete(x.gone, p)
+	for d := range x.pendingDirs {
+		if d == host || strings.HasPrefix(d, strings.TrimSuffix(host, "/")+"/") {
+			return true
 		}
 	}
+	return false
 }
 
 // goneNow is a snapshot of the paths whose change still waits to be applied. A reader of the

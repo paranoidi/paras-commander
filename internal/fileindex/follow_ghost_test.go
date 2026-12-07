@@ -173,14 +173,17 @@ func TestNoGhostWhileSamePathQueuedTwice(t *testing.T) {
 	if err := os.Remove(file); err != nil {
 		t.Fatal(err)
 	}
-	gone := gonePaths([]fschange.Change{{Kind: fschange.Removed, Path: file}})
-	x.holdGone(gone)
-	x.holdGone(gone)
-	x.releaseGone(gone)
+	q := queuedChanges{gone: gonePaths([]fschange.Change{{Kind: fschange.Removed, Path: file}})}
+	release := func() { x.release([]queuedChanges{q}, func(q queuedChanges) []string { return q.gone }, &x.gone) }
+	x.applyMu.Lock()
+	x.hold(q)
+	x.hold(q)
+	x.applyMu.Unlock()
+	release()
 	if got := ghosts(t, x, root); len(got) != 0 {
 		t.Fatalf("ghosts = %v, want none while one change still waits", got)
 	}
-	x.releaseGone(gone)
+	release()
 	if got := ghosts(t, x, root); len(got) != 1 || got[0] != "harbor.txt" {
 		t.Fatalf("ghosts = %v, want harbor.txt once nothing waits", got)
 	}
