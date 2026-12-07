@@ -1262,10 +1262,10 @@ func (h *Handler) applyJobEventBatch(batch []jobs.Event) {
 		if flags.Wrote && !h.refreshTerminal {
 			h.refreshProgress = true
 		}
-		// MarkUpdate (started/resumed/…) and progress both need a dest-panel readdir so
-		// newly written names appear in the file list with job icons while the job runs. A
-		// moved active source (ActiveSource) always comes with progress.
-		if (flags.Wrote || flags.MarkUpdate) && !h.refreshTerminal {
+		// MarkUpdate (started/resumed/…) and a job reaching a new item both need a dest-panel
+		// readdir so newly written names appear in the file list with job icons while the job
+		// runs. Byte-only progress re-lists on a slower clock (ApplyRefreshes).
+		if (flags.NewItem || flags.MarkUpdate) && !h.refreshTerminal {
 			h.refreshDestListing = true
 		}
 	}
@@ -1289,7 +1289,10 @@ type batchFlags struct {
 	Progress bool
 	// Wrote is Progress other than conflict verification, which only reads: only it re-lists
 	// the job's panels.
-	Wrote      bool
+	Wrote bool
+	// NewItem is progress that moved a job to another item (file count or current path), so
+	// a name can have appeared or gone.
+	NewItem    bool
 	Blocker    bool
 	MarkUpdate bool
 	// ActiveSource is set when a multi-source job's executor moved to another source: its
@@ -1307,6 +1310,10 @@ func (h *Handler) scanBatchFlags(batch []jobs.Event) batchFlags {
 	var f batchFlags
 	var progressed []string
 	for _, ev := range batch {
+		if ev.Type == jobs.EventProgress && !f.NewItem {
+			j := h.state.Job(ev.JobID)
+			f.NewItem = j == nil || j.DoneFiles != ev.DoneFiles || j.CurrentPath != ev.CurrentPath
+		}
 		h.state.ApplyEvent(ev)
 		h.updateJobMessage(ev)
 		switch ev.Type {
@@ -1405,7 +1412,11 @@ func (h *Handler) ApplyRefreshes() bool {
 		return true
 	default:
 		didProgress := h.refreshProgress
-		reloadDest := didProgress || h.refreshDestListing
+		now := time.Now()
+		reloadDest := h.refreshDestListing || (didProgress && now.Sub(h.lastDestRelist) >= config.JobProgressSlowRefreshInterval)
+		if reloadDest {
+			h.lastDestRelist = now
+		}
 		h.refreshProgress = false
 		h.refreshDestListing = false
 		reloadSources := h.refreshSourceListing
@@ -1422,8 +1433,9 @@ func (h *Handler) ApplyRefreshes() bool {
 // write (destination) tree so names appear as soon as they exist on disk; with sources, those
 // listing a source it removes so names leave once they are gone (the periodic refresh mostly
 // yields to the job's volume).
-// Uses panel.RefreshIfChanged (async when a scheduler is wired; an unchanged listing is not re-applied); progress wakes are already debounced
-// via progress_ui_wake_debounce_ms, and same-directory loads supersede in-flight ones.
+// Uses panel.RefreshIfChanged (async when a scheduler is wired; an unchanged listing is not
+// re-applied); ApplyRefreshes decides when (a new item at once, byte-only progress at most every
+// config.JobProgressSlowRefreshInterval), and same-directory loads supersede in-flight ones.
 func (h *Handler) reloadJobPanels(dest, sources bool) {
 	marks := h.model.JobPathMarks
 	if len(marks) == 0 || (!dest && !sources) {

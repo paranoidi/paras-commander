@@ -504,6 +504,24 @@ func TestVerifyProgressDoesNotRelistPanels(t *testing.T) {
 	}
 }
 
+// TestByteOnlyProgressDefersRelist: progress inside one file (same file count and path) does not
+// force a destination re-list; a new item does.
+func TestByteOnlyProgressDefersRelist(t *testing.T) {
+	t.Parallel()
+	state := jobs.NewState()
+	state.AddJob(&jobs.Job{ID: "j1", Type: jobs.TypeCopy, Status: jobs.StatusRunning, Destination: pathloc.MustParse("/dst")})
+	h := New(Deps{Host: jobsHostStub{}, Model: &ui.Model{}, State: state, Config: config.Default()})
+	h.applyJobEventBatch([]jobs.Event{{Type: jobs.EventProgress, JobID: "j1", DoneFiles: 1, CurrentPath: "/src/cedar.bin"}})
+	if !h.refreshDestListing {
+		t.Fatal("new item must re-list the destination")
+	}
+	h.refreshDestListing = false
+	h.applyJobEventBatch([]jobs.Event{{Type: jobs.EventProgress, JobID: "j1", DoneFiles: 1, DoneBytes: 4096, CurrentPath: "/src/cedar.bin"}})
+	if h.refreshDestListing || !h.refreshProgress {
+		t.Fatalf("byte-only progress: refreshDestListing=%v refreshProgress=%v, want false/true", h.refreshDestListing, h.refreshProgress)
+	}
+}
+
 // TestAddTransferJobMoveNeverSetsDereferenceSymlinks guards the enforcement choke point:
 // a Move request must never carry DereferenceSymlinks through onto the resulting Job, even
 // when the request (transfer dialog / TransferPreserve) asked for it — the option only makes

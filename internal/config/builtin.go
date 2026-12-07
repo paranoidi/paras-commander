@@ -212,6 +212,10 @@ const (
 
 	// DefaultProgressUIWakeDebounceMS is minimum spacing between main-loop wakes after worker EventProgress.
 	DefaultProgressUIWakeDebounceMS = 150
+	// JobProgressSlowRefreshInterval is the minimum spacing of job-progress work that need not
+	// follow every progress wake: re-listing the destination panels while no new item started
+	// (a growing file's size and time).
+	JobProgressSlowRefreshInterval = time.Second
 
 	// DefaultBlockerDialogNextDebounceMS waits after answering one quick blocker dialog before
 	// opening the next waiting prompt (0 opens immediately).
