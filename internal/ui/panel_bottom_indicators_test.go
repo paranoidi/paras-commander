@@ -314,8 +314,13 @@ func TestEntryCountHiddenWhileListingPending(t *testing.T) {
 		t.Fatal("count hidden without a pending load")
 	}
 	ctx.State.ListingPending = true
+	ctx.State.ListingPendingPath = ctx.State.Path.String() + "/orchard"
 	if panelBottomIndicatorVisible(PanelBottomIndicatorEntryCount, ctx) {
-		t.Fatal("count shown while the listing is pending")
+		t.Fatal("count shown while a navigation is pending")
+	}
+	ctx.State.ListingPendingPath = ctx.State.Path.String()
+	if !panelBottomIndicatorVisible(PanelBottomIndicatorEntryCount, ctx) {
+		t.Fatal("count hidden during a same-directory reload")
 	}
 }
 

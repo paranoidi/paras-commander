@@ -1259,13 +1259,13 @@ func (h *Handler) applyJobEventBatch(batch []jobs.Event) {
 		if flags.SourceRemoved && !h.refreshTerminal {
 			h.refreshSourceListing = true
 		}
-		if flags.Progress && !h.refreshTerminal {
+		if flags.Wrote && !h.refreshTerminal {
 			h.refreshProgress = true
 		}
 		// MarkUpdate (started/resumed/…) and progress both need a dest-panel readdir so
 		// newly written names appear in the file list with job icons while the job runs. A
 		// moved active source (ActiveSource) always comes with progress.
-		if (flags.Progress || flags.MarkUpdate) && !h.refreshTerminal {
+		if (flags.Wrote || flags.MarkUpdate) && !h.refreshTerminal {
 			h.refreshDestListing = true
 		}
 	}
@@ -1285,8 +1285,11 @@ func (h *Handler) applyJobEventBatch(batch []jobs.Event) {
 // batchFlags summarizes what categories of event a batch contained, computed by
 // scanBatchFlags and consumed by applyJobEventBatch's post-loop bookkeeping.
 type batchFlags struct {
-	Terminal   bool
-	Progress   bool
+	Terminal bool
+	Progress bool
+	// Wrote is Progress other than conflict verification, which only reads: only it re-lists
+	// the job's panels.
+	Wrote      bool
 	Blocker    bool
 	MarkUpdate bool
 	// ActiveSource is set when a multi-source job's executor moved to another source: its
@@ -1317,12 +1320,14 @@ func (h *Handler) scanBatchFlags(batch []jobs.Event) batchFlags {
 			f.Terminal = true
 		case jobs.EventProgress, jobs.EventVerifyProgress:
 			f.Progress = true
+			f.Wrote = f.Wrote || ev.Type == jobs.EventProgress
 			f.SourceRemoved = f.SourceRemoved || ui.JobRemovedSourceRoot(h.model.JobPathMarks, ev.JobID, ev.CurrentPath)
 			if !slices.Contains(progressed, ev.JobID) {
 				progressed = append(progressed, ev.JobID)
 			}
 		case jobs.EventScanProgress:
 			f.Progress = true
+			f.Wrote = true
 		case jobs.EventJobBlockerRequest:
 			f.Blocker = true
 		}
@@ -1417,7 +1422,7 @@ func (h *Handler) ApplyRefreshes() bool {
 // write (destination) tree so names appear as soon as they exist on disk; with sources, those
 // listing a source it removes so names leave once they are gone (the periodic refresh mostly
 // yields to the job's volume).
-// Uses panel.Refresh (async when a scheduler is wired); progress wakes are already debounced
+// Uses panel.RefreshIfChanged (async when a scheduler is wired; an unchanged listing is not re-applied); progress wakes are already debounced
 // via progress_ui_wake_debounce_ms, and same-directory loads supersede in-flight ones.
 func (h *Handler) reloadJobPanels(dest, sources bool) {
 	marks := h.model.JobPathMarks
@@ -1433,7 +1438,7 @@ func (h *Handler) reloadJobPanels(dest, sources bool) {
 			marked, _ = ui.PanelInsideJobWriteTree(pan.PathString(), marks)
 		}
 		if marked || (sources && ui.PanelListsJobRemovedSources(pan.PathString(), marks)) {
-			_ = pan.Refresh(0)
+			_ = pan.RefreshIfChanged(0)
 		}
 	}
 }

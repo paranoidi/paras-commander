@@ -489,6 +489,21 @@ func TestApplyRefreshesReloadsJobWriteDestinationPanels(t *testing.T) {
 	}
 }
 
+// TestVerifyProgressDoesNotRelistPanels: conflict verification only reads, so its progress must
+// not re-list the job's panels on every wake (that churned the listing and the panel border).
+func TestVerifyProgressDoesNotRelistPanels(t *testing.T) {
+	t.Parallel()
+	h := New(Deps{Host: jobsHostStub{}, Model: &ui.Model{}, State: jobs.NewState(), Config: config.Default()})
+	h.applyJobEventBatch([]jobs.Event{{Type: jobs.EventVerifyProgress, JobID: "j1"}})
+	if h.refreshProgress || h.refreshDestListing {
+		t.Fatalf("verify progress set refreshProgress=%v refreshDestListing=%v", h.refreshProgress, h.refreshDestListing)
+	}
+	h.applyJobEventBatch([]jobs.Event{{Type: jobs.EventProgress, JobID: "j1"}})
+	if !h.refreshProgress || !h.refreshDestListing {
+		t.Fatal("copy progress must still re-list the destination")
+	}
+}
+
 // TestAddTransferJobMoveNeverSetsDereferenceSymlinks guards the enforcement choke point:
 // a Move request must never carry DereferenceSymlinks through onto the resulting Job, even
 // when the request (transfer dialog / TransferPreserve) asked for it — the option only makes
