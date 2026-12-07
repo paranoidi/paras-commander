@@ -46,6 +46,7 @@ var overlayRegistry = []OverlaySpec{
 	{TableName: DialogConfigShortcutsTable, Defaults: DefaultConfigDialogOverlayKeys, Allowed: AllowedInConfigDialogOverlay},
 	{TableName: SelectedStripShortcutsTable, Defaults: DefaultSelectedStripOverlayKeys, Allowed: AllowedInSelectedStripOverlay},
 	{TableName: CopiesShortcutsTable, Defaults: DefaultCopiesOverlayKeys, Allowed: AllowedInCopiesOverlay},
+	{TableName: DialogCompareSelectShortcutsTable, Defaults: DefaultCompareSelectDialogOverlayKeys, Allowed: AllowedInCompareSelectDialogOverlay},
 }
 
 // OverlayTableNames returns all overlay TOML table names in registry order.

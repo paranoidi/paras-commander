@@ -28,5 +28,5 @@ func AllowedInCompareOverlay(actionID string) bool {
 	if _, ok := KnownActions[actionID]; !ok {
 		return false
 	}
-	return strings.HasPrefix(actionID, "compare.")
+	return strings.HasPrefix(actionID, "compare.") && !AllowedInCompareSelectDialogOverlay(actionID)
 }

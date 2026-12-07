@@ -175,6 +175,8 @@ const (
 	ActionCompareFilterModified  = "compare.filter-modified"
 	ActionCompareFilterRelocated = "compare.filter-relocated"
 	ActionCompareFilterAll       = "compare.filter-all"
+	// ActionCompareSelectSaveDefault is bound via [dialog.compare_select], not [compare].
+	ActionCompareSelectSaveDefault = "compare.select.save-default"
 
 	// Find unique files view
 	ActionUniqueClose          = "unique.close"
@@ -595,21 +597,22 @@ var KnownActions = map[string]struct{}{
 	ActionPinRemoveAll:    {},
 	ActionPinView:         {},
 
-	ActionCompareClose:           {},
-	ActionCompareCycleFilter:     {},
-	ActionCompareResetFilter:     {},
-	ActionCompareFilterDialog:    {},
-	ActionCompareRefresh:         {},
-	ActionCompareMerge:           {},
-	ActionCompareToggleEmpty:     {},
-	ActionCompareRelocatedName:   {},
-	ActionCompareRename:          {},
-	ActionCompareMassRename:      {},
-	ActionCompareFilterLeftOnly:  {},
-	ActionCompareFilterRightOnly: {},
-	ActionCompareFilterModified:  {},
-	ActionCompareFilterRelocated: {},
-	ActionCompareFilterAll:       {},
+	ActionCompareClose:             {},
+	ActionCompareCycleFilter:       {},
+	ActionCompareResetFilter:       {},
+	ActionCompareFilterDialog:      {},
+	ActionCompareRefresh:           {},
+	ActionCompareMerge:             {},
+	ActionCompareToggleEmpty:       {},
+	ActionCompareRelocatedName:     {},
+	ActionCompareRename:            {},
+	ActionCompareMassRename:        {},
+	ActionCompareFilterLeftOnly:    {},
+	ActionCompareFilterRightOnly:   {},
+	ActionCompareFilterModified:    {},
+	ActionCompareFilterRelocated:   {},
+	ActionCompareFilterAll:         {},
+	ActionCompareSelectSaveDefault: {},
 
 	ActionDedupClose:          {},
 	ActionDedupToggleSort:     {},

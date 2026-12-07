@@ -516,6 +516,13 @@ func (a *App) auxiliaryViewFooterKeys() ([]menu.FunctionKey, bool) {
 		}
 		return out, true
 	}
+	if a.model.ViewMode == ui.ViewCompare && a.model.CompareFilterDialog.Open && a.model.CompareFilterDialog.Mode == dialog.CompareFilterModeSelect {
+		var rest []menu.FunctionKey
+		if lbl := a.keys.CompareSelect.MenuBindingLabel(keymap.ActionCompareSelectSaveDefault); lbl != "" {
+			rest = append(rest, menu.FunctionKey{KeyLabel: lbl, Hint: "Save as default"})
+		}
+		return footerWithEscClose(rest), true
+	}
 	if a.model.ViewMode == ui.ViewCompare && !a.inQuickFilterUI() {
 		return a.auxiliaryViewFooter(compareViewFooterKeys(a.keys.Global, a.keys.Compare, a.model.CompareView.Filter, a.model.CompareView.IgnoreEmpty)), true
 	}

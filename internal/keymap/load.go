@@ -120,6 +120,7 @@ func buildBundle(global map[string][]string, overlayLayers []map[string][]string
 		ConfigDialog:        overlayMaps[27],
 		SelectedStrip:       overlayMaps[28],
 		Copies:              overlayMaps[29],
+		CompareSelect:       overlayMaps[30],
 		LeaderKey:           menus[LeaderKeyShortcutsTable],
 		CopyMenuKey:         menus[CopyMenuShortcutsTable],
 		PreviewMenuKey:      menus[PreviewMenuShortcutsTable],
@@ -323,6 +324,7 @@ type dialogShortcuts struct {
 	Theme         map[string][]string `toml:"theme"`
 	Pattern       map[string][]string `toml:"pattern"`
 	Config        map[string][]string `toml:"config"`
+	CompareSelect map[string][]string `toml:"compare_select"`
 }
 
 // EncodeDefaultStub writes the canonical keybindings TOML: a leading
@@ -410,6 +412,7 @@ func EncodeDefaultStub(w io.Writer) error {
 			Theme:         DefaultThemeDialogOverlayKeys(),
 			Pattern:       DefaultPatternDialogOverlayKeys(),
 			Config:        DefaultConfigDialogOverlayKeys(),
+			CompareSelect: DefaultCompareSelectDialogOverlayKeys(),
 		},
 	}
 	if err := toml.NewEncoder(w).Encode(payload); err != nil {

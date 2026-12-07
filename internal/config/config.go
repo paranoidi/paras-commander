@@ -270,6 +270,9 @@ type CompareConfig struct {
 	// doubles it up to ChunkBytes. Zero (or above ChunkBytes) starts at ChunkBytes.
 	FirstChunkBytes     int64 `toml:"first_chunk_bytes"`
 	StayOnVolumeDefault bool  `toml:"stay_on_volume_default"`
+	// SelectDefault lists the kinds the Compare view's Select dialog opens with checked:
+	// equal, relocated, modified, this_side, other_side. Saved from the dialog.
+	SelectDefault []string `toml:"select_default"`
 }
 
 // PoolsConfig controls discovery of the separate pools.toml file.

@@ -53,6 +53,8 @@ When every file is identical, the bottom border says **All files are identical**
 
 Selection acts on the focused column's panel: `Insert` / `Space` toggle the row's path, `M-k` selects a range, `*` inverts, `C-u` clears. `+` and `-` open the category dialog in select or unselect mode, choosing every visible row of the ticked classes (including one-sided classes). Selections persist in the panels after leaving the view and feed copy, move and delete as usual ([Selections](selections.md)).
 
+In the select dialog, `F5` (Save as default) remembers the ticked classes; later select dialogs open with them ticked. "Only this side" and "Only other side" are saved relative to the focused column. The choice is stored as `select_default` under [`[compare]`](config.md#compare) in `config.toml`; the key can be rebound under `[dialog.compare_select]` in `keybindings.toml`.
+
 Because delete in the view acts on the whole panel selection, opening Compare (from the panels or from Find duplicates) while either panel has selected paths first asks what to do with the selection: **Drop** clears it, **Stash** (the default) moves it into each panel's stash (merging with a stash already there) so the stash toggle (`C-M-Insert`) brings it back later, and **Cancel** leaves the selection and does not open Compare. Deleted files drop out of the results without a rescan.
 
 ## Renaming

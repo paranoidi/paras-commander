@@ -4,6 +4,7 @@ package compare
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -218,6 +219,33 @@ func SelectDialogRadios(focusSecondary bool) []FilterDialogRadio {
 		{this, "Only this side", 'T'},
 		{other, "Only other side", 'N'},
 	}
+}
+
+// selectKindNames names the SelectDialogRadios kind rows (All excluded, same order) in config.
+var selectKindNames = []string{"equal", "relocated", "modified", "this_side", "other_side"}
+
+// SelectKindNames is the config form of the select dialog's checked kinds f: side-relative
+// names, so a saved "this side" follows whichever column is focused.
+func SelectKindNames(f Filter, focusSecondary bool) []string {
+	names := []string{}
+	for i, r := range SelectDialogRadios(focusSecondary)[1:] {
+		if f&r.Filter != 0 {
+			names = append(names, selectKindNames[i])
+		}
+	}
+	return names
+}
+
+// SelectFilterFromNames is the inverse of SelectKindNames; unknown names are ignored.
+func SelectFilterFromNames(names []string, focusSecondary bool) Filter {
+	radios := SelectDialogRadios(focusSecondary)[1:]
+	f := FilterNone
+	for _, n := range names {
+		if i := slices.Index(selectKindNames, n); i >= 0 {
+			f |= radios[i].Filter
+		}
+	}
+	return f
 }
 
 // FilterChecked reports whether the checkbox row for bit is checked in mask f.

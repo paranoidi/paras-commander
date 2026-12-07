@@ -20,6 +20,7 @@ const (
 	DialogHistoryShortcutsTable       = "dialog.history"
 	DialogColumnsShortcutsTable       = "dialog.columns"
 	DialogConfigShortcutsTable        = "dialog.config"
+	DialogCompareSelectShortcutsTable = "dialog.compare_select"
 	DialogThemeShortcutsTable         = "dialog.theme"
 	DialogPatternShortcutsTable       = "dialog.pattern"
 	DialogPinShortcutsTable           = "dialog.pin"
@@ -51,6 +52,7 @@ var dialogShortcutSubtables = map[string]struct{}{
 	"history":        {},
 	"columns":        {},
 	"config":         {},
+	"compare_select": {},
 	"theme":          {},
 	"pattern":        {},
 	"flatten":        {},
@@ -81,6 +83,7 @@ func AllShortcutTablePaths() []string {
 		DialogHistoryShortcutsTable,
 		DialogColumnsShortcutsTable,
 		DialogConfigShortcutsTable,
+		DialogCompareSelectShortcutsTable,
 		DialogThemeShortcutsTable,
 		DialogPatternShortcutsTable,
 		DialogFlattenShortcutsTable,

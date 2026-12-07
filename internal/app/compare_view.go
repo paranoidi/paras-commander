@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/ui"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
 
@@ -276,6 +277,11 @@ func (a *App) selectCompareEdge(toEnd bool) {
 
 func (a *App) handleCompareViewKey(event *tcell.EventKey) bool {
 	if a.model.CompareFilterDialog.Open {
+		if id, ok := a.keys.CompareSelect.Lookup(event); ok && id == keymap.ActionCompareSelectSaveDefault &&
+			a.model.CompareFilterDialog.Mode == dialog.CompareFilterModeSelect {
+			a.saveCompareSelectDefault()
+			return false
+		}
 		a.compareCtrl.HandleFilterDialogKey(event)
 		return false
 	}
@@ -367,4 +373,22 @@ func compareViewFooterKeys(global, keys *keymap.Map, filter comparepkg.Filter, i
 		}
 	}
 	return out
+}
+
+// saveCompareSelectDefault persists the open Select dialog's checked kinds as
+// [compare].select_default, which the next Select dialog opens with.
+func (a *App) saveCompareSelectDefault() {
+	d := a.model.CompareFilterDialog
+	names := comparepkg.SelectKindNames(d.Filter, d.FocusSecondary)
+	if !a.paths.CanPersist() {
+		a.setTransientMessage("config.toml location is unknown; cannot save", ui.MessageUrgencyWarn)
+		return
+	}
+	if err := a.persistPartial(map[string]interface{}{"compare": map[string]interface{}{"select_default": names}}); err != nil {
+		a.setErrorMessage("Saving select default failed", err)
+		return
+	}
+	a.config.Compare.SelectDefault = names
+	a.compareCtrl.SetConfig(a.config)
+	a.setTransientMessage("Saved select kinds as default", ui.MessageUrgencyInfo)
 }

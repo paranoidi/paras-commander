@@ -33,6 +33,7 @@ type Bundle struct {
 	PatternDialog       *Map // Filter and Select group dialogs (saved patterns and history)
 	JumpDialog          *Map // Jump to directory (open-primary/open-secondary)
 	ConfigDialog        *Map // Configuration dialog (edit config.toml)
+	CompareSelect       *Map // Compare view Select dialog (save checked kinds as default)
 	FilePreviewSearch   *Map // F3 preview search match-jump chords, consulted only while typing the search query; may be nil
 	// LeaderKey maps action ID → single-letter Esc function-menu leader key (merged defaults + user).
 	LeaderKey map[string]string
@@ -52,7 +53,7 @@ func (b *Bundle) Overlays() []*Map {
 		b.BookmarkDialog, b.FindDialog, b.HistoryDialog, b.FlattenDialog, b.TransferDialog,
 		b.Compare, b.Dedup, b.Terminal, b.MassRenameDialog, b.RunForEachDialog, b.PinDialog,
 		b.HelpDialog, b.UserMenu, b.CommandOutputDialog, b.ColumnsDialog, b.FilePreviewSearch, b.Unique,
-		b.ThemeDialog, b.PatternDialog, b.JumpDialog, b.ConfigDialog, b.SelectedStrip, b.Copies,
+		b.ThemeDialog, b.PatternDialog, b.JumpDialog, b.ConfigDialog, b.SelectedStrip, b.Copies, b.CompareSelect,
 	}
 }
 
@@ -125,7 +126,7 @@ func (b *Bundle) mapFields() []**Map {
 		&b.BookmarkDialog, &b.FindDialog, &b.HistoryDialog, &b.FlattenDialog, &b.TransferDialog,
 		&b.Compare, &b.Dedup, &b.Terminal, &b.MassRenameDialog, &b.RunForEachDialog, &b.PinDialog,
 		&b.HelpDialog, &b.UserMenu, &b.CommandOutputDialog, &b.ColumnsDialog, &b.FilePreviewSearch, &b.Unique,
-		&b.ThemeDialog, &b.PatternDialog, &b.JumpDialog, &b.ConfigDialog, &b.SelectedStrip, &b.Copies,
+		&b.ThemeDialog, &b.PatternDialog, &b.JumpDialog, &b.ConfigDialog, &b.SelectedStrip, &b.Copies, &b.CompareSelect,
 	}
 }
 

@@ -34,9 +34,13 @@ func (h *Handler) OpenSelectDialog(selected bool) {
 	if !selected {
 		mode = dialog.CompareFilterModeUnselect
 	}
+	focusSecondary := h.model.CompareView.FocusColumn == ui.CompareColumnSecondary
+	f := comparepkg.FilterNone
+	if selected {
+		f = comparepkg.SelectFilterFromNames(h.config.Compare.SelectDefault, focusSecondary)
+	}
 	h.model.CompareFilterDialog = dialog.CompareFilterDialogState{
-		Open: true, Mode: mode, Filter: comparepkg.FilterNone,
-		FocusSecondary: h.model.CompareView.FocusColumn == ui.CompareColumnSecondary,
+		Open: true, Mode: mode, Filter: f, FocusSecondary: focusSecondary,
 	}
 }
 

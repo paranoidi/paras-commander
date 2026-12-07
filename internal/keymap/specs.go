@@ -850,6 +850,13 @@ func DefaultActionSpecs() []ActionSpec {
 			LeaderLabel: "All",
 		},
 		{
+			ID:          ActionCompareSelectSaveDefault,
+			Title:       "Save compare select kinds as default",
+			Section:     "View",
+			DefaultKeys: nil, // overlay: DefaultCompareSelectDialogOverlayKeys
+			Keywords:    []string{"compare", "select", "kind", "default", "save", "remember"},
+		},
+		{
 			ID:          ActionDedupClose,
 			Views:       HelpDedup,
 			Title:       "Close view",

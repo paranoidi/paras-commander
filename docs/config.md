@@ -542,6 +542,7 @@ Content comparison: twin-panel directory compare, find duplicates and the confli
 | `chunk_bytes` | int64 | `33554432` (32 MiB) | Largest read per round when find duplicates hashes same-size files chunk by chunk, dropping a file as soon as its prefix differs from all others. `0` disables chunked hashing (whole file in one round). (Compare and conflict Verify read same-size pairs side by side and stop at the first difference regardless.) |
 | `first_chunk_bytes` | int64 | `65536` (64 KiB) | First round's read in find duplicates; each later round doubles it up to `chunk_bytes`, so files that differ near the start are dropped after a small read. `0`, or a value above `chunk_bytes`, starts at `chunk_bytes`; ignored when `chunk_bytes` is `0`. |
 | `stay_on_volume_default` | bool | `true` | Default state of the "stay on volume" option when opening compare. |
+| `select_default` | string list | `[]` | Kinds the compare view's Select dialog opens with ticked: `equal`, `relocated`, `modified`, `this_side`, `other_side` (the side names follow the focused column). Written by the dialog's Save as default (`F5`). |
 
 ## `[dedup]`
 
