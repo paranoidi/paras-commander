@@ -1418,21 +1418,21 @@ func (h *Handler) ApplyRefreshes() bool {
 	default:
 		didProgress := h.refreshProgress
 		h.refreshProgress = false
-		now := time.Now()
-		if didProgress && h.config.Jobs.FreeSpaceOnProgressWake && now.Sub(h.lastFreeSpace) >= config.JobProgressSlowRefreshInterval {
-			h.lastFreeSpace = now
-			h.host.RequestBothPanelsVolumeSpaceRefreshAsync()
-		}
 		if h.model.ViewMode == ui.ViewJobs {
-			// The jobs view covers the file lists: hold the re-list until it is left
-			// (ReconcileJobsViewExit posts a wake) or the next wake outside it.
+			// The jobs view covers the file lists (and their free space): hold the re-list
+			// until it is left (ReconcileJobsViewExit posts a wake) or the next wake outside it.
 			h.refreshDestListing = h.refreshDestListing || didProgress
 			return false
 		}
-		reloadDest := h.refreshDestListing || (didProgress && now.Sub(h.lastDestRelist) >= config.JobProgressSlowRefreshInterval)
-		if reloadDest {
-			h.lastDestRelist = now
+		now := time.Now()
+		slowTick := didProgress && now.Sub(h.lastSlowRefresh) >= config.JobProgressSlowRefreshInterval
+		if slowTick {
+			h.lastSlowRefresh = now
+			if h.config.Jobs.FreeSpaceOnProgressWake {
+				h.host.RequestBothPanelsVolumeSpaceRefreshAsync()
+			}
 		}
+		reloadDest := h.refreshDestListing || slowTick
 		h.refreshDestListing = false
 		reloadSources := h.refreshSourceListing
 		h.refreshSourceListing = false

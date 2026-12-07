@@ -160,7 +160,7 @@ func panelBottomIndicatorVisible(id PanelBottomIndicatorID, ctx PanelBottomIndic
 		// The rows of a pending navigation are the previous directory's: show no count until it
 		// lands. A same-directory reload (job progress, refresh) keeps the count, or every
 		// reload would blink it off and on.
-		return ctx.EntryCounts && (!ctx.State.ListingPending || ctx.State.ListingPendingPath == ctx.State.Path.String())
+		return ctx.EntryCounts && !ctx.State.NavigationPending()
 	default:
 		return false
 	}

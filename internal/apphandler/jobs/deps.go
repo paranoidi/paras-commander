@@ -42,10 +42,9 @@ type Handler struct {
 	refreshDestListing bool
 	// refreshSourceListing: a job removed a top-level source; re-list the panels showing it.
 	refreshSourceListing bool
-	// lastDestRelist is when progress last re-listed the destination panels (ApplyRefreshes).
-	lastDestRelist time.Time
-	// lastFreeSpace is when progress last refreshed both panels' free space (ApplyRefreshes).
-	lastFreeSpace time.Time
+	// lastSlowRefresh is when progress last ran its slow-clock work (ApplyRefreshes): the
+	// byte-only destination re-list and the free-space refresh.
+	lastSlowRefresh time.Time
 
 	affectVisible             bool
 	lastBatchMenuBarStripOnly bool

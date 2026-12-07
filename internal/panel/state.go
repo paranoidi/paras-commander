@@ -454,13 +454,19 @@ func (s *State) ListingUnchanged(loc pathloc.Path, entries []fsbackend.Entry) bo
 	return s.ListLayout != ListLayoutTree && loc.Equal(s.Path) && fsbackend.EntriesListingEqual(entries, BackendEntriesFromPanel(s.Entries))
 }
 
+// NavigationPending reports a listing load in flight to another directory than Path: the
+// rows shown are not that load's. A same-directory reload does not count.
+func (s *State) NavigationPending() bool {
+	return s.ListingPending && s.ListingPendingPath != "" && s.ListingPendingPath != s.Path.String()
+}
+
 // refresh reloads the current path with opts (see Refresh).
 //
 // The existence climb is part of the listing fetch (ListingRefreshSnapshot.ClimbToExistingAncestor),
 // not a Stat walk on this goroutine. Path stays on the vanished directory until the listing
 // applies; ApplyListing then highlights the first missing child when the fetch landed on an ancestor.
 func (s *State) refresh(viewportRows int, opts asyncLoadOpts) error {
-	if s.ListingPending && s.ListingPendingPath != "" && s.ListingPendingPath != s.Path.String() {
+	if s.NavigationPending() {
 		return nil
 	}
 	selectedName := s.cursorSelectName()
