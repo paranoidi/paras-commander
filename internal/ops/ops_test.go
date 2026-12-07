@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -629,7 +631,12 @@ func TestPlanChownBlankField(t *testing.T) {
 	entry := localfs.Entry{Name: "a.txt", Path: filePath}
 	source := Source{Kind: SourceCursor, Entries: []localfs.Entry{entry}}
 
-	plan, err := PlanChown(source, "", "users")
+	grp, err := user.LookupGroupId(strconv.Itoa(os.Getgid()))
+	if err != nil {
+		t.Skipf("cannot resolve current group name: %v", err)
+	}
+
+	plan, err := PlanChown(source, "", grp.Name)
 	if err != nil {
 		t.Fatalf("PlanChown() blank user error = %v", err)
 	}
