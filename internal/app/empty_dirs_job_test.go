@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -116,5 +117,54 @@ func TestDanglingPromptRemovesPanelDirectoryWithIndex(t *testing.T) {
 		if p.PathString() != dir {
 			t.Fatalf("panel path = %q, want %q", p.PathString(), dir)
 		}
+	}
+}
+
+// Moving every file out of the directory a panel shows offers that directory, never the parent
+// that held only it: the prompt stops at the panel's directory. Below the panel's directory it
+// still climbs: a source deeper down (a tree view row) offers the panel's directory.
+func TestDanglingPromptStopsAtPanelDirectory(t *testing.T) {
+	for _, tc := range []struct{ name, panelDir, want string }{
+		{"panel on the emptied directory", "willow/hollow", "willow/hollow"},
+		{"panel above the emptied directory", "willow", "willow"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			hollow := filepath.Join(root, "willow", "hollow")
+			dest := filepath.Join(root, "harbor")
+			for _, d := range []string{hollow, dest} {
+				if err := os.MkdirAll(d, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			acorn := filepath.Join(hollow, "acorn.txt")
+			writeFile(t, acorn)
+			panelDir := filepath.Join(root, tc.panelDir)
+			app := newApp(t, newScreen(t, 80, 24), panelDir)
+			if !app.config.Operations.RemoveDanglingDirs {
+				t.Fatal("the dangling-dirs prompt is off by default")
+			}
+			if err := app.focusedPanel().Load(panelDir); err != nil {
+				t.Fatal(err)
+			}
+
+			if !app.dialogCtrl.AddTransferJob(jobs.TypeMove, []string{acorn}, dest, false, app.dialogCtrl.TransferPreserveFromConfig(), true) {
+				t.Fatalf("move refused: %q", app.model.Message)
+			}
+			flushBackgroundJobs(t, app)
+			app.jobsCtrl.ApplyRefreshes()
+
+			fd := app.model.FileDialog
+			if !fd.Open || !fd.DeleteDanglingDirs {
+				t.Fatalf("no left-empty prompt: %+v", fd)
+			}
+			want := filepath.Join(root, tc.want)
+			if len(fd.DeleteEntries) != 1 || fd.DeleteEntries[0].Path != want {
+				t.Fatalf("prompt offers %+v, want only %s", fd.DeleteEntries, want)
+			}
+		})
 	}
 }

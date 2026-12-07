@@ -265,6 +265,10 @@ type Job struct {
 	// RemoveDanglingDirs removes directories left empty by this move on completion without
 	// asking (transfer-dialog "Remove empty directories"); PromptDanglingDirs is then false.
 	RemoveDanglingDirs bool
+	// DanglingDirStop is the directory the active panel showed when the job was queued: the
+	// dangling-directories check never offers or removes a directory above it, and a source
+	// outside it only checks its own parent (ops.DanglingDirsAfter).
+	DanglingDirStop pathloc.Path
 	// ConflictRules presets the conflict policy of every run (transfer-dialog Advanced rules);
 	// nil leaves conflicts to ask.
 	ConflictRules *ConflictRules
@@ -457,6 +461,7 @@ func (j *Job) RetryClone() *Job {
 		ExtractAsDirectory:    j.ExtractAsDirectory,
 		PromptDanglingDirs:    j.PromptDanglingDirs,
 		RemoveDanglingDirs:    j.RemoveDanglingDirs,
+		DanglingDirStop:       j.DanglingDirStop,
 		ConflictRules:         j.ConflictRules,
 		PreservePermissions:   j.PreservePermissions,
 		PreserveTimestamps:    j.PreserveTimestamps,

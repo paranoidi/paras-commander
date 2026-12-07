@@ -122,16 +122,41 @@ func (h *Handler) applyNewFileMarksForCompletedJob(job *jobs.Job) {
 	ui.ApplyNewFileMarksFromJob(h.host.SecondaryPanel(), job)
 }
 
+// setDanglingDirStop records the active panel's directory on a job that cleans up dangling
+// directories, so the cleanup never reaches above the directory the user was looking at.
+func (h *Handler) setDanglingDirStop(job *jobs.Job) {
+	if !job.PromptDanglingDirs && !job.RemoveDanglingDirs {
+		return
+	}
+	if p := h.host.FocusedPanel(); p != nil {
+		job.DanglingDirStop = p.Path
+	}
+}
+
+// danglingStash is the sources of completed jobs waiting for the dangling-dirs check, with
+// the jobs' stop directories (Job.DanglingDirStop).
+type danglingStash struct {
+	sources []pathloc.Path
+	stops   []pathloc.Path
+}
+
+func (s *danglingStash) add(job *jobs.Job) {
+	s.sources = append(s.sources, job.Sources...)
+	if !job.DanglingDirStop.IsZero() {
+		s.stops = append(s.stops, job.DanglingDirStop)
+	}
+}
+
 // stashDanglingSourcesForCompletedJob queues job.Sources for the dangling-dirs check
 // (see promptDanglingDirsIfAny) when the just-completed job was enqueued with
 // PromptDanglingDirs, or into the no-prompt stash when it has RemoveDanglingDirs. No
 // filesystem I/O here — this runs on the event-batch path.
 func (h *Handler) stashDanglingSourcesForCompletedJob(job *jobs.Job) {
 	if job.PromptDanglingDirs {
-		h.pendingDanglingSources = append(h.pendingDanglingSources, job.Sources...)
+		h.pendingDanglingSources.add(job)
 	}
 	if job.RemoveDanglingDirs {
-		h.pendingRemoveDanglingSources = append(h.pendingRemoveDanglingSources, job.Sources...)
+		h.pendingRemoveDanglingSources.add(job)
 	}
 }
 
@@ -149,13 +174,13 @@ func (h *Handler) promptDanglingDirsIfAny() {
 }
 
 // danglingPaths takes the stashed sources and returns the directories they left empty.
-func danglingPaths(stash *[]pathloc.Path) []string {
-	sources := *stash
-	*stash = nil
-	if len(sources) == 0 {
+func danglingPaths(stash *danglingStash) []string {
+	st := *stash
+	*stash = danglingStash{}
+	if len(st.sources) == 0 {
 		return nil
 	}
-	dirs, err := ops.DanglingDirsAfter(context.Background(), sources)
+	dirs, err := ops.DanglingDirsAfter(context.Background(), st.sources, st.stops)
 	if err != nil {
 		return nil
 	}
@@ -1503,6 +1528,7 @@ func (h *Handler) AddTransferJob(req TransferJobRequest) bool {
 		ConflictRules:       req.Preserve.ConflictRules,
 	}
 	job.PromptDanglingDirs = req.Type == jobs.TypeMove && !job.RemoveDanglingDirs && h.config.Operations.RemoveDanglingDirs
+	h.setDanglingDirStop(job)
 	h.applySizeEstimate(job, req.Sources)
 	h.commitJob(job)
 	return true
@@ -1611,6 +1637,7 @@ func (h *Handler) enqueueDeleteJob(sources []string, removeEmptyDirs, promptDang
 		DeleteOnDisk:          onDisk,
 		PromptDanglingDirs:    promptDangling && h.config.Operations.RemoveDanglingDirs,
 	}
+	h.setDanglingDirStop(job)
 	h.commitJob(job)
 }
 

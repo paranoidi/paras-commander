@@ -483,16 +483,17 @@ func dirHasOnlyDotEntries(entries []fsbackend.Entry) bool {
 // move or delete job completes): starting from each source's parent, it climbs upward
 // while every remaining entry in the directory is itself a qualifying (already-empty
 // or fully-emptied-below) directory, stopping at the first ancestor with any other
-// content or at the filesystem root. Only the topmost directory of each emptied chain
+// content. It never climbs above the deepest of stops holding the parent (the stop itself
+// can qualify), and a parent under no stop does not climb. Only the topmost directory of each emptied chain
 // is returned (removing it recursively covers the rest and avoids re-prompting for the
 // children next time). Nonexistent parents (already removed as part of the operation)
 // are skipped rather than treated as an error; unexpected listing failures on parents
 // that do exist are still returned, matching RemoveEmptyDirsUnder's error style.
-func DanglingDirsAfter(ctx context.Context, sources []pathloc.Path) ([]pathloc.Path, error) {
+func DanglingDirsAfter(ctx context.Context, sources, stops []pathloc.Path) ([]pathloc.Path, error) {
 	candidates := make(map[string]bool)
 	var order []pathloc.Path
 	for _, parent := range skipIndexPaths(uniqueParentDirs(sources)) {
-		if err := climbDanglingChain(ctx, parent, candidates, &order); err != nil {
+		if err := climbDanglingChain(ctx, parent, deepestStop(stops, parent), candidates, &order); err != nil {
 			return nil, err
 		}
 	}
@@ -532,10 +533,22 @@ func uniqueParentDirs(paths []pathloc.Path) []pathloc.Path {
 	return out
 }
 
+// deepestStop is the deepest of stops that dir is equal to or under, or the zero Path.
+func deepestStop(stops []pathloc.Path, dir pathloc.Path) pathloc.Path {
+	var best pathloc.Path
+	for _, s := range stops {
+		if pathloc.EqualOrUnder(s, dir) && (best.IsZero() || pathloc.EqualOrUnder(best, s)) {
+			best = s
+		}
+	}
+	return best
+}
+
 // climbDanglingChain walks dir upward, marking it and each qualifying ancestor as a
 // candidate, until an ancestor has non-candidate content, the chain merges into an
-// already-processed candidate, or dir is the filesystem root (Parent() == dir).
-func climbDanglingChain(ctx context.Context, dir pathloc.Path, candidates map[string]bool, order *[]pathloc.Path) error {
+// already-processed candidate, dir is stop (or there is no stop: dir alone is checked), or
+// dir is the filesystem root (Parent() == dir).
+func climbDanglingChain(ctx context.Context, dir, stop pathloc.Path, candidates map[string]bool, order *[]pathloc.Path) error {
 	for {
 		if candidates[dir.String()] {
 			return nil
@@ -562,6 +575,9 @@ func climbDanglingChain(ctx context.Context, dir pathloc.Path, candidates map[st
 		}
 		candidates[dir.String()] = true
 		*order = append(*order, dir)
+		if stop.IsZero() || dir.Equal(stop) {
+			return nil
+		}
 		parent := dir.Parent()
 		if parent.Equal(dir) {
 			return nil

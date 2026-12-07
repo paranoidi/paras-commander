@@ -57,7 +57,7 @@ func TestDanglingDirsAfterCascadeStopsAtSurvivingContent(t *testing.T) {
 	vanished := filepath.Join(root, "thicket", "bramble.txt")
 
 	sources := []pathloc.Path{pathloc.FileMust(acorn), pathloc.FileMust(pebble), pathloc.FileMust(vanished)}
-	got, err := DanglingDirsAfter(context.Background(), sources)
+	got, err := DanglingDirsAfter(context.Background(), sources, []pathloc.Path{pathloc.FileMust(root)})
 	if err != nil {
 		t.Fatalf("DanglingDirsAfter: %v", err)
 	}
@@ -67,6 +67,45 @@ func TestDanglingDirsAfterCascadeStopsAtSurvivingContent(t *testing.T) {
 	if got[0].String() != pathloc.FileMust(orchard).String() {
 		t.Fatalf("got %v, want topmost dir %v (not the deeper meadow, not garden which still has keepme.txt)", got[0], orchard)
 	}
+}
+
+// The climb never goes above the stop holding the source (the directory the panel showed), and a
+// source under no stop does not climb: emptying willow/hollow/ from a panel on willow/hollow must
+// not offer willow/, though willow/ holds nothing else.
+func TestDanglingDirsAfterNeverAboveStop(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	at := func(rel string) string { return filepath.Join(root, rel) }
+	loc := func(rel string) pathloc.Path { return pathloc.FileMust(at(rel)) }
+	for _, d := range []string{"willow/hollow/burrow", "ridge/crest"} {
+		if err := os.MkdirAll(at(d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The moved files are gone already; only their former paths are passed in.
+	moved := []pathloc.Path{loc("willow/hollow/burrow/acorn.txt")}
+	rel := func(dirs []pathloc.Path) []string {
+		out := make([]string, len(dirs))
+		for i, d := range dirs {
+			out[i], _ = filepath.Rel(root, d.String())
+		}
+		return out
+	}
+	check := func(name string, sources, stops []pathloc.Path, want ...string) {
+		t.Helper()
+		got, err := DanglingDirsAfter(context.Background(), sources, stops)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(rel(got), want) {
+			t.Fatalf("%s: %v, want %v", name, rel(got), want)
+		}
+	}
+	check("stop at the panel directory", moved, []pathloc.Path{loc("willow/hollow")}, "willow/hollow")
+	check("deepest stop wins", moved, []pathloc.Path{loc("willow"), loc("willow/hollow/burrow")}, "willow/hollow/burrow")
+	check("stop higher up", moved, []pathloc.Path{loc("willow")}, "willow")
+	check("under no stop", moved, []pathloc.Path{loc("ridge")}, "willow/hollow/burrow")
+	check("no stops", moved, nil, "willow/hollow/burrow")
 }
 
 func TestEmptyDirRootsClimbsToStop(t *testing.T) {
