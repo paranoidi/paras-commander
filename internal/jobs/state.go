@@ -30,7 +30,13 @@ type State struct {
 	finished       []*Job
 	// cancelRun maps a running job's ID to its cancel func.
 	cancelRun map[string]context.CancelFunc
-	events    chan Event
+	// events carries worker-to-app events; overflow holds, in order, the lifecycle events that
+	// found it full (guarded by overflowMu). While overflow is non-empty every event goes there, so
+	// DrainEvents (channel first, then overflow) keeps emit order. emit never blocks: the UI
+	// goroutine that drains events also emits them (AddJob), and a blocking send deadlocked it.
+	events     chan Event
+	overflowMu sync.Mutex
+	overflow   []Event
 	// wake unblocks the worker when a job is enqueued while the queue was empty.
 	wake chan struct{}
 
@@ -177,12 +183,33 @@ func (s *State) Queue() *Queue {
 	return s.queue
 }
 
-// Events returns the channel on which the worker publishes events.
+// Events returns the channel on which the worker publishes events. Events that found it full
+// wait in the overflow: an application drains with DrainEvents, which returns both in order.
 func (s *State) Events() <-chan Event {
 	return s.events
 }
 
-// SetEmitHook registers a callback invoked after each event is successfully queued on Events().
+// DrainEvents returns every queued event in emit order without blocking: the channel's, then
+// the overflow's.
+func (s *State) DrainEvents() []Event {
+	var batch []Event
+	for {
+		select {
+		case ev := <-s.events:
+			batch = append(batch, ev)
+			continue
+		default:
+		}
+		break
+	}
+	s.overflowMu.Lock()
+	batch = append(batch, s.overflow...)
+	s.overflow = nil
+	s.overflowMu.Unlock()
+	return batch
+}
+
+// SetEmitHook registers a callback invoked after each event is queued (DrainEvents returns it).
 // The hook runs on the worker goroutine; it must be non-blocking and safe with PollEvent driving apps.
 func (s *State) SetEmitHook(fn func(Event)) {
 	s.emitMu.Lock()
@@ -871,8 +898,8 @@ func (s *State) runWorker(stop <-chan struct{}) {
 }
 
 // RunsInFlight is the number of job runs whose goroutine has not returned. A run sets the job's
-// final status before it queues the terminal event, and returns only once that event is on
-// Events(): with none in flight, every event of a finished job can be drained.
+// final status before it queues the terminal event, and returns only once that event is
+// queued: with none in flight, DrainEvents returns every event of a finished job.
 func (s *State) RunsInFlight() int { return int(s.runs.Load()) }
 
 // takeItemFailures returns and clears the number of items job id skipped this run.
@@ -1065,7 +1092,7 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 	s.mu.Unlock()
 
 	if stopped {
-		// Shutdown join must not block on Events() being drained by the UI.
+		// Nothing drains the events after shutdown.
 		return
 	}
 
@@ -1167,21 +1194,7 @@ func (s *State) emit(ev Event) {
 		s.itemFailures[ev.JobID]++
 		s.failMu.Unlock()
 	}
-	sent := false
-	if ev.Type.DroppableWhenChannelFull() {
-		select {
-		case s.events <- ev:
-			sent = true
-		default:
-			// Progress samples are coalesced in the UI; drop when the channel is full.
-		}
-	} else {
-		// Lifecycle and blocker events block until delivered so completion is never lost
-		// behind a long progress burst (e.g. flatten with many files).
-		s.events <- ev
-		sent = true
-	}
-	if !sent {
+	if !s.enqueueEvent(ev) {
 		return
 	}
 	s.emitMu.RLock()
@@ -1190,6 +1203,26 @@ func (s *State) emit(ev Event) {
 	if hook != nil {
 		hook(ev)
 	}
+}
+
+// enqueueEvent queues ev without blocking and reports whether it was kept: onto the channel
+// while no overflow is pending, else (a lifecycle or blocker event) onto the overflow. A
+// progress sample that finds a backlog is dropped; the UI coalesces them.
+func (s *State) enqueueEvent(ev Event) bool {
+	s.overflowMu.Lock()
+	defer s.overflowMu.Unlock()
+	if len(s.overflow) == 0 {
+		select {
+		case s.events <- ev:
+			return true
+		default:
+		}
+	}
+	if ev.Type.DroppableWhenChannelFull() {
+		return false
+	}
+	s.overflow = append(s.overflow, ev)
+	return true
 }
 
 func (s *State) findJobUnlocked(id string) *Job {

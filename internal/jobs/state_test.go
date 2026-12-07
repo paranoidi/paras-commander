@@ -949,49 +949,24 @@ func TestTerminalEventAppliesFinalTotalsAfterDroppedProgress(t *testing.T) {
 		s.emit(Event{Type: EventProgress, JobID: job.ID, Status: StatusRunning, DoneFiles: 1, DoneBytes: 10})
 	}
 
-	sent := make(chan struct{})
-	go func() {
-		s.emit(Event{Type: EventCompleted, JobID: job.ID, Status: StatusCompleted, DoneFiles: wantFiles, DoneBytes: wantBytes})
-		close(sent)
-	}()
-
-	deadline := time.After(3 * time.Second)
-	var sawCompleted bool
-	for !sawCompleted {
-		select {
-		case ev := <-s.Events():
-			s.ApplyEvent(ev)
-			if ev.Type == EventCompleted {
-				if ev.DoneFiles != wantFiles || ev.DoneBytes != wantBytes {
-					t.Fatalf("EventCompleted totals = %d/%d, want %d/%d", ev.DoneFiles, ev.DoneBytes, wantFiles, wantBytes)
-				}
-				sawCompleted = true
-			}
-		case <-deadline:
-			t.Fatal("timeout draining full event channel")
-		}
+	// The channel is full: the completed event waits in the overflow, after the progress.
+	s.emit(Event{Type: EventCompleted, JobID: job.ID, Status: StatusCompleted, DoneFiles: wantFiles, DoneBytes: wantBytes})
+	batch := s.DrainEvents()
+	if last := batch[len(batch)-1]; last.Type != EventCompleted || last.DoneFiles != wantFiles || last.DoneBytes != wantBytes {
+		t.Fatalf("last event = %+v, want completed %d/%d", last, wantFiles, wantBytes)
 	}
-	<-sent
-	for {
-		select {
-		case ev := <-s.Events():
-			s.ApplyEvent(ev)
-		default:
-			snap := s.Snapshot()
-			if len(snap) != 1 {
-				t.Fatalf("snapshot len = %d, want 1", len(snap))
-			}
-			if snap[0].Status != StatusCompleted {
-				t.Fatalf("status = %q, want %q", snap[0].Status, StatusCompleted)
-			}
-			if snap[0].DoneFiles != wantFiles {
-				t.Fatalf("DoneFiles = %d, want %d after dropped progress", snap[0].DoneFiles, wantFiles)
-			}
-			if snap[0].DoneBytes != wantBytes {
-				t.Fatalf("DoneBytes = %d, want %d after dropped progress", snap[0].DoneBytes, wantBytes)
-			}
-			return
-		}
+	for _, ev := range batch {
+		s.ApplyEvent(ev)
+	}
+	snap := s.Snapshot()
+	if len(snap) != 1 {
+		t.Fatalf("snapshot len = %d, want 1", len(snap))
+	}
+	if snap[0].Status != StatusCompleted {
+		t.Fatalf("status = %q, want %q", snap[0].Status, StatusCompleted)
+	}
+	if snap[0].DoneFiles != wantFiles || snap[0].DoneBytes != wantBytes {
+		t.Fatalf("totals = %d/%d, want %d/%d after dropped progress", snap[0].DoneFiles, snap[0].DoneBytes, wantFiles, wantBytes)
 	}
 }
 
@@ -1016,8 +991,7 @@ func TestRunJobTerminalEventCarriesTotalsWhenProgressDropped(t *testing.T) {
 	go func() {
 		deadline := time.After(5 * time.Second)
 		for {
-			select {
-			case ev := <-s.Events():
+			for _, ev := range s.DrainEvents() {
 				s.ApplyEvent(ev)
 				if ev.Type == EventCompleted && ev.JobID == job.ID {
 					if ev.DoneFiles != wantFiles || ev.DoneBytes != wantBytes {
@@ -1027,9 +1001,12 @@ func TestRunJobTerminalEventCarriesTotalsWhenProgressDropped(t *testing.T) {
 					errCh <- ""
 					return
 				}
+			}
+			select {
 			case <-deadline:
 				errCh <- "timeout waiting for EventCompleted"
 				return
+			case <-time.After(time.Millisecond):
 			}
 		}
 	}()
@@ -1046,37 +1023,47 @@ func TestRunJobTerminalEventCarriesTotalsWhenProgressDropped(t *testing.T) {
 	}
 }
 
-func TestEmitBlocksUntilCompletedDelivered(t *testing.T) {
+// The UI goroutine both drains the events and emits them (AddJob's EventEnqueued, e.g. an
+// automatic fileindex scan queued from a wake): emit must never block on a full channel, or the
+// UI deadlocks with the workers waiting on it. Lifecycle events past the channel are kept, in
+// order, and DrainEvents returns them after the channel's.
+func TestEmitNeverBlocksAndDrainKeepsOrder(t *testing.T) {
 	t.Parallel()
 	s := NewState()
-	for i := 0; i < cap(s.events); i++ {
-		s.emit(Event{Type: EventProgress, JobID: "j1", Status: StatusRunning, DoneFiles: i})
-	}
-	sent := make(chan struct{})
+	const extra = 5
+	done := make(chan struct{})
 	go func() {
-		s.emit(Event{Type: EventCompleted, JobID: "j1", Status: StatusCompleted})
-		close(sent)
+		defer close(done)
+		for i := 0; i < cap(s.events)+extra; i++ {
+			s.emit(Event{Type: EventPlanTotals, JobID: "j1", TotalFiles: i})
+		}
+		s.emit(Event{Type: EventProgress, JobID: "j1"}) // dropped: a backlog exists
+		s.AddJob(&Job{ID: "j2", Type: TypeCopy, Status: StatusQueued, Sources: pathloc.PathsForTest("/willow"), Destination: pathloc.MustParse("/maple")})
 	}()
 	select {
-	case <-sent:
-		t.Fatal("completed send should block until channel has space")
-	case <-time.After(20 * time.Millisecond):
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("emit blocked on a full events channel")
 	}
-	<-s.events // free one slot
-	select {
-	case <-sent:
-	case <-time.After(time.Second):
-		t.Fatal("completed not delivered after making channel space")
+	got := s.DrainEvents()
+	if want := cap(s.events) + extra + 1; len(got) != want {
+		t.Fatalf("drained %d events, want %d", len(got), want)
 	}
-	found := false
-	for len(s.events) > 0 {
-		ev := <-s.events
-		if ev.Type == EventCompleted {
-			found = true
+	for i := 0; i < cap(s.events)+extra; i++ {
+		if got[i].Type != EventPlanTotals || got[i].TotalFiles != i {
+			t.Fatalf("event %d = %+v, want plan totals %d in order", i, got[i], i)
 		}
 	}
-	if !found {
-		t.Fatal("completed event not in channel")
+	if last := got[len(got)-1]; last.Type != EventEnqueued || last.JobID != "j2" {
+		t.Fatalf("last event = %+v, want j2 enqueued", last)
+	}
+	if more := s.DrainEvents(); len(more) != 0 {
+		t.Fatalf("second drain = %d events, want none", len(more))
+	}
+	// With the backlog gone, events use the channel again.
+	s.emit(Event{Type: EventProgress, JobID: "j1"})
+	if len(s.events) != 1 {
+		t.Fatalf("channel len = %d after the backlog drained, want 1", len(s.events))
 	}
 }
 

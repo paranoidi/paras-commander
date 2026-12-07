@@ -70,8 +70,7 @@ func TestTransferFinalTotalsSurviveFullEventChannel(t *testing.T) {
 	go func() {
 		deadline := time.After(5 * time.Second)
 		for {
-			select {
-			case ev := <-s.Events():
+			for _, ev := range s.DrainEvents() {
 				s.ApplyEvent(ev)
 				if ev.Type == jobs.EventCompleted && ev.JobID == job.ID {
 					if ev.DoneFiles < 1 {
@@ -90,9 +89,12 @@ func TestTransferFinalTotalsSurviveFullEventChannel(t *testing.T) {
 					errCh <- ""
 					return
 				}
+			}
+			select {
 			case <-deadline:
 				errCh <- "timeout draining full event channel to EventCompleted"
 				return
+			case <-time.After(time.Millisecond):
 			}
 		}
 	}()

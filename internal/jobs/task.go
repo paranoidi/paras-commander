@@ -108,8 +108,8 @@ type taskReporter struct {
 	s   *State
 	job *Job
 	min time.Duration
-	// ctx is the worker context: once it is done nothing drains Events(), and the blocking
-	// totals event must not hold up workerShutdown.
+	// ctx is the worker context: once it is done nothing drains the events, so the reporter
+	// stops emitting.
 	ctx context.Context
 
 	mu       sync.Mutex

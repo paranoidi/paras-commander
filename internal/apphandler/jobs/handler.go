@@ -1139,7 +1139,7 @@ func (h *Handler) progressUIWakeDebounce() time.Duration {
 	return time.Duration(h.config.Jobs.ProgressUIWakeDebounceMS) * time.Millisecond
 }
 
-// OnJobEmitted wakes PollEvent so the main loop can drain jobs.Events().
+// OnJobEmitted wakes PollEvent so the main loop can drain the queued job events.
 // Progress emits are throttled by [jobs].progress_ui_wake_debounce_ms: the first one arms a timer
 // and later ones within the window ride on it, so a steady stream still wakes the UI once per
 // window. Other event types wake immediately.
@@ -1185,61 +1185,18 @@ func (h *Handler) stopJobsWakeTimer() {
 	h.wakeTimer = nil
 }
 
-func (h *Handler) drainJobEventChannel() []jobs.Event {
-	var batch []jobs.Event
-	for {
-		select {
-		case ev := <-h.state.Events():
-			batch = append(batch, ev)
-		default:
-			return jobbridge.CoalesceEventBatch(batch)
-		}
-	}
+// drainJobEvents takes every queued worker event (jobs.State.DrainEvents), progress coalesced.
+func (h *Handler) drainJobEvents() []jobs.Event {
+	return jobbridge.CoalesceEventBatch(h.state.DrainEvents())
 }
 
-// MaxProgressEventsDiscardPerDrain bounds how many progress events the browser discards per
-// key/drain call so a full channel cannot starve navigation and other PollEvent work.
-// MaxProgressEventsDiscardPerDrain bounds progress events discarded per browser key/drain.
-const MaxProgressEventsDiscardPerDrain = 64
-
-// drainDiscardProgressEvents pulls progress events from the channel during key handling so the UI
-// stays responsive; progress is applied in coalesced batches (see MaxProgressEventsDiscardPerDrain).
-// Non-progress events are applied immediately after flushing any pending progress.
+// DrainDiscardProgressEvents applies pending worker events during key handling outside the jobs
+// view, so they never pile up behind navigation; progress is coalesced.
 func (h *Handler) DrainDiscardProgressEvents() {
 	if h.model.ViewMode == ui.ViewJobs {
 		return
 	}
-	var pending []jobs.Event
-	var progressBuf []jobs.Event
-	for {
-		select {
-		case ev := <-h.state.Events():
-			if ev.Type == jobs.EventProgress {
-				progressBuf = append(progressBuf, ev)
-				if len(progressBuf) >= MaxProgressEventsDiscardPerDrain {
-					h.applyJobEventBatch(jobbridge.CoalesceEventBatch(progressBuf))
-					if len(pending) > 0 {
-						h.applyJobEventBatch(jobbridge.CoalesceEventBatch(pending))
-					}
-					return
-				}
-				continue
-			}
-			if len(progressBuf) > 0 {
-				h.applyJobEventBatch(jobbridge.CoalesceEventBatch(progressBuf))
-				progressBuf = progressBuf[:0]
-			}
-			pending = append(pending, ev)
-		default:
-			if len(progressBuf) > 0 {
-				h.applyJobEventBatch(jobbridge.CoalesceEventBatch(progressBuf))
-			}
-			if len(pending) > 0 {
-				h.applyJobEventBatch(jobbridge.CoalesceEventBatch(pending))
-			}
-			return
-		}
-	}
+	h.applyJobEventBatch(h.drainJobEvents())
 }
 
 // applyJobEventBatch merges worker events into UI model state and sets refresh/repaint flags.
@@ -1384,7 +1341,7 @@ func (h *Handler) batchIsMenuBarStripOnly(f batchFlags) bool {
 func (h *Handler) PollEvents() bool {
 	h.affectVisible = false
 	h.lastBatchMenuBarStripOnly = false
-	batch := h.drainJobEventChannel()
+	batch := h.drainJobEvents()
 	if len(batch) == 0 {
 		return false
 	}

@@ -5,34 +5,9 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 
-	jobsctrl "github.com/paranoidi/paras-commander/internal/apphandler/jobs"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
-
-func TestDrainDiscardProgressEventsCapsDiscards(t *testing.T) {
-	t.Parallel()
-	app := testAppMinimal(t)
-	app.model.ViewMode = ui.ViewBrowser
-	ch := app.jobState.Events()
-	for i := 0; i < jobsctrl.MaxProgressEventsDiscardPerDrain+20; i++ {
-		app.jobState.QueueTestEvent(jobs.Event{Type: jobs.EventProgress, JobID: "j1"})
-	}
-	app.jobsCtrl.DrainDiscardProgressEvents()
-	remaining := 0
-	for {
-		select {
-		case <-ch:
-			remaining++
-		default:
-			goto done
-		}
-	}
-done:
-	if remaining < 1 {
-		t.Fatalf("expected progress events left in channel, got %d", remaining)
-	}
-}
 
 func TestDrainDiscardProgressEventsAppliesNonProgress(t *testing.T) {
 	t.Parallel()
