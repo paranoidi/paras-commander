@@ -77,15 +77,14 @@ func (h *Handler) closeJobsView() {
 	h.model.JobsView = ui.JobsViewState{}
 	h.model.JobsResultFilterDialog = dialog.JobsResultFilterDialogState{}
 	h.stopOpsWork()
-	if h.refreshDestListing || h.refreshSourceListing {
-		h.postJobsWakeImmediate() // re-lists held while the view covered the file lists
-	}
 }
 
-// ReconcileSeenFinished marks finished jobs seen once the jobs view has been left. It is a
-// reconciler hook rather than part of closeJobsView because other views assign ViewMode
-// directly, leaving the jobs view without calling closeJobsView. Idempotent and cheap.
-func (h *Handler) ReconcileSeenFinished() {
+// ReconcileJobsViewExit runs once the jobs view has been left: it marks finished jobs seen and
+// wakes the handler for a panel re-list held while the view covered the file lists
+// (ApplyRefreshes). It is a reconciler hook rather than part of closeJobsView because other
+// views assign ViewMode directly, leaving the jobs view without calling closeJobsView.
+// Idempotent and cheap.
+func (h *Handler) ReconcileJobsViewExit() {
 	if h.model.ViewMode == ui.ViewJobs {
 		h.jobsViewVisited = true
 		return
@@ -93,6 +92,9 @@ func (h *Handler) ReconcileSeenFinished() {
 	if h.jobsViewVisited {
 		h.jobsViewVisited = false
 		h.state.MarkFinishedSeen()
+		if h.refreshDestListing || h.refreshSourceListing {
+			h.postJobsWakeImmediate()
+		}
 	}
 }
 
@@ -1422,8 +1424,8 @@ func (h *Handler) ApplyRefreshes() bool {
 			h.host.RequestBothPanelsVolumeSpaceRefreshAsync()
 		}
 		if h.model.ViewMode == ui.ViewJobs {
-			// The jobs view covers the file lists: hold the re-list until it closes
-			// (closeJobsView posts a wake) or the next wake outside it.
+			// The jobs view covers the file lists: hold the re-list until it is left
+			// (ReconcileJobsViewExit posts a wake) or the next wake outside it.
 			h.refreshDestListing = h.refreshDestListing || didProgress
 			return false
 		}

@@ -554,7 +554,7 @@ func (a *App) toggleSyncFollow() {
 func (a *App) reconcileAfterEvent() {
 	a.reconcileTerminalStripScroll()
 	a.reconcileSelectedStripFocus()
-	a.jobsCtrl.ReconcileSeenFinished()
+	a.jobsCtrl.ReconcileJobsViewExit()
 	a.reconcileSelectionSizeScans(ui.PrimaryPanel)
 	a.reconcileSelectionSizeScans(ui.SecondaryPanel)
 	a.dialogCtrl.ReconcileDeleteDialogScans()

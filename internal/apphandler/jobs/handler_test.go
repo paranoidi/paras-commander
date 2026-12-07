@@ -546,7 +546,7 @@ func TestFreeSpaceRefreshRateLimited(t *testing.T) {
 }
 
 // TestJobsViewHoldsPanelRelist: while the jobs view covers the file lists, progress does not
-// re-list them; leaving the view wakes the handler and the held re-list runs.
+// re-list them; leaving the view by any route wakes the handler and the held re-list runs.
 func TestJobsViewHoldsPanelRelist(t *testing.T) {
 	t.Parallel()
 	screen := tcell.NewSimulationScreen("UTF-8")
@@ -570,10 +570,16 @@ func TestJobsViewHoldsPanelRelist(t *testing.T) {
 	if loads != 0 {
 		t.Fatalf("loads in jobs view = %d, want 0", loads)
 	}
-	h.closeJobsView()
-	if !screen.HasPendingEvent() {
-		t.Fatal("closing the jobs view must post a wake for the held re-list")
+	h.ReconcileJobsViewExit() // in the view: no wake
+	if screen.HasPendingEvent() {
+		t.Fatal("wake posted while still in the jobs view")
 	}
+	model.ViewMode = ui.ViewCompare // left by another view, not closeJobsView
+	h.ReconcileJobsViewExit()
+	if !screen.HasPendingEvent() {
+		t.Fatal("leaving the jobs view must post a wake for the held re-list")
+	}
+	model.ViewMode = ui.ViewBrowser
 	h.ApplyRefreshes()
 	if loads != 1 {
 		t.Fatalf("loads after leaving = %d, want 1", loads)

@@ -45,7 +45,7 @@ func TestMenuBarStripMoveRemovingSourcesKeepsLayout(t *testing.T) {
 	}
 }
 
-func TestReconcileSeenFinishedMarksOnLeavingJobsView(t *testing.T) {
+func TestReconcileJobsViewExitMarksOnLeavingJobsView(t *testing.T) {
 	t.Parallel()
 	newDone := func(state *jobs.State) {
 		state.AddFinishedJob(&jobs.Job{
@@ -75,7 +75,7 @@ func TestReconcileSeenFinishedMarksOnLeavingJobsView(t *testing.T) {
 		t.Parallel()
 		h, _, m := setup()
 		m.ViewMode = ui.ViewBrowser
-		h.ReconcileSeenFinished()
+		h.ReconcileJobsViewExit()
 		if n := completed(h); n != 1 {
 			t.Fatalf("completed count = %d, want 1", n)
 		}
@@ -85,8 +85,8 @@ func TestReconcileSeenFinishedMarksOnLeavingJobsView(t *testing.T) {
 		t.Parallel()
 		h, _, m := setup()
 		m.ViewMode = ui.ViewJobs
-		h.ReconcileSeenFinished()
-		h.ReconcileSeenFinished()
+		h.ReconcileJobsViewExit()
+		h.ReconcileJobsViewExit()
 		if n := completed(h); n != 1 {
 			t.Fatalf("completed count = %d, want 1", n)
 		}
@@ -97,14 +97,14 @@ func TestReconcileSeenFinishedMarksOnLeavingJobsView(t *testing.T) {
 			t.Parallel()
 			h, state, m := setup()
 			m.ViewMode = ui.ViewJobs
-			h.ReconcileSeenFinished()
+			h.ReconcileJobsViewExit()
 			m.ViewMode = to
-			h.ReconcileSeenFinished()
+			h.ReconcileJobsViewExit()
 			if n := completed(h); n != 0 {
 				t.Fatalf("completed count after exit = %d, want 0", n)
 			}
 			newDone(state)
-			h.ReconcileSeenFinished()
+			h.ReconcileJobsViewExit()
 			if n := completed(h); n != 1 {
 				t.Fatalf("completed count after new finish = %d, want 1", n)
 			}
