@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -25,7 +26,8 @@ const (
 
 // Apply makes the index follow filesystem changes pc made on disk (fschange.Sink, ADR 0023): a
 // removed path loses its record, a renamed one moves its record (a record at the target is
-// dropped first, as the rename replaced the file, also when the source has no record to move).
+// dropped first, as the rename replaced the file, also when the source has no record to move,
+// unless that record matches the file on disk: a scan in between recorded it).
 // Paths the index does not know, Created and Dirty changes are ignored: new and changed content
 // waits for a scan. It receives every job's changes (ADR 0028), so it stays cheap on the caller's
 // side: without a database, or with nothing to follow, nothing is queued, and otherwise it only
@@ -277,7 +279,7 @@ func applyBatch(d *db.DB, batch []fschange.Change) (changed bool) {
 			}
 			if dir, ok := recordKind(d, from, c.IsDir); ok {
 				moves = append(moves, move{from: from, to: to, dir: dir})
-			} else if !c.IsDir && !slices.ContainsFunc(moves, func(m move) bool { return m.to == from }) {
+			} else if !c.IsDir && !slices.ContainsFunc(moves, func(m move) bool { return m.to == from }) && !recordOnDisk(d, to) {
 				// An unindexed file replaced the target: its record describes content that is gone.
 				flush()
 				if removeRecord(d, to, false) {
@@ -288,6 +290,18 @@ func applyBatch(d *db.DB, batch []fschange.Change) (changed bool) {
 	}
 	flush()
 	return changed
+}
+
+// recordOnDisk reports whether the index has a file record at p whose size and mtime are those of
+// the file on disk now: a scan that ran after the rename recorded what is there, so a rename whose
+// source has no record must not drop it.
+func recordOnDisk(d *db.DB, p string) bool {
+	rec, ok, err := d.FileInfo(p)
+	if err != nil || !ok {
+		return false
+	}
+	fi, err := os.Lstat(p)
+	return err == nil && fi.Mode().IsRegular() && db.Recorded{Size: rec.Size, Mtime: rec.Mtime}.Same(fi.Size(), fi.ModTime())
 }
 
 // indexedPath is the path the index records for host path p: its directory resolved as

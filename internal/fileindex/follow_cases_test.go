@@ -41,6 +41,25 @@ func TestApplyRenamedUnindexedOverRecordedTarget(t *testing.T) {
 	}
 }
 
+// A scan can land between a move on disk and the index following it (an automatic scan of the
+// directory both sides are in). The scan already recorded the file at the target, so the late
+// rename finds no source record; the target's record describes what is on disk and stays.
+func TestApplyRenameAfterScanKeepsTargetRecord(t *testing.T) {
+	x, root := scanned(t)
+	source, target := filepath.Join(root, "harbor.txt"), filepath.Join(root, "lantern", "harbor.txt")
+	mustRenameFile(t, source, target)
+	if err := x.ScanTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := recorded(t, x, target); !ok {
+		t.Fatal("the scan did not record the target")
+	}
+	applyAndWait(x, []fschange.Change{{Kind: fschange.Renamed, From: source, Path: target}})
+	if got, ok := recorded(t, x, target); !ok || got != int64(len("anchor and rope")) {
+		t.Fatalf("target record = %d, %v; want the scanned record to stay", got, ok)
+	}
+}
+
 // A directory renamed onto one with stale records: rename(2) proves the target was empty on disk,
 // so its records are gone and the source's take their place.
 func TestApplyRenamedDirOntoStaleClashingRecords(t *testing.T) {
