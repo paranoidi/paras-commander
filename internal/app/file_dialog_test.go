@@ -2118,6 +2118,47 @@ func TestMkdirActionCreateAndCopyQueuesCopyJob(t *testing.T) {
 	waitUntilAppJobsFinished(t, app, 5*time.Second)
 }
 
+// A selection holding a ghost row (only in the index) is refused before the directory is made,
+// with the same message as F5/F6, and the selection stays.
+func TestMkdirActionTransferRefusesGhostSelection(t *testing.T) {
+	for _, action := range []dialog.MkdirAction{dialog.MkdirActionCreateCopySelect, dialog.MkdirActionCreateMoveSelect} {
+		dir := t.TempDir()
+		src := filepath.Join(dir, "harbor.txt")
+		writeFile(t, src)
+		ghost := pathloc.FileIndexPrefix + filepath.Join(dir, "phantom.txt")
+
+		app := newApp(t, newScreen(t, 80, 20), dir)
+		p := app.focusedPanel()
+		p.WithIndex = true
+		p.IndexOverlay = ghostOverlay("phantom.txt", "")
+		p.ScheduleAsyncLoad = nil // list synchronously, through the overlay
+		if err := p.Load(dir); err != nil {
+			t.Fatal(err)
+		}
+		p.SelectedPaths = map[string]bool{src: true, ghost: true}
+
+		app.dispatch(keymap.ActionFileMkdir)
+		for _, r := range "lantern" {
+			app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		}
+		app.model.FileDialog.MkdirAction = action
+		app.dialogCtrl.ExecuteFileDialog()
+
+		if _, err := os.Stat(filepath.Join(dir, "lantern")); !os.IsNotExist(err) {
+			t.Fatalf("action %v: directory was created (err=%v)", action, err)
+		}
+		if !strings.Contains(app.model.Message, "Only in the index: phantom.txt") {
+			t.Fatalf("action %v: message = %q", action, app.model.Message)
+		}
+		if n := len(app.jobState.AllJobs()); n != 0 {
+			t.Fatalf("action %v: %d jobs queued", action, n)
+		}
+		if len(p.SelectedPaths) != 2 {
+			t.Fatalf("action %v: selection = %v, want it kept", action, p.SelectedPaths)
+		}
+	}
+}
+
 func TestMkdirActionCreateAndMoveQueuesMoveJob(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "a.txt")

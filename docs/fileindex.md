@@ -149,7 +149,8 @@ On a ghost row:
   because the operation started from a Browse-with panel (see
   [Operations and the index](#operations-and-the-index)).
 - **Copy, move, view and edit** are refused with "Only in the index: name":
-  there is no file to read. So are [user menu and Run for each commands](commands.md#local-panels-only)
+  there is no file to read. Create directory with "and copy selected" or "and
+  move selected" is refused the same way, before the directory is made. So are [user menu and Run for each commands](commands.md#local-panels-only)
   that would receive the ghost row (as `%f`, as a Run for each item, or as the
   directory they run in); a command that does not use it runs normally.
 

@@ -679,6 +679,12 @@ func (h *Handler) executeMkdir() {
 				return
 			}
 			sources = ops.SourcePaths(src)
+			// A ghost row has no file to transfer: refuse as F5/F6 do, before the directory exists.
+			if msg := panel.GhostRefusal(p.GhostSources(sources...)); msg != "" {
+				h.host.SetTransientMessage(msg, ui.MessageUrgencyWarn)
+				h.CloseFileDialog()
+				return
+			}
 		}
 	}
 
