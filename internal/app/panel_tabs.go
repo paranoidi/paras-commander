@@ -105,7 +105,7 @@ func freeTabSlots(inst *panelInstance) []int {
 }
 
 // closeTab closes panelID's active tab and shows the nearest lower used slot, else the next
-// higher one. Slots are not renumbered.
+// higher one. Slots are not renumbered, except that a lone tab goes back to slot 1 (syncTabBar).
 func (a *App) closeTab(panelID int) {
 	inst := a.browserTabInst(panelID)
 	if inst == nil {
@@ -413,9 +413,12 @@ func (a *App) supersedeTabPanel(panelID int, inst *panelInstance) {
 
 // syncTabBar publishes panelID's tab slots to the model: the active slot and the directory of
 // every other used one (the target it will re-enter while a navigation was pending). Only this
-// writes ui.Model.Tabs.
+// writes ui.Model.Tabs. Every tab change ends here, so a lone tab is moved back to slot 1 here.
 func (a *App) syncTabBar(panelID int) {
 	inst := a.panelInst(panelID)
+	if len(freeTabSlots(inst)) == config.TabSlots-1 {
+		inst.activeTab = 1
+	}
 	bar := ui.TabBar{Active: inst.activeTab}
 	for i, t := range inst.tabs {
 		if t == nil {

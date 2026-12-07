@@ -104,13 +104,13 @@ func TestTabCreateSwitchCloseWithGaps(t *testing.T) {
 		t.Fatalf("closing 5 went to slot %d, want 3", app.panelInst(0).activeTab)
 	}
 	app.selectTab(ui.PrimaryPanel, 1)
-	app.closeTab(ui.PrimaryPanel) // 1 has no lower slot: the next higher is 3
-	if app.panelInst(0).activeTab != 3 {
-		t.Fatalf("closing 1 went to slot %d, want 3", app.panelInst(0).activeTab)
+	app.closeTab(ui.PrimaryPanel) // 1 has no lower slot: the next higher is 3, a lone tab is slot 1
+	if app.panelInst(0).activeTab != 1 || app.model.Tabs[ui.PrimaryPanel].Active != 1 {
+		t.Fatalf("closing 1 left slot %d, want the lone tab in slot 1", app.panelInst(0).activeTab)
 	}
 	settleTabLoads(t, app, screen)
 	app.closeTab(ui.PrimaryPanel)
-	if app.panelInst(0).activeTab != 3 || len(usedSlots(app, 0)) != 1 {
+	if app.panelInst(0).activeTab != 1 || len(usedSlots(app, 0)) != 1 {
 		t.Fatalf("the last tab must stay, slots = %v", usedSlots(app, 0))
 	}
 	if app.model.Message != noOtherTabMessage {
