@@ -155,7 +155,7 @@ func (h *Handler) open(primary, secondary pathloc.Path, volGate diskusage.Listin
 			ShowHidden:    true,
 			ShouldSkipDir: hs.ShouldSkip,
 		},
-		HashWorkers:     hs.HashWorkers,
+		ReadWorkers:     h.config.AdaptiveIO.Params(),
 		ReadBufferBytes: hs.ReadBufferBytes,
 		OnUpdate:        func(_ comparepkg.Snapshot) { h.postWake() },
 	})

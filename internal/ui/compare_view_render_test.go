@@ -718,3 +718,19 @@ func TestDrawCompareViewIdenticalLegend(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareViewTitleShowsWorkers(t *testing.T) {
+	for _, tc := range []struct {
+		workers int
+		want    string
+	}{
+		{0, " Compare (hash 3/10) "},
+		{1, " Compare (hash 3/10, 1 worker) "},
+		{6, " Compare (hash 3/10, 6 workers) "},
+	} {
+		snap := comparepkg.Snapshot{Phase: comparepkg.PhaseHashing, Hashed: 3, HashTotal: 10, Workers: tc.workers}
+		if got := compareViewTitle(snap); got != tc.want {
+			t.Errorf("workers=%d: title %q, want %q", tc.workers, got, tc.want)
+		}
+	}
+}

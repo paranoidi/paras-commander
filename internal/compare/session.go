@@ -6,15 +6,17 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/fswalk"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
 // Options configures a compare session.
 type Options struct {
-	Walk        WalkOptions
-	HashWorkers int
-	// ReadBufferBytes sizes each worker's read buffer; zero uses the built-in default.
+	Walk WalkOptions
+	// ReadWorkers bounds concurrent hash jobs; the limit hill-climbs from InitialWorkers
+	// toward MaxWorkers while byte throughput keeps improving.
+	ReadWorkers fswalk.Params
+	// ReadBufferBytes sizes each pooled read buffer; zero uses the built-in default.
 	ReadBufferBytes int
 	OnUpdate        func(Snapshot)
 }
@@ -214,14 +216,8 @@ func (s *Session) run(ctx context.Context) {
 		return
 	}
 
-	workers := s.opts.HashWorkers
-	if workers < 1 {
-		workers = 1
-	}
-	bufSize := s.opts.ReadBufferBytes
-	if bufSize <= 0 {
-		bufSize = config.DefaultCompareReadBufferKiB * 1024
-	}
+	pool := newReadPool(ctx, s.opts.ReadWorkers, s.opts.ReadBufferBytes)
+	defer pool.Stop()
 
 	s.publish(Snapshot{
 		PrimaryRoot:     s.primaryRoot,
@@ -231,9 +227,9 @@ func (s *Session) run(ctx context.Context) {
 		WalkedPrimary:   len(primary),
 		WalkedSecondary: len(secondary),
 		HashTotal:       hashTotal,
+		Workers:         pool.Workers(),
 	})
 
-	jobCh := make(chan hashJob)
 	var wg sync.WaitGroup
 	var hashed atomic.Int32
 	var mu sync.Mutex
@@ -248,6 +244,7 @@ func (s *Session) run(ctx context.Context) {
 			WalkedSecondary: len(secondary),
 			Hashed:          h,
 			HashTotal:       hashTotal,
+			Workers:         pool.Workers(),
 		})
 	}
 
@@ -272,55 +269,48 @@ func (s *Session) run(ctx context.Context) {
 		}
 	}()
 
-	for i := 0; i < workers; i++ {
-		wg.Add(1)
-		buf := make([]byte, bufSize)
-		go func() {
-			defer wg.Done()
-			for job := range jobCh {
-				if ctx.Err() != nil {
-					return
-				}
-				sides := job.sides()
-				mu.Lock()
-				for _, side := range sides {
-					hashing[side][job.rel] = struct{}{}
-				}
-				mu.Unlock()
-
-				var same bool
-				var sum [32]byte
-				var err error
-				if job.pair {
-					same, err = SameContent(ctx, job.loc, job.other, buf, nil)
-				} else {
-					sum, err = HashFile(ctx, job.loc, buf)
-				}
-				mu.Lock()
-				for _, side := range sides {
-					delete(hashing[side], job.rel)
-				}
-				switch {
-				case err != nil:
-					errs[sides[0]][job.rel] = err.Error()
-				case job.pair:
-					pairSame[job.rel] = same
-				default:
-					hashes[job.side][job.rel] = sum
-				}
-				hashed.Add(int32(len(sides)))
-				mu.Unlock()
-			}
-		}()
-	}
-
+	// Each job runs on its own goroutine once the adaptive limit admits it; bytes read feed
+	// the limit.
 	for _, job := range jobs {
-		if ctx.Err() != nil {
+		if !pool.goRead(ctx, &wg, func(buf []byte) {
+			sides := job.sides()
+			mu.Lock()
+			for _, side := range sides {
+				hashing[side][job.rel] = struct{}{}
+			}
+			mu.Unlock()
+
+			var reported int64
+			onRead := func(read int64) {
+				pool.Add(read - reported)
+				reported = read
+			}
+			var same bool
+			var sum [32]byte
+			var err error
+			if job.pair {
+				same, err = SameContent(ctx, job.loc, job.other, buf, onRead)
+			} else {
+				sum, err = HashFile(ctx, job.loc, buf, onRead)
+			}
+			mu.Lock()
+			for _, side := range sides {
+				delete(hashing[side], job.rel)
+			}
+			switch {
+			case err != nil:
+				errs[sides[0]][job.rel] = err.Error()
+			case job.pair:
+				pairSame[job.rel] = same
+			default:
+				hashes[job.side][job.rel] = sum
+			}
+			hashed.Add(int32(len(sides)))
+			mu.Unlock()
+		}) {
 			break
 		}
-		jobCh <- job
 	}
-	close(jobCh)
 	wg.Wait()
 	close(stopPub)
 	<-pubDone // no stale PhaseHashing snapshot may land after the final publish

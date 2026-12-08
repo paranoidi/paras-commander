@@ -110,10 +110,25 @@ type Snapshot struct {
 	WalkedSecondary int
 	Hashed          int
 	HashTotal       int
+	// Workers is the adaptive read limit while hashing (PhaseHashing only).
+	Workers int
 	// Skipped is set on a Done snapshot when the walk left something out (excluded or
 	// unreadable folders), so Rows do not cover both trees in full.
 	Skipped bool
 	Err     string
+}
+
+// WorkersSuffix is the ", N workers" tail that compare and find duplicates append to their
+// hash count; empty when n is not positive (no hashing under way).
+func WorkersSuffix(n int) string {
+	switch {
+	case n <= 0:
+		return ""
+	case n == 1:
+		return ", 1 worker"
+	default:
+		return fmt.Sprintf(", %d workers", n)
+	}
 }
 
 // Identical reports whether the finished compare found files and every one of them is equal.

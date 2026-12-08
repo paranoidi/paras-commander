@@ -75,7 +75,9 @@ type DedupSnapshot struct {
 	CurrentFile     string
 	CurrentFileSize int64
 	CurrentFileDone int64
-	Err             string
+	// Workers is the adaptive read limit while hashing (DedupHashing only).
+	Workers int
+	Err     string
 }
 
 // WithoutPaths returns a copy of the snapshot with the given absolute paths removed;
@@ -372,14 +374,9 @@ func (s *DedupSession) run(ctx context.Context) {
 		}
 	}
 
-	bufSize := s.opts.ReadBufferBytes
-	if bufSize <= 0 {
-		bufSize = config.DefaultCompareReadBufferKiB * 1024
-	}
-	bufPool := sync.Pool{New: func() any {
-		b := make([]byte, bufSize)
-		return &b
-	}}
+	// Reads run under one adaptive limit shared by every size group (bytes read feed it).
+	pool := newReadPool(ctx, s.opts.ReadWorkers, s.opts.ReadBufferBytes)
+	defer pool.Stop()
 
 	hashStarted := time.Now()
 	s.publish(DedupSnapshot{
@@ -390,6 +387,7 @@ func (s *DedupSession) run(ctx context.Context) {
 		HashTotal:      len(candidates),
 		HashBytesTotal: candidateBytes,
 		HashStarted:    hashStarted,
+		Workers:        pool.Workers(),
 	})
 
 	maxChunk := s.opts.ChunkBytes
@@ -437,6 +435,7 @@ func (s *DedupSession) run(ctx context.Context) {
 			HashBytesTotal: candidateBytes,
 			HashedBytes:    hashedBytes,
 			HashStarted:    hashStarted,
+			Workers:        pool.Workers(),
 		}
 		if tracked >= 0 {
 			snap.Current = RelDir(candidates[tracked].Rel)
@@ -481,9 +480,6 @@ func (s *DedupSession) run(ctx context.Context) {
 		offset int64
 		chunk  int64
 	}
-	adapt := fswalk.NewAdaptive(ctx, s.opts.ReadWorkers)
-	defer adapt.Stop()
-	sem := adapt.Sem()
 	// full forces whole-file digests (chunk = MaxInt64, singletons included) so
 	// uncached members of a partly cached group compare against cached digests.
 	processGroup := func(group []int, full bool) {
@@ -526,15 +522,7 @@ func (s *DedupSession) run(ctx context.Context) {
 			var reads sync.WaitGroup
 			byKey := map[string][]int{}
 			for _, idx := range p.idxs {
-				if sem.Acquire(ctx) != nil {
-					break
-				}
-				reads.Add(1)
-				go func() {
-					defer reads.Done()
-					defer sem.Release()
-					buf := bufPool.Get().(*[]byte)
-					defer bufPool.Put(buf)
+				if !pool.goRead(ctx, &reads, func(buf []byte) {
 					rc, done, err := readers.get(ctx, idx, candidates[idx].Abs, p.offset)
 					if err != nil {
 						resolve(idx) // unreadable: drop it, keep comparing the rest
@@ -542,8 +530,8 @@ func (s *DedupSession) run(ctx context.Context) {
 					}
 					defer done()
 					var reported int64
-					err = hashChunk(ctx, rc, hashers[idx], *buf, end-p.offset, func(read int64) {
-						adapt.Add(read - reported)
+					err = hashChunk(ctx, rc, hashers[idx], buf, end-p.offset, func(read int64) {
+						pool.Add(read - reported)
 						reported = read
 						pubMu.Lock()
 						inProgress[idx] = p.offset + read
@@ -558,7 +546,9 @@ func (s *DedupSession) run(ctx context.Context) {
 					keyMu.Lock()
 					byKey[key] = append(byKey[key], idx)
 					keyMu.Unlock()
-				}()
+				}) {
+					break
+				}
 			}
 			reads.Wait()
 			next := maxChunk
@@ -583,7 +573,7 @@ func (s *DedupSession) run(ctx context.Context) {
 	// has only two members.
 	jobCh := make(chan []int)
 	var wg sync.WaitGroup
-	for range adapt.MaxWorkers() {
+	for range pool.MaxWorkers() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

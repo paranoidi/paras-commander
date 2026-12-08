@@ -19,7 +19,7 @@ Two columns, one per side, list the path of each file (only the differing part w
 | Only on one side | exists in one tree only |
 | Content differs | same path, different content |
 
-Files are compared in parallel (`hash_concurrency`); rows show Pending or Hashing until settled. Same-path files of different size are marked as different without being read. Same-path files of equal size are read side by side, `read_buffer_kib` at a time, and stop at the first differing block, the same check the [conflict rules](jobs.md#verify-both-to-see-if-identical) use. The Hashed count in the border counts both files of a pair. Zero-byte files are hidden by default (`N empty hidden` in the border).
+Files are compared in parallel; the number of concurrent reads adapts to the disk, climbing while throughput improves up to `adaptive_io.max_workers`, and the border shows it next to the hash count (`hash 120/400, 6 workers`). Rows show Pending or Hashing until settled. Same-path files of different size are marked as different without being read. Same-path files of equal size are read side by side, `read_buffer_kib` at a time, and stop at the first differing block, the same check the [conflict rules](jobs.md#verify-both-to-see-if-identical) use. The Hashed count in the border counts both files of a pair. Zero-byte files are hidden by default (`N empty hidden` in the border).
 
 Compare includes hidden files and folders and gitignored files regardless of the panel's hidden-files setting; folders excluded from disk usage are still skipped.
 
@@ -82,4 +82,4 @@ The preview line counts the files to copy or move and the files to rename.
 
 ## Options
 
-`[compare]` in [config.md](config.md#compare): `hash_concurrency`, `read_buffer_kib`, `stay_on_volume_default` (`chunk_bytes` applies to find duplicates only).
+`[adaptive_io]` in [config.md](config.md#adaptive_io) sizes the parallel reads. `[compare]` in [config.md](config.md#compare): `read_buffer_kib`, `stay_on_volume_default` (`chunk_bytes` applies to find duplicates only).

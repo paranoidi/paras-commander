@@ -7,7 +7,6 @@ import (
 
 // Settings are shared walk/hash knobs for compare and dedup scans.
 type Settings struct {
-	HashWorkers int
 	// ReadBufferBytes is the per-reader buffer size (config compare.read_buffer_kib).
 	ReadBufferBytes int
 	// ChunkBytes is the find-duplicates hashing chunk (config compare.chunk_bytes).
@@ -28,12 +27,7 @@ func FromCompareConfig(
 	if bufKiB <= 0 {
 		bufKiB = config.DefaultCompareReadBufferKiB
 	}
-	workers := cfg.HashConcurrency
-	if workers <= 0 {
-		workers = config.DefaultCompareHashConcurrency
-	}
 	return Settings{
-		HashWorkers:     workers,
 		ReadBufferBytes: bufKiB * 1024,
 		ChunkBytes:      cfg.ChunkBytes,
 		FirstChunkBytes: cfg.FirstChunkBytes,

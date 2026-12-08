@@ -288,7 +288,7 @@ func compareViewTitle(snap comparepkg.Snapshot) string {
 		return " Compare (walking" + string(primitive.Ellipsis) + ") "
 	case comparepkg.PhaseHashing:
 		if snap.HashTotal > 0 {
-			return fmt.Sprintf(" Compare (hash %d/%d) ", snap.Hashed, snap.HashTotal)
+			return fmt.Sprintf(" Compare (hash %d/%d%s) ", snap.Hashed, snap.HashTotal, comparepkg.WorkersSuffix(snap.Workers))
 		}
 		return " Compare (hashing" + string(primitive.Ellipsis) + ") "
 	case comparepkg.PhaseError:

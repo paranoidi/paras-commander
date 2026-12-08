@@ -48,7 +48,7 @@ func DedupProgressView(snap comparepkg.DedupSnapshot, userHomeDir string, now ti
 		items = append(items,
 			dlg.Item{Kind: dlg.KindBar, Label: current, Frac: dedupFrac(snap.HashedBytes, snap.HashBytesTotal)},
 			file,
-			label(fmt.Sprintf("%d/%d", snap.Hashed, snap.HashTotal), dlg.FitRight, true),
+			label(fmt.Sprintf("%d/%d%s", snap.Hashed, snap.HashTotal, comparepkg.WorkersSuffix(snap.Workers)), dlg.FitRight, true),
 			label("ETA "+eta, dlg.FitRight, true))
 	default:
 		items = append(items, label("Scanning"+string(primitive.Ellipsis), dlg.FitRight, false), blank, blank)

@@ -73,9 +73,9 @@ const (
 	DiskUsageContendedYieldWork     = 100 * time.Millisecond
 	DiskUsageContendedYieldInterval = 100 * time.Millisecond
 
-	// DefaultAdaptiveIOInitialWorkers is the starting concurrency shared by disk-usage walks, find indexing and find-duplicates reads.
+	// DefaultAdaptiveIOInitialWorkers is the starting concurrency shared by disk-usage walks, find indexing, compare and find-duplicates reads.
 	DefaultAdaptiveIOInitialWorkers = 1
-	// DefaultAdaptiveIOMaxWorkers caps adaptive concurrency for disk-usage walks, find indexing and find-duplicates reads.
+	// DefaultAdaptiveIOMaxWorkers caps adaptive concurrency for disk-usage walks, find indexing, compare and find-duplicates reads.
 	DefaultAdaptiveIOMaxWorkers = 32
 	// DefaultAdaptiveIOAdaptIntervalMS is the measure window for adaptive worker tuning.
 	DefaultAdaptiveIOAdaptIntervalMS = 800
@@ -202,10 +202,7 @@ const (
 	// later rounds double it up to DefaultCompareChunkBytes.
 	DefaultCompareFirstChunkBytes = 64 * 1024
 
-	// DefaultCompareHashConcurrency limits parallel file hashing during panel compare.
-	DefaultCompareHashConcurrency = 8
-
-	// DefaultCompareReadBufferKiB is the per-worker read buffer for compare hashing.
+	// DefaultCompareReadBufferKiB is the per-read buffer for compare and find-duplicates hashing.
 	DefaultCompareReadBufferKiB = 256
 	// DefaultCompareStayOnVolumeDefault is the initial stay-on-volume option when opening compare.
 	DefaultCompareStayOnVolumeDefault = true

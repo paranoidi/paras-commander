@@ -8,7 +8,7 @@ import (
 
 func runCompare(t *testing.T, primaryDir, secondaryDir string) Snapshot {
 	t.Helper()
-	sess := Start(context.Background(), mustFilePath(t, primaryDir), mustFilePath(t, secondaryDir), Options{HashWorkers: 2})
+	sess := Start(context.Background(), mustFilePath(t, primaryDir), mustFilePath(t, secondaryDir), Options{})
 	defer sess.Close()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {

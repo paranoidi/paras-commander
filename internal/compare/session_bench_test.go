@@ -9,13 +9,16 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/fswalk"
 )
 
 var benchWords = []string{"apple", "river", "stone", "cloud", "maple", "ember", "frost", "harbor", "lantern", "meadow", "orchid", "pebble", "quartz", "willow", "zephyr", "thistle"}
 
 // TestSessionHashBench times a full compare of two identical trees. Opt-in:
 //
-//	PC_COMPARE_BENCH=1 [PC_COMPARE_BENCH_FILES=5000] [PC_COMPARE_BENCH_WORKERS=4] go test ./internal/compare -run SessionHashBench -v
+//	PC_COMPARE_BENCH=1 [PC_COMPARE_BENCH_FILES=5000] [PC_COMPARE_BENCH_MAX_WORKERS=32] go test ./internal/compare -run SessionHashBench -v
 func TestSessionHashBench(t *testing.T) {
 	if os.Getenv("PC_COMPARE_BENCH") == "" {
 		t.Skip("set PC_COMPARE_BENCH=1 to run")
@@ -27,7 +30,7 @@ func TestSessionHashBench(t *testing.T) {
 		return def
 	}
 	files := envInt("PC_COMPARE_BENCH_FILES", 5000)
-	workers := envInt("PC_COMPARE_BENCH_WORKERS", 4)
+	workers := envInt("PC_COMPARE_BENCH_MAX_WORKERS", config.DefaultAdaptiveIOMaxWorkers)
 
 	a, b := t.TempDir(), t.TempDir()
 	rng := rand.New(rand.NewSource(1))
@@ -52,12 +55,20 @@ func TestSessionHashBench(t *testing.T) {
 
 	start := time.Now()
 	sess := Start(context.Background(), mustFilePath(t, a), mustFilePath(t, b), Options{
-		HashWorkers:     workers,
+		ReadWorkers: fswalk.Params{
+			InitialWorkers:  config.DefaultAdaptiveIOInitialWorkers,
+			MaxWorkers:      workers,
+			AdaptIntervalMS: config.DefaultAdaptiveIOAdaptIntervalMS,
+		},
 		ReadBufferBytes: 256 * 1024,
 	})
 	defer sess.Close()
+	peak := 0
 	for {
 		s := sess.Snapshot()
+		if s.Workers > peak {
+			peak = s.Workers
+		}
 		if s.Phase == PhaseDone {
 			break
 		}
@@ -67,5 +78,5 @@ func TestSessionHashBench(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	el := time.Since(start)
-	t.Logf("files=%d per side, bytes=%d, workers=%d, elapsed=%s, %.1f MB/s", files, total, workers, el, float64(total)/1e6/el.Seconds())
+	t.Logf("files=%d per side, bytes=%d, max workers=%d, peak workers=%d, elapsed=%s, %.1f MB/s", files, total, workers, peak, el, float64(total)/1e6/el.Seconds())
 }

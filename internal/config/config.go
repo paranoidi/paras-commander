@@ -169,7 +169,7 @@ type DiskUsageConfig struct {
 }
 
 // AdaptiveIOConfig controls adaptive concurrency shared by disk-usage tree walks, find
-// indexing and find-duplicates hashing reads.
+// indexing, directory compare and find-duplicates hashing reads.
 type AdaptiveIOConfig struct {
 	InitialWorkers  int `toml:"initial_workers"`
 	MaxWorkers      int `toml:"max_workers"`
@@ -260,8 +260,7 @@ type DedupConfig struct {
 // CompareConfig controls content comparison (panel compare, find duplicates, conflict
 // verification) and the compare walk options.
 type CompareConfig struct {
-	HashConcurrency int `toml:"hash_concurrency"`
-	ReadBufferKiB   int `toml:"read_buffer_kib"`
+	ReadBufferKiB int `toml:"read_buffer_kib"`
 	// ChunkBytes caps how many bytes of each same-size file one find-duplicates
 	// round hashes, dropping a file as soon as its prefix diverges. Zero disables
 	// chunking.
@@ -946,7 +945,6 @@ func Default() Config {
 			File: "",
 		},
 		Compare: CompareConfig{
-			HashConcurrency:     DefaultCompareHashConcurrency,
 			ReadBufferKiB:       DefaultCompareReadBufferKiB,
 			ChunkBytes:          DefaultCompareChunkBytes,
 			FirstChunkBytes:     DefaultCompareFirstChunkBytes,
@@ -1258,9 +1256,6 @@ func (c *Config) validateGeneral(builtin *Config) {
 }
 
 func (c *Config) validateCompareDedupShell(builtin *Config) {
-	if c.Compare.HashConcurrency < 1 {
-		c.Compare.HashConcurrency = builtin.Compare.HashConcurrency
-	}
 	if c.Compare.ReadBufferKiB < 1 {
 		c.Compare.ReadBufferKiB = builtin.Compare.ReadBufferKiB
 	}

@@ -11,8 +11,9 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
-// HashFile reads loc and returns SHA-256 of its contents.
-func HashFile(ctx context.Context, loc pathloc.Path, buf []byte) ([32]byte, error) {
+// HashFile reads loc and returns SHA-256 of its contents. onRead, when set, receives the
+// cumulative bytes read after each block.
+func HashFile(ctx context.Context, loc pathloc.Path, buf []byte, onRead func(read int64)) ([32]byte, error) {
 	be, err := fsbackend.Default().Backend(loc)
 	if err != nil {
 		return [32]byte{}, err
@@ -27,6 +28,7 @@ func HashFile(ctx context.Context, loc pathloc.Path, buf []byte) ([32]byte, erro
 	if len(buf) == 0 {
 		buf = make([]byte, config.DefaultCompareReadBufferKiB*1024)
 	}
+	var total int64
 	for {
 		if ctx.Err() != nil {
 			return [32]byte{}, ctx.Err()
@@ -35,6 +37,10 @@ func HashFile(ctx context.Context, loc pathloc.Path, buf []byte) ([32]byte, erro
 		if n > 0 {
 			if _, werr := h.Write(buf[:n]); werr != nil {
 				return [32]byte{}, werr
+			}
+			total += int64(n)
+			if onRead != nil {
+				onRead(total)
 			}
 		}
 		if readErr == io.EOF {
