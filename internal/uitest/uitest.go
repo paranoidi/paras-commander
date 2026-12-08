@@ -6,20 +6,16 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
-// Screen returns an initialized simulation screen sized to w×h; Fini runs on cleanup.
+// Screen returns an initialized test screen sized to w×h (tcelltest.NewScreen).
+// TODO(tcell-v3): return tcell.Screen once callers stop needing tcell.SimulationScreen.
 func Screen(t *testing.T, w, h int) tcell.SimulationScreen {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init(): %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
-	return screen
+	return tcelltest.NewScreen(t, w, h).(tcell.SimulationScreen)
 }
 
 // Theme returns the built-in default theme.

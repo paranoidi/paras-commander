@@ -11,7 +11,7 @@ import (
 // one row of style letters per text row. Each distinct tcell.Style gets a letter in order of first
 // appearance (row-major; colors print as raw tcell.Color values because Color.String is not
 // stable for aliased names), so two renders are equal exactly when every rune and style is equal.
-func DumpRect(screen tcell.SimulationScreen, x, y, w, h int) string {
+func DumpRect(screen tcell.Screen, x, y, w, h int) string {
 	letters := map[tcell.Style]byte{}
 	var order []tcell.Style
 	var text, styles strings.Builder

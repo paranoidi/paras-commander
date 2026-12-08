@@ -1,4 +1,4 @@
-// Package tcelltest holds small helpers for tests that drive tcell.SimulationScreen.
+// Package tcelltest holds small helpers for tests that drive a test screen (NewScreen).
 package tcelltest
 
 import (
@@ -9,7 +9,7 @@ import (
 
 // TextAt reads up to width terminal cells starting at (x, y), returning one rune per
 // logical cell (wide glyphs consume their full width).
-func TextAt(screen tcell.SimulationScreen, x, y, width int) string {
+func TextAt(screen tcell.Screen, x, y, width int) string {
 	runes := make([]rune, 0, width)
 	for col := 0; col < width; {
 		str, _, cw := screen.Get(x+col, y)
