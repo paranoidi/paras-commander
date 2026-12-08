@@ -79,7 +79,7 @@ A cap glyph is drawn in the tab's own background color on the gap between tabs, 
 
 ## Terminal support
 
-`C-1` to `C-9` and `C-M-1` to `C-M-9` are not control characters, so a terminal only reports them when it speaks an extended keyboard protocol. They work in xterm, WezTerm and other terminals with modifyOtherKeys or CSI-u support, and in tmux with extended keys turned on:
+`C-1` to `C-9` and `C-M-1` to `C-M-9` are not control characters, so a terminal only reports them when it speaks an extended keyboard protocol. `pc` requests xterm's modifyOtherKeys mode itself at startup, so they work in xterm, WezTerm and other terminals that implement it, and in tmux once extended keys are allowed:
 
 ```
 set -g extended-keys on

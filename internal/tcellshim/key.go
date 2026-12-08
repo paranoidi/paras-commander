@@ -15,3 +15,10 @@ func EventRune(ev *tcell.EventKey) rune {
 	}
 	return r
 }
+
+// KeyboardProtocol is the keyboard protocol pc forces on every tcell screen (no negotiation).
+// XTermKeyboard makes tcell write modifyOtherKeys (`CSI > 4 ; 2 m`) at engage/resume and
+// disable it (`CSI > 4 ; 0 m`) at disengage/suspend, so terminals report keys such as M-Enter and
+// C-1 that the legacy encoding cannot express. The screen constructors and the tests that run
+// tcell's real parser all read it from here.
+const KeyboardProtocol = tcell.XTermKeyboard

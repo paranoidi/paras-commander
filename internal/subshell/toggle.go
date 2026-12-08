@@ -5,7 +5,8 @@ import (
 	"strings"
 )
 
-// ToggleKeyCtrlO is the raw byte for Ctrl+O (MC subshell toggle) in non-kitty terminals.
+// ToggleKeyCtrlO is the raw byte for Ctrl+O (MC subshell toggle). It is what the terminal sends while the
+// subshell owns it: tcell's Suspend has switched modifyOtherKeys off and pc enables no other keyboard protocol.
 const ToggleKeyCtrlO = 0x0f
 
 // maxIncompleteCSIHold is how many trailing bytes to keep when a Ctrl+O CSI may be incomplete.
@@ -26,7 +27,9 @@ func SplitOnToggleKey(b []byte) (before, after []byte, ok bool) {
 	return append([]byte(nil), b[:at]...), b[at+length:], true
 }
 
-// FindToggle locates the first MC-style subshell toggle in b (Ctrl+O byte or kitty/xterm CSI).
+// FindToggle locates the first MC-style subshell toggle in b: the Ctrl+O byte, or a kitty/xterm CSI that
+// only arrives when a program inside the shell turned an extended keyboard mode on (its output reaches the
+// host terminal through the feed loop).
 func FindToggle(b []byte) (at int, length int, ok bool) {
 	for i := 0; i < len(b); i++ {
 		if b[i] == ToggleKeyCtrlO {

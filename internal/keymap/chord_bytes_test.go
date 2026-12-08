@@ -10,6 +10,8 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/vt"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // chordForm is one byte sequence a terminal sends for a chord.
@@ -167,7 +169,7 @@ func chordForms(ch Chord) []chordForm {
 	return out
 }
 
-// keyProbe feeds raw bytes to a real tcell screen over a mock terminal in legacy keyboard mode and
+// keyProbe feeds raw bytes to a real tcell screen over a mock terminal under the production keyboard protocol and
 // returns the key events it posts for them.
 type keyProbe struct {
 	t     *testing.T
@@ -179,7 +181,7 @@ type keyProbe struct {
 func newKeyProbe(t *testing.T) *keyProbe {
 	t.Helper()
 	mt := vt.NewMockTerm(vt.MockOptSize{X: 40, Y: 5})
-	s, err := tcell.NewTerminfoScreenFromTty(mt, tcell.OptKeyboardProtocol(tcell.LegacyKeyboard), tcell.OptNegotiation(false))
+	s, err := tcell.NewTerminfoScreenFromTty(mt, tcell.OptKeyboardProtocol(tcellshim.KeyboardProtocol), tcell.OptNegotiation(false))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,6 +189,9 @@ func newKeyProbe(t *testing.T) *keyProbe {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { go s.Fini() }) // Fini sleeps 50 ms right after Init
+	if got := s.KeyboardProtocol(); got != tcellshim.KeyboardProtocol {
+		t.Fatalf("screen keyboard protocol %v, want %v", got, tcellshim.KeyboardProtocol)
+	}
 	return &keyProbe{t: t, mt: mt, s: s, cache: map[string][]*tcell.EventKey{}}
 }
 
@@ -233,8 +238,8 @@ func (p *keyProbe) events(raw string) []*tcell.EventKey {
 
 // TestDefaultBindingsResolveFromTerminalBytes is the byte-level proof that every default chord is
 // reachable: for each default binding (global map and every overlay table) it sends the bytes a
-// terminal sends for the chord through tcell's real input parser in legacy keyboard mode and checks
-// that the table resolves the one resulting key event to the bound action.
+// terminal sends for the chord through tcell's real input parser under the production keyboard
+// protocol and checks that the table resolves the one resulting key event to the bound action.
 func TestDefaultBindingsResolveFromTerminalBytes(t *testing.T) {
 	type table struct {
 		name string

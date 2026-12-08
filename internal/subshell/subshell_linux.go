@@ -259,7 +259,6 @@ func (s *Subshell) RunVisible(screen tcell.Screen) (toggledBack bool, err error)
 		}
 		if !resumed {
 			_ = screen.Resume()
-			enableKittyKeyboardProtocol()
 		}
 		screen.Sync()
 	}()
@@ -309,7 +308,6 @@ func (s *Subshell) RunVisible(screen tcell.Screen) (toggledBack bool, err error)
 		return toggledBack, fmt.Errorf("subshell: resume terminal: %w", resumeErr)
 	}
 	resumed = true
-	enableKittyKeyboardProtocol()
 	screen.Sync()
 	debugLog("tcell resumed")
 	return toggledBack, nil

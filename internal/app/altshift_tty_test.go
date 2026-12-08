@@ -74,7 +74,7 @@ func tcellKeyEvents(t *testing.T, raw []byte, viaAltShift bool) []*tcell.EventKe
 	if viaAltShift {
 		tty = &altShiftTty{Tty: mt}
 	}
-	s, err := tcell.NewTerminfoScreenFromTty(tty, tcell.OptKeyboardProtocol(tcell.LegacyKeyboard), tcell.OptNegotiation(false))
+	s, err := tcell.NewTerminfoScreenFromTty(tty, tcell.OptKeyboardProtocol(tcellshim.KeyboardProtocol), tcell.OptNegotiation(false))
 	if err != nil {
 		t.Fatal(err)
 	}

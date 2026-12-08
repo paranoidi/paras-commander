@@ -13,12 +13,6 @@ import (
 	"golang.org/x/term"
 )
 
-// Kitty keyboard protocol (foot, kitty, …). Disable while proxying stdin so Ctrl+O is 0x0f.
-const (
-	kittyKeyboardDisable = "\x1b[>0u"
-	kittyKeyboardEnable  = "\x1b[>1u"
-)
-
 var (
 	launchTTYMu   sync.Mutex
 	launchTTYFile *os.File
@@ -62,7 +56,6 @@ func RestoreLaunchTerminal() {
 	fd := int(f.Fd())
 	discardPendingStdin(fd)
 	_ = term.Restore(fd, state)
-	enableKittyKeyboardProtocol()
 	_ = f.Close()
 }
 
@@ -89,8 +82,6 @@ func syncPTYSize(ptyMaster, termSizeFrom *os.File) (cellsChanged bool, err error
 	return cellsChanged, pty.Setsize(ptyMaster, ws)
 }
 
-func disableKittyKeyboardProtocol() { setKittyKeyboardProtocol(false) }
-
 // forceFullRedraw jiggles the PTY winsize (rows-1, then the real size back) so a full-screen
 // app that kept running while the TUI owned the terminal repaints from scratch. Fallback only:
 // the emulator path (WriteScreenTo) is preferred. ponytail: fixed 30ms settle.
@@ -108,23 +99,6 @@ func forceFullRedraw(ptyMaster *os.File) {
 	_ = pty.Setsize(ptyMaster, ws)
 }
 
-func enableKittyKeyboardProtocol() { setKittyKeyboardProtocol(true) }
-
-func setKittyKeyboardProtocol(enable bool) {
-	seq := kittyKeyboardDisable
-	if enable {
-		seq = kittyKeyboardEnable
-	}
-	if f, err := os.OpenFile("/dev/tty", os.O_WRONLY, 0); err == nil {
-		_, _ = f.WriteString(seq)
-		_ = f.Close()
-		return
-	}
-	if term.IsTerminal(int(os.Stdout.Fd())) {
-		_, _ = os.Stdout.WriteString(seq)
-	}
-}
-
 // discardPendingStdin drops bytes already read into the kernel buffer (e.g. after Ctrl+O).
 func discardPendingStdin(fd int) {
 	_ = unix.SetNonblock(fd, true)
@@ -139,17 +113,16 @@ func discardPendingStdin(fd int) {
 }
 
 // enterHostRawOn prepares the host terminal for shell-visible proxy I/O.
-// restore leaves cooked mode for [tcell.Screen.Resume]; call [enableKittyKeyboardProtocol] after Resume.
+// restore leaves cooked mode for [tcell.Screen.Resume]. tcell's Suspend has already switched off
+// modifyOtherKeys (so Ctrl+O is 0x0f) and Resume switches it back on.
 func enterHostRawOn(fd int) (restore func(), err error) {
 	if !term.IsTerminal(fd) {
 		return func() {}, nil
 	}
-	disableKittyKeyboardProtocol()
 	drainHostTTYResponses(fd)
 	discardPendingStdin(fd)
 	state, err := term.MakeRaw(fd)
 	if err != nil {
-		enableKittyKeyboardProtocol()
 		return nil, err
 	}
 	return func() {

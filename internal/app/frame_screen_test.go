@@ -152,11 +152,11 @@ func (t *captureTty) take() []byte {
 	return b
 }
 
-// newTerminfoScreen is a real tcell screen over a mock terminal (legacy keyboard, no negotiation).
+// newTerminfoScreen is a real tcell screen over a mock terminal (production keyboard protocol, no negotiation).
 func newTerminfoScreen(t *testing.T) (tcell.Screen, *captureTty) {
 	t.Helper()
 	tty := &captureTty{MockTerm: vt.NewMockTerm(vt.MockOptSize{X: 40, Y: 5})}
-	s, err := tcell.NewTerminfoScreenFromTty(tty, tcell.OptKeyboardProtocol(tcell.LegacyKeyboard), tcell.OptNegotiation(false))
+	s, err := tcell.NewTerminfoScreenFromTty(tty, tcell.OptKeyboardProtocol(tcellshim.KeyboardProtocol), tcell.OptNegotiation(false))
 	if err != nil {
 		t.Fatal(err)
 	}

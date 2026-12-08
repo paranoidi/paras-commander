@@ -37,7 +37,6 @@ func EmergencyRestoreScreen(screen tcell.Screen) {
 		restore()
 	}
 	_ = screen.Resume()
-	enableKittyKeyboardProtocol()
 }
 
 // ShutdownTerminal fully releases the sub: visible session, tcell, then launch termios.

@@ -71,7 +71,7 @@ Options -> Test keyboard checks whether your terminal (and tmux, if you use it) 
 
 | Press | Failure means | Chords that fail with it |
 |---|---|---|
-| `Ctrl+M` | the terminal sends no extended keys (CSI-u / modifyOtherKeys), so it arrives as Enter | `C-i`, `C-h`, `C-j`, `S-Enter`, `S-Tab` |
+| `Ctrl+M` | the terminal does not honour the modifyOtherKeys request `pc` makes at startup (or tmux drops it), so it arrives as Enter | `C-i`, `C-h`, `C-j`, `S-Enter`, `S-Tab` |
 | `Ctrl+1` | Ctrl+digit has no legacy encoding and needs extended keys | `C-2`..`C-9`, `C-M-<digit>`, `C-Space` |
 | `Alt+O` | Alt or Option is not sent as Meta (macOS Terminal and iTerm2: set Option to act as Meta / Esc+) | every Alt chord, such as `M-Enter` and `M-A` |
 | `Ctrl+Left` | modified cursor keys are lost (tmux: `xterm-keys` / `extended-keys`) | `M-Left`, `S-Up`, `M-S-PgDn` |
@@ -82,7 +82,9 @@ While Test asks, every key you press is taken as the answer, including Enter, Es
 
 Explain is for keys outside the six checks. While it is active every key you press, including Enter, Esc and `F10`, is only shown, never acted on. Each key becomes a row at the bottom of the list with the chord in `keybindings.toml` spelling, followed by what the terminal sent: the key name, the character if there is one and the modifiers (Ctrl, Alt, Meta, Shift). The list keeps the last 50 keys. Press `Esc` or `q` twice in a row within two seconds to leave; the first press is shown like any key and the bottom line asks for the second. If two seconds pass, or you press another key, the next `Esc` or `q` counts as a first press again. Leaving returns to the buttons with any earlier test results kept.
 
-Inside tmux, most failures are fixed by adding these lines to `tmux.conf` and restarting tmux:
+`pc` asks the terminal for xterm's modifyOtherKeys mode when it starts (and again when it returns from the shell or an external program) and switches it off when it hands the terminal over or exits, so a terminal that implements it needs no setup. Terminals that ignore the request send the legacy bytes, and the chords that have no legacy form fail the checks above.
+
+Inside tmux, `pc`'s request only reaches the terminal when tmux allows it: `extended-keys on` lets the program in the pane request the mode (`always` forces it for every pane and is not needed), and tmux must know that the outer terminal can send extended keys, which the second line declares for terminals it does not detect itself. Most failures are fixed by adding these lines to `tmux.conf` and restarting tmux:
 
 ```
 set -s extended-keys on
@@ -91,7 +93,7 @@ set -as terminal-features 'xterm*:extkeys'
 
 ## Terminal limits
 
-Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal with the kitty keyboard protocol, `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
+Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal that reports modifyOtherKeys (see Testing your terminal), `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
 
 ## Related
 
