@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 )
@@ -40,5 +41,24 @@ func TestPruneRows(t *testing.T) {
 		if !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%s:\n got %+v\nwant %+v", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestPruneRowsLarge(t *testing.T) {
+	const n = 60000
+	rows := make([]Row, 0, n)
+	removed := make([]string, 0, n)
+	for i := range n {
+		rel := fmt.Sprintf("meadow/lantern%03d/harbor-%05d.dat", i%500, i)
+		rows = append(rows, Row{Kind: KindPrimaryOnly, PrimaryRel: rel})
+		removed = append(removed, rel)
+	}
+	if got := PruneRows(rows, removed, nil); len(got) != 0 {
+		t.Fatalf("left %d rows, want 0", len(got))
+	}
+	// A removed directory covers every row under it, and only those.
+	got := PruneRows(rows, []string{"meadow/lantern007"}, nil)
+	if want := n - n/500; len(got) != want {
+		t.Fatalf("left %d rows, want %d", len(got), want)
 	}
 }

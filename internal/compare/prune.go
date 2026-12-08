@@ -9,10 +9,11 @@ func PruneRows(rows []Row, primaryRemoved, secondaryRemoved []string) []Row {
 	if len(primaryRemoved) == 0 && len(secondaryRemoved) == 0 {
 		return rows
 	}
+	pSet, sSet := removedSet(primaryRemoved), removedSet(secondaryRemoved)
 	out := make([]Row, 0, len(rows))
 	for _, r := range rows {
-		pGone := r.PrimaryRel != "" && relRemoved(r.PrimaryRel, primaryRemoved)
-		sGone := r.SecondaryRel != "" && relRemoved(r.SecondaryRel, secondaryRemoved)
+		pGone := r.PrimaryRel != "" && covered(r.PrimaryRel, pSet)
+		sGone := r.SecondaryRel != "" && covered(r.SecondaryRel, sSet)
 		switch {
 		case !pGone && !sGone:
 		case (pGone || r.PrimaryRel == "") && (sGone || r.SecondaryRel == ""):
@@ -32,11 +33,24 @@ func PruneRows(rows []Row, primaryRemoved, secondaryRemoved []string) []Row {
 	return out
 }
 
-func relRemoved(rel string, removed []string) bool {
-	for _, r := range removed {
-		if rel == r || strings.HasPrefix(rel, r+"/") {
+func removedSet(rels []string) map[string]struct{} {
+	m := make(map[string]struct{}, len(rels))
+	for _, r := range rels {
+		m[r] = struct{}{}
+	}
+	return m
+}
+
+// covered reports whether rel or any of its ancestor directories is in removed.
+func covered(rel string, removed map[string]struct{}) bool {
+	for {
+		if _, ok := removed[rel]; ok {
 			return true
 		}
+		i := strings.LastIndexByte(rel, '/')
+		if i < 0 {
+			return false
+		}
+		rel = rel[:i]
 	}
-	return false
 }

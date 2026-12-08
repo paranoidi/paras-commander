@@ -234,7 +234,7 @@ func (h *Handler) ForgetPaths(paths []string) {
 	}
 	pRels, sRels := rels(snap.PrimaryRoot), rels(snap.SecondaryRoot)
 	h.session.Forget(pRels, sRels)
-	h.model.CompareSnapshot.Rows = comparepkg.PruneRows(snap.Rows, pRels, sRels)
+	h.model.CompareSnapshot = h.session.Snapshot()
 	h.ensureSelectionVisible(0)
 }
 
