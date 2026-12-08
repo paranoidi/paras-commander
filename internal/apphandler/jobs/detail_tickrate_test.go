@@ -7,6 +7,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -20,7 +21,7 @@ func (h tickrateHost) AdjustJobsThroughputChartColumnMS(d int) { *h.deltas = app
 
 // ActionFromKeyEvent mirrors the jobs overlay, which binds + / - to the rate-limit actions.
 func (tickrateHost) ActionFromKeyEvent(ev *tcell.EventKey) string {
-	switch ev.Rune() {
+	switch tcellshim.EventRune(ev) {
 	case '+':
 		return keymap.ActionJobsRateLimitIncrease
 	case '-':

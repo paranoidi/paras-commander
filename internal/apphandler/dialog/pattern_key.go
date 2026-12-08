@@ -4,6 +4,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -38,7 +39,7 @@ func HandlePatternDialogKey(p PatternKeys, event *tcell.EventKey) {
 	if *p.Focus != dialog.PatternInput {
 		return
 	}
-	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) && dialog.PatternAltIsMnemonic(event.Rune()) {
+	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) && dialog.PatternAltIsMnemonic(tcellshim.EventRune(event)) {
 		return
 	}
 	if p.PrefillPending != nil && *p.PrefillPending {

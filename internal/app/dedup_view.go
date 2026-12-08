@@ -8,6 +8,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -579,7 +580,7 @@ func (a *App) handleListFilterKey(c listFilterCtrl, event *tcell.EventKey) bool 
 	case tcell.KeyCtrlL:
 		c.ClearFilter()
 	case tcell.KeyRune: // filterRetainsKey / the caller only pass plain printable runes
-		c.AppendFilterRune(event.Rune())
+		c.AppendFilterRune(tcellshim.EventRune(event))
 	}
 	return true
 }

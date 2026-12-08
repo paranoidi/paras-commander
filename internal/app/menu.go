@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
@@ -70,7 +71,7 @@ func (a *App) handleMenuKey(event *tcell.EventKey) bool {
 		a.model.Menu.PulldownOpen = true
 		a.model.Menu.SelectedItem = firstSelectableMenuItem(menu.ActiveDefinitions(a.model.MenuDefinitions)[a.model.Menu.ActiveMenu])
 	case tcell.KeyRune:
-		if event.Modifiers() == tcell.ModNone && event.Rune() == '\x1b' {
+		if event.Modifiers() == tcell.ModNone && tcellshim.EventRune(event) == '\x1b' {
 			if a.model.Menu.PulldownOpen {
 				a.model.Menu.PulldownOpen = false
 			} else {
@@ -79,20 +80,20 @@ func (a *App) handleMenuKey(event *tcell.EventKey) bool {
 			break
 		}
 		if keymap.AltLetterModifiers(event.Modifiers()) {
-			if a.selectTopMenuShortcut(event.Rune()) {
+			if a.selectTopMenuShortcut(tcellshim.EventRune(event)) {
 				a.model.Menu.PulldownOpen = true
 				break
 			}
 		}
 		if a.model.Menu.PulldownOpen {
 			// Pulldown open: plain letters activate pulldown item shortcuts only.
-			if a.selectMenuShortcut(event.Rune()) {
+			if a.selectMenuShortcut(tcellshim.EventRune(event)) {
 				return a.activateMenuItem()
 			}
 		} else {
 			// Menu bar active (no pulldown): plain letters open the matching
 			// top menu's pulldown. Pulldown item shortcuts are not active here.
-			if a.openMenuByMenuBarLetter(event.Rune()) {
+			if a.openMenuByMenuBarLetter(tcellshim.EventRune(event)) {
 				a.model.Menu.PulldownOpen = true
 			}
 		}

@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
@@ -131,7 +132,7 @@ func (s *KeyTestDialogState) RecordExplained(ev *tcell.EventKey, now time.Time) 
 	case ev.Modifiers() != tcell.ModNone:
 	case ev.Key() == tcell.KeyEsc:
 		exitKey = "Esc"
-	case ev.Key() == tcell.KeyRune && ev.Rune() == 'q':
+	case ev.Key() == tcell.KeyRune && tcellshim.EventRune(ev) == 'q':
 		exitKey = "q"
 	}
 	if exitKey != "" && exitKey == s.ExitKey && now.Sub(s.ExitAt) < config.KeyTestExplainExitWindow {

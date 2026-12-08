@@ -6,6 +6,8 @@ import (
 	"unicode"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // TerminalProbe is one check of the Options "Test keyboard" dialog: a chord the user is asked to
@@ -119,8 +121,8 @@ func ExplainEvent(ev *tcell.EventKey) string {
 		mods = []string{"none"}
 	}
 	out := fmt.Sprintf("%-10s key=%s", ProbeReceived(ev), key)
-	if ev.Rune() != 0 {
-		out += fmt.Sprintf(" rune=%q", ev.Rune())
+	if tcellshim.EventRune(ev) != 0 {
+		out += fmt.Sprintf(" rune=%q", tcellshim.EventRune(ev))
 	}
 	return out + " mod=" + strings.Join(mods, "+")
 }

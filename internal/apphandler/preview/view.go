@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -306,7 +307,7 @@ func (h *Handler) HandleFilePreviewViewKey(event *tcell.EventKey) (quit bool) {
 		return false
 	}
 	if h.model.ViMotionMode && keymap.IsPlainPrintableRune(event) {
-		if id, ok := h.host.ActionForPreviewMenuKey(event.Rune()); ok {
+		if id, ok := h.host.ActionForPreviewMenuKey(tcellshim.EventRune(event)); ok {
 			return h.TryFilePreviewMenuAction(id)
 		}
 	}
@@ -432,7 +433,7 @@ func (h *Handler) handleFilePreviewScrollKey(event *tcell.EventKey) bool {
 		h.fullscreenPreviewScrollBy(step)
 		return true
 	case tcell.KeyRune:
-		if event.Rune() == ' ' {
+		if tcellshim.EventRune(event) == ' ' {
 			h.fullscreenPreviewScrollBy(step)
 			return true
 		}

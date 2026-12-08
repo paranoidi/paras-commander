@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // pos locates a widget: group/col/row for an item, plus cell >= 0 when it is a cell of a KindRow
@@ -323,7 +324,7 @@ func HandleMnemonic(spec Spec, focus *ID, ev *tcell.EventKey) (Event, bool) {
 		return Event{}, false
 	}
 	inInput := isInput(spec, cur)
-	r := unicode.ToLower(ev.Rune())
+	r := unicode.ToLower(tcellshim.EventRune(ev))
 	hit := func(id ID) (Event, bool) {
 		if !inInput {
 			*focus = id
@@ -399,11 +400,11 @@ func handleRune(spec Spec, focus *ID, inInput bool, ev *tcell.EventKey) (Event, 
 	if inInput {
 		return Event{}, false // plain letters and Space are text
 	}
-	if ev.Rune() == ' ' {
+	if tcellshim.EventRune(ev) == ' ' {
 		return activation(spec, *focus), true
 	}
 	if needsAlt(spec, inInput) {
 		return Event{}, false
 	}
-	return HandleMnemonic(spec, focus, tcell.NewEventKey(tcell.KeyRune, ev.Rune(), tcell.ModAlt))
+	return HandleMnemonic(spec, focus, tcell.NewEventKey(tcell.KeyRune, tcellshim.EventRune(ev), tcell.ModAlt))
 }

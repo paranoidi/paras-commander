@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestMenuDefinitionsHaveShortcutKeys(t *testing.T) {
@@ -674,7 +675,7 @@ func TestFunctionKeysJobsDetailViewTickrateKeysReplay(t *testing.T) {
 			continue
 		}
 		ev, ok := fk.Event()
-		if !ok || ev.Key() != tcell.KeyRune || string(ev.Rune()) != fk.KeyLabel {
+		if !ok || ev.Key() != tcell.KeyRune || string(tcellshim.EventRune(ev)) != fk.KeyLabel {
 			t.Fatalf("%q footer click event = %v, %v", fk.KeyLabel, ev, ok)
 		}
 	}

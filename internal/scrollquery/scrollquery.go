@@ -9,6 +9,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -92,7 +93,7 @@ func (e *Edit) applyAfterErase() {
 // IsDialogInputRune reports a printable rune suitable for dialog text fields.
 // Shifted punctuation (e.g. Shift+4 → '$') often arrives with ModShift; Alt/Ctrl are rejected.
 func IsDialogInputRune(event *tcell.EventKey) bool {
-	if event.Key() != tcell.KeyRune || !unicode.IsPrint(event.Rune()) {
+	if event.Key() != tcell.KeyRune || !unicode.IsPrint(tcellshim.EventRune(event)) {
 		return false
 	}
 	mod := event.Modifiers()
@@ -212,7 +213,7 @@ func HandleKey(dialogInputKeys *keymap.Map, ev *tcell.EventKey, inputFocused boo
 		return true
 	case tcell.KeyRune:
 		if IsDialogInputRune(ev) {
-			e.Q.InsertRune(ev.Rune())
+			e.Q.InsertRune(tcellshim.EventRune(ev))
 			e.Apply()
 			return true
 		}

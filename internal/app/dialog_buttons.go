@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // dispatchDialogButton runs the ui.input.dialog-ok / dialog-cancel chord in event against
@@ -16,9 +17,9 @@ func (a *App) dispatchDialogButton(event *tcell.EventKey) bool {
 		return false
 	}
 	id, hit := a.keys.DialogInput.Lookup(event)
-	if !hit && event.Key() == tcell.KeyRune && unicode.IsUpper(event.Rune()) {
+	if !hit && event.Key() == tcell.KeyRune && unicode.IsUpper(tcellshim.EventRune(event)) {
 		// Alt+Shift+O / Alt+Shift+C (caps lock) press OK / Cancel like their lowercase chord.
-		id, hit = a.keys.DialogInput.Lookup(tcell.NewEventKey(tcell.KeyRune, unicode.ToLower(event.Rune()), event.Modifiers()))
+		id, hit = a.keys.DialogInput.Lookup(tcell.NewEventKey(tcell.KeyRune, unicode.ToLower(tcellshim.EventRune(event)), event.Modifiers()))
 	}
 	if !hit || (id != keymap.ActionDialogOK && id != keymap.ActionDialogCancel) {
 		return false

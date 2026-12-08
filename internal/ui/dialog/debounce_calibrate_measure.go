@@ -10,6 +10,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DebounceCalibratePhase is the calibrate dialog UI phase.
@@ -38,10 +39,10 @@ func KeyFingerprint(ev *tcell.EventKey) (string, bool) {
 	case tcell.KeyUp, tcell.KeyDown, tcell.KeyLeft, tcell.KeyRight:
 		return fmt.Sprintf("key:%d", ev.Key()), true
 	case tcell.KeyRune:
-		if !unicode.IsPrint(ev.Rune()) {
+		if !unicode.IsPrint(tcellshim.EventRune(ev)) {
 			return "", false
 		}
-		return fmt.Sprintf("rune:%q", ev.Rune()), true
+		return fmt.Sprintf("rune:%q", tcellshim.EventRune(ev)), true
 	default:
 		return "", false
 	}

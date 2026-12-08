@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestCtrlQTerminalEncodings(t *testing.T) {
@@ -26,7 +28,7 @@ func TestCtrlQTerminalEncodings(t *testing.T) {
 		ev := c.ev
 		ch := CanonicalChord(EventChord(ev))
 		id, ok := m.Lookup(ev)
-		t.Logf("%s key=%d rune=%q mod=%v chord=%+v -> %q %v", c.name, ev.Key(), ev.Rune(), ev.Modifiers(), ch, id, ok)
+		t.Logf("%s key=%d rune=%q mod=%v chord=%+v -> %q %v", c.name, ev.Key(), tcellshim.EventRune(ev), ev.Modifiers(), ch, id, ok)
 		if !ok || id != ActionJobsAnswerBlocker {
 			t.Errorf("%s = %q %v, want jobs.answer-blocker", c.name, id, ok)
 		}

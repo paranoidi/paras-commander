@@ -5,6 +5,8 @@ import (
 	"unicode"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // EncodeKey translates a tcell key event into the byte sequence a real
@@ -19,11 +21,11 @@ func EncodeKey(ev *tcell.EventKey, appCursor bool) []byte {
 	switch ev.Key() {
 	case tcell.KeyRune:
 		if mod&tcell.ModCtrl != 0 {
-			if c, ok := ctrlRuneByte(ev.Rune()); ok {
+			if c, ok := ctrlRuneByte(tcellshim.EventRune(ev)); ok {
 				return withAlt(alt, c)
 			}
 		}
-		b := []byte(string(ev.Rune()))
+		b := []byte(string(tcellshim.EventRune(ev)))
 		if alt {
 			return append([]byte{0x1b}, b...)
 		}

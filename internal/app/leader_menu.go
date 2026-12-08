@@ -6,6 +6,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/app/helpkeys"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
@@ -280,7 +281,7 @@ func (a *App) dispatchLeaderLetterDirectFire(event *tcell.EventKey) bool {
 	if !a.model.ViMotionMode || !keymap.IsPlainPrintableRune(event) {
 		return false
 	}
-	actionID, ok := a.keys.ActionForLeaderKeyInView(event.Rune(), helpkeys.ViewMask(a.model.ViewMode))
+	actionID, ok := a.keys.ActionForLeaderKeyInView(tcellshim.EventRune(event), helpkeys.ViewMask(a.model.ViewMode))
 	if !ok {
 		return false
 	}
@@ -365,7 +366,7 @@ func (a *App) handleLeaderMenuKey(event *tcell.EventKey) bool {
 	backNav := st.Kind == ui.LeaderMenuUser || st.Kind == ui.LeaderMenuCopy
 	if backNav && a.model.ViMotionMode {
 		// An entry bound to h/j/k/l keeps its key; otherwise h acts as Left (usermenu.back).
-		if _, isEntry := ui.LeaderMenuIndexForKey(st.Items, event.Rune()); !isEntry {
+		if _, isEntry := ui.LeaderMenuIndexForKey(st.Items, tcellshim.EventRune(event)); !isEntry {
 			event = keymap.RemapViMotionKey(event)
 		}
 	}
@@ -400,7 +401,7 @@ func (a *App) handleLeaderMenuKey(event *tcell.EventKey) bool {
 		return false
 	case tcell.KeyRune:
 		if event.Modifiers()&(tcell.ModAlt|tcell.ModCtrl|tcell.ModMeta) == 0 {
-			if i, ok := ui.LeaderMenuIndexForKey(st.Items, event.Rune()); ok {
+			if i, ok := ui.LeaderMenuIndexForKey(st.Items, tcellshim.EventRune(event)); ok {
 				return a.activateLeaderMenu(i)
 			}
 		}

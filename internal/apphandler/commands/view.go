@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
@@ -282,7 +283,7 @@ func (h *Handler) HandleViewKey(event *tcell.EventKey) bool {
 		return false
 	}
 	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) {
-		if h.host.OpenMenuByShortcut(event.Rune()) {
+		if h.host.OpenMenuByShortcut(tcellshim.EventRune(event)) {
 			return false
 		}
 	}
@@ -297,7 +298,7 @@ func (h *Handler) HandleViewKey(event *tcell.EventKey) bool {
 		return false
 	}
 	if nextAction == "" && h.model.CommandsView.FocusPane == 0 && keymap.IsPlainPrintableRune(event) {
-		h.AppendFilterRune(event.Rune())
+		h.AppendFilterRune(tcellshim.EventRune(event))
 		return false
 	}
 

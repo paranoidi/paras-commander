@@ -17,6 +17,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -416,7 +417,7 @@ func (h *Handler) HandleJobsViewKey(event *tcell.EventKey) bool {
 		return false
 	}
 	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) {
-		if h.host.OpenMenuByShortcut(event.Rune()) {
+		if h.host.OpenMenuByShortcut(tcellshim.EventRune(event)) {
 			return false
 		}
 	}
@@ -443,7 +444,7 @@ func (h *Handler) HandleJobsViewKey(event *tcell.EventKey) bool {
 		return h.handleJobsConflictPaneKey(event)
 	}
 	if nextAction == "" && plainRune(event) && h.operationsFocused() {
-		h.typeOperationsRune(event.Rune())
+		h.typeOperationsRune(tcellshim.EventRune(event))
 		return false
 	}
 
@@ -461,7 +462,7 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 
 	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) {
 		if disk {
-			switch event.Rune() {
+			switch tcellshim.EventRune(event) {
 			case 'r', 'R':
 				h.submitJobsConflictDecision(jobs.DecisionRetry)
 				return false
@@ -471,7 +472,7 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 			}
 			return false
 		}
-		id, ok := ui.JobBlockerPanelMnemonic(sel, event.Rune())
+		id, ok := ui.JobBlockerPanelMnemonic(sel, tcellshim.EventRune(event))
 		switch {
 		case !ok:
 		case id == dialog.ConflictAdvanced:
@@ -554,7 +555,7 @@ func (h *Handler) handleJobsDetailPaneKey(event *tcell.EventKey) bool {
 	if !plainRune(event) {
 		return false
 	}
-	switch event.Rune() {
+	switch tcellshim.EventRune(event) {
 	case '+', '=':
 		h.host.AdjustJobsThroughputChartColumnMS(-config.ThroughputChartColumnMSLiveStep)
 	case '-', '_':
@@ -727,7 +728,7 @@ func (h *Handler) handleJobsMaximizedKey(event *tcell.EventKey) {
 		return
 	case tcell.KeyRune:
 		if plainRune(event) && h.operationsFocused() {
-			h.typeOperationsRune(event.Rune())
+			h.typeOperationsRune(tcellshim.EventRune(event))
 		}
 		return
 	}

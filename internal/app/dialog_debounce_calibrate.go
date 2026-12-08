@@ -8,6 +8,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -270,11 +271,11 @@ func handleDebounceCalibrateInputKey(event *tcell.EventKey, value *string, curso
 	case tcell.KeyEnd:
 		*cursor = utf8.RuneCountInString(*value)
 	case tcell.KeyRune:
-		if event.Modifiers() != tcell.ModNone || !unicode.IsDigit(event.Rune()) {
+		if event.Modifiers() != tcell.ModNone || !unicode.IsDigit(tcellshim.EventRune(event)) {
 			return
 		}
 		runes := []rune(*value)
-		runes = append(runes[:*cursor], append([]rune{event.Rune()}, runes[*cursor:]...)...)
+		runes = append(runes[:*cursor], append([]rune{tcellshim.EventRune(event)}, runes[*cursor:]...)...)
 		*value = string(runes)
 		*cursor++
 	}

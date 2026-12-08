@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobbridge"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -89,11 +90,11 @@ func (h *Handler) HandleTagKey(ev *tcell.EventKey) {
 // and Backspace trims it. It reports whether the key was one of them.
 func tagJumpKey(st *dialog.IndexTagGrid, ev *tcell.EventKey) bool {
 	switch {
-	case keymap.IsPlainPrintableRune(ev) && ev.Rune() == ' ':
+	case keymap.IsPlainPrintableRune(ev) && tcellshim.EventRune(ev) == ' ':
 		st.ToggleCursor()
 		st.ClearJump()
 	case keymap.IsPlainPrintableRune(ev):
-		st.TypeJump(ev.Rune())
+		st.TypeJump(tcellshim.EventRune(ev))
 	case st.JumpQuery == "":
 		return false
 	case ev.Key() == tcell.KeyUp && st.CanCycleJump():

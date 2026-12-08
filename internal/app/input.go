@@ -8,6 +8,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -1055,7 +1056,7 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 		// letter fires its action directly without opening the ":" menu first.
 		viMotionNav := false
 		if a.model.ViMotionMode && keymap.IsPlainPrintableRune(event) {
-			switch event.Rune() {
+			switch tcellshim.EventRune(event) {
 			case 'h':
 				resolvedAction = keymap.ActionNavParent
 				viMotionNav = true
@@ -1069,9 +1070,9 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 				resolvedAction = keymap.ActionNavOpenCurrent
 				viMotionNav = true
 			default:
-				actionID, ok := a.keys.ActionForLeaderKey(event.Rune())
+				actionID, ok := a.keys.ActionForLeaderKey(tcellshim.EventRune(event))
 				if a.stripFilterFocused() {
-					actionID, ok = a.keys.ActionForLeaderKeyInView(event.Rune(), keymap.HelpSelectedStrip)
+					actionID, ok = a.keys.ActionForLeaderKeyInView(tcellshim.EventRune(event), keymap.HelpSelectedStrip)
 				}
 				if ok {
 					quit := a.dispatchActionLikeKeyboardShortcut(actionID)
@@ -1097,7 +1098,7 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 			if a.model.ViewMode == ui.ViewBrowser && a.model.ActiveSubFocus == ui.SubFocusSelectedStrip {
 				return false, false
 			}
-			if a.openMenuByShortcut(event.Rune()) {
+			if a.openMenuByShortcut(tcellshim.EventRune(event)) {
 				a.render()
 				return false, true
 			}
@@ -1175,7 +1176,7 @@ func (a *App) quickFilterRetainsKey(event *tcell.EventKey, resolvedAction string
 		// Space is always filter text while typing, even though it's bound to
 		// panel.toggle-tree — otherwise a space in the query would expand/collapse
 		// the selected row and drop out of the filter.
-		if event.Rune() == ' ' {
+		if tcellshim.EventRune(event) == ' ' {
 			return true
 		}
 		return resolvedAction == ""
@@ -1237,7 +1238,7 @@ func (a *App) shouldHandleFilterKey(event *tcell.EventKey) bool {
 // filterRetainsKey reports whether an open quick filter f consumes event itself.
 func filterRetainsKey(f quickfilter.Filter, event *tcell.EventKey, global *keymap.Map) bool {
 	if keymap.IsPlainPrintableRune(event) {
-		if event.Rune() == ' ' {
+		if tcellshim.EventRune(event) == ' ' {
 			return true
 		}
 		if id, ok := global.Lookup(event); ok {
@@ -1552,7 +1553,7 @@ func (a *App) handleFilterKey(event *tcell.EventKey) {
 		activePanel.ClearFilter(viewportRows)
 	case tcell.KeyRune:
 		if keymap.IsPlainPrintableRune(event) {
-			activePanel.AppendFilterRune(event.Rune(), viewportRows)
+			activePanel.AppendFilterRune(tcellshim.EventRune(event), viewportRows)
 		}
 	}
 }
@@ -1592,7 +1593,7 @@ func (a *App) handleStripFilterKey(event *tcell.EventKey) {
 		p.ClearStripFilter(vr)
 	case tcell.KeyRune:
 		if keymap.IsPlainPrintableRune(event) {
-			p.AppendStripFilterRune(event.Rune(), vr)
+			p.AppendStripFilterRune(tcellshim.EventRune(event), vr)
 		}
 	}
 }
@@ -1662,7 +1663,7 @@ func viMotionSelectedStripKey(event *tcell.EventKey) (remapped *tcell.EventKey, 
 	if !keymap.IsPlainPrintableRune(event) {
 		return nil, false
 	}
-	switch event.Rune() {
+	switch tcellshim.EventRune(event) {
 	case 'j':
 		return tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), true
 	case 'k':

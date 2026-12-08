@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
-
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 )
 
 func key(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, 0, tcell.ModNone) }
@@ -592,7 +592,7 @@ func TestInputKeyContract(t *testing.T) {
 	for _, k := range unhandled {
 		f := ID("find")
 		if ev, ok := HandleKey(inputSpec(), &f, k); ok || ev != (Event{}) || f != "find" {
-			t.Errorf("%v %q: (focus %q, ev %+v, ok %v), want unhandled with focus kept", k.Key(), k.Rune(), f, ev, ok)
+			t.Errorf("%v %q: (focus %q, ev %+v, ok %v), want unhandled with focus kept", k.Key(), tcellshim.EventRune(k), f, ev, ok)
 		}
 	}
 	f := ID("repl")

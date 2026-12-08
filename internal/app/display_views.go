@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -38,5 +39,5 @@ func (a *App) tryOpenMenuByShortcut(event *tcell.EventKey) bool {
 	if event.Key() != tcell.KeyRune || !keymap.AltLetterModifiers(event.Modifiers()) {
 		return false
 	}
-	return a.openMenuByShortcut(event.Rune())
+	return a.openMenuByShortcut(tcellshim.EventRune(event))
 }

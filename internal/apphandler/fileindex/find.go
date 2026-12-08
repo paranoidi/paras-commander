@@ -17,6 +17,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -536,7 +537,7 @@ func (h *Handler) handleDepthKey(ev *tcell.EventKey) {
 		if ev.Modifiers() != tcell.ModNone {
 			return
 		}
-		switch r := ev.Rune(); {
+		switch r := tcellshim.EventRune(ev); {
 		case r >= '1' && r <= '9':
 			st.DepthInput = string(r)
 		case r == '0':

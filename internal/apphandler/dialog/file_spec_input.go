@@ -4,6 +4,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -144,7 +145,7 @@ func (h *Handler) handleFileDialogSpecKey(event *tcell.EventKey) bool {
 	if f != nil {
 		switch d.DialogType {
 		case dialog.FileDialogRename, dialog.FileDialogDuplicate, dialog.FileDialogMkdir:
-			if event.Key() == tcell.KeyRune && event.Rune() == ' ' {
+			if event.Key() == tcell.KeyRune && tcellshim.EventRune(event) == ' ' {
 				f.CommitPrefill() // Space extends the suggested name instead of replacing it
 			}
 		}

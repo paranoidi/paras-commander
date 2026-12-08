@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -44,7 +45,7 @@ func (a *App) handleWelcomeDialogKey(event *tcell.EventKey) {
 	spec := a.welcomeSpec()
 	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) {
 		for step, r := range dialog.WelcomeStepMnemonics {
-			if event.Rune() == r {
+			if tcellshim.EventRune(event) == r {
 				a.openWelcomeStep(step)
 				return
 			}

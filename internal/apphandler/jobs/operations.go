@@ -14,6 +14,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 	"github.com/paranoidi/paras-commander/internal/sched"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -397,7 +398,7 @@ func (h *Handler) handleOperationsFilterKey(event *tcell.EventKey) bool {
 		if !plainRune(event) {
 			return false
 		}
-		h.typeOperationsRune(event.Rune())
+		h.typeOperationsRune(tcellshim.EventRune(event))
 	default:
 		return false
 	}

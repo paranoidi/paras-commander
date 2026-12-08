@@ -3,6 +3,8 @@ package keymap
 import (
 	"github.com/gdamore/tcell/v2"
 	"unicode"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Chord is a single key chord (no multi-stroke sequences).
@@ -32,7 +34,7 @@ func AltLetterModifiers(m tcell.ModMask) bool {
 // distinguish plain Space/letter presses, e.g. a checkbox space-toggle, from Alt+space or
 // Ctrl+space chords, which never reach this check).
 func IsPlainPrintableRune(event *tcell.EventKey) bool {
-	return event.Key() == tcell.KeyRune && event.Modifiers() == tcell.ModNone && unicode.IsPrint(event.Rune())
+	return event.Key() == tcell.KeyRune && event.Modifiers() == tcell.ModNone && unicode.IsPrint(tcellshim.EventRune(event))
 }
 
 // RemapViMotionKey substitutes h/j/k/l plain-rune events for the equivalent arrow-key event
@@ -44,7 +46,7 @@ func RemapViMotionKey(event *tcell.EventKey) *tcell.EventKey {
 		return event
 	}
 	var target tcell.Key
-	switch event.Rune() {
+	switch tcellshim.EventRune(event) {
 	case 'h':
 		target = tcell.KeyLeft
 	case 'j':
@@ -70,7 +72,7 @@ func EventChord(ev *tcell.EventKey) Chord {
 		key = tcell.KeyBackspace
 	}
 	if key == tcell.KeyRune {
-		r := ev.Rune()
+		r := tcellshim.EventRune(ev)
 		// Kitty CSI-u reports Alt+Shift+n as 'n' + Shift, so fold Shift into the uppercase rune
 		// like ParseKey does. Ctrl chords keep Shift.
 		if mod&tcell.ModShift != 0 && mod&tcell.ModCtrl == 0 && unicode.IsLower(r) {

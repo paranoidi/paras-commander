@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/lineedit"
 )
@@ -276,7 +277,7 @@ func (f *FileDialogField) CommitPrefill() {
 // modifier or Shift only). Duplicated here rather than imported: scrollquery already imports
 // this package, so importing scrollquery back would cycle.
 func isDialogInputRune(ev *tcell.EventKey) bool {
-	if ev.Key() != tcell.KeyRune || !unicode.IsPrint(ev.Rune()) {
+	if ev.Key() != tcell.KeyRune || !unicode.IsPrint(tcellshim.EventRune(ev)) {
 		return false
 	}
 	mod := ev.Modifiers()
@@ -393,7 +394,7 @@ func HandleFileDialogFieldKey(ev *tcell.EventKey, f *FileDialogField, keysDialog
 		edited = true
 	case tcell.KeyRune:
 		if isDialogInputRune(ev) {
-			f.InsertRune(ev.Rune())
+			f.InsertRune(tcellshim.EventRune(ev))
 			edited = true
 		}
 	}

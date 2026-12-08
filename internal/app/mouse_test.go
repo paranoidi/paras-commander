@@ -15,6 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/statuscmds"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -346,7 +347,7 @@ func TestMouseFooterClickPressesKey(t *testing.T) {
 
 func TestFooterKeyEventFromBindingLabel(t *testing.T) {
 	ev, ok := menu.FunctionKey{KeyLabel: "M-o", Hint: "Open"}.Event()
-	if !ok || ev.Key() != tcell.KeyRune || ev.Rune() != 'o' || ev.Modifiers()&tcell.ModAlt == 0 {
+	if !ok || ev.Key() != tcell.KeyRune || tcellshim.EventRune(ev) != 'o' || ev.Modifiers()&tcell.ModAlt == 0 {
 		t.Fatalf("event = %v ok=%v want Alt+o", ev, ok)
 	}
 	ev, _ = menu.FunctionKey{Key: tcell.KeyUp, Mod: tcell.ModCtrl, KeyLabel: "C-up"}.Event()

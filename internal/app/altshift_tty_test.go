@@ -9,6 +9,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestRewriteAltShift(t *testing.T) {
@@ -80,7 +81,7 @@ func tcellKeyEvents(raw []byte) []*tcell.EventKey {
 // Alt+N for ESC N itself (gdamore/tcell#1242), the cue to drop the ESC N rewrite from rewriteAltShift.
 func TestTcellStillDropsBareEscN(t *testing.T) {
 	for _, k := range tcellKeyEvents([]byte("\x1bN")) {
-		if k.Key() == tcell.KeyRune && k.Rune() == 'N' {
+		if k.Key() == tcell.KeyRune && tcellshim.EventRune(k) == 'N' {
 			t.Fatalf("tcell now decodes ESC N as %v itself (gdamore/tcell#1242 fixed?): drop the ESC N rewrite "+
 				"in internal/app/altshift_tty.go and this test", k)
 		}
@@ -94,7 +95,7 @@ func TestTcellStillDropsBareEscO(t *testing.T) {
 	if got := tcellKeyEvents([]byte("\x1bO")); len(got) != 0 {
 		desc := make([]string, len(got))
 		for i, k := range got {
-			desc[i] = fmt.Sprintf("{key=%v rune=%q mod=%v}", k.Key(), k.Rune(), k.Modifiers())
+			desc[i] = fmt.Sprintf("{key=%v rune=%q mod=%v}", k.Key(), tcellshim.EventRune(k), k.Modifiers())
 		}
 		t.Fatalf(`tcell now handles a bare ESC O itself (it posted %d key event(s): %s), so the Alt+Shift+O workaround is probably obsolete.
 
@@ -124,7 +125,7 @@ func TestAltShiftNReachesBinding(t *testing.T) {
 func assertRewriteReachesBinding(t *testing.T, raw string, r rune, key string) {
 	t.Helper()
 	got := tcellKeyEvents(rewriteAltShift([]byte(raw)))
-	if len(got) != 1 || got[0].Key() != tcell.KeyRune || got[0].Rune() != r || got[0].Modifiers()&tcell.ModAlt == 0 {
+	if len(got) != 1 || got[0].Key() != tcell.KeyRune || tcellshim.EventRune(got[0]) != r || got[0].Modifiers()&tcell.ModAlt == 0 {
 		t.Fatalf("rewritten %q decoded to %v, want one Alt+%q key", raw, got, r)
 	}
 
