@@ -8,11 +8,11 @@ import (
 	"github.com/gdamore/tcell/v3/color"
 )
 
-// fakeQueueCap is the event queue capacity, matching tcell v2's SimulationScreen; tests rely on a full queue.
+// fakeQueueCap is the event queue capacity; it is small so tests can fill the queue.
 const fakeQueueCap = 10
 
 // fakeScreen is an in-memory tcell.Screen for tests: a cell grid plus an event queue, no
-// terminal. SetSize resizes synchronously and posts nothing, like v2's SimulationScreen.
+// terminal. SetSize resizes synchronously and posts nothing.
 type fakeScreen struct {
 	mu    sync.Mutex
 	cells tcell.CellBuffer

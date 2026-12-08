@@ -16,7 +16,7 @@ import (
 )
 
 // Render goldens for the small button/radio/checkbox dialogs. Each case draws one dialog on a
-// blank simulation screen and dumps the 16 screen rows around the vertical center (every rune
+// blank fake screen and dumps the 16 screen rows around the vertical center (every rune
 // and style), so a dialog that grows, shrinks or shifts shows up as a diff. Focus positions are
 // named by the per-dialog helpers below, which are the only code that knows how each state
 // encodes focus.

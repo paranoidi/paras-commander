@@ -25,8 +25,8 @@ type TerminalProbe struct {
 
 // TerminalProbes are the checks, in the order they are asked. The matching rule is ProbeMatches.
 var TerminalProbes = []TerminalProbe{
-	{Key: "C-m", Label: "Ctrl+M", Hint: "enable extended keys (CSI-u)"},
-	{Key: "C-1", Label: "Ctrl+1", Hint: "enable extended keys (CSI-u)"},
+	{Key: "C-m", Label: "Ctrl+M", Hint: "enable modifyOtherKeys"},
+	{Key: "C-1", Label: "Ctrl+1", Hint: "enable modifyOtherKeys"},
 	{Key: "M-o", Label: "Alt+O", Hint: "set Alt/Option to send Meta"},
 	{Key: "C-left", Label: "Ctrl+Left", Hint: "tmux: set extended-keys on"},
 	{Key: "S-F3", Label: "Shift+F3", Hint: "shifted F-keys not reported"},

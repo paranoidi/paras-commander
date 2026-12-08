@@ -17,12 +17,11 @@ type frameCell struct {
 
 // frameScreen hands tcell only each cell's final value for the frame.
 //
-// tcell's CellBuffer.Put marks a cell dirty (clearing its lastStr) whenever the cell's string
-// changes, even if it changes back before Show. Paint code that blanks an area with Fill and then
-// draws text over it therefore leaves every non-blank cell permanently dirty, and tcell re-emits
-// all of them on every frame. frameScreen collects SetContent calls and writes the last value of
-// each cell to the inner screen at flush time (Show, Sync and every read or direct write), so
-// tcell's diff sees real changes only and paint code may freely Fill then repaint.
+// It collects SetContent calls and writes the last value of each cell to the inner screen at
+// flush time (Show, Sync and every read or direct write), so paint code may freely Fill then
+// repaint. tcell v3 already diffs against the last flushed cell value and does not re-emit a cell
+// that was blanked and repainted with the same value (TestFrameScreenIdenticalFrameEmitsNothing),
+// so the single flush per frame is what remains of that role.
 //
 // frameScreen is also where the theme's base background is applied: SetStyle (which App.setStyles
 // calls with the theme's `bg` role) records its background, and every cell written with the default
@@ -31,8 +30,7 @@ type frameCell struct {
 // nothing. A base change repaints without a Sync: every frame rewrites every cell, and a cell whose
 // style changed is dirty to tcell's diff.
 //
-// No ColorNone handling is needed: tcell's Put merges ColorNone styles with the cell's previous
-// style, and this repo never uses tcell.ColorNone.
+// No ColorNone handling is needed: this repo never uses tcell.ColorNone.
 //
 // Only the UI goroutine paints, so there is no mutex. Other goroutines only call PostEvent, which
 // the embedded losslessScreen serves under its own mutex.

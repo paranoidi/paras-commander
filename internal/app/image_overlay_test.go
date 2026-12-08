@@ -130,7 +130,7 @@ func TestWriteImagePayloadUnderTmuxWrapsKittyChunksSeparately(t *testing.T) {
 
 // TestReconcilePlaceholderImageNilIsNoopOnEmptyState guards the early-out in
 // reconcilePlaceholderImage: clearing already-empty state must not touch the tty (verified
-// indirectly — SimulationScreen has no tty at all, so any attempted write would panic/error
+// indirectly — the tcelltest fake screen has no tty at all, so any attempted write would panic/error
 // rather than silently no-op, and this test would fail loudly if the early return were removed).
 func TestReconcilePlaceholderImageNilIsNoopOnEmptyState(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 24)
@@ -157,7 +157,7 @@ func (*fakeTty) NotifyResize(chan<- bool)              {}
 func (*fakeTty) WindowSize() (tcell.WindowSize, error) { return tcell.WindowSize{}, nil }
 
 // screenWithTty wraps a tcell.Screen and reports a fakeTty as available, since
-// the simulation screen's Tty() always returns (nil, false).
+// the fake screen's Tty() always returns (nil, false).
 type screenWithTty struct {
 	tcell.Screen
 	tty *fakeTty

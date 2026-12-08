@@ -78,7 +78,7 @@ func TestGitStatusLoadSurvivesSaturatedEventQueue(t *testing.T) {
 		t.Fatal("GitPending should stay true while the fetch is held")
 	}
 
-	saturateSimulationEventQueue(t, screen)
+	saturateEventQueue(t, screen)
 	close(block)
 	awaitOverflowed(t, screen)
 

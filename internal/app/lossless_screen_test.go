@@ -51,7 +51,7 @@ func pollData(t *testing.T, s tcell.Screen, n int) []any {
 
 func TestLosslessScreenDeliversEverythingPastTheQueue(t *testing.T) {
 	s, _ := newLossless(t)
-	const total = 50 // the simulation queue holds 10
+	const total = 50 // the fake screen queue holds 10
 	for i := 0; i < total; i++ {
 		if err := s.PostEvent(tcell.NewEventInterrupt(numbered{i})); err != nil {
 			t.Fatalf("PostEvent(%d) = %v", i, err)

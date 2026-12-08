@@ -27,7 +27,7 @@
 - `App.subshell` starts lazily on first `app.drop-to-shell` in the active panel dir and is dropped (`closeSubshell`) when the child exits; the next toggle starts fresh. `Run` defers `closeSubshell` so the child dies before `screen.Fini`.
 - `persistentShellToggle` returns false (one-shot fallback) when `[shell].command` is set, the platform is unsupported, or `subshell.Start` fails (warning toast).
 - After `RunVisible`, housekeeping mirrors `withTerminalReleased`: reset `lastScreenContentHash`, `HideCursor`, `render`. Job events posted while the shell is visible queue in tcell and process after Resume.
-- Tests: `newApp`/`testAppMinimal` set `Shell.Persistent = false` (a real PTY and `/dev/tty` break headless simulation screens); persistent-path tests live in `internal/subshell` (stub-shell PTY tests, bash/fish cd round-trips, busy refusal).
+- Tests: `newApp`/`testAppMinimal` set `Shell.Persistent = false` (a real PTY and `/dev/tty` break headless fake screens); persistent-path tests live in `internal/subshell` (stub-shell PTY tests, bash/fish cd round-trips, busy refusal).
 
 ## Embedded terminal panel
 

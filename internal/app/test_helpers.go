@@ -142,7 +142,7 @@ func loadTestTheme(t *testing.T) (*theme.Theme, config.Paths) {
 func testAppMinimal(t *testing.T) *App {
 	t.Helper()
 	app := newTestApp(t, newScreen(t, 80, 24), testOptions(t.TempDir()))
-	// The persistent subshell would grab a real PTY and /dev/tty under a simulation screen.
+	// The persistent subshell would grab a real PTY and /dev/tty under a fake screen.
 	app.config.Shell.Persistent = false
 	return app
 }
@@ -209,7 +209,7 @@ func settleStartupPanelListings(t *testing.T, app *App) {
 }
 
 // losslessSim is a test screen whose event queue behaves like production's: the embedded
-// simulation screen is raw (a 10-slot queue that drops when full), and posting and polling go
+// fake screen is raw (a 10-slot queue that drops when full), and posting and polling go
 // through a losslessScreen built around it.
 type losslessSim struct {
 	tcell.Screen
@@ -229,7 +229,7 @@ func newApp(t *testing.T, screen tcell.Screen, dir string) *App {
 	t.Helper()
 	app := newTestApp(t, screen, testOptions(dir))
 	app.config.UI.KeyRepeatDebounceMS = 0
-	// The persistent subshell would grab a real PTY and /dev/tty under a simulation screen.
+	// The persistent subshell would grab a real PTY and /dev/tty under a fake screen.
 	app.config.Shell.Persistent = false
 	// Registered after newTestApp's stopWorker cleanup, so LIFO order flushes before stopping.
 	t.Cleanup(func() {

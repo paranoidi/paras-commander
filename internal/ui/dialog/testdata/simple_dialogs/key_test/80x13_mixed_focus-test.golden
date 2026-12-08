@@ -2,7 +2,7 @@
                                                                                 
         ┌─────────────────────── Test keyboard ────────────────────────┐        
         │ * C-m      ok                                                ┃        
-        │ x C-1      received Enter: enable extended keys (CSI-u)      │        
+        │ x C-1      received Enter: enable modifyOtherKeys            │        
         │ - M-o      skipped                                           │        
         │ > C-left   waiting ...                                       │        
         ├──────────────────────────────────────────────────────────────┤        

@@ -141,7 +141,7 @@ func (f *fakeHost) ApplyPreviewStyle(name string) bool {
 	return true
 }
 
-// newTestHandler builds a Handler wired to a fakeHost and a simulation screen, for tests that
+// newTestHandler builds a Handler wired to a fakeHost and a fake screen, for tests that
 // exercise handler logic directly without a full *app.App.
 func newTestHandler(t *testing.T, w, h int) (*Handler, *fakeHost) {
 	t.Helper()

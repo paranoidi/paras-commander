@@ -1,8 +1,8 @@
 -- text --
                                                             
   ┌─────────────────── Test keyboard ────────────────────┐  
-  │ x C-m      received Enter: enable extended keys (CS… │  
-  │ x C-1      received 1: enable extended keys (CSI-u)  │  
+  │ x C-m      received Enter: enable modifyOtherKeys    │  
+  │ x C-1      received 1: enable modifyOtherKeys        │  
   │ * M-o      ok                                        │  
   │ - C-left   skipped                                   │  
   │ x S-F3     received F15: shifted F-keys not reported │  

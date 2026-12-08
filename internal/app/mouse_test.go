@@ -1276,7 +1276,7 @@ func TestCopyPreviewSelectionToast(t *testing.T) {
 	}
 }
 
-// mouseScreenText is everything painted on the app's simulation screen.
+// mouseScreenText is everything painted on the app's fake screen.
 func mouseScreenText(t *testing.T, a *App) string {
 	t.Helper()
 	screen := a.screen

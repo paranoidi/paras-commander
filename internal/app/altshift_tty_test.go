@@ -83,12 +83,24 @@ func tcellKeyEvents(t *testing.T, raw []byte, viaAltShift bool) []*tcell.EventKe
 	}
 	t.Cleanup(func() { go s.Fini() }) // Fini sleeps 50 ms right after Init
 	mt.SendRaw(raw)
-	time.Sleep(200 * time.Millisecond) // past tcell's ESC timeout
+	// tcell's ESC timeout is 50 ms (defaultEscapeTimeout). Wait up to 1 s for a key, then drain until the
+	// queue stays empty for 2x the timeout, so zero-event tripwires still outwait the timeout under -race.
+	const escTimeout = 50 * time.Millisecond
 	var out []*tcell.EventKey
-	for tcellshim.Pending(s) {
-		if k, ok := tcellshim.Poll(s).(*tcell.EventKey); ok {
-			out = append(out, k)
+	deadline := time.Now().Add(time.Second)
+	quietSince := time.Now()
+	for time.Now().Before(deadline) || len(out) > 0 {
+		if tcellshim.Pending(s) {
+			if k, ok := tcellshim.Poll(s).(*tcell.EventKey); ok {
+				out = append(out, k)
+			}
+			quietSince = time.Now()
+			continue
 		}
+		if len(out) > 0 && time.Since(quietSince) > 2*escTimeout {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 	return out
 }

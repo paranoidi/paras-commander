@@ -164,10 +164,10 @@ func TestAsyncLoadSchedulerAppliesFastResult(t *testing.T) {
 	}
 }
 
-// saturateSimulationEventQueue fills the 10-slot queue of the simulation screen under a
+// saturateEventQueue fills the 10-slot queue of the fake screen under a
 // newScreen screen, so a later PostEvent of the app lands in the lossless overflow. Callers must
 // drain leftover startup posts first.
-func saturateSimulationEventQueue(t *testing.T, screen tcell.Screen) {
+func saturateEventQueue(t *testing.T, screen tcell.Screen) {
 	t.Helper()
 	raw := screen.(losslessSim).Screen
 	for i := 0; i < 10; i++ {
@@ -181,7 +181,7 @@ func saturateSimulationEventQueue(t *testing.T, screen tcell.Screen) {
 }
 
 // awaitOverflowed waits until a post has had to wait in the lossless overflow because the raw
-// queue is full (see saturateSimulationEventQueue), so the drain that follows polls it out of there.
+// queue is full (see saturateEventQueue), so the drain that follows polls it out of there.
 func awaitOverflowed(t *testing.T, screen tcell.Screen) {
 	t.Helper()
 	l := screen.(losslessSim).l
@@ -208,7 +208,7 @@ func drainScreenInterrupts(app *App, screen tcell.Screen) {
 }
 
 // TestPanelAsyncLoadSurvivesSaturatedEventQueue is the characterizing test for dropped listing
-// completions: the simulation screen's 10-slot queue is filled, then the fetch finishes. The result must still
+// completions: the fake screen's 10-slot queue is filled, then the fetch finishes. The result must still
 // apply exactly once (ListingPending clears, path lands, OnDirectoryChange fires once).
 func TestPanelAsyncLoadSurvivesSaturatedEventQueue(t *testing.T) {
 	screen := newScreen(t, 80, 24)
@@ -246,7 +246,7 @@ func TestPanelAsyncLoadSurvivesSaturatedEventQueue(t *testing.T) {
 		t.Fatal("ListingPending should be true while the fetch is held")
 	}
 
-	saturateSimulationEventQueue(t, screen)
+	saturateEventQueue(t, screen)
 	close(block)
 	awaitOverflowed(t, screen)
 

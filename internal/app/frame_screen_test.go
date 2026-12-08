@@ -135,6 +135,24 @@ type captureTty struct {
 	vt.MockTerm
 	mu  sync.Mutex
 	out bytes.Buffer
+
+	// lifeMu orders Start after the previous input goroutine's Read: the mock emulator's Start rewrites
+	// a field Read loads on entry, and tcell gives no happens-before edge between them across Suspend/Resume.
+	// Suspend's Stop (before Resume's Start) wakes the blocked Read, so holding the lock in Read cannot
+	// deadlock Start.
+	lifeMu sync.Mutex
+}
+
+func (t *captureTty) Start() error {
+	t.lifeMu.Lock()
+	defer t.lifeMu.Unlock()
+	return t.MockTerm.Start()
+}
+
+func (t *captureTty) Read(p []byte) (int, error) {
+	t.lifeMu.Lock()
+	defer t.lifeMu.Unlock()
+	return t.MockTerm.Read(p)
 }
 
 func (t *captureTty) Write(p []byte) (int, error) {

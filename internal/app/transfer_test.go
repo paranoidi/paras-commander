@@ -1080,7 +1080,7 @@ func TestDuplicateWithFocusAfterSelectsAfterJob(t *testing.T) {
 
 	// Drain screen events continuously while the job runs (rather than in one big batch
 	// afterward): tcell's event queue is a bounded, non-blocking buffer (10 slots) that silently
-	// drops a PostEvent when full, and the job's own progress/completion events share that same
+	// drops a post when full, and the job's own progress/completion events share that same
 	// queue with our panel-async-load events — letting it fill up between big drain calls is what
 	// makes this flaky, not the async-load mechanism itself.
 	applied := false

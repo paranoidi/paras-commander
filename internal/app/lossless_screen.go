@@ -9,8 +9,8 @@ import (
 )
 
 // losslessScreen makes PostEvent lossless. A send on tcell's event queue is dropped when the queue
-// is full (256 slots on a terminal, 10 on the test fake screen); every payload posted here is a result or wake nothing sends again, and a
-// coalescer whose wake was dropped stays pending forever. Events that do not fit wait in overflow
+// is full (128 slots on a terminal, 10 on the tcelltest fake screen); every payload posted here is
+// a result or wake nothing sends again, and a coalescer whose wake was dropped stays pending forever. Events that do not fit wait in overflow
 // and move into the queue as the event loop polls. Neither method blocks, so both are safe from
 // the event loop itself.
 //

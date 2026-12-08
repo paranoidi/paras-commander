@@ -484,7 +484,7 @@ func TestDrawCompareViewActiveHashingIconIsGreen(t *testing.T) {
 	drawCompareView(screen, layout, view, compareViewData{Snap: snap, Rows: rows}, styles, false, "", SplitHorizontal)
 
 	wantFG, _, _ := tcellshim.StyleParts(styles.CompareHashing)
-	// Pending disk icon is a Nerd Font private-use rune; the simulation screen often
+	// Pending disk icon is a Nerd Font private-use rune; the fake screen often
 	// reports it as a space cell — read the status column origin directly.
 	_, activeStyle, _ := screen.Get(statusX, lineY)
 	activeFG, _, _ := tcellshim.StyleParts(activeStyle)

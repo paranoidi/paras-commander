@@ -445,7 +445,7 @@ func TestCarouselSnapshotSurvivesSaturatedEventQueue(t *testing.T) {
 		t.Fatal("parent cache should be invalid while the fetch is held")
 	}
 
-	saturateSimulationEventQueue(t, screen)
+	saturateEventQueue(t, screen)
 	close(block)
 	awaitOverflowed(t, screen)
 
