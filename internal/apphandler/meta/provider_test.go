@@ -17,6 +17,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/metacmds"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -47,11 +48,7 @@ func pumpWakes(t *testing.T, screen tcell.Screen, h *Handler, panelID int) (wake
 
 func providerFixture(t *testing.T, p *metacmds.Provider) (tcell.Screen, *Handler, *panel.State, []localfs.Entry) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	dir := t.TempDir()
 	entries := []localfs.Entry{
 		{Name: "harbor.txt", Path: filepath.Join(dir, "harbor.txt"), Type: localfs.EntryFile},
@@ -197,11 +194,7 @@ func TestWithProvidersKeepsProvidersWithoutMetaFile(t *testing.T) {
 // sub-directories orchard and meadow, each with files. Nothing is expanded yet.
 func treeFixture(t *testing.T, defs ...*metacmds.Provider) (tcell.Screen, *Handler, *panel.State, string) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	root := t.TempDir()
 	for _, f := range []string{"orchard/willow.txt", "orchard/birch.txt", "meadow/clover.txt"} {
 		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(f)), 0o755); err != nil {

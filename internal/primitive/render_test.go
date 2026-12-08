@@ -26,12 +26,7 @@ func TestTruncateMiddlePreservesBothEnds(t *testing.T) {
 }
 
 func TestTextPadsRemainingCells(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 2)
+	screen := tcelltest.NewScreen(t, 10, 2)
 
 	Text(screen, 0, 0, 5, "go", tcell.StyleDefault)
 
@@ -41,12 +36,7 @@ func TestTextPadsRemainingCells(t *testing.T) {
 }
 
 func TestTextUsesTerminalCellWidth(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	Text(screen, 0, 0, 4, "中中", tcell.StyleDefault)
 	if got := tcelltest.TextAt(screen, 0, 0, 4); got != "中中" {
@@ -66,12 +56,7 @@ func TestTextUsesTerminalCellWidth(t *testing.T) {
 }
 
 func TestStyledTextHighlightsByRuneIndex(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(8, 2)
+	screen := tcelltest.NewScreen(t, 8, 2)
 
 	hi := tcell.StyleDefault.Bold(true)
 	StyledText(screen, 0, 0, 6, "中AB", tcell.StyleDefault, []Span{{Start: 0, End: 1, Style: hi}})
@@ -90,12 +75,7 @@ func TestStyledTextHighlightsByRuneIndex(t *testing.T) {
 }
 
 func TestTextCombiningMarkStaysOnOneCell(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(6, 2)
+	screen := tcelltest.NewScreen(t, 6, 2)
 
 	Text(screen, 0, 0, 4, "e\u0301X", tcell.StyleDefault)
 	main, _, width := screen.Get(0, 0)
@@ -108,12 +88,7 @@ func TestTextCombiningMarkStaysOnOneCell(t *testing.T) {
 }
 
 func TestBoxDrawsCorners(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(5, 4)
+	screen := tcelltest.NewScreen(t, 5, 4)
 
 	Box(screen, Rect{X: 1, Y: 1, Width: 3, Height: 2}, tcell.StyleDefault, SharpBorder)
 

@@ -6,15 +6,12 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
 func TestDevMenuShowInfoToast(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init: %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	styles, paths := loadTestTheme(t)
 	app := newTestApp(t, screen, Options{

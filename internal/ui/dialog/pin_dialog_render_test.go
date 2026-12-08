@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
@@ -15,12 +15,7 @@ import (
 )
 
 func TestDrawPinDialogSmoke(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	items := []PinDialogItem{
@@ -61,12 +56,7 @@ func TestDrawPinDialogSmoke(t *testing.T) {
 }
 
 func TestDrawPinDialogSmokeEmptyList(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PinDialogState{Open: true}
@@ -120,12 +110,7 @@ func TestDrawPinDialogScrollbarOnOverflow(t *testing.T) {
 	}
 	state := PinDialogState{Ranked: ranked}
 	render := func(sb uiscrollbar.Style) string {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		defer screen.Fini()
-		screen.SetSize(80, 24)
+		screen := tcelltest.NewScreen(t, 80, 24)
 		DrawPinDialog(screen, geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{}), state, items, theme.Default(), sb)
 		var b strings.Builder
 		for y := 0; y < 24; y++ {

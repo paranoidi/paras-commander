@@ -2,12 +2,13 @@ package dialog
 
 import (
 	"fmt"
-	"github.com/paranoidi/paras-commander/internal/columnprofile"
-	"github.com/paranoidi/paras-commander/internal/panel"
-	"github.com/paranoidi/paras-commander/internal/search"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/paranoidi/paras-commander/internal/columnprofile"
+	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/search"
 
 	"github.com/gdamore/tcell/v2"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
@@ -34,12 +35,7 @@ var goldenBandRows = map[string]int{}
 
 func dumpDialogBand(t *testing.T, c simpleGolden, rows int) string {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(c.w, c.h)
+	screen := tcelltest.NewScreen(t, c.w, c.h)
 	c.draw(screen, Layout{Width: c.w, Height: c.h})
 	screen.Show()
 	top := max(c.h/2-rows/2, 0)

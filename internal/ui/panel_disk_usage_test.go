@@ -4,9 +4,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -138,13 +138,8 @@ func TestMenuBarRightTailJobsAttentionPaddingAndSpinnerGap(t *testing.T) {
 		t.Fatalf("padded attention has %d runes, want 17", len(paddedRunes))
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width = 120
-	screen.SetSize(width, 12)
+	screen := tcelltest.NewScreen(t, width, 12)
 
 	styles := theme.Default()
 	drawMenuBarRightTail(screen, Rect{X: 0, Y: 0, Width: width, Height: 1},

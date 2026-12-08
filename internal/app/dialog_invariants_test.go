@@ -96,7 +96,7 @@ func checkDialogInvariants(t *testing.T, app *App) {
 	}
 
 	// Labels are drawn where the spec places them, and a press there targets the widget.
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	for _, pi := range p.Items {
 		if pi.ID == "" || !focusable[pi.ID] || pi.Rect.Width <= 0 || pi.Rect.Y >= p.ContentBottom && pi.Rect.Y < p.ButtonY {
 			continue
@@ -124,7 +124,7 @@ func checkDialogInvariants(t *testing.T, app *App) {
 
 // coveredByCompletion reports whether a path-completion dropdown, painted over the dialog after
 // the spec, covers part of r.
-func coveredByCompletion(app *App, screen tcell.SimulationScreen, r dlg.Rect) bool {
+func coveredByCompletion(app *App, screen tcell.Screen, r dlg.Rect) bool {
 	var dropdown []tcell.Color
 	for _, st := range []tcell.Style{app.styles.DialogCompletionItem, app.styles.DialogCompletionItemSelected} {
 		_, bg, _ := st.Decompose()

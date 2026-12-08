@@ -151,13 +151,13 @@ func TestFileIndexMenuOpensOnLessThanAndRunsLetter(t *testing.T) {
 
 // fileIndexApp builds an app whose cwd holds harbor.txt and meadow.txt, both recorded in a temp
 // index the app is configured to use.
-func fileIndexApp(t *testing.T) (*App, tcell.SimulationScreen, string, string) {
+func fileIndexApp(t *testing.T) (*App, tcell.Screen, string, string) {
 	t.Helper()
 	return fileIndexAppWith(t, nil)
 }
 
 // fileIndexAppWith is fileIndexApp with tune applied to the options before the app is built.
-func fileIndexAppWith(t *testing.T, tune func(*Options)) (*App, tcell.SimulationScreen, string, string) {
+func fileIndexAppWith(t *testing.T, tune func(*Options)) (*App, tcell.Screen, string, string) {
 	t.Helper()
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -196,7 +196,7 @@ func fileIndexAppWith(t *testing.T, tune func(*Options)) (*App, tcell.Simulation
 }
 
 // waitTagPrompt lands the tag prompt, which opens once the index check comes back.
-func waitTagPrompt(t *testing.T, a *App, screen tcell.SimulationScreen) {
+func waitTagPrompt(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		return a.model.IndexTagsDialog.Open
@@ -744,7 +744,7 @@ func TestFileIndexScanClearsSelection(t *testing.T) {
 }
 
 // openIndexFind browses the app's directory through fileindex:// and opens the find dialog there.
-func openIndexFind(t *testing.T, a *App, screen tcell.SimulationScreen, dir string) {
+func openIndexFind(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	t.Helper()
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
@@ -755,7 +755,7 @@ func openIndexFind(t *testing.T, a *App, screen tcell.SimulationScreen, dir stri
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.IndexFindDialog.Open })
 }
 
-func typeIndexFindQuery(t *testing.T, a *App, screen tcell.SimulationScreen, query string, want int) {
+func typeIndexFindQuery(t *testing.T, a *App, screen tcell.Screen, query string, want int) {
 	t.Helper()
 	for _, r := range query {
 		a.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
@@ -1075,7 +1075,7 @@ func TestFileIndexDirSizeFromIndex(t *testing.T) {
 }
 
 // browseWith turns the overlay on for the active panel and waits for its listing.
-func browseWith(t *testing.T, a *App, screen tcell.SimulationScreen) {
+func browseWith(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	a.dispatch(keymap.ActionFileIndexBrowseWith)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
@@ -1253,7 +1253,7 @@ func TestFileIndexGhostRowRefusesCopyAndDeletesFromIndex(t *testing.T) {
 
 // openIndexedParent browses the parent of the fixture directory with fileindex, recording the
 // drift requests the panel makes.
-func openIndexedParent(t *testing.T, a *App, screen tcell.SimulationScreen, dir string, reqs *[]panel.IndexDriftRequest) {
+func openIndexedParent(t *testing.T, a *App, screen tcell.Screen, dir string, reqs *[]panel.IndexDriftRequest) {
 	t.Helper()
 	p := a.focusedPanel()
 	p.ScheduleIndexDrift = func(r panel.IndexDriftRequest) bool { *reqs = append(*reqs, r); return true }
@@ -1360,13 +1360,13 @@ func TestFileIndexMenuSetsLegendOtherMenusDoNot(t *testing.T) {
 
 // copiesApp is an app whose cwd holds harbor.txt and thistle.txt, with meadow/harbor.txt a copy
 // of the first, all fully hashed in the index.
-func copiesApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
+func copiesApp(t *testing.T) (*App, tcell.Screen, string) {
 	t.Helper()
 	return copiesAppWith(t, "meadow/harbor.txt")
 }
 
 // copiesAppWith is copiesApp with harbor.txt copied to each of copies (paths below the cwd).
-func copiesAppWith(t *testing.T, copies ...string) (*App, tcell.SimulationScreen, string) {
+func copiesAppWith(t *testing.T, copies ...string) (*App, tcell.Screen, string) {
 	t.Helper()
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -1436,7 +1436,7 @@ func TestFileIndexCopiesMessages(t *testing.T) {
 }
 
 // openIndexPanel shows dir as a fileindex:// panel.
-func openIndexPanel(t *testing.T, a *App, screen tcell.SimulationScreen, dir string) {
+func openIndexPanel(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	t.Helper()
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
@@ -1694,7 +1694,7 @@ func lastTask(t *testing.T, a *App) *jobs.Task {
 }
 
 // differencesApp is a fileIndexApp whose index differs from disk by one missing and one new file.
-func differencesApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
+func differencesApp(t *testing.T) (*App, tcell.Screen, string) {
 	t.Helper()
 	a, screen, dir, _ := fileIndexApp(t)
 	rescan(t, a, dir)
@@ -1810,7 +1810,7 @@ func TestFileIndexReportDifferencesAlwaysShowsEmptyAndErrors(t *testing.T) {
 
 // waitingReport holds the differences lease with a blocker task, requests a report and waits until
 // its job is queued behind the blocker. It returns the report's task and job id.
-func waitingReport(t *testing.T, a *App, screen tcell.SimulationScreen) (*jobs.Task, string) {
+func waitingReport(t *testing.T, a *App, screen tcell.Screen) (*jobs.Task, string) {
 	t.Helper()
 	started, release := make(chan struct{}), make(chan struct{})
 	t.Cleanup(func() { close(release) })
@@ -1959,7 +1959,7 @@ func TestFileIndexReportDifferencesCanceledShowsNothing(t *testing.T) {
 
 // openCopiesPicker opens the file picker over harbor.txt's one copy (in meadow/), as the differences
 // report opens it, on the focused panel's kind of path.
-func openCopiesPicker(t *testing.T, a *App, _ tcell.SimulationScreen) {
+func openCopiesPicker(t *testing.T, a *App, _ tcell.Screen) {
 	t.Helper()
 	cursorTo(t, a, "harbor.txt")
 	p := a.focusedPanel()
@@ -2075,14 +2075,10 @@ func TestFilePickerPins(t *testing.T) {
 		a.render()
 		screen.Show()
 		w, h := screen.Size()
-		cells, _, _ := screen.GetContents()
 		found := false
 		for y := range h {
-			var row strings.Builder
-			for x := range w {
-				row.WriteString(string(cells[y*w+x].Runes))
-			}
-			found = found || (strings.Contains(row.String(), "harbor.txt") && strings.ContainsRune(row.String(), a.styles.IconPinRune()) && strings.Contains(row.String(), "meadow"))
+			row := screenLine(screen, y, w)
+			found = found || (strings.Contains(row, "harbor.txt") && strings.ContainsRune(row, a.styles.IconPinRune()) && strings.Contains(row, "meadow"))
 		}
 		if !found {
 			t.Fatalf("onIndex=%v: pinned row shows no pin mark", onIndex)

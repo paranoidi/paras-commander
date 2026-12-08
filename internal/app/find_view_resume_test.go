@@ -7,6 +7,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -19,12 +20,7 @@ func TestFindViewResumesFindAfterViewerCloses(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, testOptions(root))
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
@@ -84,12 +80,7 @@ func TestFindKeyParksAndRestoresFind(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, testOptions(root))
 	ctrlF := tcell.NewEventKey(tcell.KeyCtrlF, 'f', tcell.ModCtrl)
 	app.handleKey(ctrlF)
@@ -121,12 +112,7 @@ func TestFindElsewhereAsksRestoreOrNew(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "harbor.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, testOptions(root))
 	st := &app.model.FindDialog
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)

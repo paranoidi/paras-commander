@@ -109,7 +109,7 @@ func TestCarouselMouseParentClickNavigatesToParent(t *testing.T) {
 	app.render()
 	x, y := carouselRowCell(t, app, 0, 2)
 	click(app, x, y, tcell.Button1)
-	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 2*time.Second, func() bool {
+	drainInterruptEventsUntil(t, app, app.screen, 2*time.Second, func() bool {
 		return app.model.Primary.PathString() == root
 	})
 	if got := app.model.Primary.PathString(); got != root {

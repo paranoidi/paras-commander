@@ -10,18 +10,14 @@ import (
 	"github.com/gdamore/tcell/v2"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 )
 
 func TestDrawDedupProgressDialogHashBarAndLabel(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	layout := Layout{Width: 80, Height: 24}
@@ -97,12 +93,7 @@ func TestDrawDedupProgressDialogHashBarAndLabel(t *testing.T) {
 }
 
 func TestDrawDedupProgressDialogWalkingStatus(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	layout := Layout{Width: 80, Height: 24}
@@ -158,10 +149,7 @@ func TestDrawDedupHashProgressBarFullWidth(t *testing.T) {
 
 	measure := func(t *testing.T, current string) (screen tcell.Screen, rect draw.Rect, barY, fillCols, trackCols int, lastChar rune) {
 		t.Helper()
-		screen = tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init() error = %v", err)
-		}
+		screen = tcelltest.NewScreen(t, 80, 25)
 		t.Cleanup(func() { screen.Fini() })
 		screen.SetSize(80, 24)
 
@@ -240,12 +228,7 @@ func TestDrawDedupHashProgressBarFullWidth(t *testing.T) {
 func TestDedupProgressTrackLabelBackgroundMatch(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	layout := Layout{Width: 80, Height: 24}
 	snap := comparepkg.DedupSnapshot{
@@ -316,12 +299,7 @@ func TestDedupBarFilledCols(t *testing.T) {
 }
 
 func TestDrawDedupProgressDialogPerFileBar(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	layout := Layout{Width: 80, Height: 24}
@@ -385,12 +363,7 @@ func cellTextAt(screen tcell.Screen, x, y, w int) string {
 }
 
 func TestDrawDedupProgressDialogHashingShowsETA(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	layout := Layout{Width: 80, Height: 24}
 	snap := comparepkg.DedupSnapshot{

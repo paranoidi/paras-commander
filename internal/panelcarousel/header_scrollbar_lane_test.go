@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
@@ -15,11 +15,7 @@ import (
 
 func TestCarouselHeaderFillsScrollbarLane(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	entries := make([]localfs.Entry, 40)
 	for i := range entries {

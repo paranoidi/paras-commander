@@ -208,13 +208,8 @@ func TestDrawPanelBottomIndicatorsJobWriteOnPhysicalRight(t *testing.T) {
 
 	for _, panelID := range []int{PrimaryPanel, SecondaryPanel} {
 		t.Run(fmt.Sprintf("panel_%d", panelID), func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init: %v", err)
-			}
-			defer screen.Fini()
 			const width, height = 40, 8
-			screen.SetSize(width, height)
+			screen := tcelltest.NewScreen(t, width, height)
 			rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 			ctx := PanelBottomIndicatorContext{
 				PanelID:                panelID,
@@ -260,13 +255,8 @@ func entryCountTestState(files, dirs int, words ...string) panel.State {
 // entryCountBottomRow draws the bottom row of a panel and returns it (interior columns only).
 func entryCountBottomRow(t *testing.T, width int, panelID int, mutate func(*PanelBottomIndicatorContext)) string {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
 	const height = 8
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 	styles := theme.Default()
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	primitive.Box(screen, primitive.Rect(rect), styles.PanelActiveFrame, primitive.SharpBorder)

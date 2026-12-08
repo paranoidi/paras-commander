@@ -8,11 +8,12 @@ import (
 	"github.com/paranoidi/paras-commander/internal/oplog"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
-func screenRowText(screen tcell.SimulationScreen, rect Rect, y int) string {
+func screenRowText(screen tcell.Screen, rect Rect, y int) string {
 	var b strings.Builder
 	for x := rect.X; x < rect.X+rect.Width; x++ {
 		ch, _, _ := screen.Get(x, y)
@@ -24,14 +25,9 @@ func screenRowText(screen tcell.SimulationScreen, rect Rect, y int) string {
 	return b.String()
 }
 
-func newOpsScreen(t *testing.T) tcell.SimulationScreen {
+func newOpsScreen(t *testing.T) tcell.Screen {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(70, 10)
+	screen := tcelltest.NewScreen(t, 70, 10)
 	return screen
 }
 

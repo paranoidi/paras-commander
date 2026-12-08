@@ -9,6 +9,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
@@ -18,12 +19,7 @@ func TestDispatchMovesOnlyActivePanel(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "a.txt"))
 	writeFile(t, filepath.Join(dir, "b.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -50,12 +46,7 @@ func TestDispatchMovesOnlyActivePanel(t *testing.T) {
 
 func TestHideInactivePanelToggleAndTabShow(t *testing.T) {
 	dir := t.TempDir()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -88,12 +79,7 @@ func TestDispatchTogglesSelectionOnlyInActivePanel(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "a.txt"))
 	writeFile(t, filepath.Join(dir, "b.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -129,12 +115,7 @@ func TestMenuInputUsesMenuStateInsteadOfPanelNavigation(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "a.txt"))
 	writeFile(t, filepath.Join(dir, "b.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -196,12 +177,7 @@ func TestLeftMenuToggleHiddenIsGlobal(t *testing.T) {
 	writeFile(t, filepath.Join(dir, ".hidden"))
 	writeFile(t, filepath.Join(dir, "visible.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 	app.model.ActivePanel = ui.SecondaryPanel
@@ -242,12 +218,7 @@ func TestToggleHiddenConvergesDivergedPanels(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "visible.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -494,7 +465,7 @@ func TestOpenInOtherPanelKeepsCursorWhenAlreadyThere(t *testing.T) {
 	}
 }
 
-func navigatePanelIntoDir(t *testing.T, app *App, screen tcell.SimulationScreen, panelID int, name string) {
+func navigatePanelIntoDir(t *testing.T, app *App, screen tcell.Screen, panelID int, name string) {
 	t.Helper()
 	p := app.panelByID(panelID)
 	selectPanelEntryByName(t, p, name)

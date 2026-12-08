@@ -4,15 +4,13 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
-	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
 // swapApp builds an app with two distinct panel directories and carousel autohide on.
@@ -26,7 +24,7 @@ func swapApp(t *testing.T) *App {
 			t.Fatalf("Mkdir: %v", err)
 		}
 	}
-	screen := uitest.Screen(t, 120, 30)
+	screen := tcelltest.NewScreen(t, 120, 30)
 	opts := testOptions(root)
 	opts.Config.Carousel.AutohideInactivePanel = true
 	opts.Config.Shell.Persistent = false
@@ -152,13 +150,12 @@ func TestForcedQuickViewOrderRenderUnchanged(t *testing.T) {
 			legacy.SwapPanes = snap.EffectiveSwapPanes()
 			legacy.CarouselQuickViewOrdering = false
 
-			render := func(m ui.Model) []tcell.SimCell {
-				screen := uitest.Screen(t, 120, 30)
+			render := func(m ui.Model) string {
+				screen := tcelltest.NewScreen(t, 120, 30)
 				ui.Render(screen, m, &app.styles)
-				cells, _, _ := screen.GetContents()
-				return append([]tcell.SimCell(nil), cells...)
+				return tcelltest.DumpRect(screen, 0, 0, 120, 30)
 			}
-			if !reflect.DeepEqual(render(snap), render(legacy)) {
+			if render(snap) != render(legacy) {
 				t.Errorf("driver=%d prefer=%v: render differs from the effective-swap snapshot", driver, prefer)
 			}
 			if got := drawnFirst(app); got != driver {

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
@@ -15,12 +15,7 @@ import (
 )
 
 func TestDrawPathPickerDialogSmoke(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
@@ -47,12 +42,7 @@ func TestDrawPathPickerDialogSmoke(t *testing.T) {
 }
 
 func TestDrawPathPickerDialogInvalidPathRowStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
@@ -95,12 +85,7 @@ func TestDrawPathPickerDialogInvalidPathRowStyle(t *testing.T) {
 }
 
 func TestDrawPathPickerDialogShowsPinIconOnlyForPinnedRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
@@ -171,12 +156,7 @@ func TestDrawPathPickerDialogScrollbarOnOverflow(t *testing.T) {
 	}
 	state := PathPickerState{Open: true, Title: "Bookmarks", Items: items, Ranked: ranked}
 	render := func(sb uiscrollbar.Style) string {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		defer screen.Fini()
-		screen.SetSize(80, 24)
+		screen := tcelltest.NewScreen(t, 80, 24)
 		DrawPathPickerDialog(screen, geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{}), state, theme.Default(), sb, nil)
 		var b strings.Builder
 		for y := 0; y < 24; y++ {

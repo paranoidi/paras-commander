@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -15,12 +14,7 @@ import (
 // TestDrawMassRenameDialogShowsBangPrefixedNameAsPreviewRow guards against treating
 // basenames that start with '!' as compute-error banners (they are legitimate names).
 func TestDrawMassRenameDialogShowsBangPrefixedNameAsPreviewRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 40)
+	screen := tcelltest.NewScreen(t, 80, 40)
 
 	state := FileDialogState{
 		Open:       true,
@@ -54,12 +48,7 @@ func TestDrawMassRenameDialogShowsBangPrefixedNameAsPreviewRow(t *testing.T) {
 // TestDrawMassRenameDialogShowsComputeError verifies MassRenameComputeError paints as a
 // full-width warning instead of being encoded into a Before row with a '!' prefix.
 func TestDrawMassRenameDialogShowsComputeError(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 40)
+	screen := tcelltest.NewScreen(t, 80, 40)
 
 	const errMsg = "no files to rename"
 	state := FileDialogState{
@@ -84,12 +73,7 @@ func TestDrawMassRenameDialogShowsComputeError(t *testing.T) {
 }
 
 func TestDrawMassRenameDialogLastItemVisible(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 40)
+	screen := tcelltest.NewScreen(t, 80, 40)
 
 	before := []string{"apple.txt", "banana.txt", "cherry.txt", "delta.txt", "echo.txt"}
 	after := make([]string, len(before))
@@ -146,11 +130,7 @@ func TestMassRenamePreviewHeightMatchesRenderedRows(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
+			screen := tcelltest.NewScreen(t, 80, 25)
 			screen.SetSize(80, 24) // short enough that the dialog clamps
 
 			state := tc.state
@@ -181,12 +161,7 @@ func TestMassRenamePreviewHeightMatchesRenderedRows(t *testing.T) {
 }
 
 func TestDrawMassRenameDialogPatternLabelShowsMatchCount(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 40)
+	screen := tcelltest.NewScreen(t, 80, 40)
 
 	state := FileDialogState{
 		Open:       true,
@@ -213,12 +188,7 @@ func TestDrawMassRenameDialogPatternLabelShowsMatchCount(t *testing.T) {
 }
 
 func TestDrawMassRenameDialogPatternLabelHidesCountWhenEmpty(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 40)
+	screen := tcelltest.NewScreen(t, 80, 40)
 
 	state := FileDialogState{
 		Open:       true,
@@ -260,12 +230,7 @@ func TestDrawMassRenameDialogShowsRegexpCompileHint(t *testing.T) {
 		t.Fatal("expected non-empty hint")
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	state := FileDialogState{
 		Open:       true,
@@ -356,12 +321,7 @@ func TestMassRenameDialogWidthSameAcrossModes(t *testing.T) {
 }
 
 func TestDrawMassRenameDialogShowsIgnoreExtCheckbox(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(t, 120, 40)
 	state := FileDialogState{
 		Open:       true,
 		DialogType: FileDialogMassRename,
@@ -385,11 +345,7 @@ func TestDrawMassRenameRadiosShareRowAndColumnsWithCheckboxes(t *testing.T) {
 	for _, nerd := range []bool{false, true} {
 		styles := theme.Default()
 		styles.UseNerdfontIcons = nerd
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init() error = %v", err)
-		}
-		screen.SetSize(140, 40)
+		screen := tcelltest.NewScreen(t, 140, 40)
 
 		state := FileDialogState{
 			Open:                  true,
@@ -459,12 +415,7 @@ func TestDrawMassRenameRadiosShareRowAndColumnsWithCheckboxes(t *testing.T) {
 }
 
 func TestDrawMassRenameDialogDimsIgnoredExtensionInBeforeColumn(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 40)
+	screen := tcelltest.NewScreen(t, 80, 40)
 
 	state := FileDialogState{
 		Open:       true,

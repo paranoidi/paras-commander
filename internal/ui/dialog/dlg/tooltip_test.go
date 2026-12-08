@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -28,19 +29,14 @@ func tooltipSpec(listHeight int) Spec {
 	}
 }
 
-func drawTooltipSpec(t *testing.T, spec Spec, focus ID) (tcell.SimulationScreen, Placement) {
+func drawTooltipSpec(t *testing.T, spec Spec, focus ID) (tcell.Screen, Placement) {
 	t.Helper()
 	return drawTooltipSpecHidden(t, spec, focus, false)
 }
 
-func drawTooltipSpecHidden(t *testing.T, spec Spec, focus ID, hide bool) (tcell.SimulationScreen, Placement) {
+func drawTooltipSpecHidden(t *testing.T, spec Spec, focus ID, hide bool) (tcell.Screen, Placement) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 30)
+	screen := tcelltest.NewScreen(t, 80, 30)
 	styles := theme.Default()
 	styles.UseNerdfontIcons = false
 	styles.HideTooltips = hide
@@ -51,7 +47,7 @@ func drawTooltipSpecHidden(t *testing.T, spec Spec, focus ID, hide bool) (tcell.
 	return screen, p
 }
 
-func rowText(screen tcell.SimulationScreen, r Rect) string {
+func rowText(screen tcell.Screen, r Rect) string {
 	var b strings.Builder
 	for x := r.X; x < r.X+r.Width; x++ {
 		str, _, _ := screen.Get(x, r.Y)
@@ -199,12 +195,7 @@ func TestTooltipGateWakesOnce(t *testing.T) {
 
 func TestPaintTooltipForDelay(t *testing.T) {
 	spec := tooltipSpec(2)
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 30)
+	screen := tcelltest.NewScreen(t, 80, 30)
 	styles := theme.Default()
 	styles.UseNerdfontIcons = false
 	styles.TooltipDelay = time.Hour

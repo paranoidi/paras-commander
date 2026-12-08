@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -13,12 +12,7 @@ import (
 )
 
 func TestDrawInputFieldScrollsHorizontallyForLongValue(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 5)
+	screen := tcelltest.NewScreen(t, 40, 5)
 
 	styles := theme.Default()
 	value := "/home/user/very/long/path/to/something"
@@ -42,12 +36,7 @@ func TestDrawInputFieldScrollsHorizontallyForLongValue(t *testing.T) {
 }
 
 func TestDrawInputFieldPathPickerInvalidDoesNotRenderCompletion(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 5)
+	screen := tcelltest.NewScreen(t, 40, 5)
 
 	styles := theme.Default()
 
@@ -77,12 +66,7 @@ func TestDrawInputFieldPathPickerInvalidDoesNotRenderCompletion(t *testing.T) {
 }
 
 func TestDrawInputFieldShowsGhostSuffixForSinglePrefixCandidateNoDropdown(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 5)
+	screen := tcelltest.NewScreen(t, 40, 5)
 
 	styles := theme.Default()
 	value := "/tmp/lant"
@@ -120,12 +104,7 @@ func TestDrawInputFieldShowsGhostSuffixForSinglePrefixCandidateNoDropdown(t *tes
 }
 
 func TestDrawInputFieldPathPickerScrollsHorizontallyForLongValue(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 5)
+	screen := tcelltest.NewScreen(t, 40, 5)
 
 	styles := theme.Default()
 	value := "/home/user/very/long/path/to/something"

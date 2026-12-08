@@ -8,6 +8,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -34,13 +35,8 @@ func (partialDiskUsagePainter) IsKnownExcluded(string) bool { return false }
 
 func TestPaintDiskUsageBrowserPanelsOnlyScopedPanel(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const w, h = 80, 24
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	root := "/scan/root"
 	scanned := root + "/alpha"
@@ -103,13 +99,8 @@ func TestPaintDiskUsageBrowserPanelsOnlyScopedPanel(t *testing.T) {
 
 func TestPaintBrowserListNavPanelOnlySkipsOtherColumn(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const w, h = 80, 24
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	model := Model{
 		ViewMode:       ViewBrowser,
@@ -150,13 +141,8 @@ func TestPaintBrowserListNavPanelOnlySkipsOtherColumn(t *testing.T) {
 
 func TestPaintBrowserListNavPanelOnlyViMotionBorderColor(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const w, h = 80, 24
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	model := Model{
 		ViewMode:       ViewBrowser,
@@ -205,13 +191,8 @@ func TestPaintBrowserListNavPanelOnlyViMotionBorderColor(t *testing.T) {
 
 func TestPaintBrowserListNavPanelOnlyTransferTargetBorderColor(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const w, h = 80, 24
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	model := Model{
 		ViewMode:                 ViewBrowser,
@@ -271,13 +252,8 @@ func TestPaintBrowserListNavPanelOnlyTransferTargetBorderColor(t *testing.T) {
 // PanelContext construction, separate from drawBrowserPanel's, so it needs the same wiring.
 func TestPaintBrowserListNavPanelOnlyShowsQuickViewIndicator(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const w, h = 80, 24
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	model := Model{
 		ViewMode:         ViewBrowser,
@@ -320,12 +296,7 @@ func TestPaintBrowserListNavPanelOnlyShowsQuickViewIndicator(t *testing.T) {
 
 func TestPaintDiskUsageBrowserPanelsOnlyRejectsNonBrowser(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	layout := CalculateLayoutWithOrientation(80, 24, true, PanelPaneSplit{}, SplitHorizontal, 0, 0, false, false)
 	model := Model{ViewMode: ViewJobs}
 	if PaintDiskUsageBrowserPanelsOnly(screen, layout, model, theme.Default()) {
@@ -338,12 +309,7 @@ func TestPaintDiskUsageBrowserPanelsOnlyRejectsNonBrowser(t *testing.T) {
 // back to a full render, which repaints cells such as the size column's pending marker.
 func TestPaintDiskUsageBrowserPanelsOnlyDeclinesWithoutPanelInScope(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	layout := CalculateLayoutWithOrientation(80, 24, true, PanelPaneSplit{}, SplitHorizontal, 0, 0, false, false)
 	model := Model{
 		ViewMode:               ViewBrowser,

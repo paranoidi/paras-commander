@@ -1,11 +1,11 @@
 package dialog
 
 import (
-	"github.com/paranoidi/paras-commander/internal/theme"
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
+	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 func testLayout(w, h int) Layout {
@@ -14,13 +14,8 @@ func testLayout(w, h int) Layout {
 
 // fileDialogFrame is the frame DrawFileDialog paints for state on a layout-sized screen (ok
 // false when it paints nothing).
-func fileDialogFrame(layout Layout, state FileDialogState, deleteIconLead int) (Rect, bool) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		return Rect{}, false
-	}
-	defer screen.Fini()
-	screen.SetSize(layout.Width, layout.Height)
+func fileDialogFrame(tb testing.TB, layout Layout, state FileDialogState, deleteIconLead int) (Rect, bool) {
+	screen := tcelltest.NewScreen(tb, layout.Width, layout.Height)
 	area := DrawFileDialog(screen, layout, state, DialogRenderContext{Styles: &theme.Theme{}, IconLead: deleteIconLead}, nil)
 	return area.Frame, area.Frame != Rect{}
 }
@@ -38,12 +33,12 @@ func TestFileDialogFrameStableAcrossFieldValueLength(t *testing.T) {
 		DialogType: FileDialogRename,
 		Fields:     []FileDialogField{{Label: "Name", Value: strings.Repeat("a", 3)}},
 	}
-	short, ok := fileDialogFrame(layout, base, 0)
+	short, ok := fileDialogFrame(t, layout, base, 0)
 	if !ok {
 		t.Fatal("expected drawable rect for open rename dialog")
 	}
 	base.Fields[0].Value = strings.Repeat("b", 40)
-	long, ok := fileDialogFrame(layout, base, 0)
+	long, ok := fileDialogFrame(t, layout, base, 0)
 	if !ok {
 		t.Fatal("expected drawable rect for open rename dialog (long value)")
 	}
@@ -53,7 +48,7 @@ func TestFileDialogFrameStableAcrossFieldValueLength(t *testing.T) {
 	// A name too long for the fixed width switches rename to the 80%-wide mode;
 	// the rect change makes the keystroke fall back to a full render.
 	base.Fields[0].Value = strings.Repeat("c", 500)
-	wide, ok := fileDialogFrame(layout, base, 0)
+	wide, ok := fileDialogFrame(t, layout, base, 0)
 	if !ok {
 		t.Fatal("expected drawable rect for open rename dialog (overlong value)")
 	}
@@ -75,13 +70,13 @@ func TestFileDialogFrameChangesWithMassRenamePreviewRows(t *testing.T) {
 		MassRenamePreviewBefore: []string{"one"},
 		MassRenamePreviewAfter:  []string{"one2"},
 	}
-	few, ok := fileDialogFrame(layout, base, 0)
+	few, ok := fileDialogFrame(t, layout, base, 0)
 	if !ok {
 		t.Fatal("expected drawable rect for mass rename dialog")
 	}
 	base.MassRenamePreviewBefore = []string{"one", "two", "three", "four", "five"}
 	base.MassRenamePreviewAfter = []string{"one2", "two2", "three2", "four2", "five2"}
-	many, ok := fileDialogFrame(layout, base, 0)
+	many, ok := fileDialogFrame(t, layout, base, 0)
 	if !ok {
 		t.Fatal("expected drawable rect for mass rename dialog (more rows)")
 	}
@@ -92,7 +87,7 @@ func TestFileDialogFrameChangesWithMassRenamePreviewRows(t *testing.T) {
 
 func TestFileDialogFrameNotDrawableWhenClosed(t *testing.T) {
 	layout := testLayout(120, 40)
-	if _, ok := fileDialogFrame(layout, FileDialogState{Open: false, DialogType: FileDialogRename}, 0); ok {
+	if _, ok := fileDialogFrame(t, layout, FileDialogState{Open: false, DialogType: FileDialogRename}, 0); ok {
 		t.Fatal("expected ok=false for closed dialog")
 	}
 }

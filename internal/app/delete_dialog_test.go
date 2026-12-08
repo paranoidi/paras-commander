@@ -105,7 +105,7 @@ func TestDeleteDialogSummaryRefreshesWhenScanNoLongerNeeded(t *testing.T) {
 // waitForDeleteDialogScanApplied drains the debounced background ReconcileDeleteDialogScans
 // result (posted as a dialogctrl.DeleteDialogScanNeedPayload interrupt event) so
 // ApplyDeleteDialogScanNeed runs before the test inspects the delete dialog summary.
-func waitForDeleteDialogScanApplied(t *testing.T, app *App, screen tcell.SimulationScreen) {
+func waitForDeleteDialogScanApplied(t *testing.T, app *App, screen tcell.Screen) {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {

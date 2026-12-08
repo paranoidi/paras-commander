@@ -10,17 +10,13 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
 
 func TestSelectedStripMarkOnFileRow(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 
 	dir := t.TempDir()
 	sub := filepath.Join(dir, "sub")
@@ -36,7 +32,7 @@ func TestSelectedStripMarkOnFileRow(t *testing.T) {
 	wantFG, _, _ := styles.PanelRowSelected.Decompose()
 
 	const width, height = 60, 8
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	state := panel.State{
 		Path:          pathloc.MustParse(sub),
@@ -73,11 +69,6 @@ func TestSelectedStripMarkOnFileRow(t *testing.T) {
 // cursor row's icon color override instead of staying the static panel.row.selected color.
 func TestSelectedStripMarkOnCursorRow(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 
 	dir := t.TempDir()
 	sub := filepath.Join(dir, "sub")
@@ -96,7 +87,7 @@ func TestSelectedStripMarkOnCursorRow(t *testing.T) {
 	}
 
 	const width, height = 60, 8
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	state := panel.State{
 		Path:          pathloc.MustParse(sub),
@@ -131,11 +122,6 @@ func TestSelectedStripMarkOnCursorRow(t *testing.T) {
 
 func TestSelectedStripViMotionBorderColor(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 
 	dir := t.TempDir()
 	sub := filepath.Join(dir, "sub")
@@ -149,7 +135,7 @@ func TestSelectedStripViMotionBorderColor(t *testing.T) {
 
 	styles := theme.Default()
 	const width, height = 60, 8
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	state := panel.State{
 		Path:          pathloc.MustParse(sub),
@@ -175,11 +161,6 @@ func TestSelectedStripViMotionBorderColor(t *testing.T) {
 
 func TestSelectedStripTitleShowsMultiLocationIcon(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 
 	root := t.TempDir()
 	alpha := filepath.Join(root, "alpha")
@@ -199,7 +180,7 @@ func TestSelectedStripTitleShowsMultiLocationIcon(t *testing.T) {
 
 	styles := theme.Default()
 	const width, height = 60, 8
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	opts := SelectedStripOpts{
 		Styles: styles, ScrollbarStyle: uiscrollbar.StyleNone,
@@ -235,7 +216,7 @@ func TestSelectedStripTitleShowsMultiLocationIcon(t *testing.T) {
 }
 
 // rowContainsText reports whether the cells on row y between [xStart, xEnd) contain needle.
-func rowContainsText(screen tcell.SimulationScreen, y, xStart, xEnd int, needle string) bool {
+func rowContainsText(screen tcell.Screen, y, xStart, xEnd int, needle string) bool {
 	if needle == "" {
 		return false
 	}

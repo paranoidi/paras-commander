@@ -23,18 +23,18 @@ import (
 
 // mouseSpyScreen records the mouse mode calls the app makes.
 type mouseSpyScreen struct {
-	tcell.SimulationScreen
+	tcell.Screen
 	calls []string
 }
 
 func (s *mouseSpyScreen) EnableMouse(flags ...tcell.MouseFlags) {
 	s.calls = append(s.calls, "enable")
-	s.SimulationScreen.EnableMouse(flags...)
+	s.Screen.EnableMouse(flags...)
 }
 
 func (s *mouseSpyScreen) DisableMouse() {
 	s.calls = append(s.calls, "disable")
-	s.SimulationScreen.DisableMouse()
+	s.Screen.DisableMouse()
 }
 
 // mouseTestApp builds an app with mouse support on over a directory holding a subdirectory and
@@ -126,7 +126,7 @@ func TestMouseDoubleClickOpensDirectory(t *testing.T) {
 	}
 	click(app, x, y, tcell.Button1)
 	want := filepath.Join(dir, "aaa-kettle")
-	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 2*time.Second, func() bool {
+	drainInterruptEventsUntil(t, app, app.screen, 2*time.Second, func() bool {
 		return app.model.Primary.PathString() == want
 	})
 	if got := app.model.Primary.PathString(); got != want {
@@ -211,7 +211,7 @@ func TestMouseSwallowedWhileDialogOpen(t *testing.T) {
 }
 
 func TestMouseEnabledOnlyByOption(t *testing.T) {
-	spy := &mouseSpyScreen{SimulationScreen: newScreen(t, 80, 24)}
+	spy := &mouseSpyScreen{Screen: newScreen(t, 80, 24)}
 	opts := testOptions(t.TempDir())
 	opts.Config.UI.Mouse = false
 	app := newTestApp(t, spy, opts)
@@ -233,7 +233,7 @@ func TestMouseEnabledOnlyByOption(t *testing.T) {
 }
 
 func TestMouseOffAroundTerminalRelease(t *testing.T) {
-	spy := &mouseSpyScreen{SimulationScreen: newScreen(t, 80, 24)}
+	spy := &mouseSpyScreen{Screen: newScreen(t, 80, 24)}
 	opts := testOptions(t.TempDir())
 	opts.Config.UI.Mouse = true
 	app := newTestApp(t, spy, opts)
@@ -260,7 +260,7 @@ func TestMouseOffAroundTerminalRelease(t *testing.T) {
 func screenTextCell(t *testing.T, a *App, text string) (int, int) {
 	t.Helper()
 	a.render()
-	screen := a.screen.(tcell.SimulationScreen)
+	screen := a.screen
 	w, h := screen.Size()
 	want := []rune(text)
 	for y := 0; y < h; y++ {
@@ -739,7 +739,7 @@ func TestMouseClickTitleSegmentNavigatesToAncestor(t *testing.T) {
 	x, y := titleSegmentAt(t, app, ui.PrimaryPanel, 1)
 	click(app, x, y, tcell.Button1)
 	want := filepath.Dir(dir)
-	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 2*time.Second, func() bool {
+	drainInterruptEventsUntil(t, app, app.screen, 2*time.Second, func() bool {
 		return app.model.Primary.PathString() == want
 	})
 	if got := app.model.Primary.PathString(); got != want {
@@ -829,7 +829,7 @@ func TestMouseClickTitlePanelDirectoryRefreshes(t *testing.T) {
 		}
 		return false
 	}
-	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 2*time.Second, listed)
+	drainInterruptEventsUntil(t, app, app.screen, 2*time.Second, listed)
 	if !listed() || app.model.Primary.PathString() != dir {
 		t.Fatalf("click on the panel directory did not refresh it (path %q)", app.model.Primary.PathString())
 	}
@@ -1129,7 +1129,7 @@ func TestMouseDedupClickSelectsAndFocusesPane(t *testing.T) {
 
 func TestMouseDedupBrowsePanelHoverAndClick(t *testing.T) {
 	app := dedupMouseTestApp(t)
-	dedupBrowseSettle(t, app, app.screen.(tcell.SimulationScreen))
+	dedupBrowseSettle(t, app, app.screen)
 	app.render()
 	if app.model.DedupPanel.VisibleEntryCount() < 2 {
 		t.Fatalf("browse panel has %d entries, want at least 2", app.model.DedupPanel.VisibleEntryCount())
@@ -1278,10 +1278,7 @@ func TestCopyPreviewSelectionToast(t *testing.T) {
 // mouseScreenText is everything painted on the app's simulation screen.
 func mouseScreenText(t *testing.T, a *App) string {
 	t.Helper()
-	screen, ok := a.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("expected simulation screen")
-	}
+	screen := a.screen
 	w, h := screen.Size()
 	return tcelltest.DumpRect(screen, 0, 0, w, h)
 }
@@ -1310,10 +1307,7 @@ func TestMouseWheelScrollsQuickViewFilePreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.previewCtrl.ApplyQuickViewPreviewImmediately()
-	screen, ok := app.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("expected simulation screen")
-	}
+	screen := app.screen
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		app.commandsMu.RLock()
 		defer app.commandsMu.RUnlock()
@@ -1355,10 +1349,7 @@ func TestMouseWheelMovesQuickViewDirOverlay(t *testing.T) {
 	if !app.model.QuickViewDirOverlayActive {
 		t.Fatal("expected directory overlay")
 	}
-	screen, ok := app.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("expected simulation screen")
-	}
+	screen := app.screen
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.ListingPending
 	})

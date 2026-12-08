@@ -6,18 +6,14 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestActiveFooterKeysPatternDialogSavedPatterns(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "lantern.txt"))
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, Options{CWD: func() (string, error) { return dir, nil }, Config: config.Default()})
 
 	app.dialogCtrl.OpenFilterDialog()
@@ -47,12 +43,7 @@ func TestActiveFooterKeysPatternDialogSavedPatterns(t *testing.T) {
 func TestGroupSelectSavedPatternsFooterAndHistory(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "lantern.txt"))
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, Options{CWD: func() (string, error) { return dir, nil }, Config: config.Default()})
 
 	app.openGroupSelect("select", "panel")

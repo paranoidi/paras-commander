@@ -603,7 +603,7 @@ func TestSelectedStripToggleTreeAction(t *testing.T) {
 
 func TestSelectedStripShiftArrowsOpenInPanels(t *testing.T) {
 	app, left := setupSelectedStripFocusTest(t)
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	cursorName := func(p *panel.State) string { e, _ := p.CurrentEntry(); return e.Name }
 	alpha := left.Path
 	root := alpha.Parent()

@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	previewctrl "github.com/paranoidi/paras-commander/internal/apphandler/preview"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -59,7 +58,7 @@ func newTreeNestedHarness(t *testing.T) (*Handler, *navRecordHost, string, strin
 	cfg := config.Default()
 	cfg.Preview.Prefetch = false
 	host := &navRecordHost{identityTestHost: identityTestHost{model: model, cfg: cfg}}
-	var screen tcell.Screen = uitest.Screen(t, 80, 24)
+	screen := uitest.Screen(t, 80, 24)
 	h := New(Deps{
 		Host: host, Screen: screen, Model: model,
 		Preview: previewctrl.New(previewctrl.Deps{

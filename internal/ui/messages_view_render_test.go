@@ -4,18 +4,12 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
-
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 func TestDrawMessagesViewAlignsMessageHeaderWithContent(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -39,12 +33,7 @@ func TestDrawMessagesViewAlignsMessageHeaderWithContent(t *testing.T) {
 }
 
 func TestDrawMessagesViewInfoUsesReadableForeground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -76,12 +65,7 @@ func TestDrawMessagesViewInfoUsesReadableForeground(t *testing.T) {
 // The hovered message takes the hover background on its head and continuation rows, keeping its
 // urgency color; the other messages keep the row background.
 func TestDrawMessagesViewHoverCoversWholeMessage(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	styles := theme.Default()
 	layout := Layout{
 		Primary:   Rect{X: 0, Y: 1, Width: 40, Height: 10},

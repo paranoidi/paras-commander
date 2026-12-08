@@ -28,7 +28,7 @@ func tvTag(t *testing.T, a *App, tags []string, hosts ...string) {
 }
 
 // tvOpenBrowseTags opens Browse by tags and waits for it.
-func tvOpenBrowseTags(t *testing.T, a *App, screen tcell.SimulationScreen) *dialog.IndexTagBrowseDialogState {
+func tvOpenBrowseTags(t *testing.T, a *App, screen tcell.Screen) *dialog.IndexTagBrowseDialogState {
 	t.Helper()
 	a.dispatch(keymap.ActionFileIndexBrowseTags)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.IndexTagBrowseDialog.Open })
@@ -38,7 +38,7 @@ func tvOpenBrowseTags(t *testing.T, a *App, screen tcell.SimulationScreen) *dial
 func tvKey(a *App, k tcell.Key) { a.handleKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
 
 // tvWaitMessage waits for the toast text.
-func tvWaitMessage(t *testing.T, a *App, screen tcell.SimulationScreen, want string) {
+func tvWaitMessage(t *testing.T, a *App, screen tcell.Screen, want string) {
 	t.Helper()
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.Message == want })
 }
@@ -140,7 +140,7 @@ func TestBrowseByTagsNeedsATagAndWarnsWhenNothingMatches(t *testing.T) {
 // A result that arrives while the event queue is full is delivered, not dropped.
 func TestBrowseByTagsOpensThoughTheEventQueueIsFull(t *testing.T) {
 	a, screen := tagViewApp(t)
-	raw := screen.(losslessSim).SimulationScreen
+	raw := screen.(losslessSim).Screen
 	for raw.PostEvent(tcell.NewEventInterrupt(nil)) == nil {
 	}
 	a.dispatch(keymap.ActionFileIndexBrowseTags)
@@ -264,7 +264,7 @@ func TestBrowseFromATagViewGoesToThePlainIndex(t *testing.T) {
 }
 
 // tagViewDiskApp is an app whose index holds two real files tagged beach.
-func tagViewDiskApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
+func tagViewDiskApp(t *testing.T) (*App, tcell.Screen, string) {
 	t.Helper()
 	a, screen, dir, _ := fileIndexApp(t)
 	seedTags(t, a, dir, []string{"beach"}, "harbor.txt", "meadow.txt")

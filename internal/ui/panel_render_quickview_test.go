@@ -4,11 +4,11 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
@@ -19,13 +19,8 @@ import (
 // overdrawn as soon as a directory has more entries than fit on screen.
 func TestDrawPanelRowQuickViewIndicatorSurvivesScrollbar(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 60, 10
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	root := "/vol"
@@ -81,13 +76,8 @@ func TestDrawPanelRowQuickViewIndicatorIcon(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init: %v", err)
-			}
-			t.Cleanup(screen.Fini)
 			const width, height = 60, 10
-			screen.SetSize(width, height)
+			screen := tcelltest.NewScreen(t, width, height)
 
 			styles := theme.Default()
 			root := "/vol"
@@ -147,13 +137,8 @@ func TestDrawPanelRowQuickViewIndicatorIcon(t *testing.T) {
 // early from drawPanel, and the cursor-row indicator must still be painted there.
 func TestDrawPanelCarouselQuickViewIndicator(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 120, 10
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	root := "/vol"
 	state := panel.State{

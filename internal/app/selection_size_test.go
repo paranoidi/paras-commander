@@ -19,10 +19,7 @@ import (
 // populated before the test inspects it.
 func waitForSelectionSizeScanFP(t *testing.T, app *App, panelID int) {
 	t.Helper()
-	screen, ok := app.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("app.screen is not a tcell.SimulationScreen")
-	}
+	screen := app.screen
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		for screen.HasPendingEvent() {
@@ -93,7 +90,7 @@ func TestReconcileSelectionSizeScansRemovesVanishedOffListingSelections(t *testi
 	app.model.Message = ""
 
 	app.reconcileSelectionSizeScans(ui.PrimaryPanel)
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	deadline := time.Now().Add(2 * time.Second)
 	for app.model.Primary.SelectedPaths[gone] && time.Now().Before(deadline) {
 		for screen.HasPendingEvent() {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/mattn/go-runewidth"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -81,12 +82,7 @@ func TestDrawMenuBarJobsGapLightbar(t *testing.T) {
 	gfxTrail := tcell.StyleDefault.Foreground(tcell.ColorGreen)
 	styles.MenuProgressDoneGfx = []tcell.Style{gfxHead, gfxTrail}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	strip := MenuBarJobsStrip{HasProgress: true, ProgressFrac: 1, LightbarHead: 1}
 	if exited := DrawMenuBarJobsGap(screen, 0, 0, 5, strip, styles); exited {
@@ -130,12 +126,7 @@ func TestDrawMenuBarJobsGapDeleteLightbar(t *testing.T) {
 	styles.MenuProgressDoneGfx = []tcell.Style{doneGfxHead, doneGfxTrail}
 	styles.MenuProgressDeleteGfx = []tcell.Style{delGfxHead, delGfxTrail}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 2)
+	screen := tcelltest.NewScreen(t, 10, 2)
 
 	strip := MenuBarJobsStrip{HasProgress: true, ProgressFrac: 1, Deleting: true, LightbarHead: 1}
 	if exited := DrawMenuBarJobsGap(screen, 0, 0, 5, strip, styles); exited {
@@ -164,12 +155,7 @@ func TestDrawMenuBarJobsGapRemovingUsesRemoveGradient(t *testing.T) {
 
 	headAndTrail := func(styles *theme.Theme) (tcell.Style, tcell.Style) {
 		t.Helper()
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init() error = %v", err)
-		}
-		defer screen.Fini()
-		screen.SetSize(10, 2)
+		screen := tcelltest.NewScreen(t, 10, 2)
 		strip := MenuBarJobsStrip{HasProgress: true, ProgressFrac: 1, Removing: true, LightbarHead: 1}
 		DrawMenuBarJobsGap(screen, 0, 0, 5, strip, styles)
 		_, head, _ := screen.Get(1, 0)
@@ -193,12 +179,7 @@ func TestDrawMenuBarJobsGapIndeterminatePingPong(t *testing.T) {
 	gfx1 := tcell.StyleDefault.Foreground(tcell.ColorOrange)
 	styles.MenuProgressDoneGfx = []tcell.Style{gfx0, gfx1}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	// width 5 => progW 5, period 8; LightbarHead 6 => p=6 => x=2, moving left.
 	strip := MenuBarJobsStrip{HasProgress: true, ProgressIndeterminate: true, LightbarHead: 6}
@@ -233,12 +214,7 @@ func TestDrawMenuBarJobsGapIndeterminatePingPong(t *testing.T) {
 func TestDrawMenuBarJobsGapHidesZeroCountGroups(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 3)
+	screen := tcelltest.NewScreen(t, 40, 3)
 
 	strip := MenuBarJobsStrip{Groups: []MenuBarJobGroup{{Status: "running", Count: 2}}}
 	DrawMenuBarJobsGap(screen, 0, 0, 20, strip, styles)
@@ -257,18 +233,13 @@ func TestDrawMenuBarJobsGapSpeedPill(t *testing.T) {
 	doneSym := string(styles.IconMenuProgressDone())
 	remSym := string(styles.IconMenuProgressRemaining())
 
-	newScreen := func(t *testing.T) tcell.SimulationScreen {
+	newScreen := func(t *testing.T) tcell.Screen {
 		t.Helper()
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init() error = %v", err)
-		}
-		t.Cleanup(screen.Fini)
-		screen.SetSize(32, 3)
+		screen := tcelltest.NewScreen(t, 32, 3)
 		return screen
 	}
 
-	barStartX := func(t *testing.T, screen tcell.SimulationScreen, totalWidth int) int {
+	barStartX := func(t *testing.T, screen tcell.Screen, totalWidth int) int {
 		t.Helper()
 		for x := 0; x < totalWidth; x++ {
 			str, _, _ := screen.Get(x, 0)

@@ -18,7 +18,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
-func newFlattenConfirmHarness(t *testing.T, dir string) (*Handler, tcell.SimulationScreen, *jobs.State) {
+func newFlattenConfirmHarness(t *testing.T, dir string) (*Handler, tcell.Screen, *jobs.State) {
 	t.Helper()
 	model := &ui.Model{}
 	if err := model.Primary.Load(dir); err != nil {
@@ -44,7 +44,7 @@ func newFlattenConfirmHarness(t *testing.T, dir string) (*Handler, tcell.Simulat
 	return h, screen, jobState
 }
 
-func openFlattenOnGeneratedTree(t *testing.T, files int) (h *Handler, screen tcell.SimulationScreen, jobState *jobs.State, root, dest string) {
+func openFlattenOnGeneratedTree(t *testing.T, files int) (h *Handler, screen tcell.Screen, jobState *jobs.State, root, dest string) {
 	t.Helper()
 	dir := t.TempDir()
 	root = filepath.Join(dir, "orchid")
@@ -74,7 +74,7 @@ func openFlattenOnGeneratedTree(t *testing.T, files int) (h *Handler, screen tce
 	return h, screen, jobState, root, dest
 }
 
-func waitRemoteFileOp(t *testing.T, screen tcell.SimulationScreen) RemoteFileOpPayload {
+func waitRemoteFileOp(t *testing.T, screen tcell.Screen) RemoteFileOpPayload {
 	t.Helper()
 	deadline := time.After(2 * time.Second)
 	for {

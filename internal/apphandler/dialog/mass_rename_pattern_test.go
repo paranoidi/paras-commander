@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -92,12 +93,7 @@ func (f *fakeMassRenamePatternHost) HandleFilteredListSelectionKey(*tcell.EventK
 
 func newMassRenamePatternTestHandler(t *testing.T) (*Handler, *fakeMassRenamePatternHost) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(t, 120, 40)
 
 	fh := &fakeMassRenamePatternHost{cfg: config.Default()}
 	h := &Handler{

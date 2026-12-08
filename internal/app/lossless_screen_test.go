@@ -9,7 +9,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/apphandler/commands"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
-	"github.com/paranoidi/paras-commander/internal/uitest"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
 
 type numbered struct{ n int }
@@ -17,9 +17,9 @@ type tickWake struct{}
 type zeroPair struct{ A, B int }
 type dismiss struct{ open bool }
 
-func newLossless(t *testing.T) (*losslessScreen, tcell.SimulationScreen) {
+func newLossless(t *testing.T) (*losslessScreen, tcell.Screen) {
 	t.Helper()
-	sim := uitest.Screen(t, 20, 5)
+	sim := tcelltest.NewScreen(t, 20, 5)
 	return newLosslessScreen(sim), sim
 }
 

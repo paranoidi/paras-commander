@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
@@ -63,12 +62,7 @@ func sortGoldenState(metas int, checked bool, pos sortPos) SortDialogState {
 
 func renderSortGolden(t *testing.T, w, h int, st SortDialogState) string {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	layout := Layout{Width: w, Height: h}
 	DrawSortDialog(screen, layout, st, asciiDialogStyles())
 	screen.Show()

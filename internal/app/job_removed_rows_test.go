@@ -19,7 +19,7 @@ import (
 
 // removedRowsFixture is an app with the active panel in source (holding the given directories)
 // and the inactive panel in dest.
-func removedRowsFixture(t *testing.T, dirs ...string) (app *App, screen tcell.SimulationScreen, source, dest string) {
+func removedRowsFixture(t *testing.T, dirs ...string) (app *App, screen tcell.Screen, source, dest string) {
 	t.Helper()
 	root := t.TempDir()
 	source, dest = filepath.Join(root, "source"), filepath.Join(root, "dest")
@@ -49,7 +49,7 @@ func panelListsRow(p *panel.State, name string) bool {
 
 // pumpJobsUntil runs the main loop's job handling (poll, apply refreshes, async listings) until
 // cond holds.
-func pumpJobsUntil(t *testing.T, app *App, screen tcell.SimulationScreen, cond func() bool) {
+func pumpJobsUntil(t *testing.T, app *App, screen tcell.Screen, cond func() bool) {
 	t.Helper()
 	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool {
 		app.jobsCtrl.PollEvents()

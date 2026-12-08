@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -13,12 +12,7 @@ import (
 )
 
 func TestRenderFilePreviewThemePickerShowsAllLabels(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	choices := []dialog.ThemeChoice{
@@ -58,12 +52,7 @@ func TestRenderFilePreviewThemePickerShowsAllLabels(t *testing.T) {
 }
 
 func TestRenderFilePreviewThemePickerShowsLabelsFromChoices(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	choices := []dialog.ThemeChoice{
@@ -98,12 +87,7 @@ func TestRenderFilePreviewThemePickerShowsLabelsFromChoices(t *testing.T) {
 }
 
 func TestRenderFilePreviewThemePickerFilteredOmitsEmptyRows(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	choices := []dialog.ThemeChoice{
 		{Name: "monokai", Label: "monokai"},
@@ -143,12 +127,7 @@ func TestRenderFilePreviewThemePickerFilteredOmitsEmptyRows(t *testing.T) {
 }
 
 func TestRenderFilePreviewThemePickerSearchIconUsesPanelSurface(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true

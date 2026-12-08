@@ -131,12 +131,7 @@ func leaderMenuMacroX(layout geom.Layout, items []LeaderMenuItem, macroCol int) 
 }
 
 func TestDrawLeaderMenuRendersConfiguredCase(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 50)
+	screen := tcelltest.NewScreen(t, 80, 50)
 
 	layout := geom.Layout{Width: 80, Height: 50, Footer: geom.Rect{Y: 49, Height: 1}}
 	state := LeaderMenuState{
@@ -159,12 +154,7 @@ func TestDrawLeaderMenuRendersConfiguredCase(t *testing.T) {
 }
 
 func TestDrawLeaderMenuRendersGroupTitleCyan(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 50)
+	screen := tcelltest.NewScreen(t, 80, 50)
 
 	layout := geom.Layout{Width: 80, Height: 50, Footer: geom.Rect{Y: 49, Height: 1}}
 	state := LeaderMenuState{
@@ -187,12 +177,7 @@ func TestDrawLeaderMenuRendersGroupTitleCyan(t *testing.T) {
 }
 
 func TestDrawLeaderMenuOmitsDirectKeyWhenWidthConstrained(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 50)
+	screen := tcelltest.NewScreen(t, 40, 50)
 
 	items := []LeaderMenuItem{
 		{GroupTitle: "File", GroupColumn: 0},
@@ -221,12 +206,7 @@ func TestDrawLeaderMenuOmitsDirectKeyWhenWidthConstrained(t *testing.T) {
 }
 
 func TestDrawLeaderMenuOmitsDirectKeyWhenEntriesHidden(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 8)
+	screen := tcelltest.NewScreen(t, 80, 8)
 
 	items := []LeaderMenuItem{
 		{GroupTitle: "Tools", GroupColumn: 1},
@@ -258,12 +238,7 @@ func TestDrawLeaderMenuOmitsDirectKeyWhenEntriesHidden(t *testing.T) {
 }
 
 func TestDrawLeaderMenuRendersDirectKeySuffix(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 50)
+	screen := tcelltest.NewScreen(t, 80, 50)
 
 	layout := geom.Layout{Width: 80, Height: 50, Footer: geom.Rect{Y: 49, Height: 1}}
 	state := LeaderMenuState{
@@ -330,12 +305,7 @@ func TestLeaderMenuMacroColumnLayoutRightMargin(t *testing.T) {
 }
 
 func TestDrawLeaderMenuRendersQuestionMarkHelp(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 50)
+	screen := tcelltest.NewScreen(t, 80, 50)
 
 	layout := geom.Layout{Width: 80, Height: 50, Footer: geom.Rect{Y: 49, Height: 1}}
 	state := LeaderMenuState{
@@ -422,11 +392,7 @@ func TestLeaderMenuActionAtMatchesDrawnCells(t *testing.T) {
 	}
 	for name, items := range map[string][]LeaderMenuItem{"flat": flat, "grouped": grouped} {
 		state := LeaderMenuState{Open: true, Items: items}
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatal(err)
-		}
-		screen.SetSize(80, 24)
+		screen := tcelltest.NewScreen(t, 80, 24)
 		DrawLeaderMenu(screen, layout, state, theme.Default())
 		action := 0
 		for _, it := range items {
@@ -450,7 +416,7 @@ func TestLeaderMenuActionAtMatchesDrawnCells(t *testing.T) {
 	}
 }
 
-func findScreenText(t *testing.T, screen tcell.SimulationScreen, text string) (int, int) {
+func findScreenText(t *testing.T, screen tcell.Screen, text string) (int, int) {
 	t.Helper()
 	w, h := screen.Size()
 	want := []rune(text)
@@ -492,12 +458,7 @@ func legendRowText(screen tcell.Screen, y, w int) string {
 }
 
 func TestDrawLeaderMenuLegendDrawsAndWraps(t *testing.T) {
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 30)
+	screen := tcelltest.NewScreen(t, 80, 30)
 	state := legendTestState()
 
 	wide := geom.Layout{Width: 80, Height: 30, Footer: geom.Rect{Y: 29, Height: 1}}
@@ -572,12 +533,7 @@ func TestDrawLeaderMenuHoverPaintsCell(t *testing.T) {
 	layout := geom.Layout{Width: 80, Height: 24, Menu: geom.Rect{Height: 1}, Footer: geom.Rect{Y: 23, Height: 1}}
 	items := []LeaderMenuItem{{Label: "Harbor"}, {Label: "Meadow"}}
 	state := LeaderMenuState{Open: true, Items: items, Hover: LeaderMenuHover{Active: true, Action: 1}}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	DrawLeaderMenu(screen, layout, state, styles)
 	_, hoverBG, _ := styles.LeaderMenuHover.Decompose()
@@ -614,12 +570,7 @@ func TestLeaderMenuBottomRowLayoutAndHitTest(t *testing.T) {
 		t.Fatalf("rows = %d, want 5 (3 regular + blank + bottom)", got)
 	}
 	state := LeaderMenuState{Open: true, Items: items}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	DrawLeaderMenu(screen, layout, state, theme.Default())
 	_, pepperY := findScreenText(t, screen, "Pepper")
 	xs := make([]int, 0, 4)

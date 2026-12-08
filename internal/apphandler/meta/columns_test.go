@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/metacmds"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -285,12 +286,7 @@ func profileDialogHandler(t *testing.T) (*Handler, *fakeHost) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 40)
+	screen := tcelltest.NewScreen(t, 100, 40)
 	h.screen = screen
 	h.keysColumnsDialog = keys.ColumnsDialog
 	h.keysDialogInput = keys.DialogInput

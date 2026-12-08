@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -30,25 +31,14 @@ func TestRowMarksWidth(t *testing.T) {
 	}
 }
 
-func newSimScreen(t *testing.T, w, h int) tcell.SimulationScreen {
-	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
-	return screen
-}
-
-func cellRune(screen tcell.SimulationScreen, x, y int) rune {
+func cellRune(screen tcell.Screen, x, y int) rune {
 	str, _, _ := screen.Get(x, y)
 	r, _ := utf8.DecodeRuneInString(str)
 	return r
 }
 
 func TestDrawRowMarksSuffixBlankFillWhenNoMarks(t *testing.T) {
-	screen := newSimScreen(t, 20, 3)
+	screen := tcelltest.NewScreen(t, 20, 3)
 	styles := theme.Default()
 	bg := tcell.ColorBlack
 
@@ -64,7 +54,7 @@ func TestDrawRowMarksSuffixBlankFillWhenNoMarks(t *testing.T) {
 }
 
 func TestDrawRowMarksSuffixPaintsJobBeforePin(t *testing.T) {
-	screen := newSimScreen(t, 20, 3)
+	screen := tcelltest.NewScreen(t, 20, 3)
 	styles := theme.Default()
 	bg := tcell.ColorBlack
 
@@ -104,7 +94,7 @@ func TestDrawRowMarksSuffixPaintsJobBeforePin(t *testing.T) {
 }
 
 func TestDrawRowMarksSuffixTruncatesToMaxWidth(t *testing.T) {
-	screen := newSimScreen(t, 20, 3)
+	screen := tcelltest.NewScreen(t, 20, 3)
 	styles := theme.Default()
 	bg := tcell.ColorBlack
 
@@ -124,7 +114,7 @@ func TestDrawRowMarksSuffixMissingColorFollowsCursor(t *testing.T) {
 	styles.UseNerdfontIcons = true
 	invalidFG, _, _ := styles.DialogOptionInvalidStyle().Decompose()
 	for _, cursor := range []bool{false, true} {
-		screen := newSimScreen(t, 20, 3)
+		screen := tcelltest.NewScreen(t, 20, 3)
 		m := RowMarks{Missing: true, Cursor: cursor}
 		if used := dlg.DrawRowMarksSuffix(screen, 2, 1, dlg.RowMarksWidth(m), m, tcell.ColorBlack, styles); used != 2 {
 			t.Fatalf("cursor=%v: used = %d, want 2", cursor, used)

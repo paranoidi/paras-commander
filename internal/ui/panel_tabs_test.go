@@ -256,7 +256,7 @@ func TestPanelTabAtMatchesDrawnSpans(t *testing.T) {
 }
 
 // cellAt returns the rune and style at column x of the primary tab bar.
-func cellAt(screen tcell.SimulationScreen, layout Layout, x int) (string, tcell.Style) {
+func cellAt(screen tcell.Screen, layout Layout, x int) (string, tcell.Style) {
 	ch, st, _ := screen.Get(layout.PrimaryTabs.X+x, layout.PrimaryTabs.Y)
 	return ch, st
 }
@@ -264,7 +264,7 @@ func cellAt(screen tcell.SimulationScreen, layout Layout, x int) (string, tcell.
 // wantCaps checks the cap cells of the tab at [x, x+w): glyph runes (the first and last cell)
 // take the tab's background as foreground on the gap background with no attributes, the padding
 // spaces stay in the tab's own style.
-func wantCaps(t *testing.T, screen tcell.SimulationScreen, layout Layout, x, w int, tab tcell.Style, gapBG tcell.Color, start, end string) {
+func wantCaps(t *testing.T, screen tcell.Screen, layout Layout, x, w int, tab tcell.Style, gapBG tcell.Color, start, end string) {
 	t.Helper()
 	_, tabBG, _ := tab.Decompose()
 	glyph := func(cell int, want string) {

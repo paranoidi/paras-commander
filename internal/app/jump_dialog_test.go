@@ -76,7 +76,7 @@ func TestJumpOpenInSecondaryKeepsDialog(t *testing.T) {
 		t.Fatal("open-in-panel closed the dialog")
 	}
 	want := filepath.Join(dir, app.model.JumpDialog.Results[0].Rel)
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
 		return app.panelByID(app.model.SecondSlotPanel()).PathString() == want
 	})

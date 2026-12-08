@@ -4,18 +4,14 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/testutil"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
 func benchDedupApp(b *testing.B, groups int) *App {
 	b.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		b.Fatal(err)
-	}
-	b.Cleanup(screen.Fini)
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(b, 120, 40)
 
 	dir := b.TempDir()
 	app, err := New(screen, func() (string, error) { return dir, nil })

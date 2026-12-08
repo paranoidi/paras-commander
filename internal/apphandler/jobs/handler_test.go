@@ -15,6 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
@@ -68,12 +69,7 @@ func (jobsHostStub) DispatchLeaderLetter(*tcell.EventKey) bool     { return fals
 
 func TestOpenJobsViewFocusesFirstPendingBlocker(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	state := jobs.NewState()
 	state.AddJob(&jobs.Job{
@@ -154,12 +150,7 @@ func (s jobsHostKeymapStub) ActionFromKeyEvent(ev *tcell.EventKey) string {
 
 func TestJobsViewLeftInConflictPanelNavigatesButtonsNotClose(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	state := jobs.NewState()
 	waiting := &jobs.Job{
@@ -253,12 +244,7 @@ func (s *jobsHostDispatchLetterStub) DispatchLeaderLetter(*tcell.EventKey) bool 
 // user is mid-decision on a blocker.
 func TestJobsViewBlockerPaneFocusedSkipsViMotion(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	state := jobs.NewState()
 	waiting := &jobs.Job{
@@ -336,12 +322,7 @@ func (s *jobsHostToggleLeaderMenuStub) ToggleLeaderMenu() { s.toggled = true }
 
 func TestJobsViewColonKeyTogglesLeaderMenu(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	bundle, err := keymap.DefaultBundle()
 	if err != nil {
@@ -378,11 +359,7 @@ func TestJobsViewColonKeyTogglesLeaderMenu(t *testing.T) {
 
 func TestApplyRefreshesReloadsPanelsAndSyncsJobPathMarks(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	state := jobs.NewState()
 	state.AddJob(&jobs.Job{
@@ -434,11 +411,7 @@ func (h jobsHostPanelsStub) SecondaryPanel() *panel.State { return h.secondary }
 
 func TestApplyRefreshesReloadsJobWriteDestinationPanels(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	srcPanel := &panel.State{Path: pathloc.MustParse("/src")}
 	dstPanel := &panel.State{Path: pathloc.MustParse("/dst")}
@@ -549,11 +522,7 @@ func TestFreeSpaceRefreshRateLimited(t *testing.T) {
 // re-list them; leaving the view by any route wakes the handler and the held re-list runs.
 func TestJobsViewHoldsPanelRelist(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	dst := &panel.State{Path: pathloc.MustParse("/dst")}
 	loads := 0
 	dst.ScheduleAsyncLoad = func(panel.AsyncLoadRequest) bool { loads++; return true }
@@ -683,12 +652,7 @@ func TestAddTransferJobExactDestIsNeverADirectory(t *testing.T) {
 // Operations pane focused (FocusPane 2: list, Details, Operations).
 func newMaximizeTestHandler(t *testing.T) (*Handler, *ui.Model, *jobs.State) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	state := jobs.NewState()
 	state.AddJob(&jobs.Job{

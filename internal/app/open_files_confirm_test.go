@@ -18,7 +18,7 @@ import (
 // shared-application open seams stubbed.
 type selectedOpenFixture struct {
 	app    *App
-	screen tcell.SimulationScreen
+	screen tcell.Screen
 	root   string
 	names  []string // file names
 	dirs   []string // directory names

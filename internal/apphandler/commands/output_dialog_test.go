@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -136,13 +137,9 @@ func TestOutputDialogRunningKeys(t *testing.T) {
 	}
 }
 
-func newOutputDialogHandler(t *testing.T) (*Handler, tcell.SimulationScreen) {
+func newOutputDialogHandler(t *testing.T) (*Handler, tcell.Screen) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	return &Handler{
 		screen: screen,
 		model:  &ui.Model{},

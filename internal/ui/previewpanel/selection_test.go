@@ -1,8 +1,10 @@
 package previewpanel
 
 import (
-	"github.com/paranoidi/paras-commander/internal/theme"
 	"testing"
+
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
+	"github.com/paranoidi/paras-commander/internal/theme"
 
 	"github.com/gdamore/tcell/v2"
 )
@@ -74,12 +76,7 @@ func TestSelectionWithoutGutterAndBackwardDrag(t *testing.T) {
 }
 
 func TestDrawReversesOnlySelectedTextCells(t *testing.T) {
-	scr := tcell.NewSimulationScreen("UTF-8")
-	if err := scr.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer scr.Fini()
-	scr.SetSize(11, 5)
+	scr := tcelltest.NewScreen(t, 11, 5)
 	st := gutteredState()
 	st.Open = true
 	base := tcell.StyleDefault

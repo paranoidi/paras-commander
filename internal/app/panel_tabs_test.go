@@ -26,7 +26,7 @@ import (
 
 // tabsApp builds an app over a directory holding the subdirectories orchard, lantern and willow,
 // each with a file.
-func tabsApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
+func tabsApp(t *testing.T) (*App, tcell.Screen, string) {
 	t.Helper()
 	dir := t.TempDir()
 	for _, sub := range []string{"orchard", "lantern", "willow"} {
@@ -40,14 +40,14 @@ func tabsApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
 	return newApp(t, screen, dir), screen, dir
 }
 
-func settleTabLoads(t *testing.T, app *App, screen tcell.SimulationScreen) {
+func settleTabLoads(t *testing.T, app *App, screen tcell.Screen) {
 	t.Helper()
 	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
 		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending
 	})
 }
 
-func navigateTab(t *testing.T, app *App, screen tcell.SimulationScreen, panelID int, path string) {
+func navigateTab(t *testing.T, app *App, screen tcell.Screen, panelID int, path string) {
 	t.Helper()
 	if err := app.panelByID(panelID).NavigateTo(path, "", app.panelViewportRows(panelID)); err != nil {
 		t.Fatal(err)
@@ -340,7 +340,7 @@ func TestTabClickSwitchesAndFocusesThePanel(t *testing.T) {
 	app, _, dir := tabsApp(t)
 	app.config.UI.Mouse = true
 	app.selectTab(ui.SecondaryPanel, 2)
-	navigateTab(t, app, app.screen.(tcell.SimulationScreen), ui.SecondaryPanel, filepath.Join(dir, "willow"))
+	navigateTab(t, app, app.screen, ui.SecondaryPanel, filepath.Join(dir, "willow"))
 	app.model.ActivePanel = ui.PrimaryPanel
 	w, h := app.screen.Size()
 	layout := app.layoutForTerminalSize(w, h)
@@ -517,7 +517,7 @@ func TestOpenCopiesInTabsFillsFreeSlotsOfTheOtherPanel(t *testing.T) {
 
 // moveTabApp is tabsApp with two tabs on the active primary panel: slot 1 in the base directory
 // and slot 2, the active one, in orchard.
-func moveTabApp(t *testing.T) (*App, tcell.SimulationScreen, string) {
+func moveTabApp(t *testing.T) (*App, tcell.Screen, string) {
 	t.Helper()
 	app, screen, dir := tabsApp(t)
 	app.selectTab(ui.PrimaryPanel, 2)

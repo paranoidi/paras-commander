@@ -8,6 +8,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -79,12 +80,7 @@ func TestFilterDialogScopeDirsDisablesTypes(t *testing.T) {
 func TestFilterDialogReopenRestoresActiveFilterAndClear(t *testing.T) {
 	t.Parallel()
 	model := &ui.Model{}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(t, 120, 40)
 	h := New(Deps{Host: &identityTestHost{model: model, cfg: config.Default()}, Model: model, Screen: screen})
 
 	h.OpenFilterDialog()

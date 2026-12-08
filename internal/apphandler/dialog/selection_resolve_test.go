@@ -19,7 +19,7 @@ import (
 type resolveHarness struct {
 	h       *Handler
 	host    *extractMessageHost
-	screen  tcell.SimulationScreen
+	screen  tcell.Screen
 	started chan string   // a stat began (on whichever goroutine ran it)
 	release chan struct{} // closed to let stats finish
 }

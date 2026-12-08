@@ -30,7 +30,7 @@ const (
 
 // tagViewApp builds an app over an index of made-up directories (nothing of them is on disk): two
 // "lantern" directories and two "notes.txt" files, each pair in different parents, all tagged beach.
-func tagViewApp(t *testing.T) (*App, tcell.SimulationScreen) {
+func tagViewApp(t *testing.T) (*App, tcell.Screen) {
 	t.Helper()
 	a, screen, _, _ := fileIndexApp(t)
 	d, err := a.fileIndex.DB()
@@ -59,7 +59,7 @@ func tagViewApp(t *testing.T) (*App, tcell.SimulationScreen) {
 }
 
 // tvGoTo navigates the focused panel to path and waits for the listing.
-func tvGoTo(t *testing.T, a *App, screen tcell.SimulationScreen, path string) {
+func tvGoTo(t *testing.T, a *App, screen tcell.Screen, path string) {
 	t.Helper()
 	if err := a.navigatePanelToDirectory(a.focusedPanelID(), path, ""); err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func tvGoTo(t *testing.T, a *App, screen tcell.SimulationScreen, path string) {
 }
 
 // tvWait waits until the focused panel shows path with no listing pending.
-func tvWait(t *testing.T, a *App, screen tcell.SimulationScreen, path string) {
+func tvWait(t *testing.T, a *App, screen tcell.Screen, path string) {
 	t.Helper()
 	want := pathloc.MustParse(path).String()
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
@@ -95,7 +95,7 @@ func tvSelect(t *testing.T, a *App, path string) {
 }
 
 // tvQuiet lets the event loop run for a while, long enough for a reload to land.
-func tvQuiet(t *testing.T, a *App, screen tcell.SimulationScreen) {
+func tvQuiet(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	end := time.Now().Add(300 * time.Millisecond)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return time.Now().After(end) })

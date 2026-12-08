@@ -11,22 +11,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/cmdmacro"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/pools"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/workpool"
 )
 
 func TestRunForEachUnifiedBatchRunsEachEntryInItsGivenWorkDir(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	dirA := t.TempDir()
 	dirB := t.TempDir()
@@ -120,11 +116,7 @@ func TestSummarizeRunForEachIssuesOK(t *testing.T) {
 }
 
 func TestRunForEachPoolWaitingStaysPending(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	dir := t.TempDir()
 	gate := filepath.Join(dir, "release")
@@ -245,11 +237,7 @@ func waitBatchesIdle(t *testing.T, h *Handler) {
 }
 
 func TestRunForEachCancelWhilePoolWaiting(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	dir := t.TempDir()
 	reg := workpool.NewRegistry([]pools.Def{{Name: "one", MaxParallel: 1}})
@@ -320,11 +308,7 @@ func TestRunForEachCancelWhilePoolWaiting(t *testing.T) {
 }
 
 func TestRunForEachPoolRunsEntriesConcurrently(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, "log")
@@ -381,11 +365,7 @@ func TestRunForEachPoolRunsEntriesConcurrently(t *testing.T) {
 }
 
 func TestStartRunForEachBatchClearsSelectionAtStart(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	dir := t.TempDir()
 	pnl, err := panel.New(dir)
 	if err != nil {

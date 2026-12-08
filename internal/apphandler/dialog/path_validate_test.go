@@ -8,6 +8,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -87,14 +88,9 @@ func (d *delayedPathExists) check(_ string, _ string, raw string) bool {
 	return invalid
 }
 
-func newPathValidateHandler(t *testing.T, fake *delayedPathExists) (*Handler, tcell.SimulationScreen) {
+func newPathValidateHandler(t *testing.T, fake *delayedPathExists) (*Handler, tcell.Screen) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.UI.PathPickerValidateDelayMS = 0
@@ -108,7 +104,7 @@ func newPathValidateHandler(t *testing.T, fake *delayedPathExists) (*Handler, tc
 	return h, screen
 }
 
-func waitInterruptData(t *testing.T, screen tcell.SimulationScreen) any {
+func waitInterruptData(t *testing.T, screen tcell.Screen) any {
 	t.Helper()
 	done := make(chan tcell.Event, 1)
 	go func() { done <- screen.PollEvent() }()
@@ -125,7 +121,7 @@ func waitInterruptData(t *testing.T, screen tcell.SimulationScreen) any {
 	return nil
 }
 
-func applyNextPathPickerValidate(t *testing.T, h *Handler, screen tcell.SimulationScreen) {
+func applyNextPathPickerValidate(t *testing.T, h *Handler, screen tcell.Screen) {
 	t.Helper()
 	d, ok := waitInterruptData(t, screen).(PathPickerValidatePayload)
 	if !ok {
@@ -134,7 +130,7 @@ func applyNextPathPickerValidate(t *testing.T, h *Handler, screen tcell.Simulati
 	h.ApplyPathPickerValidatePayload(d)
 }
 
-func applyNextTransferDestValidate(t *testing.T, h *Handler, screen tcell.SimulationScreen) {
+func applyNextTransferDestValidate(t *testing.T, h *Handler, screen tcell.Screen) {
 	t.Helper()
 	d, ok := waitInterruptData(t, screen).(TransferDestValidatePayload)
 	if !ok {

@@ -12,6 +12,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -20,12 +21,7 @@ func TestThemeDialogAppliesThemeImmediately(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	defaultTheme := theme.Default()
 	secondTheme, themePaths := loadTestTheme(t)
@@ -81,12 +77,7 @@ func TestThemeDialogNavigatePreviewsWithoutPersist(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	defaultTheme := theme.Default()
 	secondTheme, themePaths := loadTestTheme(t)
@@ -132,12 +123,7 @@ func TestThemeDialogEscRevertsPreview(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	defaultTheme := theme.Default()
 	secondTheme, themePaths := loadTestTheme(t)
@@ -177,12 +163,7 @@ func newFilePreviewThemePickerTestApp(t *testing.T) (*App, config.Paths) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "alpha.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Preview.Style = config.DefaultPreviewStyle
@@ -292,12 +273,7 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	defaultTheme := theme.Default()
 	app := newTestApp(t, screen, Options{
@@ -376,12 +352,7 @@ func TestThemeDialogAutoReloadToggleReloadsPreviewFromDisk(t *testing.T) {
 		t.Fatalf("ThemeChoices: %v", err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, Options{
 		CWD: func() (string, error) {
@@ -441,12 +412,7 @@ func TestThemeDialogAutoReloadToggleReloadsMenuDropdownAccentFromDisk(t *testing
 		t.Fatalf("ThemeChoices: %v", err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, Options{
 		CWD: func() (string, error) {
@@ -511,12 +477,7 @@ func TestThemePreviewReloadErrorSetsCriticalStatusMessage(t *testing.T) {
 		t.Fatalf("ThemeChoices: %v", err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, Options{
 		CWD: func() (string, error) {

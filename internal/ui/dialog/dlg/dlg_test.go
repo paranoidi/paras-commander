@@ -1,9 +1,10 @@
 package dlg
 
 import (
-	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 	"strings"
 	"testing"
+
+	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/primitive"
@@ -378,12 +379,7 @@ func TestLabelsAreNotHitTargets(t *testing.T) {
 }
 
 func TestDrawLabels(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	spec := labelSpec()
 	Draw(screen, 80, 24, spec, "", styles)
@@ -729,12 +725,7 @@ func TestLabelStylesPlacement(t *testing.T) {
 }
 
 func TestDrawSeparatorAndInputs(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	spec := inputSpec()
 	spec.Groups[0].Columns[0][1] = Item{ID: "find", Kind: KindInput, Value: "anchor", Cursor: 6}
@@ -776,12 +767,7 @@ func TestDrawSeparatorAndInputs(t *testing.T) {
 }
 
 func TestDrawInputGhostAndPlaceholder(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	spec := Spec{
 		Title: "Harbor", Width: 40, MinWidth: 20,
@@ -815,12 +801,7 @@ func TestDrawInputGhostAndPlaceholder(t *testing.T) {
 }
 
 func TestDrawMessageErrorLabelStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	spec := Spec{
 		Title: "Harbor", Width: 40, Unclamped: true,
@@ -870,12 +851,7 @@ func TestInputTextWidth(t *testing.T) {
 // mnemonicFG draws spec with focus and returns the foreground of the first cell showing r.
 func mnemonicFG(t *testing.T, spec Spec, focus ID, styles *theme.Theme, r rune) tcell.Color {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	Draw(screen, 80, 24, spec, focus, styles)
 	screen.Show()
 	for y := 0; y < 24; y++ {

@@ -139,12 +139,7 @@ func TestButtonRowsClickAndClip(t *testing.T) {
 }
 
 func TestDrawButtonRows(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	spec := stripSpec()
 	Draw(screen, 80, 24, spec, "d", theme.Default())
 	screen.Show()
@@ -175,12 +170,7 @@ func TestFocusedResolvesStaleFocus(t *testing.T) {
 }
 
 func TestDrawWarnLabelStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	spec := Spec{Title: "Harbor", Width: 40, Unclamped: true,
 		Groups:  []Group{{Columns: [][]Item{{{Kind: KindLabel, Label: "Low water.", Style: TextWarn}}}}},

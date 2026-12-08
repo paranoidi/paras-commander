@@ -134,7 +134,7 @@ func findKeyState(app *App) string {
 func findKeyOutcome(app *App, _ bool) string {
 	p := app.panelByID(ui.PrimaryPanel)
 	// Opening a result navigates the panel asynchronously: let the listing land first.
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	deadline := time.Now().Add(raceSlowdown * 3 * time.Second)
 	for p.ListingPending && time.Now().Before(deadline) {
 		for screen.HasPendingEvent() {

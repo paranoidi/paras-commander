@@ -19,7 +19,7 @@ import (
 )
 
 // copiesPanelSettle waits for the Other copies panel to list dir with its cursor on harbor.txt.
-func copiesPanelSettle(t *testing.T, a *App, screen tcell.SimulationScreen, dir string) {
+func copiesPanelSettle(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	t.Helper()
 	p := &a.model.CopiesPanel
 	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool {
@@ -31,7 +31,7 @@ func copiesPanelSettle(t *testing.T, a *App, screen tcell.SimulationScreen, dir 
 
 // openCopiesFor runs fileindex.other-copies on harbor.txt and waits for the view, with its panel on
 // panelDir.
-func openCopiesFor(t *testing.T, a *App, screen tcell.SimulationScreen, panelDir string) {
+func openCopiesFor(t *testing.T, a *App, screen tcell.Screen, panelDir string) {
 	t.Helper()
 	cursorTo(t, a, "harbor.txt")
 	a.dispatch(keymap.ActionFileIndexCopies)

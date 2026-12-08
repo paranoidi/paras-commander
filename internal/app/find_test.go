@@ -12,6 +12,7 @@ import (
 	findctrl "github.com/paranoidi/paras-commander/internal/apphandler/find"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -81,12 +82,7 @@ func TestFindDialogEmptyQueryShowsEntries(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -108,12 +104,7 @@ func TestFindDialogQueryAltVAltDToggleCheckboxes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -192,12 +183,7 @@ func TestFindDialogHandleKeyAltDDoesNotStartDiskUsageScan(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(scanned, "a.dat"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	left := app.panelByID(ui.PrimaryPanel)
@@ -254,12 +240,7 @@ func TestFindDialogQueryAltBAltFCtrlL(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -304,12 +285,7 @@ func TestFindDialogQueryHomeEndAndCtrlHomeEndList(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -363,12 +339,7 @@ func TestFindDialogSelectsFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -415,12 +386,7 @@ func TestFindDialogInsertMarksAndOKAddsToPanelSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -459,12 +425,7 @@ func newFindDialogTestApp(t *testing.T) *App {
 	if err := os.WriteFile(filepath.Join(root, "alpha.txt"), []byte("a"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
@@ -528,12 +489,7 @@ func TestFindDialogGroupSelectGlobMarksFullCorpusResults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -567,12 +523,7 @@ func TestFindDialogUnselectAllClearsMarks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -603,12 +554,7 @@ func TestFindDialogSelectAllMarksFullCorpusResults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -642,12 +588,7 @@ func TestFindDialogBulkSelectAllManyFiles(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -687,12 +628,7 @@ func TestFindDialogBulkSelectAllMixedTree(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -724,12 +660,7 @@ func TestFindDialogBulkOKApplyManyFiles(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -768,12 +699,7 @@ func TestFindDialogBulkGroupSelectManyFiles(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -836,12 +762,7 @@ func TestFindDialogOnlyDirectoriesFiltersResults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -888,12 +809,7 @@ func TestFindDialogOnlyFilesFiltersResults(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -933,12 +849,7 @@ func TestFindDialogStayOnVolumeRestartClearsEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -975,12 +886,7 @@ func TestFindDialogIncludeHiddenExpandsWithoutFullRescan(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -1053,12 +959,7 @@ func TestFindDialogMarkDirRemovesDescendantMarks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -1095,12 +996,7 @@ func TestFindDialogMarkFileRemovesAncestorDirMarks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -1136,12 +1032,7 @@ func TestFindDialogMarkParentThenChildDirRemovesParentMark(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
@@ -1198,12 +1089,7 @@ func TestFindDialogSearchOnlySelectionsDefaultScoped(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.panelByID(ui.PrimaryPanel).AddSelection(filepath.Clean(dirA))
@@ -1239,12 +1125,7 @@ func TestFindDialogSearchOnlySelectionsWidenAndNarrow(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.panelByID(ui.PrimaryPanel).AddSelection(filepath.Clean(dirA))
@@ -1294,12 +1175,7 @@ func TestFindDialogNoSearchSelectionsCheckboxForFilesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.panelByID(ui.PrimaryPanel).AddSelection(filepath.Clean(f))
@@ -1315,12 +1191,7 @@ func TestFindDialogNoSearchSelectionsCheckboxForFilesOnly(t *testing.T) {
 
 func TestFindDialogScopedMenuUsesPanel(t *testing.T) {
 	root := t.TempDir()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 	app.model.ActivePanel = ui.SecondaryPanel
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)

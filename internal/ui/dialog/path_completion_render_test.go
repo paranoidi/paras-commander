@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
@@ -22,12 +23,7 @@ func fixedWidthCompletionItems(n int) []pathpick.Candidate {
 }
 
 func TestDrawPathCompletionDropdownScrollbarAbsentWithFiveItems(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	var c PathCompletion
 	c.Set("root", 0, fixedWidthCompletionItems(PathCompletionRows))
@@ -47,12 +43,7 @@ func TestDrawPathCompletionDropdownScrollbarAbsentWithFiveItems(t *testing.T) {
 }
 
 func TestDrawPathCompletionDropdownScrollbarShownWithSixItems(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	var c PathCompletion
 	c.Set("root", 0, fixedWidthCompletionItems(PathCompletionRows+1))
@@ -93,12 +84,7 @@ func TestDrawPathCompletionDropdownScrollbarShownWithSixItems(t *testing.T) {
 
 func TestDrawPathCompletionDropdownWidthStaticWhileScrolling(t *testing.T) {
 	boxRight := func(scroll int) int {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		defer screen.Fini()
-		screen.SetSize(80, 24)
+		screen := tcelltest.NewScreen(t, 80, 24)
 		items := fixedWidthCompletionItems(PathCompletionRows + 1)
 		items[len(items)-1].Name = "lantern-orchard-meadow" // only visible when scrolled down
 		var c PathCompletion
@@ -119,7 +105,7 @@ func TestDrawPathCompletionDropdownWidthStaticWhileScrolling(t *testing.T) {
 }
 
 // dropdownRowText reads the painted cells of row y across width columns.
-func dropdownRowText(screen tcell.SimulationScreen, x, y, width int) string {
+func dropdownRowText(screen tcell.Screen, x, y, width int) string {
 	var out []rune
 	for col := x; col < x+width; col++ {
 		ch, _, _ := screen.Get(col, y)
@@ -130,11 +116,7 @@ func dropdownRowText(screen tcell.SimulationScreen, x, y, width int) string {
 
 func TestDrawPathCompletionDropdownCreateRowIcons(t *testing.T) {
 	for _, nerd := range []bool{true, false} {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		screen.SetSize(80, 24)
+		screen := tcelltest.NewScreen(t, 80, 24)
 		styles := theme.Default()
 		styles.UseNerdfontIcons = nerd
 

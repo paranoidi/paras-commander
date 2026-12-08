@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/metacmds"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -19,11 +20,7 @@ import (
 // after a call is a command that call dispatched.
 func cachedColumnFixture(t *testing.T) (screen tcell.Screen, h *Handler, p *panel.State, harbor, meadow string) {
 	t.Helper()
-	screen = tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen = tcelltest.NewScreen(t, 80, 25)
 	dir := t.TempDir()
 	harbor = filepath.Join(dir, "harbor.txt")
 	meadow = filepath.Join(dir, "meadow.txt")

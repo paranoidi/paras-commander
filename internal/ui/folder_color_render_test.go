@@ -8,18 +8,14 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 func TestFolderColorTintsNameAndIconButNotCursorRow(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 60, 10
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	root := "/vol"
 	tint := tcell.NewRGBColor(0x12, 0x34, 0x56)

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -19,12 +19,7 @@ func newReloadTestApp(t *testing.T) (*App, config.Paths) {
 	t.Helper()
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "lantern.txt"))
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	paths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "reload-cfg")}.WithResolvedLocations()
 	if err := os.MkdirAll(paths.ThemesDir, 0o755); err != nil {
 		t.Fatal(err)

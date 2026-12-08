@@ -1269,7 +1269,7 @@ func TestSyncFollowSkipsHistoryRecordingOnFollower(t *testing.T) {
 
 // quickViewDiskSortFixture lists root with two scanned subdirectories whose rows sort differently
 // by name and by disk total, with the driver already latched into disk-total ordering.
-func quickViewDiskSortFixture(t *testing.T, dirs ...string) (*App, *panel.State, tcell.SimulationScreen) {
+func quickViewDiskSortFixture(t *testing.T, dirs ...string) (*App, *panel.State, tcell.Screen) {
 	t.Helper()
 	root := t.TempDir()
 	screen := newScreen(t, 80, 24)

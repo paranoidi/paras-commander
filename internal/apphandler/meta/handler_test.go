@@ -24,6 +24,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -317,11 +318,7 @@ func processAlive(pid int) bool {
 }
 
 func TestScheduleRenderFlush_burstWakesCoalesceWithoutRace(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	h := &Handler{screen: screen, model: &ui.Model{}, host: &fakeHost{panels: [2]*panel.State{{}, {}}}}
 	h.model.MetaResults[0] = []ui.MetaColumnState{
@@ -842,11 +839,7 @@ func TestEntryCmd_whenFiltersDirRows(t *testing.T) {
 // columns: only the renamed entry's new path is dispatched, other rows keep their values and the
 // run generation is unchanged so in-flight results still land.
 func TestReconcileForPanel_dispatchesOnlyNewEntries(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	dir := t.TempDir()
 	harbor := filepath.Join(dir, "harbor.txt")
@@ -1071,11 +1064,7 @@ func pendingRevealHandler(t *testing.T, delayMS int) (*Handler, string, string) 
 	})
 	cfg := config.Default()
 	cfg.Panels.PendingMarkerDelayMS = delayMS
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	h := &Handler{screen: screen, host: &fakeHost{panels: [2]*panel.State{p}}, model: &ui.Model{}, config: cfg}
 	t.Cleanup(func() { h.stopRun(0) })
 	cmdDef := metacmds.MetaEntry{Name: "words", File: "sleep 30"}

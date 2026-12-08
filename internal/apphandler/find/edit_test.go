@@ -3,9 +3,8 @@ package find
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -59,11 +58,7 @@ func TestFindRankAppliesWhileHiddenForView(t *testing.T) {
 	host := &fakeFindHost{}
 	model := editTestModel(0)
 	h := newTestFindHandler(host, model)
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	h.screen = screen
 	h.RunAction(keymap.ActionFindView)
 	if model.FindDialog.Open || !h.Hidden() {

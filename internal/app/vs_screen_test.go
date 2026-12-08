@@ -5,15 +5,11 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
 
 func TestVSStripScreen(t *testing.T) {
-	sim := tcell.NewSimulationScreen("UTF-8")
-	if err := sim.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer sim.Fini()
-	sim.SetSize(10, 5)
+	sim := tcelltest.NewScreen(t, 10, 5)
 	s := vsStripScreen{sim}
 	st := tcell.StyleDefault
 

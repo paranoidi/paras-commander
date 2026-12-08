@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -97,7 +98,7 @@ func TestIconLegendDrawsIconInOwnColourAndFullLabel(t *testing.T) {
 		Icon: "Ω", Style: tcell.StyleDefault.Foreground(tcell.NewRGBColor(250, 10, 20)), Label: long,
 	})
 	state := IconLegendDialogState{Open: true, Items: items}
-	screen := newSimScreen(t, 100, 40)
+	screen := tcelltest.NewScreen(t, 100, 40)
 	th := theme.Default()
 	th.PanelActiveSurface = th.PanelActiveSurface.Background(tcell.NewRGBColor(1, 2, 3)) // differs from the dialog surface in any theme
 	DrawIconLegendDialog(screen, Layout{Width: 100, Height: 40}, state, th, "")

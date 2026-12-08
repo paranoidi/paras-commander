@@ -19,7 +19,7 @@ import (
 // current query's match are done.
 func settleJump(t *testing.T, app *App) {
 	t.Helper()
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	deadline := time.Now().Add(raceSlowdown * 3 * time.Second)
 	for time.Now().Before(deadline) {
 		for screen.HasPendingEvent() {

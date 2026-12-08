@@ -6,20 +6,15 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
 
 func TestDrawHistoryDialogSmoke(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := HistoryDialogState{
@@ -44,12 +39,7 @@ func TestDrawHistoryDialogSmoke(t *testing.T) {
 }
 
 func TestDrawHistoryDialogShowsPinIconOnlyForPinnedRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := HistoryDialogState{
@@ -109,12 +99,7 @@ func TestEnsureHistoryListScroll(t *testing.T) {
 }
 
 func TestDrawHistoryDialogCursorRowSourceIconVisible(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
@@ -155,12 +140,7 @@ func TestDrawHistoryDialogScrollbarOnOverflow(t *testing.T) {
 	}
 	state := HistoryDialogState{Open: true, Paths: paths, DisplayLines: paths, Ranked: ranked, ZoxideFrom: len(paths)}
 	render := func(sb uiscrollbar.Style) string {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		defer screen.Fini()
-		screen.SetSize(80, 24)
+		screen := tcelltest.NewScreen(t, 80, 24)
 		DrawHistoryDialog(screen, geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{}), state, theme.Default(), sb, nil)
 		var b strings.Builder
 		for y := 0; y < 24; y++ {

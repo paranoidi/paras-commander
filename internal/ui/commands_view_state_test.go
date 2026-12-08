@@ -3,9 +3,10 @@ package ui
 import (
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
-	"github.com/paranoidi/paras-commander/internal/theme"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"testing"
+
+	"github.com/paranoidi/paras-commander/internal/theme"
 
 	"github.com/paranoidi/paras-commander/internal/cmdmacro"
 )
@@ -68,12 +69,7 @@ func TestCommandMacroLine(t *testing.T) {
 }
 
 func TestDrawCommandsListNewestFirst(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	layout := Layout{Primary: Rect{X: 0, Y: 0, Width: 40, Height: 12}, Secondary: Rect{X: 40, Y: 0, Width: 40, Height: 12}}
 	entries := []CommandRunEntry{{UserCommandLine: "meadow"}, {UserCommandLine: "lantern"}, {UserCommandLine: "orchard"}}
 	drawCommandsView(screen, layout, CommandsViewState{Selected: 2}, entries, theme.Default(), false, "", ListRowHover{})
@@ -87,12 +83,7 @@ func TestDrawCommandsListNewestFirst(t *testing.T) {
 
 // Every row of the hovered entry (its command line and macro lines) takes the hover background.
 func TestDrawCommandsListHoverCoversEntryRows(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	styles := theme.Default()
 	layout := Layout{Primary: Rect{X: 0, Y: 0, Width: 40, Height: 12}, Secondary: Rect{X: 40, Y: 0, Width: 40, Height: 12}}
 	entries := []CommandRunEntry{

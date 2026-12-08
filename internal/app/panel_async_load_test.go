@@ -165,9 +165,9 @@ func TestAsyncLoadSchedulerAppliesFastResult(t *testing.T) {
 // saturateSimulationEventQueue fills the 10-slot queue of the simulation screen under a
 // newScreen screen, so a later PostEvent of the app lands in the lossless overflow. Callers must
 // drain leftover startup posts first.
-func saturateSimulationEventQueue(t *testing.T, screen tcell.SimulationScreen) {
+func saturateSimulationEventQueue(t *testing.T, screen tcell.Screen) {
 	t.Helper()
-	raw := screen.(losslessSim).SimulationScreen
+	raw := screen.(losslessSim).Screen
 	for i := 0; i < 10; i++ {
 		if err := raw.PostEvent(tcell.NewEventInterrupt(struct{ n int }{n: i})); err != nil {
 			t.Fatalf("saturating PostEvent(%d): %v", i, err)
@@ -180,7 +180,7 @@ func saturateSimulationEventQueue(t *testing.T, screen tcell.SimulationScreen) {
 
 // awaitOverflowed waits until a post has had to wait in the lossless overflow because the raw
 // queue is full (see saturateSimulationEventQueue), so the drain that follows polls it out of there.
-func awaitOverflowed(t *testing.T, screen tcell.SimulationScreen) {
+func awaitOverflowed(t *testing.T, screen tcell.Screen) {
 	t.Helper()
 	l := screen.(losslessSim).l
 	deadline := time.Now().Add(3 * time.Second)
@@ -196,7 +196,7 @@ func awaitOverflowed(t *testing.T, screen tcell.SimulationScreen) {
 	t.Fatal("the result was never posted")
 }
 
-func drainScreenInterrupts(app *App, screen tcell.SimulationScreen) {
+func drainScreenInterrupts(app *App, screen tcell.Screen) {
 	for screen.HasPendingEvent() {
 		ev := screen.PollEvent()
 		if ie, ok := ev.(*tcell.EventInterrupt); ok {
@@ -437,7 +437,7 @@ func TestAsyncNavigationHistoryOmitsSupersededVisits(t *testing.T) {
 // a different directory (the remembered expansion waits in the recall snapshot for root).
 type treeRestoreFixture struct {
 	app    *App
-	screen tcell.SimulationScreen
+	screen tcell.Screen
 	left   *panel.State
 	root   string
 	harbor string

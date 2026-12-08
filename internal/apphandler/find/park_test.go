@@ -3,9 +3,8 @@ package find
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -16,11 +15,7 @@ func TestFindParkKeepsStateAndReopens(t *testing.T) {
 	model := editTestModel(1)
 	model.FindDialog.Query = "lantern"
 	h := newTestFindHandler(&fakeFindHost{}, model)
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	h.screen = screen
 	h.Park()
 	if model.FindDialog.Open || !h.Hidden() || !h.live() || !model.FindParkedOn(ui.PrimaryPanel) {

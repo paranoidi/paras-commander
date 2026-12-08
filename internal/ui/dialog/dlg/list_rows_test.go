@@ -12,14 +12,9 @@ import (
 
 // drawRows draws item as the driven list of the SFTP-shaped spec (the filter holds focus, so the
 // cursor row is lit) and returns the screen, the list's placement and the styles used.
-func drawRows(t *testing.T, item Item) (tcell.SimulationScreen, PlacedItem, *theme.Theme) {
+func drawRows(t *testing.T, item Item) (tcell.Screen, PlacedItem, *theme.Theme) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	styles.UseNerdfontIcons = false
 	item.Driven = true
@@ -33,7 +28,7 @@ func drawRows(t *testing.T, item Item) (tcell.SimulationScreen, PlacedItem, *the
 	return screen, it, styles
 }
 
-func rowAt(screen tcell.SimulationScreen, it PlacedItem, i int) string {
+func rowAt(screen tcell.Screen, it PlacedItem, i int) string {
 	return tcelltest.TextAt(screen, it.Rect.X, it.Rect.Y+i, it.Rect.Width)
 }
 

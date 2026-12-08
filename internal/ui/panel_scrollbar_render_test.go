@@ -5,22 +5,18 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
 
 func TestDrawPanelPaintsThumbScrollbarOnBorder(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	entries := make([]localfs.Entry, 40)
 	for i := range entries {
@@ -58,11 +54,6 @@ func TestDrawPanelPaintsThumbScrollbarOnBorder(t *testing.T) {
 
 func TestDrawPanelCarouselTwoColumnScrollbarOnBorder(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 
 	entries := make([]localfs.Entry, 40)
 	for i := range entries {
@@ -77,7 +68,7 @@ func TestDrawPanelCarouselTwoColumnScrollbarOnBorder(t *testing.T) {
 		CarouselMode: true,
 	}
 	rect := Rect{X: 0, Y: 0, Width: 92, Height: 18}
-	screen.SetSize(rect.Width, rect.Height)
+	screen := tcelltest.NewScreen(t, rect.Width, rect.Height)
 	styles := theme.Default()
 	wantThumb := styles.IconScrollbarThumb()
 	drawPanel(screen, rect, state,

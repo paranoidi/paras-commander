@@ -3,6 +3,7 @@ package ui
 import (
 	"unicode/utf8"
 
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
@@ -19,13 +20,8 @@ func staleFullscreenLayout(width int) Layout {
 
 func TestDrawMenuBarJobsGapOnlyIgnoresStaleLayoutInFullscreenPreview(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width = 80
-	screen.SetSize(width, 24)
+	screen := tcelltest.NewScreen(t, width, 24)
 	sentinel := tcell.StyleDefault.Foreground(tcell.ColorFuchsia)
 	for x := 0; x < width; x++ {
 		screen.SetContent(x, 0, '#', nil, sentinel)
@@ -56,13 +52,8 @@ func TestDrawMenuBarJobsGapOnlyIgnoresStaleLayoutInFullscreenPreview(t *testing.
 
 func TestDrawMenuBarSpinnerOnlyIgnoresStaleLayoutInFullscreenPreview(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width = 80
-	screen.SetSize(width, 24)
+	screen := tcelltest.NewScreen(t, width, 24)
 	sentinel := tcell.StyleDefault.Foreground(tcell.ColorFuchsia)
 	for x := 0; x < width; x++ {
 		screen.SetContent(x, 0, '#', nil, sentinel)
@@ -90,13 +81,8 @@ func TestDrawMenuBarSpinnerOnlyIgnoresStaleLayoutInFullscreenPreview(t *testing.
 // after the status_command text instead of abutting it.
 func TestDrawMenuBarBlankKeepsMarginAfterStatusCommand(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, statusW = 80, 6
-	screen.SetSize(width, 24)
+	screen := tcelltest.NewScreen(t, width, 24)
 	styles := theme.Default()
 	rect := Rect{X: statusW, Y: 0, Width: width - statusW, Height: 1}
 	drawMenuBarBlank(screen, rect, styles, MenuBarJobsStrip{}, "", "", false, 0, 3)
@@ -111,12 +97,7 @@ func TestDrawMenuBarBlankKeepsMarginAfterStatusCommand(t *testing.T) {
 // Under the pointer the whole status-command area is drawn in menu.bar.selected.
 func TestDrawMenuBarStatusCommandsHoverUsesMenuBarSelected(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 1)
+	screen := tcelltest.NewScreen(t, 40, 1)
 	styles := theme.Default()
 	segs := []StatusCommandSegment{
 		{Text: "0.52", Style: styles.MenuStatus.Foreground(tcell.ColorYellow)},
@@ -135,12 +116,7 @@ func TestDrawMenuBarStatusCommandsHoverUsesMenuBarSelected(t *testing.T) {
 // text in its segment style, gaps in menu.status and the separator in menu.status.separator.
 func TestDrawMenuBarStatusCommandsMatchesWidth(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 1)
+	screen := tcelltest.NewScreen(t, 40, 1)
 	styles := theme.Default()
 	colored := styles.MenuStatus.Foreground(tcell.ColorYellow)
 	segs := []StatusCommandSegment{{Text: "0.52 0.48", Style: styles.MenuStatus}, {Text: "5.2G/31G", Style: colored}}

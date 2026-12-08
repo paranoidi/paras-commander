@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -62,7 +63,7 @@ func TestOpenBookmarkDialogDoesNotBlockOnDelayedFilesystem(t *testing.T) {
 	}
 
 	close(release)
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	h.ApplyBookmarkIO(p)
 	if len(h.model.PathPicker.Items) != 1 || h.model.PathPicker.Items[0].Path != harbor {
 		t.Fatalf("items after apply = %+v, want [%s]", h.model.PathPicker.Items, harbor)
@@ -81,7 +82,7 @@ func TestBookmarkLoadStaleCompletionDiscarded(t *testing.T) {
 	h.ClosePathPicker()
 	close(release)
 
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	if p.Gen != staleGen {
 		t.Fatalf("payload gen = %d, want stalled open gen %d", p.Gen, staleGen)
 	}
@@ -118,7 +119,7 @@ func TestExecuteAddBookmarkDoesNotBlockOnDelayedFilesystem(t *testing.T) {
 	}
 
 	close(release)
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	h.ApplyBookmarkIO(p)
 	if p.Err != nil {
 		t.Fatalf("append: %v", p.Err)
@@ -141,7 +142,7 @@ func TestAddBookmarkStaleCompletionDiscarded(t *testing.T) {
 	h.remoteFileOpGen++
 	close(release)
 
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	if p.Gen != staleGen {
 		t.Fatalf("payload gen = %d, want %d", p.Gen, staleGen)
 	}
@@ -154,7 +155,7 @@ func TestAddBookmarkStaleCompletionDiscarded(t *testing.T) {
 func TestDeleteBookmarkDoesNotBlockOnDelayedFilesystem(t *testing.T) {
 	h, host := newBookmarkTestHandler(t)
 	h.OpenBookmarkDialog()
-	drainBookmarkIOEvents(h.screen.(tcell.SimulationScreen))
+	drainBookmarkIOEvents(h.screen)
 	if len(h.model.PathPicker.Items) != 1 {
 		t.Fatalf("items = %d, want 1 after inline load", len(h.model.PathPicker.Items))
 	}
@@ -178,7 +179,7 @@ func TestDeleteBookmarkDoesNotBlockOnDelayedFilesystem(t *testing.T) {
 	}
 
 	close(release)
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	h.ApplyBookmarkIO(p)
 	if len(h.model.PathPicker.Items) != 0 {
 		t.Fatalf("items after apply = %d, want 0", len(h.model.PathPicker.Items))
@@ -195,7 +196,7 @@ func TestDeleteBookmarkDoesNotBlockOnDelayedFilesystem(t *testing.T) {
 func TestDeleteBookmarkStaleCompletionDiscarded(t *testing.T) {
 	h, host := newBookmarkTestHandler(t)
 	h.OpenBookmarkDialog()
-	drainBookmarkIOEvents(h.screen.(tcell.SimulationScreen))
+	drainBookmarkIOEvents(h.screen)
 	release := stallBookmarkIO(t)
 	if !h.deleteSelectedBookmark() {
 		t.Fatal("delete")
@@ -204,7 +205,7 @@ func TestDeleteBookmarkStaleCompletionDiscarded(t *testing.T) {
 	h.remoteFileOpGen++
 	close(release)
 
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	if p.Gen != staleGen {
 		t.Fatalf("payload gen = %d, want %d", p.Gen, staleGen)
 	}
@@ -259,12 +260,7 @@ func newBookmarkTestHandler(t *testing.T) (*Handler, *bookmarkTestHost) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(t, 120, 40)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -300,13 +296,13 @@ func stallBookmarkIO(t *testing.T) chan struct{} {
 	return release
 }
 
-func drainBookmarkIOEvents(screen tcell.SimulationScreen) {
+func drainBookmarkIOEvents(screen tcell.Screen) {
 	for screen.HasPendingEvent() {
 		_ = screen.PollEvent()
 	}
 }
 
-func waitBookmarkIOPayload(t *testing.T, screen tcell.SimulationScreen) BookmarkIOPayload {
+func waitBookmarkIOPayload(t *testing.T, screen tcell.Screen) BookmarkIOPayload {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {

@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -21,12 +22,7 @@ func TestNewWithOptionsAppliesConfiguredHiddenFilesToBothPanels(t *testing.T) {
 	writeFile(t, filepath.Join(dir, ".hidden"))
 	writeFile(t, filepath.Join(dir, "visible.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	cfg := config.Default()
 	cfg.Panels.ShowHidden = true
@@ -49,12 +45,7 @@ func TestNewWithOptionsAppliesProvidedTheme(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	styles := theme.Default()
 	styles.Name = "custom"
@@ -75,12 +66,7 @@ func TestNewWithOptionsSetsUseNerdfontIconsFromConfig(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	cfg := config.Default()
 	cfg.UI.UseNerdfontIcons = false
@@ -100,12 +86,7 @@ func TestNewWithOptionsAppliesDefaultColumnProfileFromConfig(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	cfg := config.Default()
 	cfg.Panels.DefaultColumnProfile = config.ColumnProfileBrief
@@ -131,12 +112,7 @@ func TestNewWithOptionsAppliesFilterCycleMatchesToPanels(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	cfg := config.Default()
 	cfg.Filter.CycleMatches = config.FilterCycleMatchesRanked
@@ -166,12 +142,7 @@ func TestOptionsMenuOpensConfigurationDialog(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	cfg := config.Default()
 	cfg.Panels.DefaultColumnProfile = config.ColumnProfilePermissions
@@ -212,12 +183,7 @@ func TestConfigDialogApplyPersistsUseNerdfontIcons(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-cfg-icons")}.WithResolvedLocations()
 	app := newTestApp(t, screen, Options{
@@ -258,12 +224,7 @@ func TestConfigDialogApplyPersistsZoomActivePanel(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-cfg-zoom")}.WithResolvedLocations()
 	cfg := config.Default()
@@ -300,12 +261,7 @@ func TestConfigDialogApplyPersistsPaneSplitOrientation(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-cfg-split")}.WithResolvedLocations()
 	cfg := config.Default()
@@ -341,12 +297,7 @@ func TestConfigDialogApplyPersistsScrollMode(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-cfg-scroll")}.WithResolvedLocations()
 	cfg := config.Default()
@@ -389,12 +340,7 @@ func TestOptionsMenuOpensThemeDialog(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	defaultTheme := theme.Default()
 	app := newTestApp(t, screen, Options{
@@ -432,12 +378,7 @@ func TestConfigDialogApplyCarouselSplit(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 30)
+	screen := tcelltest.NewScreen(t, 80, 30)
 
 	appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-cfg-split")}.WithResolvedLocations()
 	app := newTestApp(t, screen, Options{
@@ -496,12 +437,7 @@ func TestStartupProfileActivatesItsMetaColumnsAndSavedFile(t *testing.T) {
 	}
 	cfg := config.Default()
 	cfg.Panels.DefaultColumnProfile = "orchard"
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 30)
+	screen := tcelltest.NewScreen(t, 120, 30)
 	app := newTestApp(t, screen, Options{
 		CWD:    func() (string, error) { return dir, nil },
 		Config: cfg,
@@ -520,12 +456,7 @@ func TestStartupProfileActivatesItsMetaColumnsAndSavedFile(t *testing.T) {
 func TestUnknownStartupProfileWarnsAndFallsBack(t *testing.T) {
 	cfg := config.Default()
 	cfg.Panels.DefaultColumnProfile = "lantern"
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 30)
+	screen := tcelltest.NewScreen(t, 120, 30)
 	dir := t.TempDir()
 	app := newTestApp(t, screen, Options{
 		CWD:    func() (string, error) { return dir, nil },

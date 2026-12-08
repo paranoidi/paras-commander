@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -12,10 +11,7 @@ import (
 func testAppZoomed(t *testing.T, width int) *App {
 	t.Helper()
 	app := testAppMinimal(t)
-	sim, ok := app.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("test app screen is not a simulation screen")
-	}
+	sim := app.screen
 	sim.SetSize(width, 30)
 	app.config.UI.Zoom.ActivePanel = true
 	app.config.UI.Zoom.MaxNameWidth = 0

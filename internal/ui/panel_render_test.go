@@ -2,16 +2,16 @@ package ui
 
 import (
 	"fmt"
-	"github.com/mattn/go-runewidth"
-	"github.com/paranoidi/paras-commander/internal/config"
-	"github.com/paranoidi/paras-commander/internal/localfs"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/mattn/go-runewidth"
+	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/localfs"
+
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -159,12 +159,7 @@ func TestPaintPanelTopTitleRowEndLabelCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(tt.width, 4)
+			screen := tcelltest.NewScreen(t, tt.width, 4)
 			titleX, innerRight, contentCols, y := panelTitleRowGeom(tt.width)
 			for col := 0; col < contentCols; col++ {
 				screen.SetContent(titleX+col, y, '─', nil, chrome.Frame)

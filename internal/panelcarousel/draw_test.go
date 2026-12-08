@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
@@ -18,11 +19,7 @@ import (
 
 func TestSubtreeSelectionMarkUsesSelectedForeground(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const width, height = 80, 10
 	screen.SetSize(width, height)
 
@@ -102,12 +99,7 @@ func TestCenterScrollbarUsesInactiveFrameBetweenColumns(t *testing.T) {
 	frame := geom.Rect{X: 0, Y: 0, Width: 92, Height: 18}
 	centerTrackFG := func(t *testing.T, center panel.State, showChild bool) tcell.Color {
 		t.Helper()
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		t.Cleanup(screen.Fini)
-		screen.SetSize(frame.Width, frame.Height)
+		screen := tcelltest.NewScreen(t, frame.Width, frame.Height)
 
 		DrawBody(screen, BodyParams{
 			Frame:                 frame,
@@ -151,12 +143,7 @@ func TestCenterScrollbarUsesInactiveFrameBetweenColumns(t *testing.T) {
 	}
 	cols := SplitColumns(frame, false, DefaultLayout(), [3]int{})
 	sbX := cols[1].X + cols[1].Width - 1
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(frame.Width, frame.Height)
+	screen := tcelltest.NewScreen(t, frame.Width, frame.Height)
 	DrawBody(screen, BodyParams{
 		Frame:                 frame,
 		Center:                filesOnly,
@@ -196,11 +183,7 @@ func TestCenterScrollbarUsesInactiveFrameBetweenColumns(t *testing.T) {
 
 func TestCarouselNoScrollbarLaneWhenListFits(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	entries := []localfs.Entry{
 		{Name: "birch", Path: "/vol/birch", Type: localfs.EntryDirectory},
@@ -275,11 +258,7 @@ func TestCarouselNoScrollbarLaneWhenListFits(t *testing.T) {
 // (rather than a named theme) so the parent/center header boundary is unambiguous.
 func TestDrawBodyPaintsBoundariesMatchingSplitColumnsWithMeasuredFitWidth(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	layout, err := ParseLayout([]string{"<16", "*", "*"}, nil)
 	if err != nil {
@@ -338,11 +317,7 @@ func TestDrawBodyPaintsBoundariesMatchingSplitColumnsWithMeasuredFitWidth(t *tes
 // something like "Name  S~".
 func TestFitModeColumnHeaderNeverTruncatesWithShortNames(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	layout, err := ParseLayout([]string{"<20%", "*", "*"}, nil)
 	if err != nil {
@@ -412,11 +387,7 @@ func (fakeDiskUsageSource) IsKnownExcluded(string) bool      { return false }
 // size text.
 func TestDiskUsageBarStopsBeforeSizeColumn(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const width, height = 80, 10
 	screen.SetSize(width, height)
 	styles := theme.Default()
@@ -478,11 +449,7 @@ func TestDiskUsageBarStopsBeforeSizeColumn(t *testing.T) {
 
 func TestDiskUsageBarIconKeyOnCarouselRows(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const width, height = 120, 12
 	screen.SetSize(width, height)
 	styles := theme.Default()
@@ -572,11 +539,7 @@ func rowText(screen tcell.Screen, x, y, w int) string {
 
 func TestDrawBodyRendersMetaInCenterColumnOnly(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	frame := geom.Rect{X: 0, Y: 0, Width: 100, Height: 18}
 	screen.SetSize(frame.Width, frame.Height)
 	styles := theme.Default()
@@ -658,11 +621,7 @@ func TestDrawBodyMetaAlertFollowsCursorIconColor(t *testing.T) {
 		{name: "inactive cursor", inactive: true, want: wantFG},
 		{name: "blocked", cursor: 1, blocked: true, want: infoFG},
 	} {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		t.Cleanup(screen.Fini)
+		screen := tcelltest.NewScreen(t, 80, 25)
 		frame := geom.Rect{X: 0, Y: 0, Width: 100, Height: 18}
 		screen.SetSize(frame.Width, frame.Height)
 		center := panel.State{Path: pathloc.MustParse("/vol"), Cursor: c.cursor, Entries: []localfs.Entry{
@@ -706,10 +665,7 @@ func TestDrawBodyMetaAlertFollowsCursorIconColor(t *testing.T) {
 func TestChildHeaderBarPaintedWhileChildPending(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []ChildPreviewKind{ChildPreviewFile, ChildPreviewDirectoryListing} {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
+		screen := tcelltest.NewScreen(t, 80, 25)
 		const width, height = 80, 10
 		screen.SetSize(width, height)
 		styles := theme.Default()
@@ -745,11 +701,7 @@ func TestChildHeaderBarPaintedWhileChildPending(t *testing.T) {
 // one cell short of the column edge, so the next column's content never touches it.
 func TestTruncatedNamesKeepSeparatorBeforeNextColumn(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	long := "marmalade-lighthouse-quarterback-velvet-orchestra-pinecone-harbor.txt"
 	entries := []localfs.Entry{{Name: long, Path: "/vol/" + long, Type: localfs.EntryFile}}
@@ -806,11 +758,7 @@ func TestSizeColumnPendingMarkerWaitsForSizePendingDue(t *testing.T) {
 	styles := theme.Default()
 	want, _ := utf8.DecodeRuneInString(styles.IconMetaRunning())
 	for _, due := range []bool{false, true} {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		t.Cleanup(screen.Fini)
+		screen := tcelltest.NewScreen(t, 80, 25)
 		const width, height = 80, 10
 		screen.SetSize(width, height)
 		center := panel.State{
@@ -848,11 +796,7 @@ func TestSizeColumnPendingMarkerWaitsForSizePendingDue(t *testing.T) {
 // panel list does.
 func TestDirectorySizeShownWithoutDiskUsageView(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const width, height = 80, 10
 	screen.SetSize(width, height)
 	styles := theme.Default()

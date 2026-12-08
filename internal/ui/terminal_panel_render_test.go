@@ -38,12 +38,7 @@ func (d *stubTerminalDrawer) Cursor() (int, int, bool)         { return 0, 0, fa
 const panelTopY = 14
 
 func TestRenderDrawsTerminalPanelWhenVisible(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	drawer := &stubTerminalDrawer{marker: "shell$"}
 	model := newTerminalPanelTestModel(TerminalPanelState{Visible: true, Rows: 5, Drawer: drawer})
@@ -63,12 +58,7 @@ func TestRenderDrawsTerminalPanelWhenVisible(t *testing.T) {
 }
 
 func TestRenderOmitsTerminalPanelWhenHidden(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	drawer := &stubTerminalDrawer{marker: "shell$"}
 	model := newTerminalPanelTestModel(TerminalPanelState{Visible: false, Rows: 5, Drawer: drawer})
@@ -84,12 +74,7 @@ func TestRenderOmitsTerminalPanelWhenHidden(t *testing.T) {
 }
 
 func TestRenderRelocatesTransientMessageOntoTerminalPanelTopRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	model := newTerminalPanelTestModel(TerminalPanelState{Visible: true, Rows: 5})
 	model.Message = "hello world"

@@ -32,13 +32,8 @@ func searchBarModel(text string) Model {
 }
 
 func TestRenderFilePreviewSearchBarNerdfontIcon(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true
@@ -62,12 +57,7 @@ func TestRenderFilePreviewSearchBarNerdfontIcon(t *testing.T) {
 func TestRenderFilePreviewSearchBarIconStyle(t *testing.T) {
 	const width, height = 80, 12
 	iconStyle := func(styles *theme.Theme) (icon, row tcell.Style) {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init() error = %v", err)
-		}
-		defer screen.Fini()
-		screen.SetSize(width, height)
+		screen := tcelltest.NewScreen(t, width, height)
 		model := searchBarModel("needle hay needle\n")
 		model.FullscreenFilePreviewDraw.Search.Matches = []previewpanel.SearchMatch{{Start: 0, End: 6}}
 		Render(screen, model, styles)
@@ -98,13 +88,8 @@ func TestRenderFilePreviewSearchBarIconStyle(t *testing.T) {
 }
 
 func TestRenderFilePreviewSearchBarNoMatchNerdfontIcon(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true
@@ -119,13 +104,8 @@ func TestRenderFilePreviewSearchBarNoMatchNerdfontIcon(t *testing.T) {
 }
 
 func TestRenderFilePreviewSearchBarAboveFooter(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	search := previewpanel.SearchState{Active: true, Editing: true, Current: -1}
@@ -158,13 +138,8 @@ func TestRenderFilePreviewSearchBarAboveFooter(t *testing.T) {
 }
 
 func TestRenderFilePreviewSearchBarNoMatch(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	search := previewpanel.SearchState{Active: true, Editing: true, Current: -1}

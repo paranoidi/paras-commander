@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -50,13 +51,8 @@ func barIconRows() (panel.State, map[string]int64) {
 
 func drawBarIconPanel(t *testing.T, state panel.State, sizes map[string]int64, ctx PanelContext, pinned map[string]struct{}) tcell.Screen {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const w, h = 80, 14
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	ctx.SyncDriverPanelID, ctx.QuickViewDriverPanelID = -1, -1
 	drawPanel(screen, Rect{X: 0, Y: 0, Width: w, Height: h}, state,
 		PanelStyleConfig{Styles: theme.Default()},
@@ -382,12 +378,7 @@ func TestDiskUsageBarScanningFolderIconKeepsColor(t *testing.T) {
 	if barKey == "" {
 		t.Fatal("default theme has no bar icon color")
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(4, 1)
+	screen := tcelltest.NewScreen(t, 4, 1)
 	entry := localfs.Entry{Name: "meadow", Path: "/scan/root/meadow", Type: localfs.EntryDirectory}
 	paintPanelIconStrip(screen, 0, 0, entry, tcell.StyleDefault, th, PanelIconStripContext{
 		BarIconKey: barKey,
@@ -404,12 +395,7 @@ func TestDiskUsageBarScanningFolderIconKeepsColor(t *testing.T) {
 func TestDiskUsageBarPreviewLoadingIconKeepsColor(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(4, 1)
+	screen := tcelltest.NewScreen(t, 4, 1)
 	entry := localfs.Entry{Name: "meadow.png", Path: "/scan/root/meadow.png", Type: localfs.EntryFile}
 	paintPanelIconStrip(screen, 0, 0, entry, tcell.StyleDefault, th, PanelIconStripContext{
 		BarIconKey:     th.DiskUsageBarIconKey(true, false, false),
@@ -431,12 +417,7 @@ func TestDiskUsageBarFolderGroupRecolorsFolderIcon(t *testing.T) {
 		"panel.usage.normal": {theme.BarIconFolder: want},
 	}
 	barKey := th.DiskUsageBarIconKey(true, false, false)
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(4, 1)
+	screen := tcelltest.NewScreen(t, 4, 1)
 	entry := localfs.Entry{Name: "meadow", Path: "/scan/root/meadow", Type: localfs.EntryDirectory}
 	rowStyle := tcell.StyleDefault.Bold(true)
 	paintPanelIconStrip(screen, 0, 0, entry, rowStyle, th, PanelIconStripContext{BarIconKey: barKey})

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -18,11 +19,7 @@ func TestDialogButtonUsesThemeCaps(t *testing.T) {
 	SetButtonCaps(th)
 	t.Cleanup(func() { SetButtonCaps(theme.Default()) })
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	w := DrawDialogButton(screen, 0, 0, "OK", 'O', false, false, false, th)
 	if w != 6 || DialogButtonWidth("OK") != 6 {
 		t.Fatalf("drawn %d, measured %d, want 6", w, DialogButtonWidth("OK"))

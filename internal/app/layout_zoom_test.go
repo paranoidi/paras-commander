@@ -9,6 +9,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -17,12 +18,7 @@ func TestRuntimeZoomToggleChangesLayoutAndDoesNotPersist(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, zoomLongName))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	cfg := config.Default()
 	cfg.UI.Zoom.ActivePanel = false
@@ -90,12 +86,7 @@ func TestLayoutForTerminalSizeIgnoresZoomInAuxiliaryViews(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, zoomLongName))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	cfg := config.Default()
 	cfg.UI.Zoom.ActivePanel = true
@@ -126,12 +117,7 @@ func TestLayoutForTerminalSizeIgnoresZoomInAuxiliaryViews(t *testing.T) {
 }
 
 func TestLayoutForTerminalSizeIgnoresHideInactivePanelInAuxiliaryViews(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	app := newTestApp(t, screen, testOptions(t.TempDir()))
 
@@ -159,12 +145,7 @@ func TestLayoutForTerminalSizeDisablesZoomWhileFilePreviewOpen(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, zoomLongName))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	cfg := config.Default()
 	cfg.UI.Zoom.ActivePanel = true
@@ -222,12 +203,7 @@ func newZoomAppWithFile(t *testing.T, width int, name string) *App {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, name))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(width, 30)
+	screen := tcelltest.NewScreen(t, width, 30)
 
 	cfg := config.Default()
 	cfg.UI.UseNerdfontIcons = true
@@ -372,12 +348,7 @@ func TestPanelToggleZoomNoOpWhileFilePreviewOpen(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	cfg := config.Default()
 	cfg.UI.Zoom.ActivePanel = false

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
@@ -17,12 +18,7 @@ func TestCommandOutputDialogScrollbar(t *testing.T) {
 		want  bool
 	}{{"overflow", 100, true}, {"fits", 3, false}} {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init: %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(80, 24)
+			screen := tcelltest.NewScreen(t, 80, 24)
 			layout := Layout{Width: 80, Height: 24}
 			state := CommandOutputDialogState{Open: true, Title: "Output"}
 			for i := range tc.lines {
@@ -48,12 +44,7 @@ func TestCommandOutputDialogScrollbar(t *testing.T) {
 }
 
 func TestCommandOutputDialogRunningButtons(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	layout := Layout{Width: 80, Height: 24}
 	state := CommandOutputDialogState{Open: true, Running: true, Title: "Output"}
 	DrawCommandOutputDialog(screen, layout, state, theme.Default(), uiscrollbar.StyleBar, nil)
@@ -69,12 +60,7 @@ func TestCommandOutputDialogRunningButtons(t *testing.T) {
 }
 
 func TestCommandOutputDialogRendersAnsiColors(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	layout := Layout{Width: 80, Height: 24}
 	state := CommandOutputDialogState{Open: true, Title: "Output", Lines: []string{"\x1b[32mgreen\x1b[0m plain"}}
 	DrawCommandOutputDialog(screen, layout, state, theme.Default(), uiscrollbar.StyleBar, nil)

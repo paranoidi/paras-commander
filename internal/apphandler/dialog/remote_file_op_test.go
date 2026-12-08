@@ -103,7 +103,7 @@ func seedRemotePanel(m *ui.Model) {
 	m.Secondary.Entries = []localfs.Entry{file, dir}
 }
 
-func newRemotePasswordHarness(t *testing.T) (*Handler, tcell.SimulationScreen, *passwordBackend) {
+func newRemotePasswordHarness(t *testing.T) (*Handler, tcell.Screen, *passwordBackend) {
 	t.Helper()
 	screen := uitest.Screen(t, 80, 24)
 	model := &ui.Model{}
@@ -126,7 +126,7 @@ func newRemotePasswordHarness(t *testing.T) (*Handler, tcell.SimulationScreen, *
 	return h, screen, be
 }
 
-func runRemoteOpUILoop(h *Handler, screen tcell.SimulationScreen) (accepted bool) {
+func runRemoteOpUILoop(h *Handler, screen tcell.Screen) (accepted bool) {
 	for {
 		ev := screen.PollEvent()
 		interruptEv, ok := ev.(*tcell.EventInterrupt)
@@ -152,7 +152,7 @@ func runRemoteOpUILoop(h *Handler, screen tcell.SimulationScreen) (accepted bool
 	}
 }
 
-func assertPasswordAcceptedOnLoop(t *testing.T, h *Handler, screen tcell.SimulationScreen, start func()) {
+func assertPasswordAcceptedOnLoop(t *testing.T, h *Handler, screen tcell.Screen, start func()) {
 	t.Helper()
 	done := make(chan bool, 1)
 	go func() {

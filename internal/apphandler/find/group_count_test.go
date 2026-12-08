@@ -10,6 +10,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -47,20 +48,9 @@ func TestMatchingFindPathsFullPathMatchesDirComponent(t *testing.T) {
 	}
 }
 
-func newTestScreen(t *testing.T) tcell.SimulationScreen {
-	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 20)
-	return screen
-}
-
 // drainGroupCountPayloads polls screen for up to timeout, collecting every posted
 // GroupCountPayload, then returns once nothing has arrived for a full idle window.
-func drainGroupCountPayloads(screen tcell.SimulationScreen, timeout time.Duration) []GroupCountPayload {
+func drainGroupCountPayloads(screen tcell.Screen, timeout time.Duration) []GroupCountPayload {
 	var out []GroupCountPayload
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
@@ -79,7 +69,7 @@ func drainGroupCountPayloads(screen tcell.SimulationScreen, timeout time.Duratio
 }
 
 func TestStartGroupCountOnlyLastGenDelivered(t *testing.T) {
-	screen := newTestScreen(t)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
@@ -139,7 +129,7 @@ func TestHandleGroupCountDiscardsStaleGen(t *testing.T) {
 // pairing that lets StopGroupCount return early would show up here as a concurrent map
 // read/write.
 func TestStopGroupCountThenMutateMarksIsRaceFree(t *testing.T) {
-	screen := newTestScreen(t)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	entries := make([]dialog.FindEntry, 20000)
 	marks := make(map[string]bool, len(entries))
 	for i := range entries {
@@ -172,7 +162,7 @@ func TestStopGroupCountThenMutateMarksIsRaceFree(t *testing.T) {
 // calling ExtendGroupCount adds only the newly covered matches instead of recounting everything
 // or staying stale until the next full StartGroupCount.
 func TestExtendGroupCountAddsOnlyNewMatches(t *testing.T) {
-	screen := newTestScreen(t)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
@@ -251,7 +241,7 @@ func TestFindResultIndicesCoveredUsesStaleFullRanked(t *testing.T) {
 // now-invalid accumulated count and restarts a full async count instead of silently trusting a
 // watermark that no longer describes the corpus.
 func TestExtendGroupCountRestartsOnEntriesShrink(t *testing.T) {
-	screen := newTestScreen(t)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{

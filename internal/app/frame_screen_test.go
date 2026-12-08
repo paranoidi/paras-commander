@@ -9,28 +9,24 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/gdamore/tcell/v2/terminfo"
 	_ "github.com/gdamore/tcell/v2/terminfo/extended"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
 
 // recordingScreen counts the SetContent calls that reach the inner screen.
 type recordingScreen struct {
-	tcell.SimulationScreen
+	tcell.Screen
 	calls []frameCell
 }
 
 func (r *recordingScreen) SetContent(x, y int, mainc rune, combc []rune, style tcell.Style) {
 	r.calls = append(r.calls, frameCell{x: x, y: y, mainc: mainc, combc: combc, style: style})
-	r.SimulationScreen.SetContent(x, y, mainc, combc, style)
+	r.Screen.SetContent(x, y, mainc, combc, style)
 }
 
-func newRecordingFrame(t *testing.T, w, h int) (*frameScreen, *recordingScreen, tcell.SimulationScreen) {
+func newRecordingFrame(t *testing.T, w, h int) (*frameScreen, *recordingScreen, tcell.Screen) {
 	t.Helper()
-	sim := tcell.NewSimulationScreen("UTF-8")
-	if err := sim.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(sim.Fini)
-	sim.SetSize(w, h)
-	rec := &recordingScreen{SimulationScreen: sim}
+	sim := tcelltest.NewScreen(t, w, h)
+	rec := &recordingScreen{Screen: sim}
 	return newFrameScreen(rec), rec, sim
 }
 

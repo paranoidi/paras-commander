@@ -137,12 +137,7 @@ func TestRowClipsOverflowingCells(t *testing.T) {
 		t.Errorf("cell past the end = %+v, want an empty rect", c)
 	}
 	// Nothing is drawn outside the dialog.
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	Draw(screen, 80, 24, spec, "a", theme.Default())
 	screen.Show()
 	for x := 0; x < 80; x++ {
@@ -475,12 +470,7 @@ func TestDisabledItems(t *testing.T) {
 }
 
 func TestDrawRowsAndDisabled(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	spec := Spec{
 		Title: "Harbor", Width: 40, MinWidth: 20, Unclamped: true,
@@ -553,12 +543,7 @@ func TestRowMarkerWidth(t *testing.T) {
 // TestDrawNeverPaintsOnOrBelowTheBottomBorder: a dialog that does not fit the screen keeps its
 // frame and shows the rows that do fit; nothing lands on the border row or below it.
 func TestDrawNeverPaintsOnOrBelowTheBottomBorder(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 8)
+	screen := tcelltest.NewScreen(t, 80, 8)
 	spec := labelSpec()
 	for i := 0; i < 8; i++ {
 		spec.Groups[0].Columns[0] = append(spec.Groups[0].Columns[0], label("row "+string(rune('a'+i))))
@@ -594,11 +579,7 @@ func TestClampedHeightKeepsTheButtons(t *testing.T) {
 		},
 		Buttons: []Button{{ID: OK, Label: "OK"}},
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	for _, h := range []int{10, 8, 6} { // frame heights 8, 6, 4 after the 2-row screen margin
 		screen.SetSize(80, h)
 		p, ok := Place(80, h, spec)

@@ -4,18 +4,13 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 func TestPaintPanelIconStripPreviewLoadingUsesScanningColor(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
 	entry := localfs.Entry{Name: "clip.mp4", Path: "/tmp/clip.mp4", Type: localfs.EntryFile}

@@ -7,6 +7,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -50,12 +51,7 @@ func TestDetailPaneTickrateKeys(t *testing.T) {
 // The overlay's rate-limit actions must not swallow + / - while Details has focus.
 func TestDetailPaneTickrateKeysThroughViewKey(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	var got []int
 	model := &ui.Model{}
 	h := New(Deps{Host: tickrateHost{deltas: &got}, Screen: screen, Model: model, State: jobs.NewState(), Config: config.Default()})

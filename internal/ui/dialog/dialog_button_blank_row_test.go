@@ -13,18 +13,13 @@ import (
 
 const buttonBlankRowTermW, buttonBlankRowTermH = 80, 24
 
-func buttonBlankRowScreen(t *testing.T) tcell.SimulationScreen {
+func buttonBlankRowScreen(t *testing.T) tcell.Screen {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(buttonBlankRowTermW, buttonBlankRowTermH)
+	screen := tcelltest.NewScreen(t, buttonBlankRowTermW, buttonBlankRowTermH)
 	return screen
 }
 
-func dialogScreenRows(screen tcell.SimulationScreen) []string {
+func dialogScreenRows(screen tcell.Screen) []string {
 	rows := make([]string, buttonBlankRowTermH)
 	for y := 0; y < buttonBlankRowTermH; y++ {
 		rows[y] = tcelltest.TextAt(screen, 0, y, buttonBlankRowTermW)

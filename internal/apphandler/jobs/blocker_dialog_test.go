@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -18,12 +19,7 @@ import (
 // worker does).
 func newBlockerTestHandler(t *testing.T, cfg config.Config) (*Handler, *jobs.State) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 
 	state := jobs.NewState()
 	state.SetTransferFunc(func(_ context.Context, job *jobs.Job, _ func(jobs.Event), waitBlocker func(jobs.BlockerRequest) jobs.BlockerAnswer) error {

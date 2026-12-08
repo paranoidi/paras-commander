@@ -6,23 +6,19 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 )
 
-func newSortDialogTestScreen(t *testing.T) (tcell.SimulationScreen, Layout) {
+func newSortDialogTestScreen(t *testing.T) (tcell.Screen, Layout) {
 	t.Helper()
 	const w, h = 80, 24
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	return screen, Layout{Width: w, Height: h}
 }
 
 // rowText reads the full dialog row at y as a string, for substring checks.
-func rowText(screen tcell.SimulationScreen, rect draw.Rect, y int) string {
+func rowText(screen tcell.Screen, rect draw.Rect, y int) string {
 	var sb strings.Builder
 	for x := rect.X; x < rect.X+rect.Width; x++ {
 		ch, _, _ := screen.Get(x, y)

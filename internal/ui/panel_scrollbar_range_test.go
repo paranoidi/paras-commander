@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
@@ -43,12 +44,7 @@ func thumbPaintedRowRange(t *testing.T, screen tcell.Screen, rect Rect, state pa
 }
 
 func TestPanelScrollbarUsesFullListHeight(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(t, 120, 40)
 
 	col := Rect{X: 0, Y: 1, Width: 60, Height: 38}
 	rect := FileListFrameWithStripCount(col, SelectedStripSplitParams{

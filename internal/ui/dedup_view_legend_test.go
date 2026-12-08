@@ -7,6 +7,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -69,12 +70,7 @@ func TestDrawDedupViewBottomBorderExplainsCursorRowIcons(t *testing.T) {
 		{"held nav key", dirIdx, false, true, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(80, 16)
+			screen := tcelltest.NewScreen(t, 80, 16)
 			view := base
 			view.Main = DedupPane{Selected: tc.idx}
 			view.SourceRow = tc.idx

@@ -5,11 +5,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -47,12 +47,7 @@ func (fakePinHost) Styles() *theme.Theme { return theme.Default() }
 
 func newPinTestHandler(t *testing.T) *Handler {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(t, 120, 40)
 	return &Handler{
 		host:   fakePinHost{},
 		screen: screen,

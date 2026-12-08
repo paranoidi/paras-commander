@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -23,13 +24,8 @@ func carouselPrefetchMarkPainted(t *testing.T, root string, loading map[string]s
 	}
 	state.CarouselMode = true
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 100, 20
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 	primitive.Fill(screen, primitive.Rect{Width: width, Height: height}, ' ', tcell.StyleDefault)
 
 	rect := Rect{X: 0, Y: 1, Width: width, Height: height - 3}

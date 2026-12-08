@@ -17,7 +17,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
-func newAttrOpHarness(t *testing.T, dir string, selected []string) (*Handler, *identityTestHost, tcell.SimulationScreen) {
+func newAttrOpHarness(t *testing.T, dir string, selected []string) (*Handler, *identityTestHost, tcell.Screen) {
 	t.Helper()
 	model := &ui.Model{}
 	if err := model.Primary.Load(dir); err != nil {

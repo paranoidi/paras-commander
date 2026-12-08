@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -64,13 +65,8 @@ func TestCarouselCoalesceRepaintsCachedChildAfterFullScreenClear(t *testing.T) {
 	state.CarouselMode = true
 	state.CarouselChildPreviewCoalesce = true
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 100, 20
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	// Same full-frame clear as ui.Render before panels are drawn.
 	primitive.Fill(screen, primitive.Rect{Width: width, Height: height}, ' ', tcell.StyleDefault)
@@ -135,13 +131,8 @@ func TestDrawCarouselFilePreviewDuringQuickFilter(t *testing.T) {
 	state.OpenFilter(visibleRows)
 	state.AppendFilterRune('n', visibleRows)
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 100, 20
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	rect := Rect{X: 0, Y: 1, Width: width, Height: height - 3}
 	styles := theme.Default()
@@ -201,13 +192,8 @@ func TestDrawCarouselFilePreviewDuringNavCoalesce(t *testing.T) {
 	// directory listing), but a nav-coalesce debounce is pending.
 	state.CarouselChildPreviewCoalesce = true
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 100, 20
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	rect := Rect{X: 0, Y: 1, Width: width, Height: height - 3}
 	styles := theme.Default()

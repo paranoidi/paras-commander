@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	metactrl "github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -84,10 +83,7 @@ file = "wc -l"
 
 func TestMetaResultWideningColumnToastsLostColumn(t *testing.T) {
 	app := testAppMinimal(t)
-	sim, ok := app.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("test app screen is not a simulation screen")
-	}
+	sim := app.screen
 	sim.SetSize(120, 30)
 	app.config.UI.Zoom.ActivePanel = false
 	app.model.UseNerdfontIcons = false

@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/preview"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
 
@@ -132,12 +133,7 @@ func TestWriteImagePayloadUnderTmuxWrapsKittyChunksSeparately(t *testing.T) {
 // indirectly — SimulationScreen has no tty at all, so any attempted write would panic/error
 // rather than silently no-op, and this test would fail loudly if the early return were removed).
 func TestReconcilePlaceholderImageNilIsNoopOnEmptyState(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	a := &App{screen: screen}
 
 	a.reconcilePlaceholderImage(nil)
@@ -161,7 +157,7 @@ func (*fakeTty) NotifyResize(func())                   {}
 func (*fakeTty) WindowSize() (tcell.WindowSize, error) { return tcell.WindowSize{}, nil }
 
 // screenWithTty wraps a tcell.Screen and reports a fakeTty as available, since
-// tcell.SimulationScreen.Tty() always returns (nil, false).
+// the simulation screen's Tty() always returns (nil, false).
 type screenWithTty struct {
 	tcell.Screen
 	tty *fakeTty
@@ -178,12 +174,7 @@ func (s *screenWithTty) Tty() (tcell.Tty, bool) { return s.tty, true }
 // reconcilePlaceholderImage actually transmits new data, or Show() (and so the terminal redraw
 // Kitty needs to notice the new data) gets skipped even though fresh image bytes just went out.
 func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing.T) {
-	sim := tcell.NewSimulationScreen("UTF-8")
-	if err := sim.Init(); err != nil {
-		t.Fatalf("screen.Init() error = %v", err)
-	}
-	defer sim.Fini()
-	sim.SetSize(80, 24)
+	sim := tcelltest.NewScreen(t, 80, 24)
 	screen := &screenWithTty{Screen: sim, tty: &fakeTty{}}
 	a := &App{screen: screen}
 
@@ -230,12 +221,7 @@ func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing
 // payload, reconcilePlaceholderImage would skip the transmit after the terminal's graphics
 // registry was wiped.
 func TestResetImageOverlayClearsPlaceholderState(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	a := &App{
 		screen: screen,
 		placeholderImg: placeholderImage{
@@ -283,12 +269,7 @@ func TestResetImageOverlayForResizeMarksNativeSixelLost(t *testing.T) {
 func TestResetImageOverlayForResizeClearsNonNative(t *testing.T) {
 	stubNativeSixel(t, false)
 	t.Setenv("TMUX", fakeTmuxEnv)
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("screen.Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	a := &App{
 		screen: screen,
 		image: imageOverlay{
@@ -309,12 +290,7 @@ func TestResetImageOverlayForResizeClearsNonNative(t *testing.T) {
 func TestReconcileImageBeforeShowRetransmitsNativeSixelAfterResize(t *testing.T) {
 	stubNativeSixel(t, true)
 	t.Setenv("TMUX", fakeTmuxEnv)
-	sim := tcell.NewSimulationScreen("UTF-8")
-	if err := sim.Init(); err != nil {
-		t.Fatalf("screen.Init() error = %v", err)
-	}
-	defer sim.Fini()
-	sim.SetSize(80, 24)
+	sim := tcelltest.NewScreen(t, 80, 24)
 	screen := &screenWithTty{Screen: sim, tty: &fakeTty{}}
 	a := &App{screen: screen}
 

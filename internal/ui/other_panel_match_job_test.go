@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -17,13 +16,8 @@ import (
 // rows a copy is working on (source and destination side), but stays on a source still queued
 // and on rows the job does not touch.
 func TestOtherPanelMatchMarkSkipsRowsUnderActiveJob(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 100, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	mk := func(dir string) panel.State {
 		s := panel.State{Path: pathloc.MustParse(dir)}

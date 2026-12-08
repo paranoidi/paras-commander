@@ -179,7 +179,7 @@ func TestRsyncDryRunKeepsChangesAsJobResults(t *testing.T) {
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
 
 	var task *jobs.Task
-	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 10*time.Second, func() bool {
+	drainInterruptEventsUntil(t, app, app.screen, 10*time.Second, func() bool {
 		app.jobsCtrl.PollEvents()
 		for _, j := range app.jobState.AllJobs() {
 			task = j.Task

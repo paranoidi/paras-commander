@@ -520,7 +520,7 @@ func TestBuiltinLeaderMenuOmitsDirectKeysWhenWidthConstrained(t *testing.T) {
 	}
 }
 
-func leaderMenuScreenHasDirectKeySuffix(t *testing.T, screen tcell.SimulationScreen) bool {
+func leaderMenuScreenHasDirectKeySuffix(t *testing.T, screen tcell.Screen) bool {
 	t.Helper()
 	wantArrowFG, _, _ := theme.Default().LeaderMenuArrow.Decompose()
 	w, h := screen.Size()

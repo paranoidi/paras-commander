@@ -16,7 +16,6 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/testutil"
 	"github.com/paranoidi/paras-commander/internal/theme"
-	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
 // applyNextInterruptEvent blocks until screen posts an EventInterrupt (e.g. from an async
@@ -27,7 +26,7 @@ import (
 // reload they were waiting on has just landed. Used by tests that dispatch an action triggering
 // async work and need the result (and its follow-on reconcile) applied before asserting on state.
 // Toast sweep frames are applied and skipped: they are animation, not the awaited async result.
-func applyNextInterruptEvent(t *testing.T, app *App, screen tcell.SimulationScreen) {
+func applyNextInterruptEvent(t *testing.T, app *App, screen tcell.Screen) {
 	t.Helper()
 	timeout := time.After(2 * time.Second)
 	for {
@@ -60,7 +59,7 @@ func settleFileOpProbe(t *testing.T, app *App) {
 	if !app.dialogCtrl.FileOpPending() {
 		return
 	}
-	drainInterruptEventsUntil(t, app, app.screen.(tcell.SimulationScreen), 2*time.Second, func() bool { return !app.dialogCtrl.FileOpPending() })
+	drainInterruptEventsUntil(t, app, app.screen, 2*time.Second, func() bool { return !app.dialogCtrl.FileOpPending() })
 }
 
 // drainInterruptEventsUntil applies every EventInterrupt currently queued on screen (each via
@@ -71,7 +70,7 @@ func settleFileOpProbe(t *testing.T, app *App) {
 // find-index wake-ups) for the same bounded screen event queue, or depends on generation-counter
 // supersession ordering. cond may do its own polling as a side effect (e.g. draining a non-screen
 // event source like jobsCtrl) before reporting whether the wait is over.
-func drainInterruptEventsUntil(t *testing.T, app *App, screen tcell.SimulationScreen, timeout time.Duration, cond func() bool) {
+func drainInterruptEventsUntil(t *testing.T, app *App, screen tcell.Screen, timeout time.Duration, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for {
@@ -167,7 +166,7 @@ func testOptions(dir string) Options {
 // from Run() (see loadStartupPanelListings); tests never reach Run(), so panels built by
 // NewWithOptions are empty until settleStartupPanelListings runs. Build test apps through here
 // rather than calling New/NewWithOptions directly, so that rule lives in one place.
-func newTestApp(t *testing.T, screen tcell.SimulationScreen, opts Options) *App {
+func newTestApp(t *testing.T, screen tcell.Screen, opts Options) *App {
 	t.Helper()
 	app, err := NewWithOptions(screen, opts)
 	if err != nil {
@@ -209,11 +208,11 @@ func settleStartupPanelListings(t *testing.T, app *App) {
 	}
 }
 
-// losslessSim is a SimulationScreen whose event queue behaves like production's: the embedded
+// losslessSim is a test screen whose event queue behaves like production's: the embedded
 // simulation screen is raw (a 10-slot queue that drops when full), and posting and polling go
 // through a losslessScreen built around it.
 type losslessSim struct {
-	tcell.SimulationScreen
+	tcell.Screen
 	l *losslessScreen
 }
 
@@ -222,12 +221,12 @@ func (s losslessSim) PostEventWait(ev tcell.Event)   { s.l.PostEventWait(ev) }
 func (s losslessSim) PollEvent() tcell.Event         { return s.l.PollEvent() }
 func (s losslessSim) HasPendingEvent() bool          { return s.l.HasPendingEvent() }
 
-func newScreen(t *testing.T, w, h int) tcell.SimulationScreen {
-	sim := uitest.Screen(t, w, h)
-	return losslessSim{SimulationScreen: sim, l: newLosslessScreen(sim)}
+func newScreen(t *testing.T, w, h int) tcell.Screen {
+	sim := tcelltest.NewScreen(t, w, h)
+	return losslessSim{Screen: sim, l: newLosslessScreen(sim)}
 }
 
-func newApp(t *testing.T, screen tcell.SimulationScreen, dir string) *App {
+func newApp(t *testing.T, screen tcell.Screen, dir string) *App {
 	t.Helper()
 	app := newTestApp(t, screen, testOptions(dir))
 	app.config.UI.KeyRepeatDebounceMS = 0
@@ -242,7 +241,7 @@ func newApp(t *testing.T, screen tcell.SimulationScreen, dir string) *App {
 	return app
 }
 
-func screenLine(screen tcell.SimulationScreen, y, width int) string {
+func screenLine(screen tcell.Screen, y, width int) string {
 	return tcelltest.TextAt(screen, 0, y, width)
 }
 

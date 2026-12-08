@@ -7,6 +7,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -63,12 +64,7 @@ func TestOptionsMenuOpensPreviewSettingsDialog(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, Options{
 		CWD: func() (string, error) {
@@ -128,12 +124,7 @@ func TestPreviewSettingsOpenAndSavePreservesCapabilityTriState(t *testing.T) {
 	for _, field := range fields {
 		for _, value := range values {
 			t.Run(field.name+"/"+value, func(t *testing.T) {
-				screen := tcell.NewSimulationScreen("UTF-8")
-				if err := screen.Init(); err != nil {
-					t.Fatalf("Init() error = %v", err)
-				}
-				defer screen.Fini()
-				screen.SetSize(80, 20)
+				screen := tcelltest.NewScreen(t, 80, 20)
 
 				cfg := config.Default()
 				field.set(&cfg.Preview, value)
@@ -198,12 +189,7 @@ func TestPreviewSettingsDialogCanPersistCapabilityNo(t *testing.T) {
 
 	for _, field := range fields {
 		t.Run(field.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(80, 20)
+			screen := tcelltest.NewScreen(t, 80, 20)
 
 			appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "preview-set-no")}.WithResolvedLocations()
 			app := newTestApp(t, screen, Options{
@@ -243,12 +229,7 @@ func TestPreviewSettingsDialogApplyPersists(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	appPaths := config.Paths{ConfigDir: filepath.Join(t.TempDir(), "persist-preview-settings")}.WithResolvedLocations()
 	app := newTestApp(t, screen, Options{

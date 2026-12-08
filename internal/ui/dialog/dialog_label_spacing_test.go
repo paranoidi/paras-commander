@@ -342,12 +342,7 @@ func TestDialogLabelsAreFollowedByContentRow(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(w, h)
+			screen := tcelltest.NewScreen(t, w, h)
 			tc.draw(screen)
 
 			rows := make([]string, h)

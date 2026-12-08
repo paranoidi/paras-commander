@@ -7,6 +7,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -104,12 +105,7 @@ func newThemeWatchTestApp(t *testing.T, themesDir string) *App {
 	t.Helper()
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	defaultTheme := theme.Default()
 	return newTestApp(t, screen, Options{
 		CWD:    func() (string, error) { return dir, nil },

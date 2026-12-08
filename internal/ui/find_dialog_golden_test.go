@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/findcrit"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/search"
@@ -249,12 +248,7 @@ func TestFindDialogGoldenRender(t *testing.T) {
 	for _, c := range findGoldenCases() {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			t.Cleanup(screen.Fini)
-			screen.SetSize(c.w, c.h)
+			screen := tcelltest.NewScreen(t, c.w, c.h)
 			styles := theme.Default()
 			styles.UseNerdfontIcons = c.nerdfont
 			st := findGoldenState(c.state)

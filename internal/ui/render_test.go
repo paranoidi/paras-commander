@@ -117,13 +117,8 @@ func TestFormatEntryOpenInOtherPanelNoSuffixWhenIconsOff(t *testing.T) {
 }
 
 func TestRenderDrawsOpenInOtherPanelIcon(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	th := theme.Default()
 	openIcon := th.FolderIcon(theme.FolderIconOpen)
@@ -259,12 +254,7 @@ func TestFormatEntryDirectorySizePendingShowsRunningIcon(t *testing.T) {
 }
 
 func TestRenderUsesYellowForegroundForSelectedEntry(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 30)
+	screen := tcelltest.NewScreen(t, 80, 30)
 
 	styles := theme.Default()
 	selected := localfs.Entry{Name: "a.txt", Path: "/tmp/a.txt"}
@@ -288,12 +278,7 @@ func TestRenderUsesYellowForegroundForSelectedEntry(t *testing.T) {
 }
 
 func TestRenderPanelTitleLeavesBorderAfterSingleTrailingSpace(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
@@ -311,12 +296,7 @@ func TestRenderPanelTitleLeavesBorderAfterSingleTrailingSpace(t *testing.T) {
 }
 
 func TestRenderDrawsPrimaryPanelPulldownWithKeymapLabels(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	km, err := keymap.Default()
 	if err != nil {
@@ -351,12 +331,7 @@ func TestRenderDrawsPrimaryPanelPulldownWithKeymapLabels(t *testing.T) {
 }
 
 func TestRenderDrawsFilePulldownMenu(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	model := Model{
 		Primary:         panel.State{Path: pathloc.MustParse("/tmp")},
@@ -402,12 +377,7 @@ func TestRenderDrawsFilePulldownMenu(t *testing.T) {
 }
 
 func TestRenderUsesBlockedPanelFrameWhenMenuOpen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
@@ -428,12 +398,7 @@ func TestRenderUsesBlockedPanelFrameWhenMenuOpen(t *testing.T) {
 }
 
 func TestRenderUsesBlockedPanelFrameWhenSortDialogOpen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
@@ -455,12 +420,7 @@ func TestRenderUsesBlockedPanelFrameWhenSortDialogOpen(t *testing.T) {
 }
 
 func TestRenderKeepsActivePanelFrameWhenLeaderMenuOpen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
@@ -482,12 +442,7 @@ func TestRenderKeepsActivePanelFrameWhenLeaderMenuOpen(t *testing.T) {
 }
 
 func TestRenderLeaderMenuOpenDimsActivePanelCursorRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	styles := theme.Default()
 	entry := localfs.Entry{Name: "alpha.txt", Path: "/tmp/alpha.txt"}
@@ -520,12 +475,7 @@ func TestRenderLeaderMenuOpenDimsActivePanelCursorRow(t *testing.T) {
 }
 
 func TestRenderThemeDialogBlocksPrimaryPanelChrome(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	styles := theme.Default()
 	leftEntry := localfs.Entry{Name: "a.txt", Path: "/tmp/a.txt"}
@@ -557,12 +507,7 @@ func TestRenderThemeDialogBlocksPrimaryPanelChrome(t *testing.T) {
 }
 
 func TestRenderDrawsThemeDialog(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	width, _ := screen.Size()
 
 	model := Model{
@@ -602,12 +547,7 @@ func TestRenderDrawsThemeDialog(t *testing.T) {
 }
 
 func TestRenderDrawsMessageDialog(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 	width, _ := screen.Size()
 
 	model := Model{
@@ -674,12 +614,7 @@ func fullscreenPreviewSpinnerModel(name string) Model {
 }
 
 func TestRenderFullscreenFilePreviewRowZeroIsFilenameAndSpinner(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 	const name = "config.toml"
 
@@ -740,12 +675,7 @@ func TestRenderFullscreenFilePreviewRowZeroIsFilenameAndSpinner(t *testing.T) {
 }
 
 func TestRenderFullscreenFilePreviewSpinnerHiddenWhileThemePickerOpen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 
 	styles := theme.Default()
@@ -765,12 +695,7 @@ func TestRenderFullscreenFilePreviewSpinnerHiddenWhileThemePickerOpen(t *testing
 }
 
 func TestRenderBlankMenuBarRowWhenModalDialogOpen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 
 	styles := theme.Default()
@@ -802,12 +727,7 @@ func TestRenderBlankMenuBarRowWhenModalDialogOpen(t *testing.T) {
 }
 
 func TestRenderBlankMenuBarRowWhenDedupProgressDialogOpen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 
 	styles := theme.Default()
@@ -862,12 +782,7 @@ func TestAuxiliaryViewDialogKeysBlocked(t *testing.T) {
 }
 
 func TestRenderMenuBarShowsActiveFilePermissionString(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 	const permRightMargin = 1
 
@@ -903,12 +818,7 @@ func TestRenderMenuBarShowsActiveFilePermissionString(t *testing.T) {
 }
 
 func TestRenderMenuBarShowsActivitySpinnerAfterPermission(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 	const permRightMargin = 1
 
@@ -968,12 +878,7 @@ func TestRenderMenuBarShowsActivitySpinnerAfterPermission(t *testing.T) {
 }
 
 func TestRenderTransientStatusAboveFooterAfterThemeDialog(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	const width = 80
 
 	styles := theme.Default()
@@ -1005,12 +910,7 @@ func TestRenderTransientStatusAboveFooterAfterThemeDialog(t *testing.T) {
 }
 
 func TestDrawFooterShowsViewEditAndOmitsUnusedFKeys(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	styles := theme.Default()
 	drawFooter(screen, Rect{X: 0, Y: 0, Width: 80, Height: 1}, styles, menu.FunctionKeys, FooterHover{})
@@ -1033,12 +933,7 @@ func TestDrawFooterShowsViewEditAndOmitsUnusedFKeys(t *testing.T) {
 }
 
 func TestDrawFooterShiftHintPrefixUsesShiftLabelStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 12)
+	screen := tcelltest.NewScreen(t, 120, 12)
 
 	styles := theme.Default()
 	drawFooter(screen, Rect{X: 0, Y: 0, Width: 120, Height: 1}, styles, []menu.FunctionKey{
@@ -1061,19 +956,14 @@ func TestDrawFooterShiftHintPrefixUsesShiftLabelStyle(t *testing.T) {
 	}
 }
 
-func footerHoverTestScreen(t *testing.T) tcell.SimulationScreen {
+func footerHoverTestScreen(t *testing.T) tcell.Screen {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	return screen
 }
 
 // footerStylesInRange fails unless columns [from, to) of row 0 are drawn in want.
-func footerStylesInRange(t *testing.T, screen tcell.SimulationScreen, from, to int, want tcell.Style, name string) {
+func footerStylesInRange(t *testing.T, screen tcell.Screen, from, to int, want tcell.Style, name string) {
 	t.Helper()
 	for col := from; col < to; col++ {
 		if r, st, _ := screen.Get(col, 0); st != want {
@@ -1184,12 +1074,7 @@ func TestFooterHintLayoutsDropPrefixBeforeTruncating(t *testing.T) {
 }
 
 func TestDrawFooterUsesFullRowForFunctionKeys(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	styles := theme.Default()
 	drawFooter(screen, Rect{X: 0, Y: 0, Width: 80, Height: 1}, styles, menu.FunctionKeys, FooterHover{})
@@ -1201,12 +1086,7 @@ func TestDrawFooterUsesFullRowForFunctionKeys(t *testing.T) {
 }
 
 func TestDrawFooterSpacesKeyHintWithLabelStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	styles := theme.Default()
 	drawFooter(screen, Rect{X: 0, Y: 0, Width: 80, Height: 1}, styles, []menu.FunctionKey{menu.FooterEscClose}, FooterHover{})
@@ -1243,12 +1123,7 @@ func TestDrawFooterSpacesKeyHintWithLabelStyle(t *testing.T) {
 }
 
 func TestRenderDrawsStatusMessage(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 
 	model := Model{
@@ -1286,12 +1161,7 @@ func TestRenderDrawsStatusMessage(t *testing.T) {
 }
 
 func TestRenderStatusMessageDoesNotOverlayMenuBarPermission(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 	const width = 80
 
 	mode := fs.FileMode(0o755) | fs.ModeDir
@@ -1327,12 +1197,7 @@ func TestRenderStatusMessageDoesNotOverlayMenuBarPermission(t *testing.T) {
 }
 
 func TestRenderStatusMessageUsesUrgencyStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	model := Model{
 		Primary:        panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1353,12 +1218,7 @@ func TestRenderStatusMessageUsesUrgencyStyle(t *testing.T) {
 }
 
 func TestRenderStatusMessageLeavesMenuLabelsVisible(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1389,12 +1249,7 @@ func layoutStatusMessageRowY(height int) int {
 }
 
 func TestRenderDrawsPanelLocalFuzzyInputOverlay(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	left := panel.State{
 		Path:    pathloc.MustParse("/tmp"),
@@ -1424,12 +1279,7 @@ func TestRenderDrawsPanelLocalFuzzyInputOverlay(t *testing.T) {
 }
 
 func TestRenderFuzzyInputUsesNomatchStyleWhenNoMatches(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	left := panel.State{
 		Path:    pathloc.MustParse("/tmp"),
@@ -1457,12 +1307,7 @@ func TestRenderFuzzyInputUsesNomatchStyleWhenNoMatches(t *testing.T) {
 }
 
 func TestRenderHighlightsFilterMatches(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	left := panel.State{
 		Path:    pathloc.MustParse("/tmp"),
@@ -1491,13 +1336,8 @@ func TestRenderHighlightsFilterMatches(t *testing.T) {
 }
 
 func TestRenderDrawsSyncIndicatorOnLeftDriverBottomBorder(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:           panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1521,13 +1361,8 @@ func TestRenderDrawsSyncIndicatorOnLeftDriverBottomBorder(t *testing.T) {
 }
 
 func TestRenderDrawsSyncIndicatorOnRightDriverBottomBorder(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:           panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1551,13 +1386,8 @@ func TestRenderDrawsSyncIndicatorOnRightDriverBottomBorder(t *testing.T) {
 }
 
 func TestRenderDrawsQuickViewIndicatorOnLeftActivePanel(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1581,13 +1411,8 @@ func TestRenderDrawsQuickViewIndicatorOnLeftActivePanel(t *testing.T) {
 }
 
 func TestRenderDrawsQuickViewIndicatorOnDriverWhenOtherPanelActive(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1611,13 +1436,8 @@ func TestRenderDrawsQuickViewIndicatorOnDriverWhenOtherPanelActive(t *testing.T)
 }
 
 func TestRenderDrawsQuickViewIndicatorOnRightActivePanel(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1641,13 +1461,8 @@ func TestRenderDrawsQuickViewIndicatorOnRightActivePanel(t *testing.T) {
 }
 
 func TestRenderOmitsQuickViewIndicatorWhenDisabled(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1665,13 +1480,8 @@ func TestRenderOmitsQuickViewIndicatorWhenDisabled(t *testing.T) {
 }
 
 func TestRenderQuickViewPreviewTitleShowsPathAndFilename(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	projects := "/home/user/projects"
 	model := Model{
@@ -1704,13 +1514,8 @@ func TestRenderQuickViewPreviewTitleShowsPathAndFilename(t *testing.T) {
 }
 
 func TestRenderQuickViewUsesPreviewChromeWhenDrawClosed(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	projects := "/home/user/projects"
 	model := Model{
@@ -1738,13 +1543,8 @@ func TestRenderQuickViewUsesPreviewChromeWhenDrawClosed(t *testing.T) {
 }
 
 func TestRenderQuickViewDirOverlayTitleShowsRealPathAndDirname(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	inactivePath := "/home/user/projects"
 	previewDir := filepath.Join(inactivePath, "garden")
@@ -1778,13 +1578,8 @@ func TestRenderQuickViewDirOverlayTitleShowsRealPathAndDirname(t *testing.T) {
 }
 
 func TestRenderHideInactivePanelFullWidthAndOtherPathIndicator(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	model := Model{
 		Primary:           panel.State{Path: pathloc.MustParse("/tmp")},
@@ -1805,13 +1600,8 @@ func TestRenderHideInactivePanelFullWidthAndOtherPathIndicator(t *testing.T) {
 }
 
 func TestRenderOmitsSyncIndicatorWhenDisabled(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	// Note: zero value of SyncFollowEnabled is false; SyncFollowPanel zero value
 	// (== PrimaryPanel) must NOT trigger the indicator on its own.
@@ -1831,13 +1621,8 @@ func TestRenderOmitsSyncIndicatorWhenDisabled(t *testing.T) {
 }
 
 func TestRenderDrawsSelectedBottomHintOnInactiveFilePanel(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	crossDir := "/var/other.txt"
 	left := panel.State{
@@ -1889,13 +1674,8 @@ func TestRenderDrawsSelectedBottomHintOnInactiveFilePanel(t *testing.T) {
 }
 
 func TestRenderDrawsSelectedBottomHintOnInactiveRightFilePanel(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	outsideSel := "/tmp/outside.txt"
 	left := panel.State{
@@ -1943,13 +1723,8 @@ func TestRenderDrawsSelectedBottomHintOnInactiveRightFilePanel(t *testing.T) {
 }
 
 func TestRenderOmitsSelectedBottomHintWhenStripVisible(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	crossDir := "/var/other.txt"
 	left := panel.State{
@@ -1976,13 +1751,8 @@ func TestRenderOmitsSelectedBottomHintWhenStripVisible(t *testing.T) {
 }
 
 func TestRenderSelectionSizeOnSelectedStripBottom(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 24
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	crossDir := "/var/other.txt"
 	left := panel.State{
@@ -2052,13 +1822,8 @@ func TestRenderSelectionSizeOnSelectedStripBottom(t *testing.T) {
 }
 
 func TestRenderDrawsGitignoreBottomHint(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	left := panel.State{
 		Path:            pathloc.MustParse("/tmp"),
@@ -2095,13 +1860,8 @@ func TestRenderDrawsGitignoreBottomHint(t *testing.T) {
 }
 
 func TestRenderOmitsGitignoreBottomHintOutsideWorkTree(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	left := panel.State{
 		Path:            pathloc.MustParse("/tmp"),
@@ -2125,13 +1885,8 @@ func TestRenderOmitsGitignoreBottomHintOutsideWorkTree(t *testing.T) {
 }
 
 func TestRenderDrawsDotfilesHiddenBottomHint(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	sym := styles.IconHiddenDotfiles()
@@ -2156,13 +1911,8 @@ func TestRenderDrawsDotfilesHiddenBottomHint(t *testing.T) {
 }
 
 func TestRenderOmitsDotfilesHiddenBottomHintWhenShowHidden(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	sym := styles.IconHiddenDotfiles()
@@ -2188,13 +1938,8 @@ func TestRenderOmitsDotfilesHiddenBottomHintWhenShowHidden(t *testing.T) {
 }
 
 func TestRenderOmitsDotfilesHiddenBottomHintWhenInactive(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
 	sym := styles.IconHiddenDotfiles()
@@ -2218,13 +1963,8 @@ func TestRenderOmitsDotfilesHiddenBottomHintWhenInactive(t *testing.T) {
 }
 
 func TestRenderOmitsGitignoreBottomHintWhenShowHidden(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	left := panel.State{
 		Path:            pathloc.MustParse("/tmp"),

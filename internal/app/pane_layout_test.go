@@ -7,9 +7,9 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
-	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
 func TestEffectivePaneSplitOrientationUsesOverride(t *testing.T) {
@@ -55,7 +55,7 @@ func TestSwapPanesMovesSecondaryToFirstSlot(t *testing.T) {
 	if err := os.Mkdir(right, 0o755); err != nil {
 		t.Fatalf("Mkdir right: %v", err)
 	}
-	screen := uitest.Screen(t, 100, 30)
+	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),

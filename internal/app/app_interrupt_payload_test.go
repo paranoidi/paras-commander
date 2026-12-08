@@ -85,7 +85,7 @@ func bookmarkIOLoadPayload(items []dialog.PathPickerItem) dialogctrl.BookmarkIOP
 	return p
 }
 
-func drainPendingEvents(screen tcell.SimulationScreen) {
+func drainPendingEvents(screen tcell.Screen) {
 	for screen.HasPendingEvent() {
 		_ = screen.PollEvent()
 	}

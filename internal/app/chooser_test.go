@@ -9,12 +9,12 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
-	"github.com/paranoidi/paras-commander/internal/uitest"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
 
 func TestChooserModeEnablesQuickViewByDefault(t *testing.T) {
 	root := t.TempDir()
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:         func() (string, error) { return root, nil },
 		Config:      config.Default(),
@@ -33,7 +33,7 @@ func TestChooserModeEnablesQuickViewByDefault(t *testing.T) {
 
 func TestChooserModeEnablesCarouselByDefault(t *testing.T) {
 	root := t.TempDir()
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:         func() (string, error) { return root, nil },
 		Config:      config.Default(),
@@ -46,7 +46,7 @@ func TestChooserModeEnablesCarouselByDefault(t *testing.T) {
 
 func TestChooserNoCarouselDisablesPrimaryPanelCarousel(t *testing.T) {
 	root := t.TempDir()
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:               func() (string, error) { return root, nil },
 		Config:            config.Default(),
@@ -64,7 +64,7 @@ func TestChooserSelectHighlightsFile(t *testing.T) {
 	if err := os.WriteFile(file, []byte("package main\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:           func() (string, error) { return root, nil },
 		Config:        config.Default(),
@@ -86,7 +86,7 @@ func TestChooserSelectHighlightsFile(t *testing.T) {
 func TestChooserSelectMissingFileOpensParent(t *testing.T) {
 	root := t.TempDir()
 	missing := filepath.Join(root, "scratch.go")
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:           func() (string, error) { return root, nil },
 		Config:        config.Default(),
@@ -105,7 +105,7 @@ func TestChooserEnterWritesAndQuits(t *testing.T) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 	chooserOut := filepath.Join(t.TempDir(), "chooser-out")
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:         func() (string, error) { return root, nil },
 		Config:      config.Default(),
@@ -137,7 +137,7 @@ func TestChooserEnterDirectoryDoesNotWrite(t *testing.T) {
 		t.Fatalf("Mkdir: %v", err)
 	}
 	chooserOut := filepath.Join(t.TempDir(), "chooser-out")
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:         func() (string, error) { return root, nil },
 		Config:      config.Default(),
@@ -166,7 +166,7 @@ func TestChooserDispatchEnterQuits(t *testing.T) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 	chooserOut := filepath.Join(t.TempDir(), "chooser-out")
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:         func() (string, error) { return root, nil },
 		Config:      config.Default(),
@@ -182,7 +182,7 @@ func TestChooserDispatchEnterQuits(t *testing.T) {
 }
 
 func TestChooserQuitSkipsConfirm(t *testing.T) {
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:         func() (string, error) { return t.TempDir(), nil },
 		Config:      config.Default(),
@@ -218,7 +218,7 @@ func TestWriteChooserSelection(t *testing.T) {
 
 func TestWriteCwdFileWritesActivePanelDir(t *testing.T) {
 	dir := t.TempDir()
-	app := newTestApp(t, uitest.Screen(t, 80, 24), Options{
+	app := newTestApp(t, tcelltest.NewScreen(t, 80, 24), Options{
 		CWD:    func() (string, error) { return dir, nil },
 		Config: config.Default(),
 	})

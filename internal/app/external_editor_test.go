@@ -126,7 +126,7 @@ func TestWithTerminalReleasedTwice(t *testing.T) {
 func TestWithTerminalReleasedResumesAfterPanic(t *testing.T) {
 	dir := t.TempDir()
 	inner := newScreen(t, 80, 24)
-	screen := &countingResumeScreen{SimulationScreen: inner}
+	screen := &countingResumeScreen{Screen: inner}
 	app := newApp(t, inner, dir)
 	app.screen = screen
 
@@ -146,13 +146,13 @@ func TestWithTerminalReleasedResumesAfterPanic(t *testing.T) {
 }
 
 type countingResumeScreen struct {
-	tcell.SimulationScreen
+	tcell.Screen
 	resumes int
 }
 
 func (s *countingResumeScreen) Resume() error {
 	s.resumes++
-	return s.SimulationScreen.Resume()
+	return s.Screen.Resume()
 }
 
 func TestClassifyEditPath(t *testing.T) {

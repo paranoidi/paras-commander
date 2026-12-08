@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -27,13 +28,8 @@ func metaAlertRow(t *testing.T, state panel.State, row int, value rune, ctx Pane
 
 func metaAlertRowWith(t *testing.T, state panel.State, results map[string]string, row int, value rune, ctx PanelContext) tcell.Style {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 60, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	ctx.PanelID, ctx.ActivePanel = PrimaryPanel, PrimaryPanel
 	ctx.SyncDriverPanelID, ctx.QuickViewDriverPanelID = -1, -1

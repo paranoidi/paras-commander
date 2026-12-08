@@ -11,12 +11,7 @@ import (
 )
 
 func TestDrawDialogFrameCentersTitleInTopBorder(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	rect := Rect{X: 10, Y: 3, Width: 50, Height: 8}
 	title := "Create hardlink"
@@ -204,12 +199,7 @@ func TestAdjustScrollForCompletionKeepsScrollWhenSuffixCleared(t *testing.T) {
 }
 
 func TestDrawScrollingDialogInputGhostSuffixUsesPlaceholderStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	th := theme.Default()
 	wantPhFG, _, _ := th.DialogInputActivePlaceholder.Decompose()
@@ -231,12 +221,7 @@ func TestDrawScrollingDialogInputGhostSuffixUsesPlaceholderStyle(t *testing.T) {
 }
 
 func TestOverflowMarkersNeverUseErrorStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	th := theme.Default()
 	value := "0123456789ABCDEFGHIJ"
@@ -251,12 +236,7 @@ func TestOverflowMarkersNeverUseErrorStyle(t *testing.T) {
 }
 
 func TestOverflowMarkerRightVisibleWithCursorInLastTextCell(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	value := "0123456789ABCDEFGHIJ"
 	width := 10
@@ -276,12 +256,7 @@ func TestOverflowMarkerRightVisibleWithCursorInLastTextCell(t *testing.T) {
 }
 
 func TestPaintScrollingInputContentCaretVisibleAfterScrollFlip(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	th := theme.Default()
 	value := "ABCDEFGHIJKLMNOPQRST" // 20 runes
@@ -310,12 +285,7 @@ func TestPaintScrollingInputContentCaretVisibleAfterScrollFlip(t *testing.T) {
 }
 
 func TestPaintScrollingInputContentValueAsPlaceholderStyleAndCaretVisible(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	th := theme.Default()
 	_, wantStyle := th.DialogInputPair(true)
@@ -373,12 +343,7 @@ func TestEnsureScrollInputVisibleCaretPastLastRuneInViewport(t *testing.T) {
 }
 
 func TestDrawScrollingDialogInputShowsRightMarkerWhenTailStillHidden(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(60, 10)
+	screen := tcelltest.NewScreen(t, 60, 10)
 
 	value := strings.Repeat("x", 79) + "/"
 	width := 16
@@ -399,12 +364,7 @@ func TestDrawScrollingDialogInputShowsRightMarkerWhenTailStillHidden(t *testing.
 }
 
 func TestDrawScrollingDialogInputTailVisibleWhenCaretAfterLastRune(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(60, 10)
+	screen := tcelltest.NewScreen(t, 60, 10)
 
 	value := "catalog.release-" + strings.Repeat("Y", 20) + "/"
 	width := 16
@@ -420,12 +380,7 @@ func TestDrawScrollingDialogInputTailVisibleWhenCaretAfterLastRune(t *testing.T)
 }
 
 func TestDrawScrollingDialogInputShowsTailWhenCursorAtEnd(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	value := "0123456789ABCDEFGHIJ" // 20 chars
 	width := 10
@@ -440,12 +395,7 @@ func TestDrawScrollingDialogInputShowsTailWhenCursorAtEnd(t *testing.T) {
 }
 
 func TestDrawDialogFrameTitleTextUsesFrameForegroundAndSurfaceBackground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(60, 20)
+	screen := tcelltest.NewScreen(t, 60, 20)
 
 	th := theme.Default()
 	bfg, _, _ := th.DialogFrame.Decompose()
@@ -477,12 +427,7 @@ func TestDrawDialogFrameTitleTextUsesFrameForegroundAndSurfaceBackground(t *test
 }
 
 func TestDrawDialogFrameTitleForegroundFromDialogTitleWhenSet(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(60, 20)
+	screen := tcelltest.NewScreen(t, 60, 20)
 
 	th := theme.Default()
 	th.DialogFrame = th.DialogFrame.Foreground(tcell.ColorRed)
@@ -505,12 +450,7 @@ func TestDrawDialogFrameTitleForegroundFromDialogTitleWhenSet(t *testing.T) {
 }
 
 func TestDrawDialogFrameCentersShortTitle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(60, 20)
+	screen := tcelltest.NewScreen(t, 60, 20)
 
 	rect := Rect{X: 5, Y: 2, Width: 40, Height: 6}
 	DrawDialogFrame(screen, rect, "Copy", theme.Default())

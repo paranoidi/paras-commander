@@ -19,7 +19,7 @@ import (
 // autoScanApp indexes root/a (n files) and root/b (one file) with their exact size and mtime, so
 // a listing is in sync with the index, and starts both panels browsing with fileindex and
 // auto_scan on: the left in a, the right in b.
-func autoScanApp(t *testing.T, n int) (app *App, screen tcell.SimulationScreen, a, b string) {
+func autoScanApp(t *testing.T, n int) (app *App, screen tcell.Screen, a, b string) {
 	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -75,7 +75,7 @@ func autoScanApp(t *testing.T, n int) (app *App, screen tcell.SimulationScreen, 
 // runAutoScanLoop handles wakes and job events as the event loop does until cond holds (or fails
 // the test after timeout), then keeps going for settle. It reports whether a fileindex scan job
 // was ever queued.
-func runAutoScanLoop(t *testing.T, app *App, screen tcell.SimulationScreen, settle time.Duration, cond func() bool) (scanned bool) {
+func runAutoScanLoop(t *testing.T, app *App, screen tcell.Screen, settle time.Duration, cond func() bool) (scanned bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	var settleEnd time.Time

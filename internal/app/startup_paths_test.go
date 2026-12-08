@@ -10,8 +10,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
-	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
 func TestStartPathsSingleDirectoryOpensPrimary(t *testing.T) {
@@ -24,7 +24,7 @@ func TestStartPathsSingleDirectoryOpensPrimary(t *testing.T) {
 	if err := os.Mkdir(right, 0o755); err != nil {
 		t.Fatalf("Mkdir right: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -49,7 +49,7 @@ func TestStartPathsQuickPreviewEnablesQuickView(t *testing.T) {
 	if err := os.Mkdir(left, 0o755); err != nil {
 		t.Fatalf("Mkdir left: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:          func() (string, error) { return root, nil },
 		Config:       config.Default(),
@@ -71,7 +71,7 @@ func TestStartPathsSingleFileOpensFullscreenPreview(t *testing.T) {
 	if err := os.WriteFile(file, []byte("hello preview\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -115,7 +115,7 @@ func TestStartPathsSingleDirtyFileShowsGitDiff(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	cfg := config.Default()
 	cfg.Preview.Mode = config.PreviewModeInternal
 	app := newTestApp(t, screen, Options{
@@ -166,7 +166,7 @@ func TestStartPathsSingleFileLaunchQuitsOnQ(t *testing.T) {
 	if err := os.WriteFile(file, []byte("hello preview\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -189,7 +189,7 @@ func TestStartPathsSingleFileLaunchQuitsOnEsc(t *testing.T) {
 	if err := os.WriteFile(file, []byte("hello preview\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -211,7 +211,7 @@ func TestStartPathsDirectoryLaunchDoesNotSetLaunchedFileViewer(t *testing.T) {
 	if err := os.Mkdir(left, 0o755); err != nil {
 		t.Fatalf("Mkdir left: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -226,7 +226,7 @@ func TestStartPathsDirectoryLaunchDoesNotSetLaunchedFileViewer(t *testing.T) {
 func TestStartPathsMissingErrors(t *testing.T) {
 	root := t.TempDir()
 	missing := filepath.Join(root, "missing-falcon")
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	_, err := NewWithOptions(screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -250,7 +250,7 @@ func TestStartPathsTwoDirectories(t *testing.T) {
 	if err := os.Mkdir(right, 0o755); err != nil {
 		t.Fatalf("Mkdir right: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -284,7 +284,7 @@ func TestStartPathsFileThenDirectoryEnablesQuickViewOnPrimary(t *testing.T) {
 	if err := os.WriteFile(file, []byte("package cedar\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -331,7 +331,7 @@ func TestStartPathsDirectoryThenFileEnablesQuickViewOnSecondary(t *testing.T) {
 	if err := os.WriteFile(file, []byte("# grove\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),
@@ -368,7 +368,7 @@ func TestStartPathsBothFilesErrors(t *testing.T) {
 	if err := os.WriteFile(b, []byte("b\n"), 0o644); err != nil {
 		t.Fatalf("WriteFile b: %v", err)
 	}
-	screen := uitest.Screen(t, 80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	_, err := NewWithOptions(screen, Options{
 		CWD:        func() (string, error) { return root, nil },
 		Config:     config.Default(),

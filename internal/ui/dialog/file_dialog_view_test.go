@@ -41,7 +41,7 @@ func TestFileDialogFrameIsThePlacedSpecRect(t *testing.T) {
 		{Open: true, DialogType: FileDialogDelete, DeleteSummary: "1 file", DeleteEntries: transferGoldenEntries(3)},
 	}
 	for _, st := range states {
-		got, ok := fileDialogFrame(layout, st, 0)
+		got, ok := fileDialogFrame(t, layout, st, 0)
 		p, placed := dlg.Place(layout.Width, layout.Height, FileDialogView(st, FileDialogViewContext{Styles: &theme.Theme{}, Layout: layout}))
 		if !ok || !placed || got != p.Rect {
 			t.Errorf("type %d: painted frame = %+v ok=%v, placed %+v", st.DialogType, got, ok, p.Rect)

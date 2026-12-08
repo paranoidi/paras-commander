@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
@@ -114,12 +113,7 @@ func TestPaintAuxPanelTopRowEndLabelCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(tt.width, 4)
+			screen := tcelltest.NewScreen(t, tt.width, 4)
 			titleX, innerRight, contentCols, y := panelTitleRowGeom(tt.width)
 			paintAuxPanelTopRow(screen, titleX, innerRight, contentCols, y,
 				leftTitle, tt.endLabel, chrome.Title, chrome.Title, chrome.Frame)

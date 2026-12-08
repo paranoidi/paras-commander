@@ -15,7 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
-func dedupBrowseSettle(t *testing.T, app *App, screen tcell.SimulationScreen) {
+func dedupBrowseSettle(t *testing.T, app *App, screen tcell.Screen) {
 	t.Helper()
 	app.reconcileAfterEvent()
 	deadline := time.Now().Add(5 * time.Second)
@@ -309,7 +309,7 @@ func TestDedupAltArrowsWalkHistoryOnlyInBrowsePanel(t *testing.T) {
 // dedupBrowseFocusApp opens the duplicates view over dir (lantern.txt, meadow/lantern.txt,
 // meadow/beacon.txt, meadow/thicket/) with the browser's inactive panel on its own dest directory,
 // and gives the browse panel focus inside meadow.
-func dedupBrowseFocusApp(t *testing.T) (app *App, screen tcell.SimulationScreen, dir, meadow, dest string) {
+func dedupBrowseFocusApp(t *testing.T) (app *App, screen tcell.Screen, dir, meadow, dest string) {
 	t.Helper()
 	dir = t.TempDir()
 	meadow = filepath.Join(dir, "meadow")

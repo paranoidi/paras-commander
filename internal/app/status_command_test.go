@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/statuscmds"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -130,11 +130,7 @@ func TestStatusCommandJobsStripStableAcrossPartialPaint(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const width, maxWidth = 160, 12
 	screen.SetSize(width, 30)
 
@@ -165,11 +161,6 @@ func TestStatusCommandJobsStripStableAcrossPartialPaint(t *testing.T) {
 	}
 }
 
-func menuRowText(screen tcell.SimulationScreen, width int) string {
-	cells, _, _ := screen.GetContents()
-	var b strings.Builder
-	for x := range width {
-		b.WriteString(string(cells[x].Runes))
-	}
-	return b.String()
+func menuRowText(screen tcell.Screen, width int) string {
+	return screenLine(screen, 0, width)
 }

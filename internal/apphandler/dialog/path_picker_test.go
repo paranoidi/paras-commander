@@ -41,7 +41,7 @@ func TestPathPickerBookmarksLoadOffEventLoop(t *testing.T) {
 	}
 
 	close(release)
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	h.ApplyBookmarkIO(p)
 	if len(h.model.PathPicker.Items) != 1 || h.model.PathPicker.Items[0].Path != harbor {
 		t.Fatalf("items after apply = %+v, want [%s]", h.model.PathPicker.Items, harbor)
@@ -60,7 +60,7 @@ func TestPathPickerBookmarkLoadStaleCompletionDiscarded(t *testing.T) {
 	h.ClosePathPicker()
 	close(release)
 
-	p := waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	p := waitBookmarkIOPayload(t, h.screen)
 	if p.Gen != staleGen {
 		t.Fatalf("payload gen = %d, want stalled open gen %d", p.Gen, staleGen)
 	}
@@ -86,7 +86,7 @@ func TestPathPickerBookmarksNotFilledByLoadAllOnCallerGoroutine(t *testing.T) {
 	}
 
 	close(release)
-	_ = waitBookmarkIOPayload(t, h.screen.(tcell.SimulationScreen))
+	_ = waitBookmarkIOPayload(t, h.screen)
 }
 
 type allPickerHost struct {

@@ -62,10 +62,7 @@ func TestLayout_lastResultFlushesAtOnce(t *testing.T) {
 	h, cedar, willow := pendingRevealHandler(t, 0)
 	resolve(h, wideValue, cedar, willow)
 
-	screen, ok := h.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("not a simulation screen")
-	}
+	screen := h.screen
 	deadline := time.Now().Add(config.MetaLayoutInterval / 2)
 	for time.Now().Before(deadline) {
 		for screen.HasPendingEvent() {

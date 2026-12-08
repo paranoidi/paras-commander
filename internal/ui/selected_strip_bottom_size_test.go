@@ -3,18 +3,13 @@ package ui
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 func TestPaintSelectedStripBottomSizeFrameDashBeforeCorner(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 6)
+	screen := tcelltest.NewScreen(t, 40, 6)
 
 	rect := Rect{X: 0, Y: 0, Width: 30, Height: 5}
 	styles := theme.Default()

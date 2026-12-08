@@ -4,8 +4,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
-
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -24,12 +23,7 @@ func TestMessageUrgencyListStyleUsesInfoTextOnPanel(t *testing.T) {
 }
 
 func TestDrawStatusMessageTruncatesCenteredRunesWithoutTilde(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(40, 12)
+	screen := tcelltest.NewScreen(t, 40, 12)
 
 	styles := theme.Default()
 	msg := "abcdefghijklmnopqrstuvwxyz"
@@ -50,12 +44,7 @@ func TestDrawStatusMessageTruncatesCenteredRunesWithoutTilde(t *testing.T) {
 }
 
 func TestDrawStatusMessageCentersShortText(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 12)
+	screen := tcelltest.NewScreen(t, 80, 12)
 
 	styles := theme.Default()
 	drawStatusMessageOverlay(screen, Rect{X: 0, Y: 5, Width: 80, Height: 1}, "Hi", MessageUrgencyInfo, styles, 1)
@@ -69,12 +58,7 @@ func TestDrawStatusMessageCentersShortText(t *testing.T) {
 }
 
 func TestDrawStatusMessageSweepRevealsLeadingCellsWithEdge(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(20, 1)
+	screen := tcelltest.NewScreen(t, 20, 1)
 
 	styles := theme.Default()
 	// " lantern " is 9 cells centered at col 5; half the sweep shows 5 cells, the 5th is the edge.
@@ -92,12 +76,7 @@ func TestDrawStatusMessageSweepRevealsLeadingCellsWithEdge(t *testing.T) {
 }
 
 func TestDrawStatusMessageSuccessPrefixesIconAndUsesSuccessStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(20, 1)
+	screen := tcelltest.NewScreen(t, 20, 1)
 
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true

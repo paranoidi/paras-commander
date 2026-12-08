@@ -7,6 +7,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -24,12 +25,7 @@ func TestOutputGroupSelect(t *testing.T) {
 	if err := os.Mkdir(meadow, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 	app.model.CommandOutputDialog = dialog.CommandOutputDialogState{
 		Open: true,

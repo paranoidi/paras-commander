@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -12,12 +11,7 @@ import (
 
 func TestDrawPreviewSettingsDialogShowsCapabilityNoRadio(t *testing.T) {
 	const w, h = 80, 40
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	DrawPreviewSettingsDialog(screen, Layout{Width: w, Height: h}, PreviewSettingsDialogState{
 		Open:             true,

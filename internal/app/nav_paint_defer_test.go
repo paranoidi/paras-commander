@@ -13,7 +13,7 @@ import (
 
 // navDeferApp builds an app with a few files, a painted first frame, one queued event and a
 // fresh lastNavPaintAt, the state in which a nav key inside Run defers its paint.
-func navDeferApp(t *testing.T, runLoop bool) (*App, tcell.SimulationScreen) {
+func navDeferApp(t *testing.T, runLoop bool) (*App, tcell.Screen) {
 	t.Helper()
 	dir := t.TempDir()
 	for _, n := range []string{"amber", "birch", "cedar", "delta"} {
@@ -158,10 +158,10 @@ func TestNonCursorNavActionsAreNeverDeferred(t *testing.T) {
 
 // hoverDeferApp is mouseTestApp with a painted frame, the pointer parked on a row of the primary
 // panel, and the Run-loop state in which a hover change may be deferred.
-func hoverDeferApp(t *testing.T, runLoop bool) (*App, tcell.SimulationScreen) {
+func hoverDeferApp(t *testing.T, runLoop bool) (*App, tcell.Screen) {
 	t.Helper()
 	app, _ := mouseTestApp(t)
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	app.render()
 	x, y := cellOf(t, app, ui.PrimaryPanel, 1)
 	app.handleMouse(mouseEv(x, y, tcell.ButtonNone))

@@ -5,16 +5,12 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 func TestPaintScrollingInputGhostNotErrorWhenInvalid(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 10)
+	screen := tcelltest.NewScreen(t, 40, 10)
 
 	th := theme.Default()
 	value := "/tmp/x"
@@ -51,12 +47,7 @@ func screenRow(screen tcell.Screen, x, y, width int) (string, []tcell.Style) {
 }
 
 func TestPaintScrollingInputWideGlyphs(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 4)
+	screen := tcelltest.NewScreen(t, 40, 4)
 	th := theme.Default()
 	value := "森の黒魔術と大量の画質" // 11 runes, 22 cells
 
@@ -97,12 +88,7 @@ func TestPaintScrollingInputCaretUsesInputStyle(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init: %v", err)
-			}
-			t.Cleanup(screen.Fini)
-			screen.SetSize(40, 4)
+			screen := tcelltest.NewScreen(t, 40, 4)
 
 			PaintScrollingInputContent(screen, 0, 0, 30, value, tc.suffix, tc.cursor, 0, true, tc.invalid, true, tc.asPlaceholder, "", th)
 

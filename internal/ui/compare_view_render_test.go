@@ -9,17 +9,13 @@ import (
 	"github.com/gdamore/tcell/v2"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestDrawCompareViewPrimaryFocusHighlightsLeftColumn(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -76,12 +72,7 @@ func TestDrawCompareViewPrimaryFocusHighlightsLeftColumn(t *testing.T) {
 }
 
 func TestDrawCompareViewSecondaryFocusHighlightsRightColumn(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -133,12 +124,7 @@ func TestDrawCompareViewSecondaryFocusHighlightsRightColumn(t *testing.T) {
 }
 
 func TestDrawCompareViewPrimaryFocusOnEmptyLeftCell(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -175,12 +161,7 @@ func TestDrawCompareViewPrimaryFocusOnEmptyLeftCell(t *testing.T) {
 }
 
 func TestDrawCompareViewUnfocusedColumnNotRowSelectedOnSelectedRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -214,12 +195,7 @@ func TestDrawCompareViewUnfocusedColumnNotRowSelectedOnSelectedRow(t *testing.T)
 }
 
 func TestDrawCompareViewFocusedColumnCursorOnlyOnSelectedRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -286,12 +262,7 @@ func TestDrawCompareViewFocusedColumnCursorOnlyOnSelectedRow(t *testing.T) {
 }
 
 func TestDrawCompareViewStripsCommonPathPrefix(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 14)
+	screen := tcelltest.NewScreen(t, 120, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -365,12 +336,7 @@ func TestCompareDisplayPathPairSingleSided(t *testing.T) {
 }
 
 func TestDrawCompareViewStripsCommonPathPrefixSingleSided(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 14)
+	screen := tcelltest.NewScreen(t, 120, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -409,12 +375,7 @@ func TestDrawCompareViewStripsCommonPathPrefixSingleSided(t *testing.T) {
 }
 
 func TestDrawCompareViewUsesFullListHeight(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	const panelH = 14
 	layout := Layout{
@@ -458,7 +419,7 @@ func TestDrawCompareViewUsesFullListHeight(t *testing.T) {
 	}
 }
 
-func rowTextAt(screen tcell.SimulationScreen, x, y, width int) string {
+func rowTextAt(screen tcell.Screen, x, y, width int) string {
 	var b strings.Builder
 	for dx := 0; dx < width; dx++ {
 		ch, _, _ := screen.Get(x+dx, y)
@@ -470,7 +431,7 @@ func rowTextAt(screen tcell.SimulationScreen, x, y, width int) string {
 	return strings.TrimSpace(b.String())
 }
 
-func cellStyleAt(screen tcell.SimulationScreen, x, y int) tcell.Style {
+func cellStyleAt(screen tcell.Screen, x, y int) tcell.Style {
 	for dx := 0; dx < 3; dx++ {
 		ch, st, _ := screen.Get(x+dx, y)
 		if ch != "" && ch != " " {
@@ -482,12 +443,7 @@ func cellStyleAt(screen tcell.SimulationScreen, x, y int) tcell.Style {
 }
 
 func TestDrawCompareViewActiveHashingIconIsGreen(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -542,12 +498,7 @@ func TestDrawCompareViewActiveHashingIconIsGreen(t *testing.T) {
 }
 
 func TestDrawCompareViewShowsPinIconOnlyOnPinnedSide(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -606,12 +557,7 @@ func TestDrawCompareViewShowsPinIconOnlyOnPinnedSide(t *testing.T) {
 }
 
 func TestDrawCompareViewCursorRowStatusIconKeepsRowStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -690,12 +636,7 @@ func TestCompareStatusIconShowsRelocatedNameChoice(t *testing.T) {
 }
 
 func TestDrawCompareViewIdenticalLegend(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 14)
+	screen := tcelltest.NewScreen(t, 80, 14)
 
 	layout := Layout{
 		Primary:   Rect{X: 0, Y: 1, Width: 40, Height: 11},

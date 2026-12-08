@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -78,13 +79,8 @@ func TestGitNotModifiedForegroundUnderDiskMeter(t *testing.T) {
 
 func gitNotModifiedCellUnderMeter(t *testing.T, styles *theme.Theme) (fg, bg tcell.Color) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 60, 10
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	root := "/vol"
 	largePath := root + "/large"

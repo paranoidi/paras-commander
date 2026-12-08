@@ -21,7 +21,7 @@ import (
 
 // watchApp is an app over dir with the real directory watcher on and the periodic ticker off, so
 // only the watcher can refresh a panel.
-func watchApp(t *testing.T, dir string, tweak func(*Options)) (*App, tcell.SimulationScreen) {
+func watchApp(t *testing.T, dir string, tweak func(*Options)) (*App, tcell.Screen) {
 	t.Helper()
 	screen := newScreen(t, 100, 30)
 	opts := testOptions(dir)
@@ -38,7 +38,7 @@ func watchApp(t *testing.T, dir string, tweak func(*Options)) (*App, tcell.Simul
 
 // pumpWakes applies queued interrupts like the run loop, counting directory-watch wakes, until
 // cond holds.
-func pumpWakes(t *testing.T, app *App, screen tcell.SimulationScreen, wakes *int, cond func() bool) {
+func pumpWakes(t *testing.T, app *App, screen tcell.Screen, wakes *int, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
@@ -62,7 +62,7 @@ func pumpWakes(t *testing.T, app *App, screen tcell.SimulationScreen, wakes *int
 }
 
 // quiesce pumps until no wake has arrived for longer than a debounce window plus margin.
-func quiesce(t *testing.T, app *App, screen tcell.SimulationScreen, wakes *int) {
+func quiesce(t *testing.T, app *App, screen tcell.Screen, wakes *int) {
 	t.Helper()
 	last, seen := time.Now(), *wakes
 	pumpWakes(t, app, screen, wakes, func() bool {
@@ -75,7 +75,7 @@ func quiesce(t *testing.T, app *App, screen tcell.SimulationScreen, wakes *int) 
 
 // armDirWatch waits until the (asynchronously added) watch on dir reports: it pokes the
 // directory's own attributes, which changes no listing, until a wake arrives.
-func armDirWatch(t *testing.T, app *App, screen tcell.SimulationScreen, wakes *int, dir string) {
+func armDirWatch(t *testing.T, app *App, screen tcell.Screen, wakes *int, dir string) {
 	t.Helper()
 	var last time.Time
 	pumpWakes(t, app, screen, wakes, func() bool {
@@ -271,7 +271,7 @@ func expandedCount(p *panel.State) int {
 }
 
 // treeFixture builds n directories, each holding a seed file, and shows them all expanded.
-func treeFixture(t *testing.T, app *App, screen tcell.SimulationScreen, n int) {
+func treeFixture(t *testing.T, app *App, screen tcell.Screen, n int) {
 	t.Helper()
 	p := app.panelByID(ui.PrimaryPanel)
 	rows := app.panelViewportRows(ui.PrimaryPanel)
@@ -357,7 +357,7 @@ func TestTreeExpandGenSeesCollapse(t *testing.T) {
 // indexedFixture is an app browsing a directory the index knows: harbor.txt at the top, and the
 // subdirectories orchard and thicket with one indexed file each. Drift passes are off, so the
 // tests set the directory states a pass would.
-func indexedFixture(t *testing.T) (*App, tcell.SimulationScreen, string, time.Time) {
+func indexedFixture(t *testing.T) (*App, tcell.Screen, string, time.Time) {
 	t.Helper()
 	dir := realDir(t)
 	mkdirs(t, filepath.Join(dir, "orchard"), filepath.Join(dir, "thicket"))

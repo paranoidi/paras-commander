@@ -265,7 +265,7 @@ func TestTransferConfirmWithFlattenEnqueuesFlatJob(t *testing.T) {
 	if err := app.otherBrowserPanel().Load(dst); err != nil {
 		t.Fatalf("inactive Load: %v", err)
 	}
-	applyNextInterruptEvent(t, app, app.screen.(tcell.SimulationScreen)) // async load, inactive panel enters dst
+	applyNextInterruptEvent(t, app, app.screen) // async load, inactive panel enters dst
 	p := app.focusedPanel()
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
@@ -341,7 +341,7 @@ func TestOpenSelectedRootNavigatesToCommonRoot(t *testing.T) {
 	if quit, _ := app.handleKey(ev); quit {
 		t.Fatal("unexpected quit")
 	}
-	applyNextInterruptEvent(t, app, app.screen.(tcell.SimulationScreen)) // async load, active panel jumps to common root
+	applyNextInterruptEvent(t, app, app.screen) // async load, active panel jumps to common root
 	if got := app.focusedPanel().PathString(); got != root {
 		t.Fatalf("panel path = %q, want common root %q", got, root)
 	}

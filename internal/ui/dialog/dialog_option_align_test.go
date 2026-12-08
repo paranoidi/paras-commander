@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 )
@@ -15,7 +16,7 @@ func asciiDialogStyles() *theme.Theme {
 	return styles
 }
 
-func assertOptionMarkerAtDialogTextX(t *testing.T, screen tcell.SimulationScreen, rect draw.Rect, rowY int) {
+func assertOptionMarkerAtDialogTextX(t *testing.T, screen tcell.Screen, rect draw.Rect, rowY int) {
 	t.Helper()
 	textX := draw.DialogTextX(rect)
 	ch, _, _ := screen.Get(textX, rowY)
@@ -26,12 +27,7 @@ func assertOptionMarkerAtDialogTextX(t *testing.T, screen tcell.SimulationScreen
 
 func TestSortDialogRadioAlignsWithDialogTextX(t *testing.T) {
 	const w, h = 80, 24
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	layout := Layout{Width: w, Height: h}
 	DrawSortDialog(screen, layout, SortDialogState{Open: true, SortMode: panel.SortName}, asciiDialogStyles())
 	rect, ok := draw.ClampCenteredDialogRect(layout, 56, 11, 30, 11)

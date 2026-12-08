@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -133,12 +132,7 @@ func TestTransferMultiLocationDestinationRendersWithoutScrollWhenExpandedFits(t 
 	_, scroll := EnsureScrollInputVisible(len([]rune(dest)), len([]rune(dest)), 0, TransferDestinationTextWidth(layout, state, "", 0))
 	state.Destination.Scroll = scroll
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	DrawTransferDialog(screen, layout, state, DialogRenderContext{Styles: theme.Default()}, nil)
 
 	found := false

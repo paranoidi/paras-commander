@@ -7,6 +7,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -83,12 +84,7 @@ func TestPaintBrowserCursorMovePanelOnlyScope(t *testing.T) {
 	sentinelX, sentinelY := layout.Secondary.X+3, layout.Secondary.Y+layout.Secondary.Height-3
 
 	run := func(t *testing.T, secondary panel.State, paint func(tcell.Screen, Layout, Model, *theme.Theme, int) bool) (survived bool) {
-		screen := tcell.NewSimulationScreen("UTF-8")
-		if err := screen.Init(); err != nil {
-			t.Fatalf("Init: %v", err)
-		}
-		t.Cleanup(screen.Fini)
-		screen.SetSize(w, h)
+		screen := tcelltest.NewScreen(t, w, h)
 		model := Model{
 			ViewMode: ViewBrowser, ActivePanel: PrimaryPanel, ActiveSubFocus: SubFocusFileList,
 			OtherPanelMatchMarks: true,

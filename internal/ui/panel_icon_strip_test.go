@@ -5,6 +5,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
+
 	devicons "github.com/epilande/go-devicons"
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
@@ -43,12 +45,7 @@ func TestFolderIconForegroundScanningUsesDiskscanColor(t *testing.T) {
 }
 
 func TestPaintPanelIconStripOpenDirectory(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
 	entry := localfs.Entry{Name: "child", Path: "/tmp/child", Type: localfs.EntryDirectory}
@@ -71,12 +68,7 @@ func TestPaintPanelIconStripOpenDirectory(t *testing.T) {
 }
 
 func TestPaintPanelIconStripDefaultDirectory(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
 	entry := localfs.Entry{Name: "child", Path: "/tmp/child", Type: localfs.EntryDirectory}
@@ -92,12 +84,7 @@ func TestPaintPanelIconStripDefaultDirectory(t *testing.T) {
 }
 
 func TestPaintPanelIconStripFileStillUsesDevicon(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
 	entry := localfs.Entry{Name: "readme.txt", Path: "/tmp/readme.txt", Type: localfs.EntryFile}
@@ -113,12 +100,7 @@ func TestPaintPanelIconStripFileStillUsesDevicon(t *testing.T) {
 
 func paintBrokenLinkIcon(t *testing.T, th *theme.Theme, entry localfs.Entry, ctx PanelIconStripContext) (string, tcell.Color) {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 	paintPanelIconStrip(screen, 0, 1, entry, th.PanelListingEntryStyle(entry.Type, ctx.ChromeBlocked), th, ctx)
 	main, style, _ := screen.Get(0, 1)
 	fg, _, _ := style.Decompose()
@@ -155,12 +137,7 @@ func TestPaintPanelIconStripBrokenLinkBlockedUsesRowForeground(t *testing.T) {
 }
 
 func TestPaintPanelIconStripBlockedFileUsesRowForeground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
 	entry := localfs.Entry{Name: "main.go", Path: "/tmp/main.go", Type: localfs.EntryFile}
@@ -176,12 +153,7 @@ func TestPaintPanelIconStripBlockedFileUsesRowForeground(t *testing.T) {
 }
 
 func TestPaintPanelIconStripBlockedOpenDirectoryUsesRowForeground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(10, 3)
+	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
 	entry := localfs.Entry{Name: "child", Path: "/tmp/child", Type: localfs.EntryDirectory}

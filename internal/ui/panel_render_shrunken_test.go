@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -44,12 +44,7 @@ func TestShrunkenListingGateHalfOf80WithFileIcons(t *testing.T) {
 }
 
 func TestRenderShrunkenNameOnlyOmitsMtimeOnFirstListRow(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 30)
+	screen := tcelltest.NewScreen(t, 80, 30)
 
 	mt := time.Date(1999, 6, 5, 4, 3, 0, 0, time.UTC)
 	entry := localfs.Entry{

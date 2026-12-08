@@ -12,6 +12,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -28,12 +29,7 @@ func TestBookmarkDialogOpensAndNavigates(t *testing.T) {
 	if err := os.WriteFile(marksPath, []byte(line), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
 	app := newTestApp(t, screen, Options{
@@ -76,12 +72,7 @@ func TestBookmarkDialogF8DeletesFZFMark(t *testing.T) {
 	if err := os.WriteFile(marksPath, []byte(line), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
 	bundle, err := keymap.DefaultBundle()
@@ -213,12 +204,7 @@ func TestHistoryDialogFilterNavigatesToMatch(t *testing.T) {
 	if err := os.Mkdir(beta, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 	navigatePanelIntoDir(t, app, screen, ui.PrimaryPanel, "alpha")
 	app.dispatch(keymap.ActionNavParent) // alpha is no longer the hidden current directory
@@ -428,12 +414,7 @@ func TestBookmarkDialogFilterSelectsRankedFirst(t *testing.T) {
 	if err := os.WriteFile(marksPath, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
 	app := newTestApp(t, screen, Options{
@@ -476,12 +457,7 @@ func TestBookmarkDialogTypingODoesNotActivateWithoutEnter(t *testing.T) {
 	if err := os.WriteFile(marksPath, []byte("x : "+target+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
 	app := newTestApp(t, screen, Options{

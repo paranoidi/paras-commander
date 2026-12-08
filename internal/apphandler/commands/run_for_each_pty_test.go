@@ -15,6 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pools"
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -316,12 +317,7 @@ func newPTYHandler(t *testing.T, pump bool) *Handler {
 
 func newPTYHandlerCtx(t *testing.T, ctx context.Context, pump bool) *Handler {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(100, 40)
+	screen := tcelltest.NewScreen(t, 100, 40)
 
 	model := &ui.Model{ViewMode: ui.ViewBrowser}
 	h := New(Deps{

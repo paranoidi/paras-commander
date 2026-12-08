@@ -8,17 +8,13 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestTransferDialogPrefillDestinationTrailingSlash(t *testing.T) {
 	root := t.TempDir()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	app := newTestApp(t, screen, testOptions(root))
 	if err := app.otherBrowserPanel().Load(root); err != nil {
@@ -34,12 +30,7 @@ func TestTransferDialogPrefillDestinationTrailingSlash(t *testing.T) {
 
 func TestTransferDialogCopyPreserveAltAndSpaceShortcuts(t *testing.T) {
 	root := t.TempDir()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Operations.PreservePermissions = true
@@ -100,12 +91,7 @@ func TestTransferDialogTabAcceptsFilesystemCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	app := newTestApp(t, screen, Options{
@@ -156,12 +142,7 @@ func TestTransferDialogSinglePrefixCompletionGhostTabAccepts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	app := newTestApp(t, screen, testOptions(root))
 	app.dialogCtrl.OpenCopyDialog()
@@ -269,12 +250,7 @@ func TestTransferDialogFuzzyCompletionDropdownDownEnter(t *testing.T) {
 		}
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	app := newTestApp(t, screen, testOptions(activeRoot))
 	app.dialogCtrl.OpenCopyDialog()
@@ -339,12 +315,7 @@ func TestTransferDialogCompletionDirsOnlyForMultiSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	app := newTestApp(t, screen, testOptions(root))
 
 	complete := func(selected map[string]bool) []string {
@@ -378,12 +349,7 @@ func TestTransferDialogTypedSinglePrefixPaintsGhost(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(120, 30)
+	screen := tcelltest.NewScreen(t, 120, 30)
 	app := newTestApp(t, screen, testOptions(root))
 	app.dialogCtrl.OpenCopyDialog()
 	typed := filepath.Join(root, "velvet-co")
@@ -392,14 +358,10 @@ func TestTransferDialogTypedSinglePrefixPaintsGhost(t *testing.T) {
 	}
 	app.render()
 
-	cells, w, h := screen.GetContents()
+	w, h := screen.Size()
 	want := "/velvet-compass" // the long temp path may scroll; panels list the name without "/"
 	for y := range h {
-		var sb strings.Builder
-		for x := range w {
-			sb.WriteString(string(cells[y*w+x].Runes))
-		}
-		if strings.Contains(sb.String(), want) {
+		if strings.Contains(screenLine(screen, y, w), want) {
 			return
 		}
 	}

@@ -23,7 +23,7 @@ const indexScanSettle = 150 * time.Millisecond
 
 // indexScanApp is fileIndexApp with body as its global menu.toml; the other panel sits in a second
 // directory, returned as dest.
-func indexScanApp(t *testing.T, body string) (a *App, screen tcell.SimulationScreen, dir, dest string) {
+func indexScanApp(t *testing.T, body string) (a *App, screen tcell.Screen, dir, dest string) {
 	t.Helper()
 	cfgDir := t.TempDir()
 	writeUserMenuFile(t, filepath.Join(cfgDir, config.DefaultUserMenuFileName), body)
@@ -40,7 +40,7 @@ func indexScanApp(t *testing.T, body string) (a *App, screen tcell.SimulationScr
 }
 
 // moveOtherPanel loads dir in the other panel and waits for it to land (Load is async).
-func moveOtherPanel(t *testing.T, a *App, screen tcell.SimulationScreen, dir string) {
+func moveOtherPanel(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	t.Helper()
 	if err := a.otherBrowserPanel().Load(dir); err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func scanSources(a *App) []string {
 	return out
 }
 
-func waitScanSources(t *testing.T, a *App, screen tcell.SimulationScreen, want ...string) {
+func waitScanSources(t *testing.T, a *App, screen tcell.Screen, want ...string) {
 	t.Helper()
 	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return len(scanSources(a)) >= len(want) })
 	if got := scanSources(a); !slices.Equal(got, want) {
@@ -78,7 +78,7 @@ func waitScanSources(t *testing.T, a *App, screen tcell.SimulationScreen, want .
 
 // waitLastJobFinished applies job events (PollEvents, which is also what shows a job's toasts)
 // until the newest job has finished.
-func waitLastJobFinished(t *testing.T, a *App, screen tcell.SimulationScreen) {
+func waitLastJobFinished(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool {
 		a.jobsCtrl.PollEvents()
@@ -87,7 +87,7 @@ func waitLastJobFinished(t *testing.T, a *App, screen tcell.SimulationScreen) {
 	})
 }
 
-func assertNoScan(t *testing.T, a *App, screen tcell.SimulationScreen) {
+func assertNoScan(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	deadline := time.Now().Add(indexScanSettle)
 	drainInterruptEventsUntil(t, a, screen, 2*indexScanSettle+time.Second, func() bool { return time.Now().After(deadline) })
@@ -245,7 +245,7 @@ fileindex_scan = "%D"
 	assertScanCountStays(t, a, screen, 1)
 }
 
-func assertScanCountStays(t *testing.T, a *App, screen tcell.SimulationScreen, want int) {
+func assertScanCountStays(t *testing.T, a *App, screen tcell.Screen, want int) {
 	t.Helper()
 	deadline := time.Now().Add(indexScanSettle)
 	drainInterruptEventsUntil(t, a, screen, 2*indexScanSettle+time.Second, func() bool { return time.Now().After(deadline) })

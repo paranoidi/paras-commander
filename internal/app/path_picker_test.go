@@ -7,6 +7,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -21,12 +22,7 @@ func TestApplyPathPickerPathValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -70,12 +66,7 @@ func TestPathPickerCloseStopsValidateTimer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -109,12 +100,7 @@ func TestPathPickerQueryInsertAdvancesCursorAndScroll(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -194,12 +180,7 @@ func TestPathPickerQueryCtrlWAndAltBWordNav(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -240,12 +221,7 @@ func TestPathPickerTabAcceptsFilesystemCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -291,12 +267,7 @@ func TestPathPickerBackspaceRevealScrollOnLastVisible(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
@@ -344,12 +315,7 @@ func TestPathPickerValidateArmIncrementsGeneration(t *testing.T) {
 	if err := os.WriteFile(marksPath, []byte("m : "+real+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	cfg := config.Default()
 	cfg.Bookmarks.File = marksPath
 	app := newTestApp(t, screen, Options{

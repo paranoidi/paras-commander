@@ -12,10 +12,7 @@ import (
 
 func TestRenderFindDialogUpdateDoesNotCoverGroupSelect(t *testing.T) {
 	app := newFindDialogTestApp(t)
-	screen, ok := app.screen.(tcell.SimulationScreen)
-	if !ok {
-		t.Fatal("expected simulation screen")
-	}
+	screen := app.screen
 
 	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone)); quit {
 		t.Fatal("F6 quit")
@@ -52,7 +49,7 @@ func TestRenderFindDialogUpdateDoesNotCoverGroupSelect(t *testing.T) {
 	}
 }
 
-func screenHasText(screen tcell.SimulationScreen, want string) bool {
+func screenHasText(screen tcell.Screen, want string) bool {
 	w, h := screen.Size()
 	for y := 0; y < h; y++ {
 		if strings.Contains(screenLine(screen, y, w), want) {

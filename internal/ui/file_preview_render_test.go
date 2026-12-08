@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
 )
@@ -54,15 +55,10 @@ func rgb(c tcell.Color) (r, g, b int) {
 }
 
 func TestDrawFilePreviewPanelEmbeddedScrollbarRailUsesOverrideNotChromaFrame(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	// One column wider than the preview rect itself, mirroring the real carousel case
 	// where the true panel border sits one column past the child preview's own rect.
 	const panelWidth, panelHeight, screenWidth = 40, 10, 41
-	screen.SetSize(screenWidth, panelHeight)
+	screen := tcelltest.NewScreen(t, screenWidth, panelHeight)
 
 	styles := theme.Default()
 	// A chroma style is set so the embedded frame would normally be Chroma-tinted (see

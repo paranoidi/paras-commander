@@ -12,10 +12,9 @@ import (
 )
 
 // Screen returns an initialized test screen sized to w×h (tcelltest.NewScreen).
-// TODO(tcell-v3): return tcell.Screen once callers stop needing tcell.SimulationScreen.
-func Screen(t *testing.T, w, h int) tcell.SimulationScreen {
+func Screen(t *testing.T, w, h int) tcell.Screen {
 	t.Helper()
-	return tcelltest.NewScreen(t, w, h).(tcell.SimulationScreen)
+	return tcelltest.NewScreen(t, w, h)
 }
 
 // Theme returns the built-in default theme.

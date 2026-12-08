@@ -424,12 +424,7 @@ func TestSpacerAndColumnWidths(t *testing.T) {
 }
 
 func TestDrawListPlain(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	item := listItem(12, 8, 3, 5)
 	item.Fit = FitMiddle
@@ -493,12 +488,7 @@ func TestDrawListPlain(t *testing.T) {
 }
 
 func TestDrawListMarkers(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	styles.UseNerdfontIcons = false
 	item := listItem(3, 1, 0, 5)

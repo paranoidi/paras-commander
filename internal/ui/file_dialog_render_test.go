@@ -17,12 +17,7 @@ import (
 // "Path:" info row populated from dialog.FileDialogState.Message, the editable
 // "Name:" label, and the prefilled value in the input row.
 func TestRenderAddBookmarkDialogShowsTitlePathAndName(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	const width = 80
 
 	styles := theme.Default()
@@ -62,7 +57,7 @@ func TestRenderAddBookmarkDialogShowsTitlePathAndName(t *testing.T) {
 	}
 }
 
-func findRow(screen tcell.SimulationScreen, width, height int, needle string) bool {
+func findRow(screen tcell.Screen, width, height int, needle string) bool {
 	for y := 0; y < height; y++ {
 		if strings.Contains(tcelltest.TextAt(screen, 0, y, width), needle) {
 			return true
@@ -74,12 +69,7 @@ func findRow(screen tcell.SimulationScreen, width, height int, needle string) bo
 // TestRenderMkdirDialogWithoutSelectionHidesActionRadios verifies the F7 dialog
 // renders only the directory-name field plus OK/Cancel when MkdirShowActions is off.
 func TestRenderMkdirDialogWithoutSelectionHidesActionRadios(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	const width = 80
 
 	styles := theme.Default()
@@ -110,12 +100,7 @@ func TestRenderMkdirDialogWithoutSelectionHidesActionRadios(t *testing.T) {
 // TestRenderMkdirDialogWithSelectionShowsActionRadios verifies all three radio
 // labels are drawn when MkdirShowActions is enabled.
 func TestRenderMkdirDialogWithSelectionShowsActionRadios(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	const width = 80
 
 	styles := theme.Default()

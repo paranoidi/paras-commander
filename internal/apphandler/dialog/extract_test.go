@@ -257,7 +257,7 @@ func (f *extractMessageHost) OpenMessageDialog(title, message string) {
 	f.messageDialogs = append(f.messageDialogs, title+": "+message)
 }
 
-func newExtractProbeHarness(t *testing.T, srcDir, destDir string) (*Handler, *extractMessageHost, *jobs.State, tcell.SimulationScreen) {
+func newExtractProbeHarness(t *testing.T, srcDir, destDir string) (*Handler, *extractMessageHost, *jobs.State, tcell.Screen) {
 	t.Helper()
 	model := &ui.Model{}
 	if err := model.Primary.Load(srcDir); err != nil {
@@ -304,7 +304,7 @@ func assertExtractQueuedWithoutErrorDialog(t *testing.T, host *extractMessageHos
 	}
 }
 
-func waitRemoteFileOpPayload(t *testing.T, screen tcell.SimulationScreen) RemoteFileOpPayload {
+func waitRemoteFileOpPayload(t *testing.T, screen tcell.Screen) RemoteFileOpPayload {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {

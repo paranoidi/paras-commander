@@ -22,7 +22,7 @@ import (
 
 // uniqueApp is fileIndexApp plus two indexed subdirectories: orchard/thistle.txt and
 // willow/bramble.txt are unique, orchard/clover.txt has its copy in willow/sedge.txt.
-func uniqueApp(t *testing.T) (a *App, screen tcell.SimulationScreen, dir, orchard, willow string) {
+func uniqueApp(t *testing.T) (a *App, screen tcell.Screen, dir, orchard, willow string) {
 	t.Helper()
 	a, screen, dir, _ = fileIndexApp(t)
 	orchard, willow = filepath.Join(dir, "orchard"), filepath.Join(dir, "willow")
@@ -54,7 +54,7 @@ func uniqueApp(t *testing.T) (a *App, screen tcell.SimulationScreen, dir, orchar
 }
 
 // openUnique runs the action and waits for the lookup to land.
-func openUnique(t *testing.T, a *App, screen tcell.SimulationScreen) {
+func openUnique(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	a.dispatch(keymap.ActionFileIndexFindUnique)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {

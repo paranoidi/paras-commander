@@ -5,11 +5,12 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
-func themeSampleScreenText(screen tcell.SimulationScreen, w, h int) []string {
+func themeSampleScreenText(screen tcell.Screen, w, h int) []string {
 	lines := make([]string, h)
 	for y := range h {
 		var b strings.Builder
@@ -27,12 +28,7 @@ func themeSampleScreenText(screen tcell.SimulationScreen, w, h int) []string {
 
 func TestThemeDialogAppPageRender(t *testing.T) {
 	const w, h = 130, 60
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	styles := theme.Default()
 	state := dialog.ThemeDialogState{
@@ -90,12 +86,7 @@ func TestThemeDialogAppPageRender(t *testing.T) {
 
 func TestThemeDialogPanelPageRender(t *testing.T) {
 	const w, h = 130, 60
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 
 	state := dialog.ThemeDialogState{
 		Open: true, Page: 0, CurrentName: "default", Ranked: []int{0},
@@ -118,12 +109,7 @@ func TestThemeDialogPanelPageRender(t *testing.T) {
 
 func TestThemeDialogRangePageRender(t *testing.T) {
 	const w, h = 130, 60
-	screen := tcell.NewSimulationScreen("")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	styles := theme.Default()
 	state := dialog.ThemeDialogState{
 		Open: true, Page: 2, CurrentName: "default", Ranked: []int{0},

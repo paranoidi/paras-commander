@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
@@ -55,11 +54,7 @@ func TestPanelBottomCenterOverlaySpanSkipsIndicators(t *testing.T) {
 
 func TestDrawPanelBottomCursorNameHintOnActiveSecondaryPanel(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	longName := strings.Repeat("r", 30) + ".txt"
 	rect := Rect{X: 40, Y: 0, Width: 40, Height: 8}
@@ -100,11 +95,7 @@ func TestPanelBottomCenterOverlaySpanSecondaryPanelNoIndicators(t *testing.T) {
 
 func TestDrawPanelBottomCursorNameHintOnActivePanel(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	longName := strings.Repeat("w", 30) + ".txt"
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 8}
@@ -129,11 +120,7 @@ func TestDrawPanelBottomCursorNameHintOnActivePanel(t *testing.T) {
 
 func TestDrawPanelBottomCursorNameHintFallsBackWhenWiderThanOverlaySpan(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	longName := strings.Repeat("q", 80) + ".txt"
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 8}
@@ -166,13 +153,8 @@ func TestDrawPanelBottomCursorNameHintFallsBackWhenWiderThanOverlaySpan(t *testi
 
 func TestRenderDrawsCursorNameHintAboveFooterWhenTooWideForBorder(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
 	const width, height = 80, 12
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	longName := strings.Repeat("m", 70) + ".txt"
 	model := Model{
@@ -201,11 +183,7 @@ func TestRenderDrawsCursorNameHintAboveFooterWhenTooWideForBorder(t *testing.T) 
 
 func TestDrawPanelCarouselCursorNameHint(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	longName := strings.Repeat("v", 30) + ".txt"
 	rect := Rect{X: 0, Y: 0, Width: 80, Height: 12}
@@ -233,11 +211,7 @@ func TestDrawPanelCarouselCursorNameHint(t *testing.T) {
 
 func TestPaintPanelBottomCursorNameOverlayClearsStaleLongerName(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	styles := theme.Default()
 	chrome := styles.PanelChrome(true, false)
@@ -272,11 +246,7 @@ func TestPaintPanelBottomCursorNameOverlayClearsStaleLongerName(t *testing.T) {
 
 func TestDrawPanelBottomCursorNameHintKeepsPinnedDuringCoalesce(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	oldName := strings.Repeat("o", 30) + ".txt"
 	newName := strings.Repeat("n", 30) + ".txt"
@@ -314,11 +284,7 @@ func TestDrawPanelBottomCursorNameHintKeepsPinnedDuringCoalesce(t *testing.T) {
 
 func TestDrawPanelBottomCursorNameHintLatchesPinnedWhenSettled(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	longName := strings.Repeat("p", 30) + ".txt"
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 8}
@@ -347,11 +313,7 @@ func TestDrawPanelBottomCursorNameHintLatchesPinnedWhenSettled(t *testing.T) {
 
 func TestDrawPanelBottomCursorNameHintHiddenOnInactivePanel(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	longName := strings.Repeat("z", 30) + ".txt"
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 8}

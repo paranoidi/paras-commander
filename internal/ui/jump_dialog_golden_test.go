@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -34,12 +33,7 @@ func TestJumpDialogGoldenRender(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(screen.Fini)
-			screen.SetSize(80, 24)
+			screen := tcelltest.NewScreen(t, 80, 24)
 			styles := theme.Default()
 			styles.UseNerdfontIcons = c.nerdfont
 			model := &Model{

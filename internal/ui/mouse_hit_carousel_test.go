@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -43,12 +43,7 @@ func TestPanelHeaderColumnAtMatchesCarouselHeader(t *testing.T) {
 	model.Primary.Sort = panel.SortState{Mode: panel.SortMeta, MetaColumn: "meadow0"}
 	file := Rect{X: 0, Y: 1, Width: 150, Height: 12}
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(file.Width, file.Y+file.Height)
+	screen := tcelltest.NewScreen(t, file.Width, file.Y+file.Height)
 	drawPanel(screen, file, model.Primary,
 		PanelStyleConfig{Styles: theme.Default(), ScrollbarStyle: model.PanelScrollbar},
 		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},

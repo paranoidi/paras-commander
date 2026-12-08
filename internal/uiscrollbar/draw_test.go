@@ -11,11 +11,7 @@ import (
 
 func TestDraw_thumbOnBorder(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	const (
 		x       = 19
@@ -66,11 +62,7 @@ func TestDraw_thumbOnBorder(t *testing.T) {
 
 func TestDraw_barThumbSpan(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	const (
 		x       = 14
@@ -106,11 +98,7 @@ func TestDraw_barThumbSpan(t *testing.T) {
 
 func TestDraw_noneSkipsPaint(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 
 	const x = 5
 	screen.SetContent(x, 2, 'X', nil, tcell.StyleDefault)
@@ -132,11 +120,7 @@ func TestDraw_noneSkipsPaint(t *testing.T) {
 
 func TestDraw_markedRowThumb(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	m, _ := ComputeMetrics(50, 5, 0) // thumb at row 0
 	frame := tcell.StyleDefault.Background(tcell.ColorFuchsia)
 	th := theme.Default()

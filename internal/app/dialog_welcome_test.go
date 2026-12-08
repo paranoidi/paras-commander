@@ -221,15 +221,9 @@ func welcomeDrawn(t *testing.T, app *App) bool {
 	screen := newScreen(t, 100, 30)
 	ui.Render(screen, app.model, &app.styles)
 	screen.Show()
-	cells, w, h := screen.GetContents()
+	w, h := screen.Size()
 	for y := 0; y < h; y++ {
-		var row strings.Builder
-		for x := 0; x < w; x++ {
-			if r := cells[y*w+x].Runes; len(r) > 0 {
-				row.WriteRune(r[0])
-			}
-		}
-		if strings.Contains(row.String(), "Welcome to") {
+		if strings.Contains(screenLine(screen, y, w), "Welcome to") {
 			return true
 		}
 	}

@@ -23,11 +23,7 @@ func quickViewTitleRowGeom(panelWidth int) (titleX, innerRight, contentCols, y i
 }
 
 func TestDrawPreviewChromaFrameFillsEmptyContentRows(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -62,11 +58,7 @@ func TestDrawPreviewChromaFrameFillsEmptyContentRows(t *testing.T) {
 }
 
 func TestDrawPreviewChromaFrameUsesBackground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -106,11 +98,7 @@ func rgb(c tcell.Color) (r, g, b int) {
 }
 
 func TestPaintQuickViewTitleRowClearsStaleFilenameOnShorterRedraw(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth = 80
 	screen.SetSize(panelWidth, 4)
 
@@ -150,11 +138,7 @@ func TestPaintQuickViewTitleRowClearsStaleFilenameOnShorterRedraw(t *testing.T) 
 }
 
 func TestPaintQuickViewTitleRowClearsVolumeLabelPrefill(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth = 80
 	screen.SetSize(panelWidth, 4)
 
@@ -181,11 +165,7 @@ func TestPaintQuickViewTitleRowClearsVolumeLabelPrefill(t *testing.T) {
 }
 
 func TestDrawEmbeddedPreviewChromaFramePaintsMarginColumns(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -217,11 +197,7 @@ func TestDrawEmbeddedPreviewChromaFramePaintsMarginColumns(t *testing.T) {
 }
 
 func TestDrawBorderlessMarkdownPreviewPaintsOneSpaceMargin(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -256,11 +232,7 @@ func TestDrawBorderlessMarkdownPreviewPaintsOneSpaceMargin(t *testing.T) {
 }
 
 func TestDrawEmbeddedPreviewTitleRowEdgesUseTitleBackground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -296,11 +268,7 @@ func TestDrawEmbeddedPreviewTitleRowEdgesUseTitleBackground(t *testing.T) {
 }
 
 func TestDrawEmbeddedPreviewMessageUsesThemeMarginsNotChroma(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -339,11 +307,7 @@ func TestDrawEmbeddedPreviewMessageUsesThemeMarginsNotChroma(t *testing.T) {
 }
 
 func TestDrawEmbeddedPreviewTitleShowsFilenameOnly(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -368,11 +332,7 @@ func TestDrawEmbeddedPreviewTitleShowsFilenameOnly(t *testing.T) {
 }
 
 func TestPaintQuickViewTitleRowGapIsBorderDash(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth = 80
 	screen.SetSize(panelWidth, 4)
 
@@ -410,11 +370,7 @@ func overflowingLines(n int, body tcell.Style) []AnsiCell {
 }
 
 func TestDrawBoxedPreviewScrollbarVisibleRegardlessOfFocus(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -463,11 +419,7 @@ func TestDrawBoxedPreviewScrollbarVisibleRegardlessOfFocus(t *testing.T) {
 }
 
 func TestDrawBoxedPreviewScrollbarHiddenWhenContentFits(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -495,11 +447,7 @@ func TestDrawBoxedPreviewScrollbarHiddenWhenContentFits(t *testing.T) {
 }
 
 func TestDrawPlainBorderlessPreviewReservesScrollbarGutter(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -529,11 +477,7 @@ func TestDrawPlainBorderlessPreviewReservesScrollbarGutter(t *testing.T) {
 }
 
 func TestDrawEmbeddedPreviewScrollGutterXOverridesToPanelBorder(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -581,11 +525,7 @@ func TestDrawEmbeddedPreviewScrollGutterXOverridesToPanelBorder(t *testing.T) {
 }
 
 func TestDrawFullscreenPreviewScrollbarRailStyleOverride(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 10
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -629,11 +569,7 @@ func TestDrawFullscreenPreviewScrollbarRailStyleOverride(t *testing.T) {
 
 func TestDrawImageRecordsPlacementAndBlanksBody(t *testing.T) {
 	_ = TakeFrameImage() // clear any prior frame
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 12
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -693,11 +629,7 @@ func TestDrawImageRecordsPlacementAndBlanksBody(t *testing.T) {
 // reference, they render as raw undecodable characters visible through/around the dialog.
 func TestDrawSkipsImageWhenChromeBlocked(t *testing.T) {
 	_ = TakeFrameImage() // clear any prior frame
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 12
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -736,7 +668,7 @@ func TestDrawSkipsImageWhenChromeBlocked(t *testing.T) {
 	}
 }
 
-func rowText(screen tcell.SimulationScreen, y, x0, x1 int) string {
+func rowText(screen tcell.Screen, y, x0, x1 int) string {
 	var b strings.Builder
 	for x := x0; x <= x1; x++ {
 		main, _, _ := screen.Get(x, y)
@@ -749,11 +681,7 @@ func rowText(screen tcell.SimulationScreen, y, x0, x1 int) string {
 // (Sixel protocol, not under tmux).
 func TestDrawImageProtocolIndicatorSixelPlain(t *testing.T) {
 	_ = TakeFrameImage()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 12
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -783,11 +711,7 @@ func TestDrawImageProtocolIndicatorSixelPlain(t *testing.T) {
 // known-flaky combination (see docs/agents/terminal-graphics.md lesson 11/12).
 func TestDrawImageProtocolIndicatorSixelTmux(t *testing.T) {
 	_ = TakeFrameImage()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 12
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -822,11 +746,7 @@ func TestDrawImageProtocolIndicatorSixelTmux(t *testing.T) {
 // Kitty images — only Sixel has the known display gap this label calls out.
 func TestDrawImageProtocolIndicatorKittyOmitted(t *testing.T) {
 	_ = TakeFrameImage()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
+	screen := tcelltest.NewScreen(t, 80, 25)
 	const panelWidth, panelHeight = 40, 12
 	screen.SetSize(panelWidth, panelHeight)
 
@@ -878,12 +798,7 @@ func TestDrawImagePlacementModeFollowsStateFlagNotEnvironment(t *testing.T) {
 		{"flag on paints placeholder cells", true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(rect.Width, rect.Height)
+			screen := tcelltest.NewScreen(t, rect.Width, rect.Height)
 
 			st := baseState
 			st.ImageUnicodePlaceholder = tc.placeholder
@@ -939,12 +854,7 @@ func TestDrawCapabilityUncertainIndicatorFollowsState(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_ = TakeFrameImage()
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(rect.Width, rect.Height)
+			screen := tcelltest.NewScreen(t, rect.Width, rect.Height)
 
 			st := baseState
 			st.ImageUnicodePlaceholder = tc.placeholder
@@ -971,12 +881,7 @@ func TestDrawPreviewMessageColors(t *testing.T) {
 		{"blocked", true, styles.PanelBlockedText},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatalf("Init() error = %v", err)
-			}
-			defer screen.Fini()
-			screen.SetSize(40, 10)
+			screen := tcelltest.NewScreen(t, 40, 10)
 			Draw(screen, Rect{Width: 40, Height: 10}, State{Open: true, TitleBase: "pebble.bin", ErrorMsg: "Not a text file"},
 				DrawParams{Theme: styles, Embedded: true, BodyStyle: BodyStyle(styles, false), ChromeBlocked: tc.blocked})
 			want, _, _ := tc.wantFG.Decompose()

@@ -535,7 +535,7 @@ background = true
 	app.commandsCtrl.ApplyWake(commandsctrl.WakePayload{RefreshBrowserPanel: true})
 	// RefreshAfterBackgroundCommand's reload is async; drain until the newly-created marker file
 	// actually shows up rather than assuming the very next screen event is that reload landing.
-	screen := app.screen.(tcell.SimulationScreen)
+	screen := app.screen
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		p := app.focusedPanel()
 		for i := 0; i < p.VisibleEntryCount(); i++ {

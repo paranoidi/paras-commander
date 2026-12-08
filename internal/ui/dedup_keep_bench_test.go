@@ -3,7 +3,8 @@ package ui
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
+
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
@@ -32,12 +33,7 @@ func benchDrawDedupAfterKeep(b *testing.B, noted bool) {
 	view.Main.Collapsed = DedupCollapsedSet(ids)
 	list, _ := DedupRowsFromSnapshot(snap, view)
 	copies := DedupCopyRows(snap, list[0], nil, view.Cache)
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		b.Fatal(err)
-	}
-	defer screen.Fini()
-	screen.SetSize(120, 40)
+	screen := tcelltest.NewScreen(b, 120, 40)
 	layout := Layout{Primary: Rect{X: 0, Y: 1, Width: 60, Height: 36}, Secondary: Rect{X: 60, Y: 1, Width: 60, Height: 36}}
 	styles := theme.Default()
 	b.ReportAllocs()

@@ -12,17 +12,13 @@ import (
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestDrawDedupViewUsesFullListHeight(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	const panelH = 14
 	layout := Layout{
@@ -59,12 +55,7 @@ func TestDrawDedupViewUsesFullListHeight(t *testing.T) {
 }
 
 func TestDrawDedupViewSelectedRowUsesActiveCursorStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -139,12 +130,7 @@ func TestDrawDedupViewSelectedRowUsesActiveCursorStyle(t *testing.T) {
 }
 
 func TestDrawDedupViewRootPathHeaderUsesPanelHeaderBackground(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -190,12 +176,7 @@ func TestDrawDedupViewRootPathHeaderUsesPanelHeaderBackground(t *testing.T) {
 }
 
 func TestDrawDedupViewFullyMarkedGroupUsesRedRowStyle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -268,12 +249,7 @@ func TestDrawDedupViewFullyMarkedGroupUsesRedRowStyle(t *testing.T) {
 }
 
 func TestDrawDedupViewUnfocusedKeptCursorRowUsesInactiveCursor(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -325,12 +301,7 @@ func TestDrawDedupViewUnfocusedKeptCursorRowUsesInactiveCursor(t *testing.T) {
 }
 
 func TestDrawDedupViewHighlightsDuplicateSiblingsOfCursor(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -394,12 +365,7 @@ func TestDrawDedupViewHighlightsDuplicateSiblingsOfCursor(t *testing.T) {
 }
 
 func TestDrawDedupViewHighlightsCollapsedFolderContainingCursorSibling(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -458,12 +424,7 @@ func TestDrawDedupViewHighlightsCollapsedFolderContainingCursorSibling(t *testin
 }
 
 func TestDrawDedupViewTitleBarKeepsFrameDashesAfterTitle(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -520,12 +481,7 @@ func TestDrawDedupViewTitleBarKeepsFrameDashesAfterTitle(t *testing.T) {
 }
 
 func TestDrawDedupViewDirectoryFolderIconUsesDirectoryBlue(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -577,12 +533,7 @@ func TestDrawDedupViewDirectoryFolderIconUsesDirectoryBlue(t *testing.T) {
 }
 
 func TestDrawDedupViewOpenFolderIconUsesDirectoryBlue(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -629,12 +580,7 @@ func TestDrawDedupViewOpenFolderIconUsesDirectoryBlue(t *testing.T) {
 }
 
 func TestDrawDedupViewDetailsUseListingColumns(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -696,12 +642,7 @@ func TestDrawDedupViewDetailsUseListingColumns(t *testing.T) {
 }
 
 func TestDrawDedupViewHeaderShowsListingColumnTitles(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -774,12 +715,7 @@ func TestDedupListColumnWidthsUsesCompactMinimums(t *testing.T) {
 }
 
 func TestDrawDedupViewDirRowShowsSubtreeMarkIndicator(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -832,12 +768,7 @@ func TestDrawDedupViewDirRowShowsSubtreeMarkIndicator(t *testing.T) {
 }
 
 func TestDrawDedupViewDirRowShowsRedSubtreeMarkWhenGroupFullyMarked(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -899,12 +830,7 @@ func TestDrawDedupViewDirRowShowsRedSubtreeMarkWhenGroupFullyMarked(t *testing.T
 }
 
 func TestDrawDedupViewNestedRowShowsTreeConnectors(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1070,12 +996,7 @@ func TestDedupTreeConnectorTwoRootsOnlyChildDir(t *testing.T) {
 }
 
 func TestDrawDedupViewCopiesPaneEmptyHeaderOmitsPathDot(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1099,12 +1020,7 @@ func TestDrawDedupViewCopiesPaneEmptyHeaderOmitsPathDot(t *testing.T) {
 }
 
 func TestDrawDedupViewCopiesPaneEmptyTextStartsAtContentColumn(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1135,12 +1051,7 @@ func TestDrawDedupViewCopiesPaneEmptyTextStartsAtContentColumn(t *testing.T) {
 }
 
 func TestDrawDedupViewCopiesPaneDirUsesSelectionStyleWhenFullyMarked(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1236,12 +1147,7 @@ func TestDrawDedupViewCopiesPaneDirUsesSelectionStyleWhenFullyMarked(t *testing.
 }
 
 func TestDrawDedupViewFileTreePaneDirUsesSelectionStyleWhenFullyMarked(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1332,12 +1238,7 @@ func TestDrawDedupViewFileTreePaneDirUsesSelectionStyleWhenFullyMarked(t *testin
 }
 
 func TestDrawDedupViewShowsPinIconOnFileAndDirRows(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1397,12 +1298,7 @@ func TestDrawDedupViewShowsPinIconOnFileAndDirRows(t *testing.T) {
 }
 
 func TestDrawDedupViewKeptSiblingOfCursorShowsRelatedIcon(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1460,12 +1356,7 @@ func TestDrawDedupViewKeptSiblingOfCursorShowsRelatedIcon(t *testing.T) {
 }
 
 func TestDrawDedupViewRelatedIconIsLastAfterSubtreeMark(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1523,12 +1414,7 @@ func TestDrawDedupViewRelatedIconIsLastAfterSubtreeMark(t *testing.T) {
 }
 
 func TestDrawDedupViewSubtreeMarkFollowsWideDirName(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1581,12 +1467,7 @@ func TestDedupSecondaryRects(t *testing.T) {
 }
 
 func TestDrawDedupBrowsePanel(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 24)
+	screen := tcelltest.NewScreen(t, 80, 24)
 	layout := Layout{
 		Primary:   Rect{X: 0, Y: 1, Width: 40, Height: 20},
 		Secondary: Rect{X: 40, Y: 1, Width: 40, Height: 20},
@@ -1628,12 +1509,7 @@ func TestDedupViewTitleRecheckSuffix(t *testing.T) {
 }
 
 func TestDrawDedupViewFullDirIcons(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1725,12 +1601,7 @@ func TestDedupCopyRowsForDuplicateDir(t *testing.T) {
 }
 
 func TestDrawDedupViewHintsTwinDirOfCursorDir(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1788,12 +1659,7 @@ func TestDrawDedupViewHintsTwinDirOfCursorDir(t *testing.T) {
 }
 
 func TestDrawDedupViewCollapsedAncestorOfTwinGetsWithinIcon(t *testing.T) {
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 16)
+	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
 	layout := Layout{
@@ -1870,7 +1736,7 @@ func treeRowStateCases(t *testing.T, styles *theme.Theme) []treeRowStateCase {
 
 // assertTreeRowState checks row y against c: the folder icon at iconX, and the right-aligned
 // detail column ending before innerRight.
-func assertTreeRowState(t *testing.T, screen tcell.SimulationScreen, c treeRowStateCase, iconX, innerRight, y int) {
+func assertTreeRowState(t *testing.T, screen tcell.Screen, c treeRowStateCase, iconX, innerRight, y int) {
 	t.Helper()
 	if fg, _, _ := cellStyleAt(screen, iconX, y).Decompose(); fg != c.wantIconFG {
 		t.Errorf("folder icon fg %v, want %v", fg, c.wantIconFG)
@@ -1888,14 +1754,9 @@ func assertTreeRowState(t *testing.T, screen tcell.SimulationScreen, c treeRowSt
 	}
 }
 
-func newTreeTestScreen(t *testing.T, w, h int) tcell.SimulationScreen {
+func newTreeTestScreen(t *testing.T, w, h int) tcell.Screen {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	return screen
 }
 

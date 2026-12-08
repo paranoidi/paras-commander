@@ -9,6 +9,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -17,12 +18,7 @@ func TestQuickFilterFunctionKeyClosesFuzzyAndRunsFullscreenFileView(t *testing.T
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -53,12 +49,7 @@ func TestQuickFilterF9ClosesFuzzyAndOpensMenu(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -79,12 +70,7 @@ func TestQuickFilterF10Quits(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -103,12 +89,7 @@ func TestQuickFilterEmptyOverlayThenTypingEnterOnFileClearsFuzzy(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "alpha.txt"))
 	writeFile(t, filepath.Join(dir, "beta.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -139,12 +120,7 @@ func TestPlainTypingStartsQuickFilterAndMovesToFirstVisibleMatch(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "notes.txt"))
 	writeFile(t, filepath.Join(dir, "src"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -164,12 +140,7 @@ func TestQuickFilterSpaceAppendsToQueryInsteadOfTogglingTree(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "foo bar.txt"))
 	writeFile(t, filepath.Join(dir, "other.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -191,12 +162,7 @@ func TestQuickFilterColonOpensLeaderMenuAndCancelsFilter(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "foo:bar.txt"))
 	writeFile(t, filepath.Join(dir, "other.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -218,12 +184,7 @@ func TestPlainTypingMultiLetterSelectsBestRankedMatch(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "abzzc.txt"))
 	writeFile(t, filepath.Join(dir, "abc.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -244,12 +205,7 @@ func TestQuickFilterEnterOpensDirectoryAndClearsQuery(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(dir, "other.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -275,12 +231,7 @@ func TestQuickFilterInsertSelectsClearsFilterAndAdvancesCursor(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "alpha.txt"))
 	writeFile(t, filepath.Join(dir, "alpine.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -310,12 +261,7 @@ func TestQuickFilterEmptyQueryEnterExitsEditing(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "alpha.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -336,12 +282,7 @@ func TestFilterModeEscCancelsInsteadOfQuitting(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "alpha.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -404,12 +345,7 @@ func TestQuickFilterUpDownCyclesMatches(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "notes.txt"))
 	writeFile(t, filepath.Join(dir, "src"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 
@@ -508,12 +444,7 @@ func TestQuickFilterShiftF6OpensRenameNotMove(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "a.txt"))
 
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init() error = %v", err)
-	}
-	defer screen.Fini()
-	screen.SetSize(80, 20)
+	screen := tcelltest.NewScreen(t, 80, 20)
 
 	app := newTestApp(t, screen, testOptions(dir))
 

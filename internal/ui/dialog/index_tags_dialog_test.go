@@ -109,12 +109,7 @@ func TestIndexTagsJump(t *testing.T) {
 
 func renderIndexTags(t *testing.T, st IndexTagsDialogState, w, h int) string {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	DrawIndexTagsDialog(screen, Layout{Width: w, Height: h}, st, theme.Default())
 	screen.Show()
 	return tcelltest.DumpRect(screen, 0, 0, w, h)
@@ -122,12 +117,7 @@ func renderIndexTags(t *testing.T, st IndexTagsDialogState, w, h int) string {
 
 func renderIndexTagBrowse(t *testing.T, st IndexTagBrowseDialogState, w, h int) string {
 	t.Helper()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(w, h)
+	screen := tcelltest.NewScreen(t, w, h)
 	DrawIndexTagBrowseDialog(screen, Layout{Width: w, Height: h}, st, theme.Default())
 	screen.Show()
 	return tcelltest.DumpRect(screen, 0, 0, w, h)
@@ -147,12 +137,7 @@ func TestIndexTagsJumpTextOnTopBorder(t *testing.T) {
 			st := indexTagsState("coral", "birch")
 			st.TypeJump(rune(tc.query[0]))
 			const w, h = 80, 24
-			screen := tcell.NewSimulationScreen("UTF-8")
-			if err := screen.Init(); err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(screen.Fini)
-			screen.SetSize(w, h)
+			screen := tcelltest.NewScreen(t, w, h)
 			DrawIndexTagsDialog(screen, Layout{Width: w, Height: h}, st, styles)
 			screen.Show()
 			dump := tcelltest.DumpRect(screen, 0, 0, w, h)

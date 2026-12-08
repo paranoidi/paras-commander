@@ -71,7 +71,7 @@ func TestParentStaysCenteredAfterDiskUsageResort(t *testing.T) {
 }
 
 // waitPanelListingApplied pumps async listing completions until p shows want.
-func waitPanelListingApplied(t *testing.T, app *App, screen tcell.SimulationScreen, p *panel.State, want string) {
+func waitPanelListingApplied(t *testing.T, app *App, screen tcell.Screen, p *panel.State, want string) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for p.ListingPending || p.PathString() != want {

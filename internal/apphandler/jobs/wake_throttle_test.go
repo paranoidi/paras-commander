@@ -9,6 +9,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -16,11 +17,7 @@ import (
 // postponing the wake until the stream pauses.
 func TestProgressWakeIsThrottledNotDebounced(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
+	screen := tcelltest.NewScreen(t, 80, 25)
 	cfg := config.Default()
 	cfg.Jobs.ProgressUIWakeDebounceMS = 40
 	h := New(Deps{Host: jobsHostStub{}, Screen: screen, Model: &ui.Model{}, State: jobs.NewState(), Config: cfg})

@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -44,12 +45,7 @@ func (p cacheOnlyDiskScanPainter) IsKnownExcluded(path string) bool {
 
 func TestDrawPanelSkipsDiskScanExcludedWhenMeteringOff(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 12)
+	screen := tcelltest.NewScreen(t, 40, 12)
 
 	state := panel.State{
 		Path: pathloc.MustParse("/mnt/nas"),
@@ -68,12 +64,7 @@ func TestDrawPanelSkipsDiskScanExcludedWhenMeteringOff(t *testing.T) {
 
 func TestDrawPanelUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
-	screen.SetSize(40, 12)
+	screen := tcelltest.NewScreen(t, 40, 12)
 
 	excluded := "/mnt/nas/dirA"
 	state := panel.State{
@@ -101,13 +92,8 @@ func TestDrawPanelUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 
 func TestDrawPanelCarouselUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	t.Parallel()
-	screen := tcell.NewSimulationScreen("UTF-8")
-	if err := screen.Init(); err != nil {
-		t.Fatalf("Init: %v", err)
-	}
-	t.Cleanup(screen.Fini)
 	const width, height = 100, 16
-	screen.SetSize(width, height)
+	screen := tcelltest.NewScreen(t, width, height)
 
 	excluded := "/mnt/nas/dirA"
 	state := panel.State{
@@ -133,7 +119,7 @@ func TestDrawPanelCarouselUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	}
 }
 
-func screenHasFolderIcon(screen tcell.SimulationScreen, rect Rect, icon string) bool {
+func screenHasFolderIcon(screen tcell.Screen, rect Rect, icon string) bool {
 	want, _ := utf8.DecodeRuneInString(icon)
 	if want == utf8.RuneError {
 		return false
@@ -171,12 +157,7 @@ func TestDrawPanelSizeMarkerFollowsSizePendingDue(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			for _, carousel := range []bool{false, true} {
-				screen := tcell.NewSimulationScreen("UTF-8")
-				if err := screen.Init(); err != nil {
-					t.Fatalf("Init: %v", err)
-				}
-				t.Cleanup(screen.Fini)
-				screen.SetSize(100, 16)
+				screen := tcelltest.NewScreen(t, 100, 16)
 				state := panel.State{
 					Columns: panel.ColumnsBrief,
 					Path:    pathloc.MustParse("/mnt/pumpkin"),

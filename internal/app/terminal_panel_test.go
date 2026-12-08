@@ -326,7 +326,7 @@ func TestPostTerminalWakeClearsPendingWhenPostEventFails(t *testing.T) {
 	dir := t.TempDir()
 	inner := newScreen(t, 80, 24)
 	app := newApp(t, inner, dir)
-	screen := &failOncePostScreen{SimulationScreen: inner, failsLeft: 1}
+	screen := &failOncePostScreen{Screen: inner, failsLeft: 1}
 	app.screen = screen
 
 	app.postTerminalWake()
@@ -352,7 +352,7 @@ func TestPostTerminalWakeClearsPendingWhenPostEventFails(t *testing.T) {
 }
 
 type failOncePostScreen struct {
-	tcell.SimulationScreen
+	tcell.Screen
 	failsLeft int
 }
 
@@ -361,10 +361,10 @@ func (s *failOncePostScreen) PostEvent(ev tcell.Event) error {
 		s.failsLeft--
 		return tcell.ErrEventQFull
 	}
-	return s.SimulationScreen.PostEvent(ev)
+	return s.Screen.PostEvent(ev)
 }
 
-func startAppWakePump(t *testing.T, app *App, screen tcell.SimulationScreen) func() {
+func startAppWakePump(t *testing.T, app *App, screen tcell.Screen) func() {
 	t.Helper()
 	stop := make(chan struct{})
 	done := make(chan struct{})
