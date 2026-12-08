@@ -3,7 +3,7 @@ package dialog
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/filterpattern"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -27,11 +27,11 @@ func newFilterPatternTestHandler(t *testing.T) (*Handler, *fakeMassRenamePattern
 	return h, fh
 }
 
-func fkey(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, 0, tcell.ModNone) }
+func fkey(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, "", tcell.ModNone) }
 
 func typeRunes(h *Handler, s string) {
 	for _, r := range s {
-		h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 }
 
@@ -216,7 +216,7 @@ func TestGroupSelectSavedPatternsShareStore(t *testing.T) {
 		!gs.Types[uidialog.FilterTypeVideos] || gs.Focus != uidialog.PatternInput {
 		t.Fatalf("after load: %+v", gs)
 	}
-	h.HandleGroupSelectKey(hooks, tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	h.HandleGroupSelectKey(hooks, tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	h.GroupSelectOK(hooks)
 	h.GroupSelectCancel(hooks)
 	if mainKeys != 1 || oks != 1 || closes != 1 {
@@ -225,7 +225,7 @@ func TestGroupSelectSavedPatternsShareStore(t *testing.T) {
 
 	h.HandleGroupSelectKey(hooks, fkey(tcell.KeyF5))
 	for _, r := range "harbor" {
-		h.HandleGroupSelectKey(hooks, tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.HandleGroupSelectKey(hooks, tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	h.HandleGroupSelectKey(hooks, fkey(tcell.KeyEnter))
 	if got := loadFilters(t, h); len(got) != 2 || got[1].Name != "harbor" || got[1].Invert {

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 )
 
@@ -112,8 +112,8 @@ func TestParseKeyNamedAndModifiers(t *testing.T) {
 		{input: "S-F10", want: Chord{Key: tcell.KeyF10, Mod: tcell.ModShift}},
 		{input: "pgup", want: Chord{Key: tcell.KeyPgUp}},
 		{input: "C-d", want: Chord{Key: tcell.KeyCtrlD}},
-		{input: "C-space", want: Chord{Key: tcell.KeyCtrlSpace}},
-		{input: "C-M-space", want: Chord{Key: tcell.KeyCtrlSpace, Mod: tcell.ModAlt}},
+		{input: "C-space", want: Chord{Key: tcell.KeyNUL}},
+		{input: "C-M-space", want: Chord{Key: tcell.KeyNUL, Mod: tcell.ModAlt}},
 		{input: "C-M-d", want: Chord{Key: tcell.KeyCtrlD, Mod: tcell.ModAlt}},
 		{input: "M-left", want: Chord{Key: tcell.KeyLeft, Mod: tcell.ModAlt}},
 		{input: "M-C-left", want: Chord{Key: tcell.KeyLeft, Mod: tcell.ModAlt | tcell.ModCtrl}},
@@ -176,89 +176,89 @@ func TestDefaultLookupMatchesSimulationKeys(t *testing.T) {
 		wantID   string
 		wantBool bool
 	}{
-		{tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone), ActionAppQuit, true},
-		{tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModShift), ActionAppQuitImmediate, true},
-		{tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModNone), ActionFileDelete, true},
-		{tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModCtrl), ActionFileDelete, true},
-		{tcell.NewEventKey(tcell.KeyRune, 0x04, tcell.ModCtrl), ActionFileDelete, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModCtrl), ActionFileDelete, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt), ActionPanelDiskUsageScan, true},
-		{tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelDiskUsageClear, true},
-		{tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModNone), ActionFileDuplicate, true},
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelTreeCollapseAll, true},
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt|tcell.ModShift), ActionPanelTreeCollapseAllFull, true},
-		{tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelTreeExpandAllShallow, true},
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModCtrl), ActionPanelTreeCollapse, true},
-		{tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModCtrl), ActionPanelTreeExpand, true},
-		{tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModAlt), ActionPanelTreePrevSiblingDir, true},
-		{tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModAlt), ActionPanelTreeNextSiblingDir, true},
-		{tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModAlt), ActionNavForward, true},
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt), ActionNavBackward, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt), ActionPanelHistoryDialog, true},
-		{tcell.NewEventKey(tcell.KeyCtrlH, 0, tcell.ModCtrl), ActionPanelHistoryDialog, true},
-		{tcell.NewEventKey(tcell.KeyCtrlF, 0, tcell.ModCtrl), ActionPanelFindDialog, true},
-		{tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModCtrl), ActionFileSymlink, true},
-		{tcell.NewEventKey(tcell.KeyCtrlF, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelFindDuplicates, true},
-		{tcell.NewEventKey(tcell.KeyRune, 0x06, tcell.ModCtrl), ActionPanelFindDialog, true},
-		{tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone), ActionNavParent, true},
-		{tcell.NewEventKey(tcell.KeyRune, '+', tcell.ModAlt), ActionGitStage, true},
-		{tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModAlt), ActionGitUnstage, true},
-		{tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModNone), ActionPanelUnselectGroup, true},
-		{tcell.NewEventKey(tcell.KeyRune, '+', tcell.ModNone), ActionPanelSelectGroup, true},
-		{tcell.NewEventKey(tcell.KeyRune, '+', tcell.ModShift), ActionPanelSelectGroup, true},
-		{tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModNone), ActionPanelFocusSelected, true},
-		{tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModCtrl), ActionPanelFocusSelected, true},
-		{tcell.NewEventKey(tcell.KeyRune, '*', tcell.ModNone), ActionPanelInvertSelection, true},
-		{tcell.NewEventKey(tcell.KeyRune, '*', tcell.ModShift), ActionPanelInvertSelection, true},
-		{tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone), ActionFileView, true},
-		{tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModShift), ActionFileQuickView, true},
-		{tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone), ActionAppUserMenu, true},
-		{tcell.NewEventKey(tcell.KeyRune, '§', tcell.ModNone), ActionPanelViMotionToggle, true},
-		{tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone), ActionPanelViMotionToggle, true},
-		{tcell.NewEventKey(tcell.KeyRune, ';', tcell.ModNone), ActionAppUserMenu, true},
-		{tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone), ActionAppLeaderMenu, true},
-		{tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModShift), ActionAppUserMenuEdit, true},
-		{tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone), ActionFileEdit, true},
-		{tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModShift), ActionFileDuplicate, true},
-		{tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone), ActionMove, true},
-		{tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModShift), ActionFileRename, true},
-		{tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone), ActionFileMkdir, true},
-		{tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModShift), ActionFileMkdirOpenInOther, true},
-		{tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone), ActionFileDelete, true},
-		{tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone), ActionFileDelete, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModAlt), ActionPanelExternalBrowser, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModAlt), ActionFileEdit, true},
-		{tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModNone), ActionAppDropToShell, true},
-		{tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModCtrl), ActionAppDropToShell, true},
-		{tcell.NewEventKey(tcell.KeyRune, 0x0f, tcell.ModCtrl), ActionAppDropToShell, true},
-		{tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModAlt), ActionTerminalTogglePanel, true},
-		{tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModAlt|tcell.ModCtrl), ActionTerminalTogglePanel, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModAlt), ActionTerminalFocus, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'y', tcell.ModAlt), ActionPanelToggleSync, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModMeta), ActionPanelOpenDirInOther, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModMeta), ActionPanelOpenActivePathInOther, true},
-		{tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModMeta|tcell.ModAlt), ActionPanelOpenDirInOther, true},
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift), ActionOpenInPrimary, true},
-		{tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift), ActionOpenInSecondary, true},
-		{tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenDirInOtherNewTab, true},
-		{tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModAlt|tcell.ModCtrl|tcell.ModShift), ActionPanelOpenDirInOtherFocus, true},
-		{tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModAlt), "", false},
-		{tcell.NewEventKey(tcell.KeyCtrlI, 0, tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenActivePathInOtherNewTab, true},
-		{tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModShift), ActionPanelOpenActivePathInOther, true},
-		{tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt), ActionPanelSortDialog, true},
-		{tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModAlt), ActionPanelOpenSelectedRoot, true},
-		{tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenSelectedRoot, true},
-		{tcell.NewEventKey(tcell.KeyRune, ',', tcell.ModAlt|tcell.ModShift), ActionPanelMetaEdit, true},
-		{tcell.NewEventKey(tcell.KeyRune, ';', tcell.ModAlt), ActionPanelMetaEdit, true},
-		{tcell.NewEventKey(tcell.KeyRune, ',', tcell.ModAlt), ActionPanelColumns, true},
-		{tcell.NewEventKey(tcell.KeyCtrlSpace, 0, tcell.ModNone), ActionPanelToggleSplitOrientation, true},
-		{tcell.NewEventKey(tcell.KeyCtrlSpace, 0, tcell.ModCtrl), ActionPanelToggleSplitOrientation, true},
-		{tcell.NewEventKey(tcell.KeyNUL, 0, tcell.ModNone), ActionPanelToggleSplitOrientation, true},
-		{tcell.NewEventKey(tcell.KeyRune, 0, tcell.ModNone), ActionPanelToggleSplitOrientation, true},
-		{tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModCtrl), ActionPanelToggleSplitOrientation, true},
-		{tcell.NewEventKey(tcell.KeyCtrlSpace, 0, tcell.ModAlt), ActionPanelSwapPanes, true},
-		{tcell.NewEventKey(tcell.KeyNUL, 0, tcell.ModAlt), ActionPanelSwapPanes, true},
-		{tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModCtrl|tcell.ModAlt), ActionPanelSwapPanes, true},
+		{tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone), ActionAppQuit, true},
+		{tcell.NewEventKey(tcell.KeyF10, "", tcell.ModShift), ActionAppQuitImmediate, true},
+		{tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModNone), ActionFileDelete, true},
+		{tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModCtrl), ActionFileDelete, true},
+		{tcell.NewEventKey(tcell.KeyRune, string(rune(0x04)), tcell.ModCtrl), ActionFileDelete, true},
+		{tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModCtrl), ActionFileDelete, true},
+		{tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt), ActionPanelDiskUsageScan, true},
+		{tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelDiskUsageClear, true},
+		{tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModNone), ActionFileDuplicate, true},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelTreeCollapseAll, true},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt|tcell.ModShift), ActionPanelTreeCollapseAllFull, true},
+		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelTreeExpandAllShallow, true},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl), ActionPanelTreeCollapse, true},
+		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModCtrl), ActionPanelTreeExpand, true},
+		{tcell.NewEventKey(tcell.KeyUp, "", tcell.ModAlt), ActionPanelTreePrevSiblingDir, true},
+		{tcell.NewEventKey(tcell.KeyDown, "", tcell.ModAlt), ActionPanelTreeNextSiblingDir, true},
+		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModAlt), ActionNavForward, true},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt), ActionNavBackward, true},
+		{tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt), ActionPanelHistoryDialog, true},
+		{tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl), ActionPanelHistoryDialog, true},
+		{tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModCtrl), ActionPanelFindDialog, true},
+		{tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModCtrl), ActionFileSymlink, true},
+		{tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelFindDuplicates, true},
+		{tcell.NewEventKey(tcell.KeyRune, string(rune(0x06)), tcell.ModCtrl), ActionPanelFindDialog, true},
+		{tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone), ActionNavParent, true},
+		{tcell.NewEventKey(tcell.KeyRune, "+", tcell.ModAlt), ActionGitStage, true},
+		{tcell.NewEventKey(tcell.KeyRune, "-", tcell.ModAlt), ActionGitUnstage, true},
+		{tcell.NewEventKey(tcell.KeyRune, "-", tcell.ModNone), ActionPanelUnselectGroup, true},
+		{tcell.NewEventKey(tcell.KeyRune, "+", tcell.ModNone), ActionPanelSelectGroup, true},
+		{tcell.NewEventKey(tcell.KeyRune, "+", tcell.ModShift), ActionPanelSelectGroup, true},
+		{tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModNone), ActionPanelFocusSelected, true},
+		{tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModCtrl), ActionPanelFocusSelected, true},
+		{tcell.NewEventKey(tcell.KeyRune, "*", tcell.ModNone), ActionPanelInvertSelection, true},
+		{tcell.NewEventKey(tcell.KeyRune, "*", tcell.ModShift), ActionPanelInvertSelection, true},
+		{tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone), ActionFileView, true},
+		{tcell.NewEventKey(tcell.KeyF3, "", tcell.ModShift), ActionFileQuickView, true},
+		{tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone), ActionAppUserMenu, true},
+		{tcell.NewEventKey(tcell.KeyRune, "§", tcell.ModNone), ActionPanelViMotionToggle, true},
+		{tcell.NewEventKey(tcell.KeyRune, "`", tcell.ModNone), ActionPanelViMotionToggle, true},
+		{tcell.NewEventKey(tcell.KeyRune, ";", tcell.ModNone), ActionAppUserMenu, true},
+		{tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone), ActionAppLeaderMenu, true},
+		{tcell.NewEventKey(tcell.KeyF2, "", tcell.ModShift), ActionAppUserMenuEdit, true},
+		{tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone), ActionFileEdit, true},
+		{tcell.NewEventKey(tcell.KeyF5, "", tcell.ModShift), ActionFileDuplicate, true},
+		{tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone), ActionMove, true},
+		{tcell.NewEventKey(tcell.KeyF6, "", tcell.ModShift), ActionFileRename, true},
+		{tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone), ActionFileMkdir, true},
+		{tcell.NewEventKey(tcell.KeyF7, "", tcell.ModShift), ActionFileMkdirOpenInOther, true},
+		{tcell.NewEventKey(tcell.KeyDelete, "", tcell.ModNone), ActionFileDelete, true},
+		{tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone), ActionFileDelete, true},
+		{tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt), ActionPanelExternalBrowser, true},
+		{tcell.NewEventKey(tcell.KeyRune, "e", tcell.ModAlt), ActionFileEdit, true},
+		{tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModNone), ActionAppDropToShell, true},
+		{tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModCtrl), ActionAppDropToShell, true},
+		{tcell.NewEventKey(tcell.KeyRune, string(rune(0x0f)), tcell.ModCtrl), ActionAppDropToShell, true},
+		{tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModAlt), ActionTerminalTogglePanel, true},
+		{tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModAlt|tcell.ModCtrl), ActionTerminalTogglePanel, true},
+		{tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModAlt), ActionTerminalFocus, true},
+		{tcell.NewEventKey(tcell.KeyRune, "y", tcell.ModAlt), ActionPanelToggleSync, true},
+		{tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModMeta), ActionPanelOpenDirInOther, true},
+		{tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModMeta), ActionPanelOpenActivePathInOther, true},
+		{tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModMeta|tcell.ModAlt), ActionPanelOpenDirInOther, true},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift), ActionOpenInPrimary, true},
+		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift), ActionOpenInSecondary, true},
+		{tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenDirInOtherNewTab, true},
+		{tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModAlt|tcell.ModCtrl|tcell.ModShift), ActionPanelOpenDirInOtherFocus, true},
+		{tcell.NewEventKey(tcell.KeyTab, "", tcell.ModAlt), "", false},
+		{tcell.NewEventKey(tcell.KeyCtrlI, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenActivePathInOtherNewTab, true},
+		{tcell.NewEventKey(tcell.KeyDown, "", tcell.ModShift), ActionPanelOpenActivePathInOther, true},
+		{tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt), ActionPanelSortDialog, true},
+		{tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt), ActionPanelOpenSelectedRoot, true},
+		{tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenSelectedRoot, true},
+		{tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModAlt|tcell.ModShift), ActionPanelMetaEdit, true},
+		{tcell.NewEventKey(tcell.KeyRune, ";", tcell.ModAlt), ActionPanelMetaEdit, true},
+		{tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModAlt), ActionPanelColumns, true},
+		{tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModNone), ActionPanelToggleSplitOrientation, true},
+		{tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModCtrl), ActionPanelToggleSplitOrientation, true},
+		{tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModNone), ActionPanelToggleSplitOrientation, true},
+		{tcell.NewEventKey(tcell.KeyRune, "", tcell.ModNone), ActionPanelToggleSplitOrientation, true},
+		{tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl), ActionPanelToggleSplitOrientation, true},
+		{tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModAlt), ActionPanelSwapPanes, true},
+		{tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModAlt), ActionPanelSwapPanes, true},
+		{tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl|tcell.ModAlt), ActionPanelSwapPanes, true},
 	}
 	for _, tt := range tests {
 		id, ok := m.Lookup(tt.ev)
@@ -273,11 +273,11 @@ func TestDefaultJobsOverlayMapsF8ToClearFinished(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !ok || id != ActionJobsClearFinished {
 		t.Fatalf("jobs overlay F8 = %q %v, want jobs.clear-finished", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !ok || id != ActionFileDelete {
 		t.Fatalf("global F8 = %q %v, want file.delete", id, ok)
 	}
@@ -288,7 +288,7 @@ func TestDefaultOverlayMapsLeftToCloseView(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	left := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone)
+	left := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone)
 	cases := []struct {
 		name string
 		m    *Map
@@ -310,7 +310,7 @@ func TestDefaultOverlayMapsLeftToCloseView(t *testing.T) {
 	if !ok || id != ActionDedupCollapse {
 		t.Fatalf("dedup overlay left = %q %v, want dedup.collapse", id, ok)
 	}
-	right := tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)
+	right := tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)
 	id, ok = bundle.Dedup.Lookup(right)
 	if !ok || id != ActionDedupToggleNode {
 		t.Fatalf("dedup overlay right = %q %v, want dedup.toggle-node", id, ok)
@@ -322,11 +322,11 @@ func TestDefaultMessagesOverlayMapsF8ToClear(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.Messages.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	id, ok := bundle.Messages.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !ok || id != ActionMessagesClear {
 		t.Fatalf("messages overlay F8 = %q %v, want messages.clear", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !ok || id != ActionFileDelete {
 		t.Fatalf("global F8 = %q %v, want file.delete", id, ok)
 	}
@@ -340,19 +340,19 @@ func TestLoadFromPathsUsesDefaultsWhenMissing(t *testing.T) {
 	}
 	// Ctrl+R defaults to jobs.resume — a jobs-view-only chord that
 	// lives in the overlay map only after the unification refactor.
-	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyCtrlR, 0, tcell.ModNone))
+	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyCtrlR, "", tcell.ModNone))
 	if !ok || id != ActionJobsResume {
 		t.Fatalf("Jobs.Lookup(ctrl-r) = %q %v, want jobs.resume", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlR, 0, tcell.ModNone))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlR, "", tcell.ModNone))
 	if !ok || id != ActionFileRename {
 		t.Fatalf("Global.Lookup(ctrl-r) = %q %v, want %q", id, ok, ActionFileRename)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	if !ok || id != ActionRemoteSFTPLink {
 		t.Fatalf("Global.Lookup(alt+r) = %q %v, want %q", id, ok, ActionRemoteSFTPLink)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlR, 0, tcell.ModAlt|tcell.ModCtrl))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlR, "", tcell.ModAlt|tcell.ModCtrl))
 	if !ok || id != ActionFileRunForEach {
 		t.Fatalf("Lookup(alt+ctrl+r) = %q %v, want %q", id, ok, ActionFileRunForEach)
 	}
@@ -371,10 +371,10 @@ func TestDialogInputOverlayDefaultsResolveCtrlRAndCtrlD(t *testing.T) {
 		name string
 		ev   *tcell.EventKey
 	}{
-		{"ctrl-r", tcell.NewEventKey(tcell.KeyCtrlR, 0, tcell.ModNone)},
-		{"ctrl-d", tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModNone)},
-		{"rune-r-ctrl", tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModCtrl)},
-		{"rune-d-ctrl", tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModCtrl)},
+		{"ctrl-r", tcell.NewEventKey(tcell.KeyCtrlR, "", tcell.ModNone)},
+		{"ctrl-d", tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModNone)},
+		{"rune-r-ctrl", tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModCtrl)},
+		{"rune-d-ctrl", tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModCtrl)},
 	}
 	for _, tc := range cases {
 		id, ok := bundle.DialogInput.Lookup(tc.ev)
@@ -387,21 +387,21 @@ func TestDialogInputOverlayDefaultsResolveCtrlRAndCtrlD(t *testing.T) {
 		ev   *tcell.EventKey
 		want string
 	}{
-		{"ctrl-w", tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModNone), ActionDialogInputKillWordBackward},
-		{"alt-backspace", tcell.NewEventKey(tcell.KeyBackspace, 0, tcell.ModAlt), ActionDialogInputKillWordBackward},
-		{"alt-backspace2", tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModAlt), ActionDialogInputKillWordBackward},
-		{"alt-d", tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt), ActionDialogInputKillWordForward},
-		{"ctrl-u", tcell.NewEventKey(tcell.KeyCtrlU, 0, tcell.ModNone), ActionDialogInputKillLineBackward},
-		{"ctrl-k", tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModNone), ActionDialogInputKillLineForward},
-		{"ctrl-l", tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModNone), ActionDialogInputKillLine},
-		{"ctrl-y", tcell.NewEventKey(tcell.KeyCtrlY, 0, tcell.ModNone), ActionDialogInputYank},
-		{"alt-b", tcell.NewEventKey(tcell.KeyRune, 'b', tcell.ModAlt), ActionDialogInputBackwardWord},
-		{"alt-f", tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt), ActionDialogInputForwardWord},
-		{"ctrl-a", tcell.NewEventKey(tcell.KeyCtrlA, 0, tcell.ModCtrl), ActionDialogInputLineStart},
-		{"ctrl-e", tcell.NewEventKey(tcell.KeyCtrlE, 0, tcell.ModCtrl), ActionDialogInputLineEnd},
-		{"alt-u", tcell.NewEventKey(tcell.KeyRune, 'u', tcell.ModAlt), ActionDialogInputUpcaseWord},
-		{"alt-l", tcell.NewEventKey(tcell.KeyRune, 'l', tcell.ModAlt), ActionDialogInputDowncaseWord},
-		{"alt-t", tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt), ActionDialogInputCapitalizeWord},
+		{"ctrl-w", tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone), ActionDialogInputKillWordBackward},
+		{"alt-backspace", tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModAlt), ActionDialogInputKillWordBackward},
+		{"alt-backspace2", tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModAlt), ActionDialogInputKillWordBackward},
+		{"alt-d", tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt), ActionDialogInputKillWordForward},
+		{"ctrl-u", tcell.NewEventKey(tcell.KeyCtrlU, "", tcell.ModNone), ActionDialogInputKillLineBackward},
+		{"ctrl-k", tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModNone), ActionDialogInputKillLineForward},
+		{"ctrl-l", tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone), ActionDialogInputKillLine},
+		{"ctrl-y", tcell.NewEventKey(tcell.KeyCtrlY, "", tcell.ModNone), ActionDialogInputYank},
+		{"alt-b", tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt), ActionDialogInputBackwardWord},
+		{"alt-f", tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt), ActionDialogInputForwardWord},
+		{"ctrl-a", tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModCtrl), ActionDialogInputLineStart},
+		{"ctrl-e", tcell.NewEventKey(tcell.KeyCtrlE, "", tcell.ModCtrl), ActionDialogInputLineEnd},
+		{"alt-u", tcell.NewEventKey(tcell.KeyRune, "u", tcell.ModAlt), ActionDialogInputUpcaseWord},
+		{"alt-l", tcell.NewEventKey(tcell.KeyRune, "l", tcell.ModAlt), ActionDialogInputDowncaseWord},
+		{"alt-t", tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt), ActionDialogInputCapitalizeWord},
 	}
 	for _, tc := range wordCases {
 		id, ok := bundle.DialogInput.Lookup(tc.ev)
@@ -486,11 +486,11 @@ func TestDefaultBundleRenameDialogOverlayF2F3(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.RenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
+	id, ok := bundle.RenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
 	if !ok || id != ActionFileRenameOpenSanitize {
 		t.Fatalf("RenameDialog F2 = %q %v, want %q", id, ok, ActionFileRenameOpenSanitize)
 	}
-	id, ok = bundle.RenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	id, ok = bundle.RenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if !ok || id != ActionFileRenameOpenSlugify {
 		t.Fatalf("RenameDialog F3 = %q %v, want %q", id, ok, ActionFileRenameOpenSlugify)
 	}
@@ -501,19 +501,19 @@ func TestDefaultBundleMassRenameDialogOverlayF2F3F5F8(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
+	id, ok := bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
 	if !ok || id != ActionFileMassRenameLoadPattern {
 		t.Fatalf("MassRenameDialog F2 = %q %v, want %q", id, ok, ActionFileMassRenameLoadPattern)
 	}
-	id, ok = bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	id, ok = bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if !ok || id != ActionFileMassRenameHistory {
 		t.Fatalf("MassRenameDialog F3 = %q %v, want %q", id, ok, ActionFileMassRenameHistory)
 	}
-	id, ok = bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	id, ok = bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if !ok || id != ActionFileMassRenameSavePattern {
 		t.Fatalf("MassRenameDialog F5 = %q %v, want %q", id, ok, ActionFileMassRenameSavePattern)
 	}
-	id, ok = bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	id, ok = bundle.MassRenameDialog.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !ok || id != ActionFileMassRenameDeletePattern {
 		t.Fatalf("MassRenameDialog F8 = %q %v, want %q", id, ok, ActionFileMassRenameDeletePattern)
 	}
@@ -547,7 +547,7 @@ func TestDefaultBundleRunForEachDialogOverlayF3(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.RunForEachDialog.Lookup(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	id, ok := bundle.RunForEachDialog.Lookup(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if !ok || id != ActionFileRunForEachHistory {
 		t.Fatalf("RunForEachDialog F3 = %q %v, want %q", id, ok, ActionFileRunForEachHistory)
 	}
@@ -567,7 +567,7 @@ func TestDefaultBundleMkdirDialogOverlayF7(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.MkdirDialog.Lookup(tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone))
+	id, ok := bundle.MkdirDialog.Lookup(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
 	if !ok || id != ActionFileMkdirExtractCommonName {
 		t.Fatalf("MkdirDialog F7 = %q %v, want %q", id, ok, ActionFileMkdirExtractCommonName)
 	}
@@ -578,7 +578,7 @@ func TestDefaultBundleBookmarkDialogOverlayF8(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.BookmarkDialog.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	id, ok := bundle.BookmarkDialog.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !ok || id != ActionBookmarkDelete {
 		t.Fatalf("BookmarkDialog F8 = %q %v, want %q", id, ok, ActionBookmarkDelete)
 	}
@@ -592,7 +592,7 @@ func TestDefaultBundleHistoryDialogOverlayF5(t *testing.T) {
 	if got := bundle.HistoryDialog.MenuBindingLabel(ActionPanelHistoryBothPanels); got != "F5" {
 		t.Fatalf("HistoryDialog MenuBindingLabel = %q, want F5", got)
 	}
-	id, ok := bundle.HistoryDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	id, ok := bundle.HistoryDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if !ok || id != ActionPanelHistoryBothPanels {
 		t.Fatalf("HistoryDialog F5 = %q %v, want %q", id, ok, ActionPanelHistoryBothPanels)
 	}
@@ -606,14 +606,14 @@ func TestDefaultBundleFlattenDialogOverlayShiftArrows(t *testing.T) {
 	if got := bundle.FlattenDialog.MenuBindingLabel(ActionOpenInPrimary); got != "S-←" {
 		t.Fatalf("FlattenDialog Active MenuBindingLabel = %q, want S-←", got)
 	}
-	id, ok := bundle.FlattenDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	id, ok := bundle.FlattenDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if !ok || id != ActionOpenInPrimary {
 		t.Fatalf("FlattenDialog Shift+Left = %q %v, want %q", id, ok, ActionOpenInPrimary)
 	}
 	if got := bundle.FlattenDialog.MenuBindingLabel(ActionOpenInSecondary); got != "S-→" {
 		t.Fatalf("FlattenDialog Inactive MenuBindingLabel = %q, want S-→", got)
 	}
-	id, ok = bundle.FlattenDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	id, ok = bundle.FlattenDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if !ok || id != ActionOpenInSecondary {
 		t.Fatalf("FlattenDialog Shift+Right = %q %v, want %q", id, ok, ActionOpenInSecondary)
 	}
@@ -627,14 +627,14 @@ func TestDefaultBundleTransferDialogOverlayShiftArrows(t *testing.T) {
 	if got := bundle.TransferDialog.MenuBindingLabel(ActionOpenInPrimary); got != "S-←" {
 		t.Fatalf("TransferDialog Active MenuBindingLabel = %q, want S-←", got)
 	}
-	id, ok := bundle.TransferDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	id, ok := bundle.TransferDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if !ok || id != ActionOpenInPrimary {
 		t.Fatalf("TransferDialog Shift+Left = %q %v, want %q", id, ok, ActionOpenInPrimary)
 	}
 	if got := bundle.TransferDialog.MenuBindingLabel(ActionOpenInSecondary); got != "S-→" {
 		t.Fatalf("TransferDialog Inactive MenuBindingLabel = %q, want S-→", got)
 	}
-	id, ok = bundle.TransferDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	id, ok = bundle.TransferDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if !ok || id != ActionOpenInSecondary {
 		t.Fatalf("TransferDialog Shift+Right = %q %v, want %q", id, ok, ActionOpenInSecondary)
 	}
@@ -645,7 +645,7 @@ func TestDefaultBundleFindDialogOverlayF5CtrlA(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	id, ok := bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 	if !ok || id != ActionFindEdit {
 		t.Fatalf("FindDialog F4 = %q %v, want %q", id, ok, ActionFindEdit)
 	}
@@ -653,7 +653,7 @@ func TestDefaultBundleFindDialogOverlayF5CtrlA(t *testing.T) {
 		key    tcell.Key
 		action string
 	}{{tcell.KeyF5, ActionFindUnselectAll}, {tcell.KeyF6, ActionFindUnselectGroup}} {
-		id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(c.key, 0, tcell.ModShift))
+		id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(c.key, "", tcell.ModShift))
 		if !ok || id != c.action {
 			t.Fatalf("FindDialog Shift+%v = %q %v, want %q", c.key, id, ok, c.action)
 		}
@@ -661,27 +661,27 @@ func TestDefaultBundleFindDialogOverlayF5CtrlA(t *testing.T) {
 	if got := bundle.FindDialog.MenuBindingLabel(ActionFindSelectAll); got != "F5" {
 		t.Fatalf("FindDialog MenuBindingLabel = %q, want F5", got)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if !ok || id != ActionFindSelectAll {
 		t.Fatalf("FindDialog F5 = %q %v, want %q", id, ok, ActionFindSelectAll)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlA, 0, tcell.ModNone))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModNone))
 	if !ok || id != ActionFindSelectAll {
 		t.Fatalf("FindDialog Ctrl+A = %q %v, want %q", id, ok, ActionFindSelectAll)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt))
 	if !ok || id != ActionFindToggleAdvanced {
 		t.Fatalf("FindDialog Alt+A = %q %v, want %q", id, ok, ActionFindToggleAdvanced)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone))
 	if !ok || id != ActionFindSelectGroup {
 		t.Fatalf("FindDialog F6 = %q %v, want %q", id, ok, ActionFindSelectGroup)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if !ok || id != ActionOpenInPrimary {
 		t.Fatalf("FindDialog Shift+Left = %q %v, want %q", id, ok, ActionOpenInPrimary)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if !ok || id != ActionOpenInSecondary {
 		t.Fatalf("FindDialog Shift+Right = %q %v, want %q", id, ok, ActionOpenInSecondary)
 	}
@@ -756,15 +756,15 @@ panel.refresh = ["F11"]
 		t.Fatalf("LoadFromPaths() error = %v", err)
 	}
 	m := bundle.Global
-	id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyF12, 0, tcell.ModNone))
+	id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyF12, "", tcell.ModNone))
 	if !ok || id != ActionAppQuit {
 		t.Fatalf("quit = %q %v, want app.quit", id, ok)
 	}
-	_, okF10 := m.Lookup(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	_, okF10 := m.Lookup(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if okF10 {
 		t.Fatal("F10 should not quit after user remapped quit to F12")
 	}
-	id, ok = m.Lookup(tcell.NewEventKey(tcell.KeyF11, 0, tcell.ModNone))
+	id, ok = m.Lookup(tcell.NewEventKey(tcell.KeyF11, "", tcell.ModNone))
 	if !ok || id != ActionPanelRefresh {
 		t.Fatalf("F11 = %q %v, want panel.refresh", id, ok)
 	}
@@ -840,12 +840,12 @@ keep_finished = 25
 	if err != nil {
 		t.Fatalf("LoadFromPaths() error = %v", err)
 	}
-	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModNone))
+	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModNone))
 	if !ok || id != ActionJobsClearFinished {
 		t.Fatalf("C-k -> %q %v, want jobs.clear-finished from keybindings.toml", id, ok)
 	}
 	// Rebinding clear-finished replaces the default F8 chord for that action.
-	if _, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)); ok {
+	if _, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)); ok {
 		t.Fatal("F8 jobs overlay should be unbound after clear-finished rebind to C-k")
 	}
 }
@@ -874,27 +874,27 @@ func TestDefaultBundleJobsOpenGlobalRestJobsOverlay(t *testing.T) {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
 
-	id, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModAlt))
+	id, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModAlt))
 	if !ok || id != ActionJobsOpen {
 		t.Fatalf("global Alt+J = %q %v, want jobs.open", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlJ, 0, tcell.ModNone))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlJ, "", tcell.ModNone))
 	if !ok || id != ActionFileQuickViewPreviewPageDown {
 		t.Fatalf("global Ctrl+J = %q %v, want file.quick-view.preview-page-down", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModNone))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModNone))
 	if !ok || id != ActionFileQuickViewPreviewPageUp {
 		t.Fatalf("global Ctrl+K = %q %v, want file.quick-view.preview-page-up", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlQ, 0, tcell.ModNone))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModNone))
 	if !ok || id != ActionJobsAnswerBlocker {
 		t.Fatalf("global Ctrl+Q = %q %v, want jobs.answer-blocker", id, ok)
 	}
-	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModAlt))
+	id, ok = bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModAlt))
 	if !ok || id != ActionJobsAnswerBlocker {
 		t.Fatalf("global Alt+Q = %q %v, want jobs.answer-blocker", id, ok)
 	}
-	if _, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModAlt)); ok {
+	if _, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModAlt)); ok {
 		t.Fatal("Alt+J must not bind in jobs overlay (jobs.open is global-only)")
 	}
 
@@ -903,13 +903,13 @@ func TestDefaultBundleJobsOpenGlobalRestJobsOverlay(t *testing.T) {
 		wantID   string
 		humanKey string
 	}{
-		{tcell.NewEventKey(tcell.KeyCtrlC, 0, tcell.ModNone), ActionJobsCancel, "Ctrl+C"},
-		{tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModNone), ActionJobsSoftStop, "Ctrl+S"},
-		{tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModNone), ActionJobsPause, "Ctrl+P"},
-		{tcell.NewEventKey(tcell.KeyCtrlR, 0, tcell.ModNone), ActionJobsResume, "Ctrl+R"},
-		{tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModCtrl), ActionJobsQueueUp, "Ctrl+Up"},
-		{tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModCtrl), ActionJobsQueueDown, "Ctrl+Down"},
-		{tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone), ActionJobsClearFinished, "F8"},
+		{tcell.NewEventKey(tcell.KeyCtrlC, "", tcell.ModNone), ActionJobsCancel, "Ctrl+C"},
+		{tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModNone), ActionJobsSoftStop, "Ctrl+S"},
+		{tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModNone), ActionJobsPause, "Ctrl+P"},
+		{tcell.NewEventKey(tcell.KeyCtrlR, "", tcell.ModNone), ActionJobsResume, "Ctrl+R"},
+		{tcell.NewEventKey(tcell.KeyUp, "", tcell.ModCtrl), ActionJobsQueueUp, "Ctrl+Up"},
+		{tcell.NewEventKey(tcell.KeyDown, "", tcell.ModCtrl), ActionJobsQueueDown, "Ctrl+Down"},
+		{tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone), ActionJobsClearFinished, "F8"},
 	}
 	for _, tc := range cases {
 		id, ok := bundle.Jobs.Lookup(tc.ev)
@@ -921,7 +921,7 @@ func TestDefaultBundleJobsOpenGlobalRestJobsOverlay(t *testing.T) {
 		}
 	}
 
-	if id, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)); !ok || id != ActionFileDelete {
+	if id, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)); !ok || id != ActionFileDelete {
 		t.Fatalf("global F8 = %q %v, want file.delete", id, ok)
 	}
 }
@@ -940,11 +940,11 @@ func TestExplicitJobsOpenInMainOverridesDefaultChord(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFromPaths: %v", err)
 	}
-	id, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF11, 0, tcell.ModNone))
+	id, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyF11, "", tcell.ModNone))
 	if !ok || id != ActionJobsOpen {
 		t.Fatalf("F11 = %q %v, want jobs.open from explicit [main]", id, ok)
 	}
-	if _, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModAlt)); ok {
+	if _, ok := bundle.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModAlt)); ok {
 		t.Fatal("Alt+J should not bind: [main] replaced default jobs.open chords")
 	}
 }
@@ -964,8 +964,8 @@ func TestEncodeDefaultStubRoundTrip(t *testing.T) {
 		t.Fatalf("Default: %v", err)
 	}
 	for _, ev := range []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone),
-		tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone),
 	} {
 		a1, ok1 := bundle.Global.Lookup(ev)
 		a2, ok2 := def.Lookup(ev)
@@ -977,17 +977,17 @@ func TestEncodeDefaultStubRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	f8 := tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)
+	f8 := tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)
 	j1, okJ1 := bundle.Jobs.Lookup(f8)
 	j2, okJ2 := defBundle.Jobs.Lookup(f8)
 	if okJ1 != okJ2 || j1 != j2 {
 		t.Fatalf("stub jobs overlay F8 -> %q %v vs default bundle %q %v", j1, okJ1, j2, okJ2)
 	}
 	for _, ev := range []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModAlt|tcell.ModCtrl),
-		tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModCtrl),
-		tcell.NewEventKey(tcell.KeyCtrlJ, 0, tcell.ModCtrl),
-		tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModCtrl),
+		tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModAlt|tcell.ModCtrl),
+		tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModCtrl),
+		tcell.NewEventKey(tcell.KeyCtrlJ, "", tcell.ModCtrl),
+		tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModCtrl),
 	} {
 		t1, okT1 := bundle.Terminal.Lookup(ev)
 		t2, okT2 := defBundle.Terminal.Lookup(ev)
@@ -995,7 +995,7 @@ func TestEncodeDefaultStubRoundTrip(t *testing.T) {
 			t.Fatalf("stub terminal overlay ev %v -> %q %v vs default bundle %q %v", ev, t1, okT1, t2, okT2)
 		}
 	}
-	cmy := tcell.NewEventKey(tcell.KeyRune, 'y', tcell.ModAlt)
+	cmy := tcell.NewEventKey(tcell.KeyRune, "y", tcell.ModAlt)
 	if id, ok := bundle.Global.Lookup(cmy); !ok || id != ActionPanelToggleSync {
 		t.Fatalf("stub M-y = %q %v, want panel.toggle-sync", id, ok)
 	}
@@ -1015,12 +1015,12 @@ jobs.clear-finished = ["C-k"]
 	if err != nil {
 		t.Fatalf("LoadFromPaths: %v", err)
 	}
-	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModNone))
+	id, ok := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModNone))
 	if !ok || id != ActionJobsClearFinished {
 		t.Fatalf("jobs overlay C-k = %q %v", id, ok)
 	}
 	// Rebinding clear-finished replaces the default F8 chord for that action.
-	if _, okF8 := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)); okF8 {
+	if _, okF8 := bundle.Jobs.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)); okF8 {
 		t.Fatal("jobs overlay F8 should be unbound after clear-finished rebind to C-k")
 	}
 }
@@ -1050,11 +1050,11 @@ func TestDefaultTerminalOverlayMapsChordsToTerminalActions(t *testing.T) {
 		ev     *tcell.EventKey
 		wantID string
 	}{
-		{tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModAlt|tcell.ModCtrl), ActionTerminalTogglePanel},
-		{tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModAlt), ActionTerminalFocus},
-		{tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModCtrl), ActionTerminalGrow},
-		{tcell.NewEventKey(tcell.KeyCtrlJ, 0, tcell.ModCtrl), ActionTerminalShrink},
-		{tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModCtrl), ActionAppDropToShell},
+		{tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModAlt|tcell.ModCtrl), ActionTerminalTogglePanel},
+		{tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModAlt), ActionTerminalFocus},
+		{tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModCtrl), ActionTerminalGrow},
+		{tcell.NewEventKey(tcell.KeyCtrlJ, "", tcell.ModCtrl), ActionTerminalShrink},
+		{tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModCtrl), ActionAppDropToShell},
 	}
 	for _, tt := range tests {
 		id, ok := bundle.Terminal.Lookup(tt.ev)
@@ -1078,12 +1078,12 @@ terminal.grow = ["C-up"]
 	if err != nil {
 		t.Fatalf("LoadFromPaths: %v", err)
 	}
-	id, ok := bundle.Terminal.Lookup(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModCtrl))
+	id, ok := bundle.Terminal.Lookup(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModCtrl))
 	if !ok || id != ActionTerminalGrow {
 		t.Fatalf("terminal overlay C-up = %q %v, want terminal.grow", id, ok)
 	}
 	// Rebinding grow replaces the default C-k chord for that action.
-	if _, okCK := bundle.Terminal.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModNone)); okCK {
+	if _, okCK := bundle.Terminal.Lookup(tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModNone)); okCK {
 		t.Fatal("terminal overlay C-k should be unbound after grow rebind to C-up")
 	}
 }
@@ -1109,11 +1109,11 @@ func TestPanelToggleSyncDefaultsToAltY(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Default: %v", err)
 	}
-	id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyRune, 'y', tcell.ModAlt))
+	id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyRune, "y", tcell.ModAlt))
 	if !ok || id != ActionPanelToggleSync {
 		t.Fatalf("M-y = %q %v, want panel.toggle-sync", id, ok)
 	}
-	if id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyCtrlO, 0, tcell.ModAlt|tcell.ModCtrl)); ok && id == ActionPanelToggleSync {
+	if id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyCtrlO, "", tcell.ModAlt|tcell.ModCtrl)); ok && id == ActionPanelToggleSync {
 		t.Fatal("C-M-o should no longer map to panel.toggle-sync")
 	}
 }
@@ -1385,14 +1385,14 @@ func TestShiftLetterBindingMatchesTerminalEvents(t *testing.T) {
 		t.Fatalf("Build: %v", err)
 	}
 	for _, ev := range []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyRune, 'D', tcell.ModAlt),                // legacy ESC D
-		tcell.NewEventKey(tcell.KeyRune, 'D', tcell.ModAlt|tcell.ModShift), // CSI-u
+		tcell.NewEventKey(tcell.KeyRune, "D", tcell.ModAlt),                // legacy ESC D
+		tcell.NewEventKey(tcell.KeyRune, "D", tcell.ModAlt|tcell.ModShift), // CSI-u
 	} {
 		if id, ok := m.Lookup(ev); !ok || id != ActionPanelDiskUsageClear {
 			t.Fatalf("Lookup(%v) = %q, %v; want %q", ev.Modifiers(), id, ok, ActionPanelDiskUsageClear)
 		}
 	}
-	if _, ok := m.Lookup(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt)); ok {
+	if _, ok := m.Lookup(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt)); ok {
 		t.Fatal("unshifted Alt+d must not match M-S-d")
 	}
 }
@@ -1402,7 +1402,7 @@ func TestDefaultAltWMapsToDedupOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, ok := b.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, 'w', tcell.ModAlt))
+	got, ok := b.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, "w", tcell.ModAlt))
 	if !ok || got != ActionDedupOpen {
 		t.Fatalf("M-w = %q, %v; want %q", got, ok, ActionDedupOpen)
 	}
@@ -1414,7 +1414,7 @@ func TestDialogInputPathPickerAllKeysParse(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range []rune{'*', '|'} {
-		id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		id, ok := m.Lookup(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 		if !ok || id != ActionDialogInputPathPickerAll {
 			t.Fatalf("Lookup(%q) = %q %v", r, id, ok)
 		}

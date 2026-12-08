@@ -3,7 +3,7 @@ package compare
 import (
 	"fmt"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	jobsctrl "github.com/paranoidi/paras-commander/internal/apphandler/jobs"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/jobbridge"

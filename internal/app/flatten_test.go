@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -199,7 +199,7 @@ func TestFlattenConfirmQueuesJob(t *testing.T) {
 
 	resolveSelection(t, app.focusedPanel())
 	app.dialogCtrl.OpenFlattenDialog()
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	// Enter starts RemoteFileOpFlattenProbe; apply it before asserting close/job.
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.FlattenDialog.Open
@@ -242,12 +242,12 @@ func TestFlattenDestinationShortcutShiftLeftSetsActivePath(t *testing.T) {
 	if app.model.FlattenDialog.Destination.Value != wantActive {
 		t.Fatalf("initial destination = %q, want %q", app.model.FlattenDialog.Destination.Value, wantActive)
 	}
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	wantInactive := dialogctrl.TransferPrefilledDestination(inactiveDir).Value
 	if app.model.FlattenDialog.Destination.Value != wantInactive {
 		t.Fatalf("after Shift+Right destination = %q, want %q", app.model.FlattenDialog.Destination.Value, wantInactive)
 	}
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if app.model.FlattenDialog.Destination.Value != wantActive {
 		t.Fatalf("after Shift+Left destination = %q, want %q", app.model.FlattenDialog.Destination.Value, wantActive)
 	}
@@ -257,7 +257,7 @@ func TestFlattenDestinationShortcutShiftRightSetsInactivePath(t *testing.T) {
 	t.Parallel()
 	app, _, inactiveDir := flattenDialogTestSetup(t)
 	wantInactive := dialogctrl.TransferPrefilledDestination(inactiveDir).Value
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if app.model.FlattenDialog.Destination.Value != wantInactive {
 		t.Fatalf("destination = %q, want %q", app.model.FlattenDialog.Destination.Value, wantInactive)
 	}
@@ -267,7 +267,7 @@ func TestFlattenDestinationShortcutsNoOpWhenUnfocused(t *testing.T) {
 	t.Parallel()
 	app, _, _ := flattenDialogTestSetup(t)
 	want := app.model.FlattenDialog.Destination.Value
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.FlattenDialog.Focus != dialog.FlattenRecursive {
 		t.Fatalf("Focus = %q, want recursive", app.model.FlattenDialog.Focus)
 	}
@@ -275,11 +275,11 @@ func TestFlattenDestinationShortcutsNoOpWhenUnfocused(t *testing.T) {
 	if footerHasHint(keys, "Path ◄", "S-←") || footerHasHint(keys, "Path ►", "S-→") {
 		t.Fatalf("footer = %+v, must not show Active/Inactive when destination unfocused", keys)
 	}
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if app.model.FlattenDialog.Destination.Value != want {
 		t.Fatalf("Shift+Left destination = %q, want unchanged %q", app.model.FlattenDialog.Destination.Value, want)
 	}
-	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFlattenDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if app.model.FlattenDialog.Destination.Value != want {
 		t.Fatalf("Shift+Right destination = %q, want unchanged %q", app.model.FlattenDialog.Destination.Value, want)
 	}

@@ -3,7 +3,8 @@ package draw
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 
@@ -17,7 +18,7 @@ func TestDialogButtonUsesThemeCaps(t *testing.T) {
 	}
 	th.UseNerdfontIcons = true
 	th.Icons = map[string]string{theme.IconKeyDialogButtonStart: "▎ ", theme.IconKeyDialogButtonEnd: " ▕"}
-	th.DialogButtonInactiveCaps.Start = tcell.StyleDefault.Foreground(tcell.ColorRed)
+	th.DialogButtonInactiveCaps.Start = tcell.StyleDefault.Foreground(color.Red)
 	SetButtonCaps(th)
 	t.Cleanup(func() { SetButtonCaps(theme.Default()) })
 
@@ -36,7 +37,7 @@ func TestDialogButtonUsesThemeCaps(t *testing.T) {
 	}
 	_, style, _ := screen.Get(0, 0)
 	_, bgBase, _ := tcellshim.StyleParts(th.DialogButtonInactive)
-	if fg, bg, _ := tcellshim.StyleParts(style); fg != tcell.ColorRed || bg != bgBase {
+	if fg, bg, _ := tcellshim.StyleParts(style); fg != color.Red || bg != bgBase {
 		t.Fatalf("start cap fg/bg = %v/%v, want red over the button bg %v", fg, bg, bgBase)
 	}
 	if _, style, _ := screen.Get(1, 0); style != th.DialogButtonInactive { // cap space: button face

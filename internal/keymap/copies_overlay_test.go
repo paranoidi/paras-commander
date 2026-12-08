@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 )
 
@@ -15,11 +15,11 @@ func TestCopiesOverlayDefaultsAndRebinding(t *testing.T) {
 		t.Fatal(err)
 	}
 	for ev, want := range map[*tcell.EventKey]string{
-		tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone):  ActionCopiesClose,
-		tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone):    ActionCopiesClose,
-		tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone): ActionCopiesPrevPane,
-		tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift):   ActionOpenInPrimary,
-		tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift):  ActionOpenInSecondary,
+		tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone):  ActionCopiesClose,
+		tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone):    ActionCopiesClose,
+		tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModNone): ActionCopiesPrevPane,
+		tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift):   ActionOpenInPrimary,
+		tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift):  ActionOpenInSecondary,
 	} {
 		if got, _ := b.Copies.Lookup(ev); got != want {
 			t.Errorf("[copies] %v = %q, want %q", ev.Name(), got, want)

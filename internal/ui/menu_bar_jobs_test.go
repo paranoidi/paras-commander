@@ -3,7 +3,8 @@ package ui
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -78,8 +79,8 @@ func TestMenuBarProgressCutoff(t *testing.T) {
 func TestDrawMenuBarJobsGapLightbar(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	gfxHead := tcell.StyleDefault.Foreground(tcell.ColorWhite)
-	gfxTrail := tcell.StyleDefault.Foreground(tcell.ColorGreen)
+	gfxHead := tcell.StyleDefault.Foreground(color.White)
+	gfxTrail := tcell.StyleDefault.Foreground(color.Green)
 	styles.MenuProgressDoneGfx = []tcell.Style{gfxHead, gfxTrail}
 
 	screen := tcelltest.NewScreen(t, 10, 3)
@@ -119,10 +120,10 @@ func TestDrawMenuBarJobsGapLightbar(t *testing.T) {
 func TestDrawMenuBarJobsGapDeleteLightbar(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	doneGfxHead := tcell.StyleDefault.Foreground(tcell.ColorWhite)
-	doneGfxTrail := tcell.StyleDefault.Foreground(tcell.ColorGreen)
-	delGfxHead := tcell.StyleDefault.Foreground(tcell.ColorRed)
-	delGfxTrail := tcell.StyleDefault.Foreground(tcell.ColorYellow)
+	doneGfxHead := tcell.StyleDefault.Foreground(color.White)
+	doneGfxTrail := tcell.StyleDefault.Foreground(color.Green)
+	delGfxHead := tcell.StyleDefault.Foreground(color.Red)
+	delGfxTrail := tcell.StyleDefault.Foreground(color.Yellow)
 	styles.MenuProgressDoneGfx = []tcell.Style{doneGfxHead, doneGfxTrail}
 	styles.MenuProgressDeleteGfx = []tcell.Style{delGfxHead, delGfxTrail}
 
@@ -148,8 +149,8 @@ func TestDrawMenuBarJobsGapDeleteLightbar(t *testing.T) {
 func TestDrawMenuBarJobsGapRemovingUsesRemoveGradient(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	delGfx := []tcell.Style{tcell.StyleDefault.Foreground(tcell.ColorPurple), tcell.StyleDefault.Foreground(tcell.ColorOrange)}
-	remGfx := []tcell.Style{tcell.StyleDefault.Foreground(tcell.ColorRed), tcell.StyleDefault.Foreground(tcell.ColorYellow)}
+	delGfx := []tcell.Style{tcell.StyleDefault.Foreground(color.Purple), tcell.StyleDefault.Foreground(color.Orange)}
+	remGfx := []tcell.Style{tcell.StyleDefault.Foreground(color.Red), tcell.StyleDefault.Foreground(color.Yellow)}
 	styles.MenuProgressDeleteGfx = delGfx
 	styles.MenuProgressRemoveGfx = nil // as a theme without remove.gfx keys
 
@@ -175,8 +176,8 @@ func TestDrawMenuBarJobsGapRemovingUsesRemoveGradient(t *testing.T) {
 func TestDrawMenuBarJobsGapIndeterminatePingPong(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	gfx0 := tcell.StyleDefault.Foreground(tcell.ColorPurple)
-	gfx1 := tcell.StyleDefault.Foreground(tcell.ColorOrange)
+	gfx0 := tcell.StyleDefault.Foreground(color.Purple)
+	gfx1 := tcell.StyleDefault.Foreground(color.Orange)
 	styles.MenuProgressDoneGfx = []tcell.Style{gfx0, gfx1}
 
 	screen := tcelltest.NewScreen(t, 10, 3)

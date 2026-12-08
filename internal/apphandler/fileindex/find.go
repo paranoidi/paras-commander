@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	findctrl "github.com/paranoidi/paras-commander/internal/apphandler/find"
 	apphost "github.com/paranoidi/paras-commander/internal/apphandler/host"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"

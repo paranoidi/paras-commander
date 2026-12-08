@@ -3,7 +3,8 @@ package panelcarousel
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -16,7 +17,7 @@ func TestResolveColumnEntryRangeSpan(t *testing.T) {
 		{Name: "amber", Path: "/tmp/amber"}, {Name: "birch", Path: "/tmp/birch"},
 		{Name: "cedar", Path: "/tmp/cedar"}, {Name: "dune", Path: "/tmp/dune"},
 	}}
-	styles := theme.Theme{PanelRowRange: tcell.StyleDefault.Background(tcell.ColorOlive)}
+	styles := theme.Theme{PanelRowRange: tcell.StyleDefault.Background(color.Olive)}
 	cp := carouselColumnParams{
 		Body:      BodyParams{Center: state, Styles: &styles},
 		C:         Column{Active: true},
@@ -28,7 +29,7 @@ func TestResolveColumnEntryRangeSpan(t *testing.T) {
 			t.Fatalf("row %d: no entry", row)
 		}
 		_, bg, _ := tcellshim.StyleParts(ce.Style)
-		if got := bg == tcell.ColorOlive; got != want {
+		if got := bg == color.Olive; got != want {
 			t.Fatalf("row %d on range background = %v want %v", row, got, want)
 		}
 	}

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -23,10 +23,10 @@ func TestQuickFilterFunctionKeyClosesFuzzyAndRunsFullscreenFileView(t *testing.T
 	app := newTestApp(t, screen, testOptions(dir))
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 
 	// F3 runs file.view (full-screen file view) after the bound action clears the filter.
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
 	}
@@ -54,7 +54,7 @@ func TestQuickFilterF9ClosesFuzzyAndOpensMenu(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF9, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
 	}
@@ -75,7 +75,7 @@ func TestQuickFilterF10Quits(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if !quit {
 		t.Fatal("handleKey() quit = false, want true for F10 from quick filter")
 	}
@@ -98,9 +98,9 @@ func TestQuickFilterEmptyOverlayThenTypingEnterOnFileClearsFuzzy(t *testing.T) {
 		t.Fatal("filter editing = false, want true after OpenFilter")
 	}
 	for _, r := range "beta" {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.Primary.Filter.Editing || app.model.Primary.Filter.Active || app.model.Primary.Filter.Query != "" {
 		t.Fatalf("filter editing=%v active=%v query=%q, want fuzzy cleared after Enter on a file",
@@ -124,7 +124,7 @@ func TestPlainTypingStartsQuickFilterAndMovesToFirstVisibleMatch(t *testing.T) {
 
 	app := newTestApp(t, screen, testOptions(dir))
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModNone))
 
 	if !app.model.Primary.Filter.Editing || app.model.Primary.Filter.Query != "s" {
 		t.Fatalf("filter editing=%v query=%q, want typing to start query s", app.model.Primary.Filter.Editing, app.model.Primary.Filter.Query)
@@ -144,10 +144,10 @@ func TestQuickFilterSpaceAppendsToQueryInsteadOfTogglingTree(t *testing.T) {
 
 	app := newTestApp(t, screen, testOptions(dir))
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 
 	if !app.model.Primary.Filter.Editing || app.model.Primary.Filter.Query != "foo " {
 		t.Fatalf("filter editing=%v query=%q, want space appended to query while typing", app.model.Primary.Filter.Editing, app.model.Primary.Filter.Query)
@@ -166,10 +166,10 @@ func TestQuickFilterColonOpensLeaderMenuAndCancelsFilter(t *testing.T) {
 
 	app := newTestApp(t, screen, testOptions(dir))
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 
 	if app.model.Primary.Filter.Editing || app.model.Primary.Filter.Active {
 		t.Fatalf("filter editing=%v active=%v, want quick filter cancelled when leader key is pressed", app.model.Primary.Filter.Editing, app.model.Primary.Filter.Active)
@@ -189,7 +189,7 @@ func TestPlainTypingMultiLetterSelectsBestRankedMatch(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	for _, r := range "abc" {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	entry, ok := app.model.Primary.CurrentEntry()
 	if !ok || entry.Name != "abc.txt" {
@@ -210,10 +210,10 @@ func TestQuickFilterEnterOpensDirectoryAndClearsQuery(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	for _, r := range "sub" {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	applyNextInterruptEvent(t, app, screen) // async load, entering subdir
 
 	wantPath := filepath.Clean(sub)
@@ -235,7 +235,7 @@ func TestQuickFilterInsertSelectsClearsFilterAndAdvancesCursor(t *testing.T) {
 
 	app := newTestApp(t, screen, testOptions(dir))
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone))
 	if app.model.Primary.Filter.Query != "a" {
 		t.Fatalf("query=%q want a after typing", app.model.Primary.Filter.Query)
 	}
@@ -245,7 +245,7 @@ func TestQuickFilterInsertSelectsClearsFilterAndAdvancesCursor(t *testing.T) {
 		t.Fatal("alpha.txt selected before Insert, want not selected")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.Primary.Filter.Active || app.model.Primary.Filter.Query != "" {
 		t.Fatal("filter still active after Insert, want cleared")
 	}
@@ -269,7 +269,7 @@ func TestQuickFilterEmptyQueryEnterExitsEditing(t *testing.T) {
 	if !app.model.Primary.Filter.Editing {
 		t.Fatal("want editing after OpenFilter")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.Primary.Filter.Editing {
 		t.Fatal("want editing=false after Enter with empty query")
 	}
@@ -287,7 +287,7 @@ func TestFilterModeEscCancelsInsteadOfQuitting(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey(Esc) quit = true, want filter cancel")
 	}
@@ -314,7 +314,7 @@ func TestQuickFilterKeymapActionClosesFilterAndOpensDirInOtherPanel(t *testing.T
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
 	for _, r := range "sub" {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if app.model.Primary.Filter.Query != "sub" {
 		t.Fatalf("query=%q want sub", app.model.Primary.Filter.Query)
@@ -350,7 +350,7 @@ func TestQuickFilterUpDownCyclesMatches(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModNone))
 	if app.model.Primary.Filter.Query != "s" {
 		t.Fatalf("query=%q want s", app.model.Primary.Filter.Query)
 	}
@@ -366,7 +366,7 @@ func TestQuickFilterUpDownCyclesMatches(t *testing.T) {
 	if first.Name != "assets" {
 		t.Fatalf("CurrentEntry() = %q, want first visible match assets", first.Name)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	second, ok := app.model.Primary.CurrentEntry()
 	if !ok {
 		t.Fatal("CurrentEntry() = false after Down")
@@ -378,7 +378,7 @@ func TestQuickFilterUpDownCyclesMatches(t *testing.T) {
 		t.Fatalf("query should stay set, got %q", app.model.Primary.Filter.Query)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	third, ok := app.model.Primary.CurrentEntry()
 	if !ok {
 		t.Fatal("CurrentEntry() = false after second Down")
@@ -387,7 +387,7 @@ func TestQuickFilterUpDownCyclesMatches(t *testing.T) {
 		t.Fatalf("after second Down want next visible match src, got %q", third.Name)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	wrapped, ok := app.model.Primary.CurrentEntry()
 	if !ok {
 		t.Fatal("CurrentEntry() = false after third Down")
@@ -396,7 +396,7 @@ func TestQuickFilterUpDownCyclesMatches(t *testing.T) {
 		t.Fatalf("after Down from last match want wrap to %q, got %q", first.Name, wrapped.Name)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone))
 	backToLast, ok := app.model.Primary.CurrentEntry()
 	if !ok {
 		t.Fatal("CurrentEntry() = false after Up from first")
@@ -416,8 +416,8 @@ func TestQuickFilterCtrlBackspaceClearsQuery(t *testing.T) {
 
 	// Type something into filter
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'l', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "l", tcell.ModNone))
 
 	if app.model.Primary.Filter.Query != "al" {
 		t.Fatalf("query=%q want al", app.model.Primary.Filter.Query)
@@ -427,7 +427,7 @@ func TestQuickFilterCtrlBackspaceClearsQuery(t *testing.T) {
 	}
 
 	// Ctrl+Backspace should clear query but keep editing
-	app.handleKey(tcell.NewEventKey(tcell.KeyBackspace, 0, tcell.ModCtrl))
+	app.handleKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModCtrl))
 
 	if app.model.Primary.Filter.Query != "" {
 		t.Fatalf("query=%q want empty after Ctrl+Backspace", app.model.Primary.Filter.Query)
@@ -449,10 +449,10 @@ func TestQuickFilterShiftF6OpensRenameNotMove(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(dir))
 
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone))
 
 	// Shift+F6 must resolve through the keymap (file.rename), not degrade to plain F6 (file.move).
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModShift)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModShift)); quit {
 		t.Fatal("handleKey() quit = true, want false")
 	}
 	if app.model.Primary.Filter.Editing || app.model.Primary.Filter.Active {

@@ -4,7 +4,8 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
 
@@ -132,7 +133,7 @@ func TestEntryDisplayRunesShortensSymlinkKeepingMarkers(t *testing.T) {
 }
 
 func TestListingCutSpansUseCutMarkStyle(t *testing.T) {
-	base := tcell.StyleDefault.Foreground(tcell.ColorNavy).Background(tcell.ColorBlack)
+	base := tcell.StyleDefault.Foreground(color.Navy).Background(color.Black)
 	display := shortenName([]rune("Copperfield.Was.Wandering.2041.Orchard.Silver.v7.Lantern"), 20, true)
 	spans := ListingCutSpans(display, false, func(int) tcell.Style { return base })
 	if got := ListingCutSpans(display, true, func(int) tcell.Style { return base }); got != nil {
@@ -142,7 +143,7 @@ func TestListingCutSpansUseCutMarkStyle(t *testing.T) {
 		t.Fatalf("spans = %v", spans)
 	}
 	for _, sp := range spans {
-		if fg, bg, _ := tcellshim.StyleParts(sp.Style); fg != tcell.ColorBlue || bg != tcell.ColorBlack {
+		if fg, bg, _ := tcellshim.StyleParts(sp.Style); fg != color.Blue || bg != color.Black {
 			t.Fatalf("span style fg=%v bg=%v", fg, bg)
 		}
 		if r := display[sp.Start].Rune; !unicode.IsLetter(r) && r != '…' {

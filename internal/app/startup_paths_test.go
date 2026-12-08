@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -177,7 +177,7 @@ func TestStartPathsSingleFileLaunchQuitsOnQ(t *testing.T) {
 		t.Fatal("launchedFileViewer = false, want true after single-file CLI launch")
 	}
 
-	quit := app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+	quit := app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 	if !quit {
 		t.Fatal("HandleFilePreviewViewKey('q') quit = false, want true when launched as a standalone file viewer")
 	}
@@ -196,7 +196,7 @@ func TestStartPathsSingleFileLaunchQuitsOnEsc(t *testing.T) {
 		StartPaths: []string{file},
 	})
 
-	quit := app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	quit := app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if !quit {
 		t.Fatal("HandleFilePreviewViewKey(Esc) quit = false, want true when launched as a standalone file viewer")
 	}

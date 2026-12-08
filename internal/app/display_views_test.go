@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -46,7 +46,7 @@ func TestAuxiliaryScreensOpenFromCommandsViewViaKey(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	app.commandsCtrl.OpenView()
-	ev := tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModAlt)
 	if app.actionFromKeyEvent(ev) != keymap.ActionJobsOpen {
 		t.Fatalf("Alt+J in commands view = %q, want jobs.open", app.actionFromKeyEvent(ev))
 	}

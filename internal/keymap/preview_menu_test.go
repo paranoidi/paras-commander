@@ -3,7 +3,7 @@ package keymap
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 func TestDefaultPreviewMenuKeysUnique(t *testing.T) {
@@ -136,7 +136,7 @@ func TestFilePreviewOverlayVimNavigation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rn := func(r rune, m tcell.ModMask) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, m) }
+	rn := func(r rune, m tcell.ModMask) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, string(r), m) }
 	cases := []struct {
 		name string
 		ev   *tcell.EventKey
@@ -148,11 +148,11 @@ func TestFilePreviewOverlayVimNavigation(t *testing.T) {
 		{"h", rn('h', tcell.ModNone), ActionPreviewClose},
 		{"G", rn('G', tcell.ModNone), ActionPreviewBottom},
 		{"G shift", rn('G', tcell.ModShift), ActionPreviewBottom},
-		{"C-d", tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModCtrl), ActionPreviewHalfPageDown},
-		{"C-d bare", tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModNone), ActionPreviewHalfPageDown},
-		{"C-u", tcell.NewEventKey(tcell.KeyCtrlU, 0, tcell.ModCtrl), ActionPreviewHalfPageUp},
-		{"C-f", tcell.NewEventKey(tcell.KeyCtrlF, 0, tcell.ModCtrl), ActionPreviewPageDown},
-		{"C-b", tcell.NewEventKey(tcell.KeyCtrlB, 0, tcell.ModCtrl), ActionPreviewPageUp},
+		{"C-d", tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModCtrl), ActionPreviewHalfPageDown},
+		{"C-d bare", tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModNone), ActionPreviewHalfPageDown},
+		{"C-u", tcell.NewEventKey(tcell.KeyCtrlU, "", tcell.ModCtrl), ActionPreviewHalfPageUp},
+		{"C-f", tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModCtrl), ActionPreviewPageDown},
+		{"C-b", tcell.NewEventKey(tcell.KeyCtrlB, "", tcell.ModCtrl), ActionPreviewPageUp},
 		{"C-d rune", rn('d', tcell.ModCtrl), ActionPreviewHalfPageDown},
 		{"n", rn('n', tcell.ModNone), ActionPreviewSearchNext},
 		{"N", rn('N', tcell.ModNone), ActionPreviewSearchPrev},

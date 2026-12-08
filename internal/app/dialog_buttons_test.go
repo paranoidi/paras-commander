@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -16,10 +16,10 @@ import (
 )
 
 var (
-	keyAltO     = tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt)
-	keyAltEnter = tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModAlt)
-	keyAltC     = tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModAlt)
-	keyEsc      = tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)
+	keyAltO     = tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt)
+	keyAltEnter = tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModAlt)
+	keyAltC     = tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt)
+	keyEsc      = tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)
 )
 
 func TestCentralDialogOKCancelKeys(t *testing.T) {
@@ -75,7 +75,7 @@ func TestCentralDialogRenameToolPhase(t *testing.T) {
 			writeFile(t, filepath.Join(dir, "a.b"))
 			app := newApp(t, newScreen(t, 80, 20), dir)
 			app.dispatch(keymap.ActionFileRename)
-			app.handleKey(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
+			app.handleKey(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
 			if app.model.FileDialog.RenamePhase == dialog.RenamePhaseMain {
 				t.Fatal("rename tool phase did not open")
 			}
@@ -160,12 +160,12 @@ func TestBookmarkDialogOpenInPanelAndOK(t *testing.T) {
 	}
 	pk := &app.model.PathPicker
 	target = filepath.Clean(pk.Items[pk.Ranked[pk.Selected]].Path)
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return app.model.Primary.PathString() == filepath.Clean(target) })
 	if got := app.model.Primary.PathString(); got != filepath.Clean(target) {
 		t.Fatalf("primary = %q, want %q", got, target)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return app.model.Secondary.PathString() == filepath.Clean(target) })
 	if got := app.model.Secondary.PathString(); got != filepath.Clean(target) {
 		t.Fatalf("secondary = %q, want %q", got, target)
@@ -200,12 +200,12 @@ func TestHistoryDialogOpenInPanel(t *testing.T) {
 	}
 	st := &app.model.HistoryDialog
 	want := filepath.Clean(st.Paths[st.Ranked[st.Selected]])
-	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return app.model.Secondary.PathString() == want })
 	if got := app.model.Secondary.PathString(); got != want {
 		t.Fatalf("secondary = %q, want %q", got, want)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return app.model.Primary.PathString() == want })
 	if got := app.model.Primary.PathString(); got != want {
 		t.Fatalf("primary = %q, want %q", got, want)

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -36,7 +36,7 @@ func TestColonOpensPreviewMenuOnlyInFilePreview(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	// Browser view: ':' resolves to the normal function menu, unaffected.
-	if id := app.actionFromKeyEvent(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone)); id != keymap.ActionAppLeaderMenu {
+	if id := app.actionFromKeyEvent(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone)); id != keymap.ActionAppLeaderMenu {
 		t.Fatalf("browser ':' resolves to %q, want %q", id, keymap.ActionAppLeaderMenu)
 	}
 	app.dispatchActionLikeKeyboardShortcut(keymap.ActionAppLeaderMenu)
@@ -47,10 +47,10 @@ func TestColonOpensPreviewMenuOnlyInFilePreview(t *testing.T) {
 
 	// Fullscreen preview: ':' resolves to the preview menu instead.
 	openFullscreenPreviewForMenuTest(t, app, path, "hello\n")
-	if id := app.actionFromKeyEvent(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone)); id != keymap.ActionPreviewMenu {
+	if id := app.actionFromKeyEvent(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone)); id != keymap.ActionPreviewMenu {
 		t.Fatalf("preview ':' resolves to %q, want %q", id, keymap.ActionPreviewMenu)
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open || app.model.LeaderMenu.Kind != ui.LeaderMenuPreview {
 		t.Fatalf("LeaderMenu = %+v, want preview menu open", app.model.LeaderMenu)
 	}
@@ -67,13 +67,13 @@ func TestPreviewMenuColonToggles(t *testing.T) {
 	app := newApp(t, screen, dir)
 	openFullscreenPreviewForMenuTest(t, app, path, "hello\n")
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open || app.model.LeaderMenu.Kind != ui.LeaderMenuPreview {
 		t.Fatalf("first ':' should open preview menu, got LeaderMenu=%+v", app.model.LeaderMenu)
 	}
 
 	// Second ':' while the menu is open routes through InputModeLeaderMenu, not the preview handler.
-	_, rendered := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	_, rendered := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !rendered {
 		t.Fatal("second ':' should render after closing the preview menu")
 	}
@@ -93,11 +93,11 @@ func TestPreviewMenuEscClosesMenuNotPreview(t *testing.T) {
 	app := newApp(t, screen, dir)
 	openFullscreenPreviewForMenuTest(t, app, path, "hello\n")
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("expected preview menu open")
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("Esc should close the preview menu")
 	}
@@ -113,7 +113,7 @@ func TestPreviewMenuFooterShowsEscToggleChordsAndF10(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, dir)
 	openFullscreenPreviewForMenuTest(t, app, path, "hello\n")
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 
 	keys := app.activeFooterKeys()
 	if len(keys) != 3 {
@@ -132,8 +132,8 @@ func TestPreviewMenuThemePickerLetter(t *testing.T) {
 	app := newApp(t, screen, dir)
 	openFullscreenPreviewForMenuTest(t, app, path, "hello\n")
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("menu should close after activating an entry")
 	}
@@ -150,8 +150,8 @@ func TestPreviewMenuToggleRawLetter(t *testing.T) {
 	app := newApp(t, screen, dir)
 	openFullscreenPreviewForMenuTest(t, app, path, "# heading\n")
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModNone))
 	if !app.model.FullscreenFilePreviewRaw {
 		t.Fatal("'r' should toggle raw markdown on")
 	}
@@ -165,8 +165,8 @@ func TestPreviewMenuSearchStartLetter(t *testing.T) {
 	app := newApp(t, screen, dir)
 	openFullscreenPreviewForMenuTest(t, app, path, "foo bar\nbaz\n")
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModNone))
 	app.commandsMu.RLock()
 	search := app.model.FullscreenFilePreview.Search
 	app.commandsMu.RUnlock()
@@ -189,8 +189,8 @@ func TestPreviewMenuEditLetter(t *testing.T) {
 		return nil
 	}
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "e", tcell.ModNone))
 	if edited != path {
 		t.Fatalf("edited = %q, want %q", edited, path)
 	}
@@ -208,8 +208,8 @@ func TestPreviewMenuDeleteLetterOpensDeleteDialogForPreviewedFile(t *testing.T) 
 	openFullscreenPreviewForMenuTest(t, app, path, "hello\n")
 	app.model.FullscreenFilePreview.TitleBase = filepath.Base(path)
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModNone))
 	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogDelete {
 		t.Fatal("'d' should open the delete dialog for the previewed file")
 	}
@@ -229,8 +229,8 @@ func TestPreviewMenuReloadLetterRefetchesFromDisk(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'R', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "R", tcell.ModNone))
 
 	// Internal (Chroma) mode stores highlighted content as styled cells, not CombinedText,
 	// for source-code extensions; check whichever the result populated.
@@ -307,11 +307,11 @@ func TestPreviewMenuDiffHunkNavTargetsFullscreenNotInactive(t *testing.T) {
 	}
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("preview menu did not open")
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("preview menu still open after 'n' — key did not activate an item")
 	}
@@ -350,8 +350,8 @@ func TestPreviewMenuDiffPrevHunkLetter(t *testing.T) {
 	}
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModNone))
 
 	app.commandsMu.RLock()
 	scroll := app.model.FullscreenFilePreview.Scroll

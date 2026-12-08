@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -59,8 +59,8 @@ func TestHandleKeyCtrlQOpensJobBlockerDialog(t *testing.T) {
 		name string
 		ev   *tcell.EventKey
 	}{
-		{"KeyCtrlQ", tcell.NewEventKey(tcell.KeyCtrlQ, 0, tcell.ModNone)},
-		{"legacy key 17", tcell.NewEventKey(tcell.Key(17), 0, tcell.ModNone)},
+		{"KeyCtrlQ", tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModNone)},
+		{"legacy key 17", tcell.NewEventKey(tcell.Key(17), "", tcell.ModNone)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			app.model.ConflictDialog = dialog.ConflictDialogState{}

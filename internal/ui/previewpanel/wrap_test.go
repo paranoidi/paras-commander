@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
 
@@ -62,8 +63,8 @@ func TestWrapGutterContinuationIndent(t *testing.T) {
 
 func TestWrapAppliesSearchHighlightForCurrentMatch(t *testing.T) {
 	base := tcell.StyleDefault
-	matchStyle := base.Foreground(tcell.ColorYellow)
-	currentStyle := base.Foreground(tcell.ColorRed)
+	matchStyle := base.Foreground(color.Yellow)
+	currentStyle := base.Foreground(color.Red)
 	var cells []previewpanel.AnsiCell
 	for _, r := range "foo bar foo" {
 		cells = append(cells, previewpanel.AnsiCell{R: r, St: base})

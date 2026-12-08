@@ -1,7 +1,7 @@
 package keymap
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"testing"
 )
 
@@ -16,7 +16,7 @@ func TestLegacyCtrlCodesWithoutMod(t *testing.T) {
 		{6, ActionPanelFindDialog},
 	}
 	for _, c := range cases {
-		ev := tcell.NewEventKey(c.key, 0, tcell.ModNone)
+		ev := tcell.NewEventKey(c.key, "", tcell.ModNone)
 		ch := CanonicalChord(EventChord(ev))
 		id, ok := m.Lookup(ev)
 		t.Logf("key=%d chord=%+v -> %q %v", c.key, ch, id, ok)

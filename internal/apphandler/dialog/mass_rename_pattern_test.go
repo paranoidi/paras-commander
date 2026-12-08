@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -663,7 +663,7 @@ func TestSavePromptF5OpensOverwritePicker(t *testing.T) {
 	}
 	h.openMassRenameSavePrompt()
 
-	h.tryMassRenameSavePromptShortcut(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	h.tryMassRenameSavePromptShortcut(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 
 	if h.model.FileDialog.MassRenamePhase != uidialog.MassRenamePhaseOverwritePicker {
 		t.Fatalf("phase = %v, want OverwritePicker", h.model.FileDialog.MassRenamePhase)

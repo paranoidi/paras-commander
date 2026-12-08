@@ -1,7 +1,7 @@
 package preview
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/filterlist"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"

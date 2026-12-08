@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -41,7 +41,7 @@ func TestConflictRulesTabJumpsBetweenGroups(t *testing.T) {
 		dlg.Cancel:           ConflictRuleID(0, 0),
 	} {
 		focus := from
-		dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+		dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 		if want == ConflictRuleID(3, 2) {
 			want = ConflictRuleID(3, 0) // a segment starts at its first item
 		}
@@ -53,7 +53,7 @@ func TestConflictRulesTabJumpsBetweenGroups(t *testing.T) {
 	ns := rulesState(true)
 	noCompare := ns.Screen("").Spec
 	focus := ConflictRuleID(5, 0)
-	dlg.HandleKey(noCompare, &focus, tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	dlg.HandleKey(noCompare, &focus, tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if focus != ConflictApplyAll {
 		t.Fatalf("Tab into the checkboxes without Verify = %q, want Apply to all", focus)
 	}
@@ -103,13 +103,13 @@ func TestConflictRulesChoiceNavigationSkipsGreyed(t *testing.T) {
 	st.ApplyRule(ConflictRuleID(0, 2)) // time rows hold Skip: Overwrite and Keep both are greyed below
 	spec := st.Screen("").Spec
 	focus := ConflictRuleID(3, 0)
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if focus != ConflictRuleID(3, 2) {
 		t.Fatalf("Right from Ask = %q, want the Skip choice (greyed ones are skipped)", focus)
 	}
 	// Down onto a greyed column lands on the nearest choice that is not greyed.
 	focus = ConflictRuleID(2, 3)
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if focus != ConflictRuleID(3, 2) {
 		t.Fatalf("Down onto a greyed column = %q, want the nearest choice Skip", focus)
 	}
@@ -208,11 +208,11 @@ func TestConflictRulesDifferWrapNavigation(t *testing.T) {
 	spec := st.Screen("").Spec
 	// Down from Differ's Overwrite (first line) lands on its second line.
 	focus := ConflictRuleID(ConflictRuleDifferRow, 2)
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if focus != ConflictRuleID(ConflictRuleDifferRow, 4) {
 		t.Fatalf("Down from the first Differ line = %q, want the second line", focus)
 	}
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if focus != ConflictApplyAll {
 		t.Fatalf("Down from the second Differ line = %q, want Apply to all", focus)
 	}

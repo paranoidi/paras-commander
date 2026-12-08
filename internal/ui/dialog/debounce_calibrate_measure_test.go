@@ -7,23 +7,23 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/config"
 )
 
 func TestKeyFingerprint(t *testing.T) {
-	ev := tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone)
 	fp, ok := KeyFingerprint(ev)
 	if !ok || fp != `rune:'a'` {
 		t.Fatalf("KeyFingerprint = %q, %v", fp, ok)
 	}
-	ev = tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)
+	ev = tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone)
 	fp, ok = KeyFingerprint(ev)
 	if !ok || fp != fmt.Sprintf("key:%d", tcell.KeyDown) {
 		t.Fatalf("arrow KeyFingerprint = %q, %v", fp, ok)
 	}
-	ev = tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModCtrl)
+	ev = tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModCtrl)
 	if _, ok = KeyFingerprint(ev); ok {
 		t.Fatal("ctrl rune should be rejected")
 	}

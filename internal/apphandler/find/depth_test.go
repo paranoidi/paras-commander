@@ -3,7 +3,7 @@ package find
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -16,12 +16,12 @@ func TestFindDepthInputKeys(t *testing.T) {
 		ev   *tcell.EventKey
 		want string
 	}{
-		{tcell.NewEventKey(tcell.KeyRune, '3', tcell.ModNone), "3"},
-		{tcell.NewEventKey(tcell.KeyRune, '7', tcell.ModNone), "7"},
-		{tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone), "7"},
-		{tcell.NewEventKey(tcell.KeyRune, '0', tcell.ModNone), ""},
-		{tcell.NewEventKey(tcell.KeyRune, '5', tcell.ModNone), "5"},
-		{tcell.NewEventKey(tcell.KeyBackspace, 0, tcell.ModNone), ""},
+		{tcell.NewEventKey(tcell.KeyRune, "3", tcell.ModNone), "3"},
+		{tcell.NewEventKey(tcell.KeyRune, "7", tcell.ModNone), "7"},
+		{tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone), "7"},
+		{tcell.NewEventKey(tcell.KeyRune, "0", tcell.ModNone), ""},
+		{tcell.NewEventKey(tcell.KeyRune, "5", tcell.ModNone), "5"},
+		{tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone), ""},
 	} {
 		h.handleFindDepthKey(tc.ev)
 		if st.DepthInput != tc.want {
@@ -35,12 +35,12 @@ func TestFindDepthKeyCommitsAndFocusesQuery(t *testing.T) {
 	h := newTestFindHandler(&fakeFindHost{}, &ui.Model{})
 	st := &h.model.FindDialog
 	st.Focus = dialog.FindDepth
-	h.handleFindDepthKey(tcell.NewEventKey(tcell.KeyRune, '3', tcell.ModNone))
+	h.handleFindDepthKey(tcell.NewEventKey(tcell.KeyRune, "3", tcell.ModNone))
 	if st.MaxDepth != 3 || st.Focus != dialog.FindQuery {
 		t.Fatalf("MaxDepth = %d, Focus = %q; want 3, query", st.MaxDepth, st.Focus)
 	}
 	st.Focus = dialog.FindDepth
-	h.handleFindDepthKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	h.handleFindDepthKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if st.MaxDepth != 0 || st.Focus != dialog.FindQuery {
 		t.Fatalf("after Backspace: MaxDepth = %d, Focus = %q; want 0, query", st.MaxDepth, st.Focus)
 	}

@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -31,7 +31,7 @@ func TestHandleKeyOpeningFileDialogRendersDialogFooterImmediately(t *testing.T) 
 	screen := newScreen(t, 80, 20)
 	app := newApp(t, screen, dir)
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey(F7) quit = true, want false")
 	}
@@ -61,8 +61,8 @@ func TestFileMenuExitQuits(t *testing.T) {
 
 	app.dispatch(keymap.ActionAppOpenMenu)
 	// Open pulldown first, then press shortcut.
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 
 	if !quit {
 		t.Fatal("handleKey() quit = false, want true")
@@ -130,10 +130,10 @@ func TestQuestionMarkInsertsLiteralInFileDialogInsteadOfOpeningHelp(t *testing.T
 	screen := newScreen(t, 80, 20)
 	app := newApp(t, screen, dir)
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone)); quit {
 		t.Fatal("handleKey(F7) quit = true, want false")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '?', tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "?", tcell.ModNone)); quit {
 		t.Fatal("handleKey('?') quit = true, want false")
 	}
 
@@ -217,7 +217,7 @@ func TestExtractDialogEnqueuesJob(t *testing.T) {
 	if !app.model.FileDialog.Open {
 		t.Fatal("extract dialog not open")
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	settleFileOpProbe(t, app)
 	flushBackgroundJobs(t, app)
 
@@ -323,7 +323,7 @@ func TestFileDialogEscCancelsAndNoMessage(t *testing.T) {
 		t.Fatal("dialog should be open")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Esc")
 	}
@@ -346,11 +346,11 @@ func TestFileDialogEnterExecutesRename(t *testing.T) {
 	}
 
 	// Clear prefill by typing a character, enter new name.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'w', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "e", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "w", tcell.ModNone))
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter")
@@ -425,9 +425,9 @@ func TestRenameWithoutFocusAfterDoesNotCenterOnNewFile(t *testing.T) {
 	newName := "99.txt"
 	app.dispatch(keymap.ActionFileRename)
 	for _, r := range newName {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	applyNextInterruptEvent(t, app, screen) // async reload, RefreshBothPanels: Primary
 	applyNextInterruptEvent(t, app, screen) // async reload, RefreshBothPanels: Secondary
 
@@ -465,10 +465,10 @@ func TestRenameWithFocusAfterSelectsAndCentersNewFile(t *testing.T) {
 	newName := "99.txt"
 	app.dispatch(keymap.ActionFileRename)
 	for _, r := range newName {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	applyNextInterruptEvent(t, app, screen) // async reload, RefreshBothPanels: Primary
 	applyNextInterruptEvent(t, app, screen) // async reload, RefreshBothPanels: Secondary
 
@@ -518,14 +518,14 @@ func TestMassRenameTwoSelectedFiles(t *testing.T) {
 		t.Fatalf("Focus = %q, want the Find input", d.Focus)
 	}
 	for _, r := range "foo_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1) // Replace field
 	for _, r := range "bar_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dlg.OK
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter")
@@ -590,11 +590,11 @@ func TestMassRenameBangPrefixedDirectory(t *testing.T) {
 	}
 
 	for _, r := range "!" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1)
 	for _, r := range "X" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if d.MassRenameComputeError != "" {
 		t.Fatalf("MassRenameComputeError = %q, want empty", d.MassRenameComputeError)
@@ -613,7 +613,7 @@ func TestMassRenameBangPrefixedDirectory(t *testing.T) {
 	}
 
 	d.Focus = dlg.OK
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter")
 	}
@@ -645,14 +645,14 @@ func TestMassRenameApplyKeepsDialogOpenAndReselects(t *testing.T) {
 
 	// First pass: foo_ -> bar_, applied via the Apply button.
 	for _, r := range "foo_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1) // Replace field
 	for _, r := range "bar_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.MassRenameApply
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if !d.Open {
 		t.Fatal("dialog should stay open after Apply")
@@ -681,14 +681,14 @@ func TestMassRenameApplyKeepsDialogOpenAndReselects(t *testing.T) {
 
 	// Second pass: bar_ -> baz_, applied via OK to confirm the dialog closes normally.
 	for _, r := range "bar_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1)
 	for _, r := range "baz_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dlg.OK
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter on OK")
@@ -716,19 +716,19 @@ func TestMassRenameApplyThenCancelClearsSelection(t *testing.T) {
 	app.dispatch(keymap.ActionFileRename)
 	d := &app.model.FileDialog
 	for _, r := range "lantern_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1)
 	for _, r := range "meadow_" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.MassRenameApply
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if len(app.focusedPanel().SelectedPaths) != 2 {
 		t.Fatalf("selection after Apply = %+v, want the renamed batch", app.focusedPanel().SelectedPaths)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Escape")
 	}
@@ -745,7 +745,7 @@ func TestMassRenameCancelWithoutApplyKeepsSelection(t *testing.T) {
 	app.focusedPanel().SelectedPaths = map[string]bool{aPath: true}
 
 	app.dispatch(keymap.ActionFileRename)
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Escape")
 	}
@@ -767,7 +767,7 @@ func TestMassRenameNoMatchMarksFindInvalid(t *testing.T) {
 	app.dispatch(keymap.ActionFileRename)
 	d := &app.model.FileDialog
 	for _, r := range "nomatch" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if !d.Fields[0].InputInvalid {
 		t.Fatal("expected Find input invalid when nothing matches")
@@ -793,7 +793,7 @@ func TestMassRenameModeShortcutKeepsFindFocus(t *testing.T) {
 		t.Fatalf("Focus = %q, want the Find input", d.Focus)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUIRegex {
 		t.Fatalf("mode = %v, want regex", d.MassRenameMode)
 	}
@@ -804,7 +804,7 @@ func TestMassRenameModeShortcutKeepsFindFocus(t *testing.T) {
 		t.Fatalf("label = %q, want Pattern", d.Fields[0].Label)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUISimple {
 		t.Fatalf("mode = %v, want simple", d.MassRenameMode)
 	}
@@ -831,13 +831,13 @@ func TestMassRenameModeShortcutKeepsReplaceFocus(t *testing.T) {
 	replaceFocus := dialog.FileFieldID(1)
 	d.Focus = replaceFocus
 	for _, r := range "y" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if d.Focus != replaceFocus {
 		t.Fatalf("setup: focus = %q, want %q (Replace)", d.Focus, replaceFocus)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUIRegex {
 		t.Fatalf("mode = %v, want regex", d.MassRenameMode)
 	}
@@ -845,7 +845,7 @@ func TestMassRenameModeShortcutKeepsReplaceFocus(t *testing.T) {
 		t.Fatalf("after Alt+R: focus = %q, want %q (Replace)", d.Focus, replaceFocus)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUISimple {
 		t.Fatalf("mode = %v, want simple", d.MassRenameMode)
 	}
@@ -870,9 +870,9 @@ func TestMassRenameRadioFocusDoesNotApplyModeUntilActivated(t *testing.T) {
 		t.Fatalf("initial mode = %v, want simple", d.MassRenameMode)
 	}
 	// Up from Find → Show only modified, Up → Simple radio, Right → Regex radio
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if d.Focus != dialog.MassRenameRadioRegex {
 		t.Fatalf("Focus = %q, want the Regex radio", d.Focus)
 	}
@@ -883,7 +883,7 @@ func TestMassRenameRadioFocusDoesNotApplyModeUntilActivated(t *testing.T) {
 		t.Fatalf("label = %q, want Find", d.Fields[0].Label)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if d.MassRenameMode != dialog.MassRenameModeUIRegex {
 		t.Fatalf("mode = %v, want regex after Space on focused radio", d.MassRenameMode)
 	}
@@ -904,7 +904,7 @@ func TestMassRenameTabIntoModeRadiosKeepsCurrentMode(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileRename)
 	d := &app.model.FileDialog
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUIRegex {
 		t.Fatalf("setup mode = %v, want regex", d.MassRenameMode)
 	}
@@ -913,7 +913,7 @@ func TestMassRenameTabIntoModeRadiosKeepsCurrentMode(t *testing.T) {
 	}
 
 	// Backtab from Find should land on the Regex radio, not force Simple.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModNone))
 	if d.Focus != dialog.MassRenameRadioRegex {
 		t.Fatalf("after Backtab: focus = %q, want the Regex radio", d.Focus)
 	}
@@ -923,19 +923,19 @@ func TestMassRenameTabIntoModeRadiosKeepsCurrentMode(t *testing.T) {
 
 	// Tab steps Find -> Replace (two text inputs are separate Tab stops), then buttons, then
 	// back into the mode radios — still Regex.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)) // Find
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)) // Find
 	if d.Focus != dialog.FileFieldID(0) {
 		t.Fatalf("Tab from radio: focus = %q, want Find", d.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)) // Replace
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)) // Replace
 	if d.Focus != dialog.FileFieldID(1) {
 		t.Fatalf("Tab from Find: focus = %q, want Replace", d.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)) // OK
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)) // OK
 	if d.Focus != dlg.OK {
 		t.Fatalf("Tab from Replace: focus = %q, want OK", d.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)) // mode radios
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)) // mode radios
 	if d.Focus != dialog.MassRenameRadioRegex {
 		t.Fatalf("after Tab cycle: focus = %q, want the Regex radio", d.Focus)
 	}
@@ -944,19 +944,19 @@ func TestMassRenameTabIntoModeRadiosKeepsCurrentMode(t *testing.T) {
 	}
 
 	// Backtab retraces: radio -> OK -> Replace -> Find -> radio.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModNone))
 	if d.Focus != dlg.OK {
 		t.Fatalf("Backtab from radio: focus = %q, want OK", d.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModNone))
 	if d.Focus != dialog.FileFieldID(1) {
 		t.Fatalf("Backtab from OK: focus = %q, want Replace", d.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModNone))
 	if d.Focus != dialog.FileFieldID(0) {
 		t.Fatalf("Backtab from Replace: focus = %q, want Find", d.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModNone))
 	if d.Focus != dialog.MassRenameRadioRegex {
 		t.Fatalf("Backtab from Find: focus = %q, want the Regex radio", d.Focus)
 	}
@@ -975,13 +975,13 @@ func TestMassRenameCapitalizeTabCyclesThroughCheckboxes(t *testing.T) {
 	app.dispatch(keymap.ActionFileRename)
 	d := &app.model.FileDialog
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "z", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUICapitalize {
 		t.Fatalf("mode = %v, want capitalize after Alt+Z", d.MassRenameMode)
 	}
 
 	press := func(k tcell.Key) {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(k, 0, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(k, "", tcell.ModNone))
 	}
 	expect := func(what string, want dlg.ID) {
 		t.Helper()
@@ -1095,7 +1095,7 @@ func TestMassRenameCapPunctSepToggleEnablesCapEachWord(t *testing.T) {
 	d := &app.model.FileDialog
 
 	// Switch to Capitalize mode
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "z", tcell.ModAlt))
 	if d.MassRenameMode != dialog.MassRenameModeUICapitalize {
 		t.Fatalf("mode = %v, want capitalize after Alt+Z", d.MassRenameMode)
 	}
@@ -1109,7 +1109,7 @@ func TestMassRenameCapPunctSepToggleEnablesCapEachWord(t *testing.T) {
 	}
 
 	// Toggle punctuation separator via Alt+P
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModAlt))
 
 	// Both should now be on
 	if !d.MassRenameCapPunctSep {
@@ -1121,7 +1121,7 @@ func TestMassRenameCapPunctSepToggleEnablesCapEachWord(t *testing.T) {
 
 	// Toggle capitalize-each-word independently and verify it doesn't affect punctSep
 	d.Focus = dialog.MassRenameOptCapEachWord
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 
 	if d.MassRenameCapEachWord {
 		t.Fatal("MassRenameCapEachWord should be false after space toggle")
@@ -1145,14 +1145,14 @@ func TestMassRenameRegexCaptureGroupPreviewWithShiftDollar(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileRename)
 	d := &app.model.FileDialog
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	for _, r := range `(\d)$` {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1) // Replacement field
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, '0', tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, '$', tcell.ModShift))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, '1', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "0", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "$", tcell.ModShift))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModNone))
 
 	if d.Fields[1].Value != "0$1" {
 		t.Fatalf("replace = %q, want 0$1", d.Fields[1].Value)
@@ -1174,9 +1174,9 @@ func TestMassRenameRegexpCompileHintForBackslashPattern(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileRename)
 	d := &app.model.FileDialog
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	d.Focus = dialog.FileFieldID(0) // Pattern field
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, '\\', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "\\", tcell.ModNone))
 
 	if !d.Fields[0].InputInvalid {
 		t.Fatal("expected invalid pattern field")
@@ -1207,16 +1207,16 @@ func TestMassRenameEnterCancelClosesWithInvalidRegex(t *testing.T) {
 	}
 	// Regex mode + invalid pattern
 	d.Focus = dialog.MassRenameRadioRegex
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	d.Focus = dialog.FileFieldID(0) // Pattern field
 	for _, r := range "a++" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if !d.Fields[0].InputInvalid {
 		t.Fatal("expected invalid pattern")
 	}
 	d.Focus = dlg.Cancel
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("Enter on Cancel should close dialog even when regexp is invalid")
 	}
@@ -1248,11 +1248,11 @@ func TestMassRenameConflictBlocksOKWithCriticalToast(t *testing.T) {
 		t.Fatalf("expected mass rename dialog")
 	}
 	for _, r := range "1" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	d.Focus = dialog.FileFieldID(1) // Replace field
 	for _, r := range "2" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if len(d.MassRenamePreviewBefore) != len(paths) {
 		t.Fatalf("preview rows = %d, want %d (no banner row)", len(d.MassRenamePreviewBefore), len(paths))
@@ -1278,7 +1278,7 @@ func TestMassRenameConflictBlocksOKWithCriticalToast(t *testing.T) {
 	}
 	// Navigate directly to OK to test the blocked-OK path.
 	d.Focus = dlg.OK
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !app.model.FileDialog.Open {
 		t.Fatal("Enter on OK with conflicts should not close dialog")
 	}
@@ -1304,10 +1304,10 @@ func TestFileDialogMkdirCreatesDirectory(t *testing.T) {
 	}
 
 	for _, r := range "newdir" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter")
@@ -1362,14 +1362,14 @@ func TestRenameDialogSanitizeF2ApplyTransformsName(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	app.dispatch(keymap.ActionFileRename)
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseSanitize {
 		t.Fatalf("phase = %v, want Sanitize", app.model.FileDialog.RenamePhase)
 	}
 	if got := app.model.FileDialog.Focus; got != dlg.OK {
 		t.Fatalf("sanitize open focus = %q, want OK", got)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseMain {
 		t.Fatalf("want back on main rename, got phase %v", app.model.FileDialog.RenamePhase)
 	}
@@ -1386,14 +1386,14 @@ func TestRenameDialogSlugifyF3ApplyTransformsName(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	app.dispatch(keymap.ActionFileRename)
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseSlugify {
 		t.Fatalf("phase = %v, want Slugify", app.model.FileDialog.RenamePhase)
 	}
 	if got := app.model.FileDialog.Focus; got != dlg.OK {
 		t.Fatalf("slugify open focus = %q, want OK", got)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseMain {
 		t.Fatalf("want back on main rename, got phase %v", app.model.FileDialog.RenamePhase)
 	}
@@ -1439,11 +1439,11 @@ func TestRenameDialogEncodingF4ApplyConvertsLegacyName(t *testing.T) {
 		t.Fatalf("footer missing F4 Encoding: %+v", keys)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseEncoding {
 		t.Fatalf("phase = %v, want Encoding", app.model.FileDialog.RenamePhase)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseMain {
 		t.Fatalf("want back on main rename, got phase %v", app.model.FileDialog.RenamePhase)
 	}
@@ -1460,8 +1460,8 @@ func TestRenameDialogSanitizeEscReturnsWithoutApply(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	app.dispatch(keymap.ActionFileRename)
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FileDialog.RenamePhase != dialog.RenamePhaseMain {
 		t.Fatalf("phase = %v, want Main", app.model.FileDialog.RenamePhase)
 	}
@@ -1485,9 +1485,9 @@ func TestMkdirScrollsToCreatedDirectory(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileMkdir)
 	for _, r := range "zz-new" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	applyNextInterruptEvent(t, app, screen) // async reload, RefreshBothPanels: Primary
 	applyNextInterruptEvent(t, app, screen) // async reload, RefreshBothPanels: Secondary
 
@@ -1553,8 +1553,8 @@ func TestFileDialogExecutesDelete(t *testing.T) {
 	}
 
 	// Default focus is No; move to Yes then Enter confirms delete.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after confirm")
@@ -1576,14 +1576,14 @@ func TestKeybindingDispatcherOpensFileDialogs(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	// Test F7 for mkdir.
-	app.handleKey(tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
 	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogMkdir {
 		t.Fatal("F7 should open mkdir dialog")
 	}
 	app.dialogCtrl.CloseFileDialog()
 
 	// Test F8 for delete (default global binding).
-	app.handleKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogDelete {
 		t.Fatal("F8 should open delete dialog")
 	}
@@ -1617,7 +1617,7 @@ func TestFileDialogEnterOnDeleteWithNoItems(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileDelete)
 	// Esc should work.
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("Esc should close delete dialog")
 	}
@@ -1635,7 +1635,7 @@ func TestDeleteDialogEnterDefaultCancelsWithoutDelete(t *testing.T) {
 	if app.model.FileDialog.Focus != dlg.Cancel {
 		t.Fatalf("Focus = %q, want No (Cancel)", app.model.FileDialog.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.Open {
 		t.Fatal("Enter on No should close dialog")
 	}
@@ -1741,7 +1741,7 @@ func TestDeleteDialogListScrollsWithPageDown(t *testing.T) {
 	if app.model.FileDialog.DeleteListScroll != 0 {
 		t.Fatalf("DeleteListScroll = %d, want 0 on open", app.model.FileDialog.DeleteListScroll)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone))
 	if app.model.FileDialog.DeleteListScroll == 0 {
 		t.Fatal("PgDn should advance DeleteListScroll when list is clipped")
 	}
@@ -1822,7 +1822,7 @@ func TestMkdirDialogExtractCommonNameF7(t *testing.T) {
 	app.focusedPanel().SelectedPaths = selected
 
 	app.dispatch(keymap.ActionFileMkdir)
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
 	if got := app.model.FileDialog.Fields[0].Value; got != "some common name" {
 		t.Fatalf("directory name = %q, want %q", got, "some common name")
 	}
@@ -1875,29 +1875,29 @@ func TestMkdirDialogWithSelectionShowsActionRadiosAndNav(t *testing.T) {
 	}
 
 	// Down navigates: field(0) -> radio0(1) -> radio1(2) -> radio2(3) -> OK(4)
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.FileDialog.Focus != dialog.MkdirActionID(dialog.MkdirActionCreate) {
 		t.Fatalf("Down from field: focus = %q, want the first radio", app.model.FileDialog.Focus)
 	}
 	// Space on first radio selects MkdirActionCreate (already default).
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if app.model.FileDialog.MkdirAction != dialog.MkdirActionCreate {
 		t.Fatalf("MkdirAction = %v, want MkdirActionCreate after Space on first radio", app.model.FileDialog.MkdirAction)
 	}
 	// Move to second radio and select copy.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if app.model.FileDialog.MkdirAction != dialog.MkdirActionCreateCopySelect {
 		t.Fatalf("MkdirAction = %v, want MkdirActionCreateCopySelect after Space on second radio", app.model.FileDialog.MkdirAction)
 	}
 	// Down past last radio reaches OK button.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.FileDialog.Focus != dlg.OK {
 		t.Fatalf("Down to OK: focus = %q", app.model.FileDialog.Focus)
 	}
 	// Right moves OK -> Cancel.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if app.model.FileDialog.Focus != dlg.Cancel {
 		t.Fatalf("Right OK->Cancel: focus = %q", app.model.FileDialog.Focus)
 	}
@@ -1919,7 +1919,7 @@ func TestMkdirDialogAltShortcutsSelectActionFromInputField(t *testing.T) {
 	}
 
 	alt := tcell.ModAlt
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'y', alt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "y", alt))
 	if app.model.FileDialog.MkdirAction != dialog.MkdirActionCreateCopySelect {
 		t.Fatalf("Alt+y: MkdirAction = %v, want copy", app.model.FileDialog.MkdirAction)
 	}
@@ -1930,7 +1930,7 @@ func TestMkdirDialogAltShortcutsSelectActionFromInputField(t *testing.T) {
 	// From a radio row, Alt mnemonics move focus to the picked radio.
 	app.model.FileDialog.Focus = dialog.MkdirActionID(dialog.MkdirActionCreate)
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'm', alt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "m", alt))
 	if app.model.FileDialog.MkdirAction != dialog.MkdirActionCreateMoveSelect {
 		t.Fatalf("Alt+m: MkdirAction = %v, want move", app.model.FileDialog.MkdirAction)
 	}
@@ -1938,7 +1938,7 @@ func TestMkdirDialogAltShortcutsSelectActionFromInputField(t *testing.T) {
 		t.Fatalf("Alt+m: focus = %q, want the move radio", app.model.FileDialog.Focus)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', alt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", alt))
 	if app.model.FileDialog.MkdirAction != dialog.MkdirActionCreate {
 		t.Fatalf("Alt+r: MkdirAction = %v, want create", app.model.FileDialog.MkdirAction)
 	}
@@ -1947,7 +1947,7 @@ func TestMkdirDialogAltShortcutsSelectActionFromInputField(t *testing.T) {
 	}
 
 	// Alt+C cancels the dialog; it must not select the copy radio.
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', alt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", alt))
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog still open after Alt+c; want cancel")
 	}
@@ -1966,20 +1966,20 @@ func TestMkdirDialogRadioRowsRejectTextInput(t *testing.T) {
 	app.dispatch(keymap.ActionFileMkdir)
 	// Type a fresh value then move down to a radio row.
 	for _, r := range "newdir" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if _, onRadio := dialog.MkdirActionFromID(app.model.FileDialog.Focus); !onRadio {
 		t.Fatalf("expected focus on a radio row, focus = %q", app.model.FileDialog.Focus)
 	}
 	// Typing must not alter the text field while on a radio row.
 	beforeValue := app.model.FileDialog.Fields[0].Value
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'X', tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "X", tcell.ModNone))
 	if app.model.FileDialog.Fields[0].Value != beforeValue {
 		t.Fatalf("text field changed while on radio: %q -> %q", beforeValue, app.model.FileDialog.Fields[0].Value)
 	}
 	// Backspace also must not alter the text field on a radio row.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBackspace, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if app.model.FileDialog.Fields[0].Value != beforeValue {
 		t.Fatalf("text field changed via Backspace on radio: %q -> %q", beforeValue, app.model.FileDialog.Fields[0].Value)
 	}
@@ -2009,9 +2009,9 @@ func TestMkdirOpenInInactiveOpensOtherPanelAfterCreate(t *testing.T) {
 		t.Fatal("MkdirOpenInInactive = false, want true for file.mkdir-open-in-other")
 	}
 	for _, r := range "otherdir" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	wantOther := filepath.Join(dir, "otherdir")
 	// RefreshBothPanels reloads both sides, then NavigatePanelToPath reloads Secondary into
@@ -2049,10 +2049,10 @@ func TestMkdirActionCreateOnlyDoesNotQueueJob(t *testing.T) {
 	app.dispatch(keymap.ActionFileMkdir)
 	// Type fresh name (first printable clears prefill).
 	for _, r := range "newdir" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	// MkdirActionCreate is the default; confirm without changing the radio.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should close after Enter")
@@ -2081,7 +2081,7 @@ func TestMkdirActionCreateAndCopyQueuesCopyJob(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileMkdir)
 	for _, r := range "newdir" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	// Set MkdirActionCreateCopySelect via the model (focus-independent path).
 	app.model.FileDialog.MkdirAction = dialog.MkdirActionCreateCopySelect
@@ -2135,7 +2135,7 @@ func TestMkdirActionTransferRefusesGhostSelection(t *testing.T) {
 
 		app.dispatch(keymap.ActionFileMkdir)
 		for _, r := range "lantern" {
-			app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+			app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 		}
 		app.model.FileDialog.MkdirAction = action
 		app.dialogCtrl.ExecuteFileDialog()
@@ -2168,7 +2168,7 @@ func TestMkdirActionCreateAndMoveQueuesMoveJob(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileMkdir)
 	for _, r := range "newdir" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	app.model.FileDialog.MkdirAction = dialog.MkdirActionCreateMoveSelect
 	app.dialogCtrl.ExecuteFileDialog()
@@ -2204,7 +2204,7 @@ func fileDialogFocusCount(app *App) int {
 	seen := map[dlg.ID]bool{}
 	step := func(key tcell.Key) {
 		for range 20 {
-			app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(key, 0, tcell.ModNone))
+			app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(key, "", tcell.ModNone))
 			seen[d.Focus] = true
 		}
 	}

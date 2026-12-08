@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/gitstatus"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
@@ -52,23 +52,23 @@ func gitStatusDimOnUsageBar(st gitstatus.Status) bool {
 // cell, on the cursor row too. Without a git group, unmodified and ignored cells take the bar
 // style's foreground.
 func gitStatusCellStyle(st gitstatus.Status, rowStyle tcell.Style, styles *theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) tcell.Style {
-	rowFG, rowBG, rowAttrs := tcellshim.StyleParts(rowStyle)
-	var fg tcell.Color
-	var attrs tcell.AttrMask
+	_, rowBG, _ := tcellshim.StyleParts(rowStyle)
 	barFG, onBar := styles.DiskUsageBarIconColor(barIconKey, theme.BarIconGit)
+	var src tcell.Style
 	switch {
 	case cursorRow:
-		fg, attrs = rowFG, rowAttrs
+		src = rowStyle
 	case diskUsageOverlay && !onBar && gitStatusDimOnUsageBar(st):
-		fg, _, attrs = tcellshim.StyleParts(usageAccent)
+		src = usageAccent
 	default:
-		fg, _, attrs = tcellshim.StyleParts(styles.PanelGitStyle(st.ThemeKey()))
+		src = styles.PanelGitStyle(st.ThemeKey())
 	}
+	src = src.Background(rowBG)
 	if onBar {
-		fg = barFG
-		attrs &^= tcell.AttrBold // bold-as-bright would turn the icon color into the bar's grey
+		// bold-as-bright would turn the icon color into the bar's grey
+		src = src.Foreground(barFG).Bold(false)
 	}
-	return tcell.StyleDefault.Foreground(fg).Background(rowBG).Attributes(attrs)
+	return src
 }
 
 func paintGitColumn(screen tcell.Screen, x, y int, cell gitstatus.Cell, rowStyle tcell.Style, styles *theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) {
@@ -108,24 +108,23 @@ func indexRowState(entry localfs.Entry, jobMarks []JobPathMark, driftPending boo
 // [panel.blocked] text colour instead of its state colour. barIconKey (Theme.DiskUsageBarIconKey,
 // "" off the bar) overrides the icon colour on a disk-usage bar cell.
 func paintIndexColumn(screen tcell.Screen, x, y int, state string, rowStyle tcell.Style, styles *theme.Theme, cursorRow, chromeBlocked bool, barIconKey string) {
-	_, rowBG, rowAttrs := tcellshim.StyleParts(rowStyle)
+	_, rowBG, _ := tcellshim.StyleParts(rowStyle)
 	icon := ' '
-	s := tcell.StyleDefault.Background(rowBG).Attributes(rowAttrs)
+	s := rowStyle.Foreground(tcell.ColorDefault).Background(rowBG)
 	if r := styles.IconFileIndexState(state); state != "" && r != 0 {
 		icon = r
-		fg, _, attrs := tcellshim.StyleParts(styles.PanelFileIndexStyle(state))
+		src := styles.PanelFileIndexStyle(state)
 		if chromeBlocked {
-			fg, _, attrs = tcellshim.StyleParts(styles.PanelBlockedText)
+			src = styles.PanelBlockedText
 		}
 		if cursorRow {
-			fg, _, _ = tcellshim.StyleParts(rowStyle)
-			attrs = rowAttrs
+			src = rowStyle
 		}
+		s = src.Background(rowBG)
 		if c, ok := styles.DiskUsageBarIconColor(barIconKey, theme.BarIconFileIndex); ok {
-			fg = c
-			attrs &^= tcell.AttrBold // bold-as-bright would turn the icon color into the bar's grey
+			// bold-as-bright would turn the icon color into the bar's grey
+			s = s.Foreground(c).Bold(false)
 		}
-		s = tcell.StyleDefault.Foreground(fg).Background(rowBG).Attributes(attrs)
 	}
 	screen.SetContent(x, y, icon, nil, s)
 	screen.SetContent(x+1, y, ' ', nil, s)

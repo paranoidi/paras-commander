@@ -1,6 +1,6 @@
 package theme
 
-import "github.com/gdamore/tcell/v2"
+import "github.com/gdamore/tcell/v3"
 
 // fileIndexStates are the fileindex row states of "browse with fileindex" (localfs.IndexStatus*
 // values): each has an icon ([icons.fileindex_state]) and a style ([panel.fileindex]), except

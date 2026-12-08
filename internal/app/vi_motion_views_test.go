@@ -3,12 +3,14 @@ package app
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
-func runeKey(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone) }
+func runeKey(r rune) *tcell.EventKey {
+	return tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)
+}
 
 // The vi-motion toggle (` and §) flips the mode inside views without closing them when
 // [ui] vi_motion is on and does nothing with it off; Esc closes the view either way.
@@ -26,7 +28,7 @@ func TestViMotionToggleKeyInViews(t *testing.T) {
 			if app.model.ViMotionMode || app.model.ViewMode != view {
 				t.Fatalf("view %v, vi_motion=%v: after § ViMotionMode=%v ViewMode=%v; want off and view open", view, enabled, app.model.ViMotionMode, app.model.ViewMode)
 			}
-			_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+			_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 			if app.model.ViewMode == view {
 				t.Fatalf("view %v, vi_motion=%v: Esc did not close the view", view, enabled)
 			}

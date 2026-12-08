@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -26,7 +26,7 @@ func TestFindViewResumesFindAfterViewerCloses(t *testing.T) {
 	waitFindIndexDone(t, app)
 
 	st := &app.model.FindDialog
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)) // mark all
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)) // mark all
 	marked := len(st.MarkedPaths)
 	if marked == 0 {
 		t.Fatal("test setup: nothing marked")
@@ -82,14 +82,14 @@ func TestFindKeyParksAndRestoresFind(t *testing.T) {
 	}
 	screen := tcelltest.NewScreen(t, 100, 30)
 	app := newTestApp(t, screen, testOptions(root))
-	ctrlF := tcell.NewEventKey(tcell.KeyCtrlF, 'f', tcell.ModCtrl)
+	ctrlF := tcell.NewEventKey(tcell.KeyCtrlF, "f", tcell.ModCtrl)
 	app.handleKey(ctrlF)
 	if !app.model.FindDialog.Open {
 		t.Fatal("C-f did not open Find")
 	}
 	waitFindIndexDone(t, app)
 	st := &app.model.FindDialog
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)) // mark all
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)) // mark all
 	marked := len(st.MarkedPaths)
 
 	app.handleKey(ctrlF)
@@ -123,7 +123,7 @@ func TestFindElsewhereAsksRestoreOrNew(t *testing.T) {
 	if !app.model.FindRelocate.Open || st.Open {
 		t.Fatalf("relocate=%v find open=%v, want the question", app.model.FindRelocate.Open, st.Open)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if app.model.FindRelocate.Open || !st.Parked {
 		t.Fatal("Esc should close the question and keep Find parked")
 	}

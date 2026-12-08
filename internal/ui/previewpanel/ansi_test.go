@@ -3,13 +3,14 @@ package previewpanel
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestAnsiStyledCellsBoldRed(t *testing.T) {
-	base := tcell.StyleDefault.Background(tcell.ColorBlack).Foreground(tcell.ColorSilver)
+	base := tcell.StyleDefault.Background(color.Black).Foreground(color.Silver)
 	cells := AnsiStyledCells("\x1b[1;31mX\x1b[0m", base)
 	if len(cells) != 1 || cells[0].R != 'X' {
 		t.Fatalf("cells = %#v", cells)

@@ -6,7 +6,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -1665,11 +1665,11 @@ func viMotionSelectedStripKey(event *tcell.EventKey) (remapped *tcell.EventKey, 
 	}
 	switch tcellshim.EventRune(event) {
 	case 'j':
-		return tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), true
+		return tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone), true
 	case 'k':
-		return tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), true
+		return tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone), true
 	case 'l':
-		return tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), true
+		return tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone), true
 	case 'h':
 		return nil, true
 	default:

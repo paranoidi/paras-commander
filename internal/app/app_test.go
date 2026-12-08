@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -55,7 +55,7 @@ func TestQuestionMarkOpensHelpAsF1Alias(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, dir)
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '?', tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "?", tcell.ModNone)); quit {
 		t.Fatal("handleKey('?') quit = true, want false")
 	}
 	if !app.model.HelpView.Open {
@@ -96,7 +96,7 @@ func TestHelpViewEnterRunsCopyLikeKeyboardShortcut(t *testing.T) {
 	app.model.HelpView.Selected = sel
 	app.model.HelpView.Focus = dialog.HelpFilter
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("Enter on Copy should not quit")
 	}
 	if app.model.HelpView.Open {
@@ -165,7 +165,7 @@ func testJobsViewDismissKeyClosesViewDoesNotQuit(t *testing.T, key tcell.Key) {
 		t.Fatalf("ViewMode = %v, want ViewJobs", app.model.ViewMode)
 	}
 
-	quit, _ := app.handleKey(tcell.NewEventKey(key, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(key, "", tcell.ModNone))
 	if quit {
 		t.Fatalf("%v in jobs view must not quit the application", key)
 	}
@@ -184,7 +184,7 @@ func TestMessagesViewLeftClosesView(t *testing.T) {
 		t.Fatalf("ViewMode = %v, want ViewMessages", app.model.ViewMode)
 	}
 
-	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("ViewMode = %v, want browser after Left", app.model.ViewMode)
 	}
@@ -200,7 +200,7 @@ func TestCommandsViewLeftClosesView(t *testing.T) {
 		t.Fatalf("ViewMode = %v, want ViewCommands", app.model.ViewMode)
 	}
 
-	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("ViewMode = %v, want browser after Left", app.model.ViewMode)
 	}
@@ -223,8 +223,8 @@ func TestMenuShortcutCopyOpensTransferDialog(t *testing.T) {
 
 	app.dispatch(keymap.ActionAppOpenMenu)
 	// Open pulldown first, then press shortcut.
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -245,7 +245,7 @@ func TestMenuBarLetterOpensDisplayButAltDoesNot(t *testing.T) {
 	app := testAppMinimal(t)
 
 	app.dispatch(keymap.ActionAppOpenMenu)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModNone))
 	menus := menu.ActiveDefinitions(app.model.MenuDefinitions)
 	if !app.model.Menu.PulldownOpen || menus[app.model.Menu.ActiveMenu].ID != menu.TopDisplay {
 		t.Fatal("plain d on the menu bar should open the Display pulldown")
@@ -264,7 +264,7 @@ func TestQuitImmediateSkipsConfirmation(t *testing.T) {
 	job := &jobs.Job{ID: "j", Type: jobs.TypeCopy, Status: jobs.StatusRunning, Sources: pathloc.PathsForTest(root)}
 	app.jobState.Queue().Enqueue(job)
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if quit {
 		t.Fatal("F10 with active job should not quit immediately")
 	}
@@ -272,7 +272,7 @@ func TestQuitImmediateSkipsConfirmation(t *testing.T) {
 		t.Fatal("expected quit confirmation dialog")
 	}
 
-	quit2, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModShift))
+	quit2, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModShift))
 	if !quit2 {
 		t.Fatal("Shift+F10 should quit immediately")
 	}
@@ -288,12 +288,12 @@ func TestQuitConfirmDialogAltShortcuts(t *testing.T) {
 	job := &jobs.Job{ID: "j", Type: jobs.TypeCopy, Status: jobs.StatusRunning, Sources: pathloc.PathsForTest(root)}
 	app.jobState.Queue().Enqueue(job)
 
-	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if !app.model.QuitConfirm.Open {
 		t.Fatal("expected quit confirmation dialog")
 	}
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt))
 	if quit {
 		t.Fatal("Alt+S should stay in the app")
 	}
@@ -301,12 +301,12 @@ func TestQuitConfirmDialogAltShortcuts(t *testing.T) {
 		t.Fatal("Alt+S should close quit confirmation")
 	}
 
-	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if !app.model.QuitConfirm.Open {
 		t.Fatal("expected quit confirmation dialog again")
 	}
 
-	quit, _ = app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'Q', tcell.ModAlt))
+	quit, _ = app.handleKey(tcell.NewEventKey(tcell.KeyRune, "Q", tcell.ModAlt))
 	if !quit {
 		t.Fatal("Alt+Q should quit")
 	}

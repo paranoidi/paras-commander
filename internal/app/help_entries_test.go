@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -173,7 +173,7 @@ func TestHelpF2TogglesTextEditPage(t *testing.T) {
 	if lbl := helpDialogOverlayFooterKeys(a.keys.HelpDialog, false); len(lbl) != 3 || lbl[0].KeyLabel != "F2" || lbl[0].Hint != "Text edit keys" || lbl[1].KeyLabel != "F3" || lbl[1].Hint != "Icon legend" || lbl[2].KeyLabel != "F4" || lbl[2].Hint != "Find action by keypress" {
 		t.Fatalf("footer = %+v", lbl)
 	}
-	f2 := tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone)
+	f2 := tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone)
 	a.handleHelpDialogKey(f2)
 	st := a.model.HelpView
 	if !st.TextEdit || st.Title != "Help — Text editing" {
@@ -196,7 +196,7 @@ func TestHelpF2TogglesTextEditPage(t *testing.T) {
 	if lbl := helpDialogOverlayFooterKeys(a.keys.HelpDialog, true); len(lbl) != 3 || lbl[0].Hint != "All keys" || lbl[1].Hint != "Icon legend" {
 		t.Fatalf("footer = %+v", lbl)
 	}
-	a.handleHelpDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleHelpDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !a.model.HelpView.Open {
 		t.Fatal("Enter closed text-edit page")
 	}
@@ -208,7 +208,7 @@ func TestHelpF2TogglesTextEditPage(t *testing.T) {
 
 func TestHelpF1TogglesHelp(t *testing.T) {
 	a := newHelpEntriesApp(t)
-	f1 := tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone)
+	f1 := tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone)
 	a.handleKey(f1)
 	if !a.model.HelpView.Open {
 		t.Fatal("first F1 did not open help")
@@ -221,13 +221,13 @@ func TestHelpF1TogglesHelp(t *testing.T) {
 
 func TestHelpF3OpensIconLegendAndF1Closes(t *testing.T) {
 	a := newHelpEntriesApp(t)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	lg := a.model.IconLegendDialog
 	if a.model.HelpView.Open || !lg.Open || len(lg.Items) != len(a.fileListIconLegend()) || len(lg.Items) == 0 {
 		t.Fatalf("F3: help %v legend %v items %d", a.model.HelpView.Open, lg.Open, len(lg.Items))
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone))
 	if a.model.HelpView.Open || a.model.IconLegendDialog.Open {
 		t.Fatal("F1 left a dialog open")
 	}
@@ -235,9 +235,9 @@ func TestHelpF3OpensIconLegendAndF1Closes(t *testing.T) {
 
 func TestHelpF3TogglesIconLegend(t *testing.T) {
 	a := newHelpEntriesApp(t)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if a.model.HelpView.Open || a.model.IconLegendDialog.Open {
 		t.Fatalf("second F3: help %v legend %v", a.model.HelpView.Open, a.model.IconLegendDialog.Open)
 	}
@@ -245,12 +245,12 @@ func TestHelpF3TogglesIconLegend(t *testing.T) {
 
 func TestIconLegendFromTextEditPageAndF2(t *testing.T) {
 	a := newHelpEntriesApp(t)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
 	if !a.model.HelpView.TextEdit {
 		t.Fatal("F2 did not open the text-edit page")
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if a.model.HelpView.Open || !a.model.IconLegendDialog.Open {
 		t.Fatal("F3 on the text-edit page did not open the legend")
 	}
@@ -258,13 +258,13 @@ func TestIconLegendFromTextEditPageAndF2(t *testing.T) {
 
 func TestIconLegendEscAndEnterOnCloseClose(t *testing.T) {
 	for _, key := range []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone),
-		tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone),
 	} {
 		a := newHelpEntriesApp(t)
 		a.openHelpDialog()
 		a.openIconLegendDialog()
-		a.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 		if a.model.IconLegendDialog.Scroll != 1 {
 			t.Fatalf("Down scroll = %d", a.model.IconLegendDialog.Scroll)
 		}

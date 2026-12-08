@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -110,7 +110,7 @@ func TestBlockerDialogSubmitDecision(t *testing.T) {
 	h.HandleAnswerBlockerKey()
 
 	h.model.ConflictDialog.Focus = dialog.ConflictSkip
-	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if h.model.ConflictDialog.Open {
 		t.Fatal("dialog still open after confirm")
 	}
@@ -149,7 +149,7 @@ func TestBlockerDialogChainOpensNext(t *testing.T) {
 		t.Fatalf("first dialog JobID = %q, want chain-1", h.model.ConflictDialog.JobID)
 	}
 	h.model.ConflictDialog.Focus = dialog.ConflictSkip
-	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	deadline := time.Now().Add(2 * time.Second)
 	for state.JobsWaitingDecision() > 1 && time.Now().Before(deadline) {
@@ -188,7 +188,7 @@ func TestBlockerDialogAdvancedFlow(t *testing.T) {
 	waitJobsWaitingDecision(t, h, state, 1)
 	h.HandleAnswerBlockerKey()
 
-	key := func(k tcell.Key) { h.HandleBlockerDialogKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { h.HandleBlockerDialogKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 
 	h.model.ConflictDialog.Focus = dialog.ConflictAdvanced
 	key(tcell.KeyEnter)
@@ -202,13 +202,13 @@ func TestBlockerDialogAdvancedFlow(t *testing.T) {
 		t.Fatalf("Esc in advanced must return to the main dialog, got %+v", st)
 	}
 	// Alt+D reopens with apply-to-all preselected; Tab jumps between groups, Space toggles the checkbox.
-	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt))
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt))
 	if !h.model.ConflictDialog.AdvAll {
 		t.Fatal("apply-to-all must be checked by default")
 	}
 	// Row 0: Right from Ask moves to Overwrite; Space selects it.
 	key(tcell.KeyRight)
-	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if got := h.model.ConflictDialog.Rules.Time[jobs.TimeDestNewer]; got != jobs.RuleOverwrite {
 		t.Fatalf("Time[newer] = %v, want overwrite", got)
 	}
@@ -218,11 +218,11 @@ func TestBlockerDialogAdvancedFlow(t *testing.T) {
 	if h.model.ConflictDialog.AdvFocus != dialog.ConflictApplyAll {
 		t.Fatalf("focus = %q, want apply-to-all checkbox", h.model.ConflictDialog.AdvFocus)
 	}
-	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if h.model.ConflictDialog.AdvAll {
 		t.Fatal("Space on the checkbox must clear apply-to-all")
 	}
-	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if !h.model.ConflictDialog.AdvAll {
 		t.Fatal("Space on the checkbox must set apply-to-all")
 	}

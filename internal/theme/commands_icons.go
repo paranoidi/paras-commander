@@ -1,7 +1,7 @@
 package theme
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 const IconKeyCommandsCommand = "commands.command"

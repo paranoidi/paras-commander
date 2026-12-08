@@ -3,7 +3,7 @@ package keymap
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -17,12 +17,12 @@ func TestCtrlQTerminalEncodings(t *testing.T) {
 		name string
 		ev   *tcell.EventKey
 	}{
-		{"KeyCtrlQ", tcell.NewEventKey(tcell.KeyCtrlQ, 0, tcell.ModNone)},
-		{"Rune0x11 no mod", tcell.NewEventKey(tcell.KeyRune, 0x11, tcell.ModNone)},
-		{"Rune0x11 modctrl", tcell.NewEventKey(tcell.KeyRune, 0x11, tcell.ModCtrl)},
-		{"Rune q modctrl", tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModCtrl)},
-		{"Key17 no mod", tcell.NewEventKey(tcell.Key(17), 0, tcell.ModNone)},
-		{"Key17 modctrl", tcell.NewEventKey(tcell.Key(17), 0, tcell.ModCtrl)},
+		{"KeyCtrlQ", tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModNone)},
+		{"Rune0x11 no mod", tcell.NewEventKey(tcell.KeyRune, string(rune(0x11)), tcell.ModNone)},
+		{"Rune0x11 modctrl", tcell.NewEventKey(tcell.KeyRune, string(rune(0x11)), tcell.ModCtrl)},
+		{"Rune q modctrl", tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModCtrl)},
+		{"Key17 no mod", tcell.NewEventKey(tcell.Key(17), "", tcell.ModNone)},
+		{"Key17 modctrl", tcell.NewEventKey(tcell.Key(17), "", tcell.ModCtrl)},
 	}
 	for _, c := range cases {
 		ev := c.ev

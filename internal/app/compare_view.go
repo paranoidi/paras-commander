@@ -3,7 +3,7 @@ package app
 import (
 	"path/filepath"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	comparectrl "github.com/paranoidi/paras-commander/internal/apphandler/compare"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/keymap"

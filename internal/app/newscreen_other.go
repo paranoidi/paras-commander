@@ -2,7 +2,9 @@
 
 package app
 
-import "github.com/gdamore/tcell/v2"
+import "github.com/gdamore/tcell/v3"
 
 // newTerminalScreen is tcell.NewScreen; the ESC N / ESC O rewrite (altshift_tty.go) is only wired up on unix ttys.
-func newTerminalScreen() (tcell.Screen, error) { return tcell.NewScreen() }
+func newTerminalScreen() (tcell.Screen, error) {
+	return tcell.NewScreen(tcell.OptKeyboardProtocol(tcell.LegacyKeyboard))
+}

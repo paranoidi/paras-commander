@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -52,7 +52,7 @@ func moveOtherPanel(t *testing.T, a *App, screen tcell.Screen, dir string) {
 
 func runMenuKey(a *App, key rune) {
 	a.openUserMenu()
-	a.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, key, tcell.ModNone))
+	a.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, string(key), tcell.ModNone))
 }
 
 // scanSources lists the source of every queued fileindex scan job.

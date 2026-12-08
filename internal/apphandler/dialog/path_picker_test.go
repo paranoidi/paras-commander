@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -124,7 +124,7 @@ func TestPathPickerAllOpensFromStarKeys(t *testing.T) {
 				Destination: uidialog.FileDialogField{Value: "x"},
 			}
 
-			h.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+			h.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 			st := &h.model.PathPicker
 			if !st.Open || st.Purpose != uidialog.PathPickerPurposeApplyTransferDestination {
 				t.Fatalf("picker open=%v purpose=%v", st.Open, st.Purpose)
@@ -148,7 +148,7 @@ func TestPathPickerAllOpensFromStarKeys(t *testing.T) {
 				t.Errorf("harbor appears %d times, want 1: %+v", paths[harbor], st.Items)
 			}
 
-			h.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+			h.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 			if h.model.PathPicker.Open {
 				t.Fatal("picker should close on Enter")
 			}
@@ -170,7 +170,7 @@ func TestPathPickerKeepsRemotePath(t *testing.T) {
 		Destination: uidialog.FileDialogField{Value: "x"},
 	}
 	h.OpenPathPickerForTransfer(pathPickerListHistory)
-	h.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if got := h.model.TransferDialog.Destination.Value; got != remote {
 		t.Fatalf("destination = %q, want %q", got, remote)
 	}

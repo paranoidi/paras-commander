@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -33,7 +33,7 @@ func startKeyTestProbing(t *testing.T, app *App) {
 }
 
 func probeKey(app *App, key tcell.Key, r rune, mod tcell.ModMask) (quit bool) {
-	quit, _ = app.handleKey(tcell.NewEventKey(key, r, mod))
+	quit, _ = app.handleKey(tcell.NewEventKey(key, string(r), mod))
 	return quit
 }
 
@@ -43,7 +43,7 @@ func TestKeyTestOpensOnButtonsAndTestStartsProbing(t *testing.T) {
 	if st.Phase != dialog.KeyTestIdle || app.keyTestCapturing() {
 		t.Fatalf("open phase %v, want idle buttons", st.Phase)
 	}
-	d, _ := app.activeDialog(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	d, _ := app.activeDialog(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if d.buttons.none() {
 		t.Fatal("Esc must close the idle dialog")
 	}
@@ -224,7 +224,7 @@ func TestKeyTestSummaryTestAgainAndClose(t *testing.T) {
 func TestKeyTestNoButtonsWhileProbing(t *testing.T) {
 	app := openKeyTestApp(t)
 	startKeyTestProbing(t, app)
-	d, ok := app.activeDialog(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	d, ok := app.activeDialog(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !ok {
 		t.Fatal("no active dialog")
 	}

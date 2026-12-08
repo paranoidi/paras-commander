@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -79,7 +79,7 @@ func TestDrawFilterDialogGrid(t *testing.T) {
 // patternStep presses key with focus on from and returns where focus lands.
 func patternStep(spec dlg.Spec, from dlg.ID, key tcell.Key) dlg.ID {
 	focus := from
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(key, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(key, "", tcell.ModNone))
 	return focus
 }
 
@@ -154,7 +154,7 @@ func TestFilterClearButtonWhileFilterActive(t *testing.T) {
 		t.Fatalf("Cancel right = %q, want Clear", got)
 	}
 	focus := PatternInput
-	ev, ok := dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	ev, ok := dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	if !ok || ev.ID != PatternClearButton {
 		t.Fatalf("Alt+F = %+v %v, want the Clear button", ev, ok)
 	}
@@ -198,7 +198,7 @@ func TestFilterDisabledTypes(t *testing.T) {
 		t.Errorf("Tab from the radios = %q, want the pattern (types are skipped)", got)
 	}
 	focus := PatternInput
-	if ev, ok := dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRune, 'v', tcell.ModAlt)); ok || ev.ID != "" {
+	if ev, ok := dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRune, "v", tcell.ModAlt)); ok || ev.ID != "" {
 		t.Errorf("Alt+V on a disabled type = (%q,%v), want unhandled", ev.ID, ok)
 	}
 	if st.Apply(dlg.Event{ID: PatternTypeID(FilterTypeVideos)}) || st.Types[FilterTypeVideos] {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -32,7 +32,7 @@ func TestPreviewReadsTheFileOfAnIndexRow(t *testing.T) {
 			if !a.focusedPanel().SelectVisibleEntry(sel) {
 				t.Fatalf("no row %q", sel)
 			}
-			a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+			a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 			drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 				st := a.model.FullscreenFilePreview
 				return st.Open && st.Phase == ui.FilePreviewPhaseDone
@@ -45,7 +45,7 @@ func TestPreviewReadsTheFileOfAnIndexRow(t *testing.T) {
 			if !strings.HasPrefix(st.ListedPath(), "fileindex") {
 				t.Fatalf("a delete would act on %q, want the index record", st.ListedPath())
 			}
-			a.handleKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+			a.handleKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 			fd := a.model.FileDialog
 			if !fd.Open || len(fd.DeleteEntries) != 1 || fd.DeleteEntries[0].Path != st.ListedPath() || !strings.Contains(fd.Note, "fileindex only") {
 				t.Fatalf("delete dialog = %+v", fd)

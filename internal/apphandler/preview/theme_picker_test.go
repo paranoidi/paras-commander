@@ -3,7 +3,7 @@ package preview
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -73,7 +73,7 @@ func TestPreviewStylePickerDebounceDefersRefreshUntilFlush(t *testing.T) {
 
 	genAfterOpen := h.previewRunGenFor(previewTargetFullscreen).Load()
 	styleAfterOpen := fh.cfg.Preview.Style
-	h.handleFilePreviewThemePickerKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	h.handleFilePreviewThemePickerKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 
 	if h.previewRunGenFor(previewTargetFullscreen).Load() != genAfterOpen {
 		t.Fatal("debounced style change should not start preview immediately")

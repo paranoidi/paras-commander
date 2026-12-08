@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -14,7 +14,7 @@ func TestRenderFindDialogUpdateDoesNotCoverGroupSelect(t *testing.T) {
 	app := newFindDialogTestApp(t)
 	screen := app.screen
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone)); quit {
 		t.Fatal("F6 quit")
 	}
 	if !app.model.FindDialog.Open || !app.model.GroupSelect.Open {

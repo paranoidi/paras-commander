@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ops"
 )
 
@@ -16,9 +16,9 @@ func TestHandleElevateDialogKeyAnswersWaiter(t *testing.T) {
 	app.elevate.wait = &elevateWait{id: 1, reply: reply}
 
 	for _, r := range "heron" {
-		app.handleElevateDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleElevateDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.handleElevateDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleElevateDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	select {
 	case ans := <-reply:
@@ -42,7 +42,7 @@ func TestHandleElevateDialogAltShortcuts(t *testing.T) {
 		app.applyElevateOpen(elevateOpenPayload{req: ops.PermissionRequest{Op: "rename", Path: "/srv/otter"}})
 		reply := make(chan ops.PermissionAnswer, 1)
 		app.elevate.wait = &elevateWait{id: 1, reply: reply}
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, tc.r, tcell.ModAlt))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(tc.r), tcell.ModAlt))
 		if ans := <-reply; ans.Decision != tc.want {
 			t.Fatalf("Alt+%c: decision = %v, want %v", tc.r, ans.Decision, tc.want)
 		}

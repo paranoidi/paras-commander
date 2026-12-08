@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -204,13 +204,13 @@ func TestJobsViewLeftInConflictPanelNavigatesButtonsNotClose(t *testing.T) {
 	}
 
 	// Move focus right among conflict buttons.
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if model.JobsView.ConflictButtonFocus != 1 {
 		t.Fatalf("ConflictButtonFocus = %d, want 1 after Right", model.JobsView.ConflictButtonFocus)
 	}
 	// Match Size -> Skip across button rows.
 	model.JobsView.ConflictButtonFocus = 2
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if model.JobsView.ConflictButtonFocus != 3 {
 		t.Fatalf("ConflictButtonFocus = %d, want 3 after Right from Match Size", model.JobsView.ConflictButtonFocus)
 	}
@@ -219,7 +219,7 @@ func TestJobsViewLeftInConflictPanelNavigatesButtonsNotClose(t *testing.T) {
 	}
 
 	// Left navigates buttons; it must not close the jobs view while conflict UI is focused.
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if model.ViewMode != ui.ViewJobs {
 		t.Fatal("jobs view closed after Left in conflict panel")
 	}
@@ -289,7 +289,7 @@ func TestJobsViewBlockerPaneFocusedSkipsViMotion(t *testing.T) {
 	}
 
 	before := model.JobsView.ConflictButtonFocus
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 	if model.JobsView.ConflictButtonFocus != before {
 		t.Fatalf("'h' with blocker pane focused must not move ConflictButtonFocus: got %d, want %d", model.JobsView.ConflictButtonFocus, before)
 	}
@@ -351,7 +351,7 @@ func TestJobsViewColonKeyTogglesLeaderMenu(t *testing.T) {
 	})
 	h.OpenJobsView()
 
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !host.toggled {
 		t.Fatal("expected ToggleLeaderMenu to be called for :")
 	}
@@ -683,19 +683,19 @@ func newMaximizeTestHandler(t *testing.T) (*Handler, *ui.Model, *jobs.State) {
 func TestJobsViewEnterMaximizesOperationsAndKeysRestore(t *testing.T) {
 	t.Parallel()
 	keys := map[string]*tcell.EventKey{
-		"esc":   tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone),
-		"enter": tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone),
-		"left":  tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone),
+		"esc":   tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone),
+		"enter": tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone),
+		"left":  tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone),
 	}
 	for name, ev := range keys {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			h, model, _ := newMaximizeTestHandler(t)
-			h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+			h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 			if !model.JobsView.Maximized {
 				t.Fatal("Enter on Operations pane did not maximize")
 			}
-			h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+			h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 			if !model.JobsView.Maximized || model.JobsView.FocusPane != 2 {
 				t.Fatal("Tab must be swallowed while maximized")
 			}
@@ -713,9 +713,9 @@ func TestJobsViewEnterMaximizesOperationsAndKeysRestore(t *testing.T) {
 func TestJobsViewMaximizedOperationsTypesIntoFilter(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	for _, r := range "quill" {
-		h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if !model.JobsView.Maximized {
 		t.Fatal("typing restored the maximized pane")
@@ -723,11 +723,11 @@ func TestJobsViewMaximizedOperationsTypesIntoFilter(t *testing.T) {
 	if got := model.JobsView.OpsFilter.Query; got != "quill" {
 		t.Fatalf("query = %q, want quill", got)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if model.JobsView.OpsFilter.Query != "" || !model.JobsView.Maximized {
 		t.Fatalf("first Esc must close the filter only: query %q, maximized %v", model.JobsView.OpsFilter.Query, model.JobsView.Maximized)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if model.JobsView.Maximized {
 		t.Fatal("second Esc did not restore the layout")
 	}
@@ -737,7 +737,7 @@ func TestJobsViewEnterOnListPaneDoesNotMaximize(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
 	model.JobsView.FocusPane = 0
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if model.JobsView.Maximized {
 		t.Fatal("Enter on list pane maximized")
 	}
@@ -757,7 +757,7 @@ func TestJobsViewEnterOnBlockerPaneStillSubmits(t *testing.T) {
 		t.Fatalf("FocusPane = %d, want blocker pane", model.JobsView.FocusPane)
 	}
 	model.JobsView.ConflictButtonFocus = 1
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if model.JobsView.Maximized {
 		t.Fatal("Enter on blocker pane maximized")
 	}
@@ -874,7 +874,7 @@ func TestRefreshOpsWindowReadsSpilledRowsAsync(t *testing.T) {
 	if got := model.JobsOpsWindow.Rows[0]; got.Pending || got.Op.Label != "pebble-4999.txt" {
 		t.Fatalf("newest row = %+v, want it read from memory", got)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	h.RefreshOpsWindow()
 	if win := model.JobsOpsWindow; opsWindowPending(win) || win.Scroll != 0 {
 		t.Fatalf("scrolling must keep the shown rows until the spill read lands: %+v", win)
@@ -919,7 +919,7 @@ func TestOpsSpillReadsFollowKeyRepeatDebounce(t *testing.T) {
 	h, model, log := spilledOpsHandler(t, 60)
 	h.RefreshOpsWindow()
 	h.ops.lastFetch = time.Now()
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	h.RefreshOpsWindow()
 	start := model.JobsView.OpsScroll
 	if h.ops.fetchRunning {
@@ -951,16 +951,16 @@ func TestJobsViewOperationsHomeEndScroll(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
 	fillOperations(t, h, 60)
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	if model.JobsView.OpsScroll == 0 {
 		t.Fatal("End did not scroll Operations to the bottom")
 	}
 	end := model.JobsView.OpsScroll
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if model.JobsView.OpsScroll != end {
 		t.Fatalf("Down past the bottom moved scroll %d -> %d", end, model.JobsView.OpsScroll)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
 	if model.JobsView.OpsScroll != 0 {
 		t.Fatalf("Home left scroll at %d", model.JobsView.OpsScroll)
 	}
@@ -978,7 +978,7 @@ func TestOperationsScrolledViewportStaysWhileRowsArrive(t *testing.T) {
 		t.Fatalf("top row = %q, want the newest record", top)
 	}
 	for range 3 {
-		h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	}
 	top := model.JobsOpsWindow.Rows[0].Op.Label
 	h.refreshOpsWindow(true)
@@ -993,14 +993,14 @@ func TestOperationsScrolledViewportStaysWhileRowsArrive(t *testing.T) {
 		t.Fatalf("after appends: top row %q, scroll %d; want pebble-56.txt at 5", got, model.JobsView.OpsScroll)
 	}
 
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
 	log.Append(oplog.Record{Result: oplog.Done, Label: "pebble-62.txt"})
 	h.refreshOpsWindow(true)
 	if got := model.JobsOpsWindow.Rows[0].Op.Label; got != "pebble-62.txt" {
 		t.Fatalf("at the newest edge: top row %q, want the new record", got)
 	}
 
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone))
 	model.JobsView.FocusPane = 0
 	h.refreshOpsWindow(false)
 	if model.JobsView.OpsScroll != 0 {
@@ -1015,15 +1015,15 @@ func TestOperationsNewestLastKeys(t *testing.T) {
 	h, model, _ := newMaximizeTestHandler(t)
 	model.JobsOpsNewestLast = true
 	fillOperations(t, h, 60)
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone))
 	if model.JobsView.OpsScroll != 1 {
 		t.Fatalf("Up: scroll = %d, want 1", model.JobsView.OpsScroll)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
 	if model.JobsView.OpsScroll == 1 || model.JobsView.OpsScroll == 0 {
 		t.Fatalf("Home: scroll = %d, want the oldest rows", model.JobsView.OpsScroll)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	if model.JobsView.OpsScroll != 0 {
 		t.Fatalf("End: scroll = %d, want 0", model.JobsView.OpsScroll)
 	}
@@ -1032,21 +1032,21 @@ func TestOperationsNewestLastKeys(t *testing.T) {
 func TestJobsViewOperationsFuzzyFilterKeys(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
-	rn := func(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone) }
+	rn := func(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone) }
 	h.HandleJobsViewKey(rn('q')) // q types while the filter is closed too (unbound in [jobs])
 	h.HandleJobsViewKey(rn('u'))
 	if q := model.JobsView.OpsFilter.Query; q != "qu" {
 		t.Fatalf("query = %q, want qu", q)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if q := model.JobsView.OpsFilter.Query; q != "q" {
 		t.Fatalf("query after Backspace = %q, want q", q)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if model.JobsView.OpsFilter.Query != "" || model.ViewMode != ui.ViewJobs {
 		t.Fatalf("first Esc: query %q, view %v; want the filter cleared and the view open", model.JobsView.OpsFilter.Query, model.ViewMode)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if model.ViewMode == ui.ViewJobs {
 		t.Fatal("second Esc did not close the jobs view")
 	}
@@ -1056,7 +1056,7 @@ func TestJobsViewTypingOnListPaneDoesNotFilter(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
 	model.JobsView.FocusPane = 0
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'w', tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "w", tcell.ModNone))
 	if model.JobsView.OpsFilter.Query != "" {
 		t.Fatalf("query = %q, want typing ignored on the list pane", model.JobsView.OpsFilter.Query)
 	}
@@ -1065,17 +1065,17 @@ func TestJobsViewTypingOnListPaneDoesNotFilter(t *testing.T) {
 func TestJobsViewResultFilterDialogAndReset(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if !model.JobsResultFilterDialog.Open || model.JobsResultFilterDialog.Filter != dialog.JobResultAll {
 		t.Fatalf("F3 dialog = %+v, want open on All", model.JobsResultFilterDialog)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt)) // untick Success
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt)) // untick Success
 	h.ResultFilterDialogOK()
 	if model.JobsResultFilterDialog.Open || model.JobsView.OpsResultShown() != dialog.JobResultFailed|dialog.JobResultSkipped {
 		t.Fatalf("after OK shown = %v, want Failed + Skipped", model.JobsView.OpsResultShown())
 	}
 	model.JobsView.OpsFilter.Query = "lantern"
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModShift))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModShift))
 	if model.JobsView.OpsResultShown() != dialog.JobResultAll || model.JobsView.OpsFilter.Query != "" {
 		t.Fatalf("reset left shown=%v query=%q", model.JobsView.OpsResultShown(), model.JobsView.OpsFilter.Query)
 	}
@@ -1103,7 +1103,7 @@ func TestJobsViewExpandSourcesFiltersOperations(t *testing.T) {
 	model.JobsView.FocusPane = 0
 	model.JobsView.Selected = idx
 
-	key := func(k tcell.Key, mod tcell.ModMask) { h.HandleJobsViewKey(tcell.NewEventKey(k, 0, mod)) }
+	key := func(k tcell.Key, mod tcell.ModMask) { h.HandleJobsViewKey(tcell.NewEventKey(k, "", mod)) }
 	key(tcell.KeyRight, tcell.ModCtrl)
 	if !model.JobsView.Expanded["multi"] {
 		t.Fatal("jobs.expand did not expand the selected job")
@@ -1153,7 +1153,7 @@ func TestJobsListCopiesSourceDataOnlyWhenExpanded(t *testing.T) {
 		t.Fatalf("collapsed entry carries source data: %+v %+v", e.SourceStats, e.SourcePhases)
 	}
 	model.JobsView.FocusPane, model.JobsView.Selected = 0, idx
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModCtrl))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModCtrl))
 	if e := model.JobsList[idx]; len(e.SourceStats) != 2 || len(e.SourcePhases) != 2 {
 		t.Fatalf("expanded entry source data: %+v %+v", e.SourceStats, e.SourcePhases)
 	}
@@ -1175,7 +1175,7 @@ func TestJobsAltArrowsDoNothing(t *testing.T) {
 	model.JobsView.FocusPane, model.JobsView.Selected = 0, idx
 	view := model.ViewMode
 	for _, k := range []tcell.Key{tcell.KeyRight, tcell.KeyLeft} {
-		h.HandleJobsViewKey(tcell.NewEventKey(k, 0, tcell.ModAlt))
+		h.HandleJobsViewKey(tcell.NewEventKey(k, "", tcell.ModAlt))
 	}
 	if model.JobsView.Expanded["thicket"] || model.ViewMode != view {
 		t.Fatalf("Alt arrows acted: expanded=%v view=%v", model.JobsView.Expanded["thicket"], model.ViewMode)
@@ -1183,7 +1183,7 @@ func TestJobsAltArrowsDoNothing(t *testing.T) {
 	order, _ := h.jobsPaneLayout()
 	model.JobsView.FocusPane = slices.Index(order, ui.JobsPaneOperations)
 	model.JobsView.Maximized = true
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt))
 	if !model.JobsView.Maximized {
 		t.Fatal("Alt+Left restored the maximized pane")
 	}
@@ -1231,7 +1231,7 @@ func TestJobsViewCtrlSpaceTogglesOperationsAtBottom(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
 	_, side := h.jobsPaneLayout()
-	ctrlSpace := tcell.NewEventKey(tcell.KeyCtrlSpace, 0, tcell.ModCtrl)
+	ctrlSpace := tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModCtrl)
 	h.HandleJobsViewKey(ctrlSpace)
 	if !model.JobsOpsBottom {
 		t.Fatal("Ctrl-Space did not move Operations to the bottom")
@@ -1277,7 +1277,7 @@ func TestJobsMessagesPaneCursorAndCopy(t *testing.T) {
 	if contentH >= len(warns) {
 		t.Skipf("pane shows all %d warnings; cannot test scroll", len(warns))
 	}
-	key := func(k tcell.Key) { h.HandleJobsViewKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { h.HandleJobsViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 	key(tcell.KeyUp)
 	if model.JobsView.MessagesSelected != 0 {
 		t.Fatalf("Up at top moved to %d", model.JobsView.MessagesSelected)
@@ -1355,7 +1355,7 @@ func TestJobsViewEnterMaximizesMessagesPane(t *testing.T) {
 		t.Fatalf("no Messages pane in order %v", order)
 	}
 	model.JobsView.FocusPane = fp
-	key := func(k tcell.Key) { h.HandleJobsViewKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { h.HandleJobsViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 	key(tcell.KeyEnter)
 	if !model.JobsView.Maximized {
 		t.Fatal("Enter on Messages pane did not maximize")
@@ -1369,7 +1369,7 @@ func TestJobsViewEnterMaximizesMessagesPane(t *testing.T) {
 	if st := model.JobsView; st.MessagesScroll != ui.JobsMessagesWrappedScroll(warns, rect, st.MessagesScroll, st.MessagesSelected) {
 		t.Fatalf("scroll %d does not keep the selected message visible", st.MessagesScroll)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 	if !model.JobsView.Maximized || model.JobsView.OpsFilter.Query != "" {
 		t.Fatal("a rune in the maximized Messages pane must be swallowed")
 	}

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -267,7 +267,7 @@ func (a *App) dialogHovers() (dlg.ButtonHover, dlg.Rect) {
 	if !a.mouse.hovers() || !a.mouseGoesToDialog() {
 		return dlg.ButtonHover{}, dlg.Rect{}
 	}
-	d, ok := a.activeDialog(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	d, ok := a.activeDialog(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !ok {
 		return dlg.ButtonHover{}, dlg.Rect{}
 	}

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -101,8 +101,8 @@ func TestApplyWakeBackgroundedAppliesBanner(t *testing.T) {
 }
 
 func TestOutputDialogRunningKeys(t *testing.T) {
-	alt := func(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, tcell.ModAlt) }
-	key := func(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, 0, 0) }
+	alt := func(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModAlt) }
+	key := func(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, "", 0) }
 	press := func(keys ...*tcell.EventKey) func(*Handler) {
 		return func(h *Handler) {
 			for _, k := range keys {
@@ -183,7 +183,7 @@ func pathDialogHandler(t *testing.T, lines []string, paths []dialog.OutputPathMa
 	return h, ph
 }
 
-func runeKey(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, 0) }
+func runeKey(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, string(r), 0) }
 
 func TestOutputDialogPathKeys(t *testing.T) {
 	lines := manyLines(60)

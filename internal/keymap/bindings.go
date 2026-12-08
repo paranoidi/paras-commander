@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 var (
@@ -281,7 +281,7 @@ func FormatChord(ch Chord) string {
 	var b strings.Builder
 	// Ctrl may be encoded in the key type (KeyCtrlA..KeyCtrlZ, KeyCtrlSpace) after
 	// CanonicalChord clears the ModCtrl bit.
-	isCtrlKey := ch.Key == tcell.KeyCtrlSpace || (ch.Key >= tcell.KeyCtrlA && ch.Key <= tcell.KeyCtrlZ)
+	isCtrlKey := ch.Key == tcell.KeyNUL || (ch.Key >= tcell.KeyCtrlA && ch.Key <= tcell.KeyCtrlZ)
 	if ch.Mod&tcell.ModCtrl != 0 || isCtrlKey {
 		b.WriteString("C-")
 	}
@@ -330,7 +330,7 @@ func chordKeyName(ch Chord, isCtrlKey bool) string {
 		}
 		return string(r)
 	}
-	if ch.Key == tcell.KeyCtrlSpace {
+	if ch.Key == tcell.KeyNUL {
 		return "Space"
 	}
 	if isCtrlKey {

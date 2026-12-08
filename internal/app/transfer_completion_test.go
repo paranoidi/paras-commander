@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -49,7 +49,7 @@ func TestTransferDialogCopyPreserveAltAndSpaceShortcuts(t *testing.T) {
 		t.Fatal("expected preserve options from config defaults")
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	if d.PreservePermissions {
 		t.Fatal("Alt+R should toggle preserve permissions off")
 	}
@@ -57,28 +57,28 @@ func TestTransferDialogCopyPreserveAltAndSpaceShortcuts(t *testing.T) {
 		t.Fatal("Alt+T should not affect timestamps yet")
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt))
 	if d.PreserveTimestamps {
 		t.Fatal("Alt+T should toggle preserve timestamps off")
 	}
 
 	// Off a text input a plain letter fires its mnemonic like Alt+letter; Space toggles too.
 	d.Focus = dialog.TransferPerm
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModNone))
 	if !d.PreservePermissions {
 		t.Fatal("plain r on focused permissions row should toggle on")
 	}
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if d.PreservePermissions {
 		t.Fatal("Space on focused permissions row should toggle off")
 	}
 
 	d.Focus = dialog.TransferTimes
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 	if !d.PreserveTimestamps {
 		t.Fatal("plain t on focused timestamps row should toggle on")
 	}
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if d.PreserveTimestamps {
 		t.Fatal("Space on focused timestamps row should toggle off")
 	}
@@ -116,7 +116,7 @@ func TestTransferDialogTabAcceptsFilesystemCompletion(t *testing.T) {
 			t.Fatalf("Completion.Items = %+v, want single foo candidate", d.Destination.Completion.Items)
 		}
 
-		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 		want := filepath.Join(root, "foo") + "/"
 		if d.Destination.Value != want {
 			t.Fatalf("Value = %q want %q", d.Destination.Value, want)
@@ -167,7 +167,7 @@ func TestTransferDialogSinglePrefixCompletionGhostTabAccepts(t *testing.T) {
 	}
 
 	// Tab accepts the ghost suggestion (appending "/" for a directory).
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	want := targetDir + "/"
 	if d.Destination.Value != want {
 		t.Fatalf("Value after Tab = %q, want %q", d.Destination.Value, want)
@@ -177,7 +177,7 @@ func TestTransferDialogSinglePrefixCompletionGhostTabAccepts(t *testing.T) {
 	if c.Open || c.GhostSuffix(d.Destination.Value) != "" {
 		t.Fatalf("after Tab-accept: Open=%v ghost=%q, want neither", c.Open, c.GhostSuffix(d.Destination.Value))
 	}
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if d.Destination.Value != want+"pebble-notes.txt" {
 		t.Fatalf("second Tab: Value = %q, want the sole child accepted", d.Destination.Value)
 	}
@@ -199,7 +199,7 @@ func TestTransferDialogEnterOverGhostTextConfirmsNotAccepts(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	p := app.focusedPanel()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if len(p.SelectedPaths) == 0 {
@@ -220,7 +220,7 @@ func TestTransferDialogEnterOverGhostTextConfirmsNotAccepts(t *testing.T) {
 		t.Fatalf("expected ghost text, got Completion=%+v", d.Destination.Completion)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Open {
 		t.Fatal("Enter over ghost text should confirm and close the dialog, not accept the ghost")
@@ -272,12 +272,12 @@ func TestTransferDialogFuzzyCompletionDropdownDownEnter(t *testing.T) {
 	}
 	secondName := d.Destination.Completion.Items[1].Name
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if d.Destination.Completion.Selected != 1 {
 		t.Fatalf("Selected after Down = %d, want 1", d.Destination.Completion.Selected)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	wantValue := filepath.Join(targetRoot, secondName) + "/"
 	if d.Destination.Value != wantValue {
 		t.Fatalf("Value after Enter = %q want %q", d.Destination.Value, wantValue)
@@ -293,7 +293,7 @@ func TestTransferDialogFuzzyCompletionDropdownDownEnter(t *testing.T) {
 	// so a second Enter must not be swallowed by the completion handler; it falls through to
 	// the dialog's normal Enter handling instead of re-accepting or reopening the dropdown.
 	valueBefore := d.Destination.Value
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if d.Destination.Value != valueBefore {
 		t.Fatalf("second Enter changed Value to %q, want unchanged %q", d.Destination.Value, valueBefore)
 	}
@@ -354,7 +354,7 @@ func TestTransferDialogTypedSinglePrefixPaintsGhost(t *testing.T) {
 	app.dialogCtrl.OpenCopyDialog()
 	typed := filepath.Join(root, "velvet-co")
 	for _, r := range typed {
-		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	app.render()
 

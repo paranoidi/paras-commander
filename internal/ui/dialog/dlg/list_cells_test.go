@@ -3,7 +3,7 @@ package dlg
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // cellList is a two-column grid of three rows whose last row holds one cell.
@@ -24,7 +24,7 @@ func TestCellListKeys(t *testing.T) {
 	focus := ID("grid")
 	press := func(k tcell.Key) Event {
 		t.Helper()
-		e, ok := HandleKey(spec, &focus, tcell.NewEventKey(k, 0, tcell.ModNone))
+		e, ok := HandleKey(spec, &focus, tcell.NewEventKey(k, "", tcell.ModNone))
 		if !ok {
 			t.Fatalf("key %v not handled", k)
 		}
@@ -57,7 +57,7 @@ func TestCellListLeavesAtItsEnds(t *testing.T) {
 	press := func(k tcell.Key) ID {
 		t.Helper()
 		focus := ID("grid")
-		if _, ok := HandleKey(spec, &focus, tcell.NewEventKey(k, 0, tcell.ModNone)); !ok {
+		if _, ok := HandleKey(spec, &focus, tcell.NewEventKey(k, "", tcell.ModNone)); !ok {
 			t.Fatalf("key %v not handled", k)
 		}
 		return focus

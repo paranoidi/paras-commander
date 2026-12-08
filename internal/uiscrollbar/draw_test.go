@@ -4,7 +4,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 
@@ -25,7 +26,7 @@ func TestDraw_thumbOnBorder(t *testing.T) {
 		t.Fatal("expected metrics")
 	}
 	styles := theme.Default()
-	frame := styles.PanelActiveFrame.Background(tcell.ColorFuchsia)
+	frame := styles.PanelActiveFrame.Background(color.Fuchsia)
 	Draw(DrawParams{
 		Screen:     screen,
 		X:          x,
@@ -45,8 +46,8 @@ func TestDraw_thumbOnBorder(t *testing.T) {
 	if gotR != wantThumb {
 		t.Fatalf("thumb cell = %q, want %q", got, string(wantThumb))
 	}
-	if _, bg, _ := tcellshim.StyleParts(thumbStyle); bg != tcell.ColorFuchsia {
-		t.Fatalf("thumb bg = %v, want rail bg %v", bg, tcell.ColorFuchsia)
+	if _, bg, _ := tcellshim.StyleParts(thumbStyle); bg != color.Fuchsia {
+		t.Fatalf("thumb bg = %v, want rail bg %v", bg, color.Fuchsia)
 	}
 	trackRow := listTop
 	if trackRow == thumbRow && visible > 1 {
@@ -57,8 +58,8 @@ func TestDraw_thumbOnBorder(t *testing.T) {
 	if gotR != '│' {
 		t.Fatalf("track cell at %d = %q, want │", trackRow, got)
 	}
-	if _, bg, _ := tcellshim.StyleParts(trackStyle); bg != tcell.ColorFuchsia {
-		t.Fatalf("track bg = %v, want rail bg %v", bg, tcell.ColorFuchsia)
+	if _, bg, _ := tcellshim.StyleParts(trackStyle); bg != color.Fuchsia {
+		t.Fatalf("track bg = %v, want rail bg %v", bg, color.Fuchsia)
 	}
 }
 
@@ -124,18 +125,18 @@ func TestDraw_markedRowThumb(t *testing.T) {
 	t.Parallel()
 	screen := tcelltest.NewScreen(t, 80, 25)
 	m, _ := ComputeMetrics(50, 5, 0) // thumb at row 0
-	frame := tcell.StyleDefault.Background(tcell.ColorFuchsia)
+	frame := tcell.StyleDefault.Background(color.Fuchsia)
 	th := theme.Default()
 	Draw(DrawParams{
 		Screen: screen, X: 3, ListTopY: 0, Visible: 5, Metrics: m, Style: StyleThumb,
 		FrameStyle: frame, Theme: th,
-		Marks: []bool{false, false, true}, MarkStyle: tcell.StyleDefault.Foreground(tcell.ColorRed),
+		Marks: []bool{false, false, true}, MarkStyle: tcell.StyleDefault.Foreground(color.Red),
 	})
 	cell, st, _ := screen.Get(3, 2)
 	if r, _ := utf8.DecodeRuneInString(cell); r != th.IconScrollbarMatch() {
 		t.Fatalf("marked row glyph = %q", cell)
 	}
-	if fg, bg, _ := tcellshim.StyleParts(st); fg != tcell.ColorRed || bg != tcell.ColorFuchsia {
+	if fg, bg, _ := tcellshim.StyleParts(st); fg != color.Red || bg != color.Fuchsia {
 		t.Fatalf("marked row fg/bg = %v/%v", fg, bg)
 	}
 }

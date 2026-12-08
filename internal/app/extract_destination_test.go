@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -46,11 +46,11 @@ func TestExtractDestinationShortcutsAndFooter(t *testing.T) {
 		t.Fatalf("footer = %+v, want Path hints", keys)
 	}
 	dest := func() string { return app.model.FileDialog.Fields[0].Value }
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if want := dialogctrl.TransferPrefilledDestination(activeDir).Value; dest() != want {
 		t.Fatalf("after Shift+Left destination = %q, want %q", dest(), want)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if want := dialogctrl.TransferPrefilledDestination(inactiveDir).Value; dest() != want {
 		t.Fatalf("after Shift+Right destination = %q, want %q", dest(), want)
 	}
@@ -104,8 +104,8 @@ func TestExtractDestinationShortcutRepaintsTargetFrames(t *testing.T) {
 		}
 	}
 	check("open", false, true)
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	check("Shift+Left", true, false)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	check("Shift+Right", false, true)
 }

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/fileindex/db"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -152,7 +152,7 @@ func TestAutoScanIgnoresOwnMoves(t *testing.T) {
 	}
 	app.dispatch(keymap.ActionFileMkdir)
 	for _, r := range filepath.Base(sub) {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	app.model.FileDialog.MkdirAction = dialog.MkdirActionCreateMoveSelect
 	app.dialogCtrl.ExecuteFileDialog()

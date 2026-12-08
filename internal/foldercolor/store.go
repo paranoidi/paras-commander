@@ -15,7 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // GVfs keeps one metadata database per tree: "home" ($HOME, paths relative to it), "uuid-*" /

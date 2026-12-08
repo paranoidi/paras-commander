@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -26,7 +26,7 @@ func TestDevMenuShowInfoToast(t *testing.T) {
 	if !app.openMenuByShortcut('v') {
 		t.Fatal("expected Dev menu shortcut to open pulldown")
 	}
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModNone))
 	if quit {
 		t.Fatal("Show info must not quit")
 	}

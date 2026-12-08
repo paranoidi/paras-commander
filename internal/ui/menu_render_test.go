@@ -6,7 +6,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -22,7 +23,7 @@ func TestDrawMenuBarJobsGapOnlyIgnoresStaleLayoutInFullscreenPreview(t *testing.
 	t.Parallel()
 	const width = 80
 	screen := tcelltest.NewScreen(t, width, 24)
-	sentinel := tcell.StyleDefault.Foreground(tcell.ColorFuchsia)
+	sentinel := tcell.StyleDefault.Foreground(color.Fuchsia)
 	for x := 0; x < width; x++ {
 		screen.SetContent(x, 0, '#', nil, sentinel)
 	}
@@ -54,7 +55,7 @@ func TestDrawMenuBarSpinnerOnlyIgnoresStaleLayoutInFullscreenPreview(t *testing.
 	t.Parallel()
 	const width = 80
 	screen := tcelltest.NewScreen(t, width, 24)
-	sentinel := tcell.StyleDefault.Foreground(tcell.ColorFuchsia)
+	sentinel := tcell.StyleDefault.Foreground(color.Fuchsia)
 	for x := 0; x < width; x++ {
 		screen.SetContent(x, 0, '#', nil, sentinel)
 	}
@@ -100,7 +101,7 @@ func TestDrawMenuBarStatusCommandsHoverUsesMenuBarSelected(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 40, 1)
 	styles := theme.Default()
 	segs := []StatusCommandSegment{
-		{Text: "0.52", Style: styles.MenuStatus.Foreground(tcell.ColorYellow)},
+		{Text: "0.52", Style: styles.MenuStatus.Foreground(color.Yellow)},
 		{Text: "5.2G", Style: styles.MenuStatus},
 	}
 	w := StatusCommandWidth(segs)
@@ -118,7 +119,7 @@ func TestDrawMenuBarStatusCommandsMatchesWidth(t *testing.T) {
 	t.Parallel()
 	screen := tcelltest.NewScreen(t, 40, 1)
 	styles := theme.Default()
-	colored := styles.MenuStatus.Foreground(tcell.ColorYellow)
+	colored := styles.MenuStatus.Foreground(color.Yellow)
 	segs := []StatusCommandSegment{{Text: "0.52 0.48", Style: styles.MenuStatus}, {Text: "5.2G/31G", Style: colored}}
 	w := StatusCommandWidth(segs)
 	if want := utf8.RuneCountInString(" 0.52 0.48 · 5.2G/31G "); w != want {

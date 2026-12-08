@@ -3,17 +3,18 @@ package theme
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestCutMarkStyleSwapsAnsiShades(t *testing.T) {
 	for _, tc := range []struct{ in, want tcell.Color }{
-		{tcell.ColorNavy, tcell.ColorBlue}, // blue -> bright_blue
-		{tcell.ColorBlue, tcell.ColorNavy}, // bright_blue -> blue
-		{tcell.ColorBlack, tcell.PaletteColor(8)},
-		{tcell.ColorWhite, tcell.ColorSilver},
+		{color.Navy, color.Blue}, // blue -> bright_blue
+		{color.Blue, color.Navy}, // bright_blue -> blue
+		{color.Black, tcell.PaletteColor(8)},
+		{color.White, color.Silver},
 	} {
 		fg, _, _ := tcellshim.StyleParts(CutMarkStyle(tcell.StyleDefault.Foreground(tc.in)))
 		if fg != tc.want {
@@ -24,9 +25,9 @@ func TestCutMarkStyleSwapsAnsiShades(t *testing.T) {
 
 func TestCutMarkStyleBoldAnsiDropsToNormalIntensity(t *testing.T) {
 	// Bold blue already shows as bright blue on bold-is-bright terminals.
-	for _, in := range []tcell.Color{tcell.ColorNavy, tcell.ColorBlue} {
+	for _, in := range []tcell.Color{color.Navy, color.Blue} {
 		fg, _, attrs := tcellshim.StyleParts(CutMarkStyle(tcell.StyleDefault.Foreground(in).Bold(true)))
-		if fg != tcell.ColorNavy || attrs&tcell.AttrBold != 0 {
+		if fg != color.Navy || attrs&tcell.AttrBold != 0 {
 			t.Fatalf("bold %v -> %v bold=%v, want navy without bold", in, fg, attrs&tcell.AttrBold != 0)
 		}
 	}

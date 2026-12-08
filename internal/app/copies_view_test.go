@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -41,7 +41,7 @@ func openCopiesFor(t *testing.T, a *App, screen tcell.Screen, panelDir string) {
 }
 
 func copiesKey(a *App, k tcell.Key, r rune, mod tcell.ModMask) {
-	a.handleKey(tcell.NewEventKey(k, r, mod))
+	a.handleKey(tcell.NewEventKey(k, string(r), mod))
 	a.reconcileAfterEvent()
 }
 
@@ -152,7 +152,7 @@ func TestCopiesViewPanelActsAsFileList(t *testing.T) {
 	// Quick filter.
 	a.dispatch(keymap.ActionPanelFilterOpen)
 	for _, r := range "harb" {
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if p.Filter.Query != "harb" {
 		t.Fatalf("panel filter = %+v", p.Filter)
@@ -301,7 +301,7 @@ func TestCopiesViewOpensCopyInBrowserPanel(t *testing.T) {
 		if err := wantPanel.Load(t.TempDir()); err != nil {
 			t.Fatal(err)
 		}
-		a.handleKey(tcell.NewEventKey(key, 0, tcell.ModShift))
+		a.handleKey(tcell.NewEventKey(key, "", tcell.ModShift))
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			e, ok := wantPanel.CurrentEntry()
 			return wantPanel.PathString() == target && !wantPanel.ListingPending && ok && e.Name == "harbor.txt"
@@ -351,11 +351,11 @@ func TestCopiesViewTogglesSplitOrientation(t *testing.T) {
 			width, height := screen.Size()
 			return ui.CopiesRects(a.layoutForTerminalSize(width, height))
 		}
-		copiesKey(a, tcell.KeyCtrlSpace, 0, tcell.ModCtrl)
+		copiesKey(a, tcell.KeyNUL, 0, tcell.ModCtrl)
 		if list, p := rects(); p.Y < list.Y+list.Height || p.X != list.X {
 			t.Fatalf("fromPanel=%v: not stacked: list %+v, panel %+v", fromPanel, list, p)
 		}
-		copiesKey(a, tcell.KeyCtrlSpace, 0, tcell.ModCtrl)
+		copiesKey(a, tcell.KeyNUL, 0, tcell.ModCtrl)
 		if list, p := rects(); p.X < list.X+list.Width || p.Y != list.Y {
 			t.Fatalf("fromPanel=%v: not side by side again: list %+v, panel %+v", fromPanel, list, p)
 		}
@@ -383,7 +383,7 @@ func TestCopiesViewOpensInConfiguredOrientation(t *testing.T) {
 			}
 			openCopiesFor(t, a, screen, filepath.Join(dir, "meadow"))
 			check("at open", want)
-			copiesKey(a, tcell.KeyCtrlSpace, 0, tcell.ModCtrl)
+			copiesKey(a, tcell.KeyNUL, 0, tcell.ModCtrl)
 			check("toggled", flip[want])
 			copiesKey(a, tcell.KeyEsc, 0, tcell.ModNone)
 			if mode == config.OtherCopiesFollow {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -45,8 +45,8 @@ func TestThemeDialogAppliesThemeImmediately(t *testing.T) {
 	})
 
 	app.openThemeDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -100,7 +100,7 @@ func TestThemeDialogNavigatePreviewsWithoutPersist(t *testing.T) {
 	// 45 ms can run out during handleKey's repaint under -race.
 	app.config.UI.KeyRepeatDebounceMS = int(time.Hour / time.Millisecond)
 	app.openThemeDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	defer app.themePreviewDebounce.Invalidate()
 
 	if !app.model.ThemeDialog.Open {
@@ -143,8 +143,8 @@ func TestThemeDialogEscRevertsPreview(t *testing.T) {
 	})
 
 	app.openThemeDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 
 	if app.model.ThemeDialog.Open {
 		t.Fatal("theme dialog open = true, want closed")
@@ -195,7 +195,7 @@ func newFilePreviewThemePickerTestApp(t *testing.T) (*App, config.Paths) {
 
 func TestFilePreviewThemePickerOpensOnF9(t *testing.T) {
 	app, _ := newFilePreviewThemePickerTestApp(t)
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF9, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone))
 	if !app.model.FilePreviewThemePicker.Open {
 		t.Fatal("style picker open = false, want true after F9")
 	}
@@ -206,7 +206,7 @@ func TestFilePreviewThemePickerNavigatePreviewsWithoutPersist(t *testing.T) {
 	initial := app.config.Preview.Style
 	uiTheme := app.config.Theme
 	app.previewCtrl.TryDispatchFileView(keymap.ActionPreviewThemePicker)
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	// Style is debounced: config must not change until flush fires.
 	if app.config.Preview.Style != initial {
 		t.Fatalf("preview style changed to %q before debounce flush, want unchanged", app.config.Preview.Style)
@@ -230,13 +230,13 @@ func TestFilePreviewThemePickerNavigatePreviewsWithoutPersist(t *testing.T) {
 func TestFilePreviewThemePickerEnterClosePersists(t *testing.T) {
 	app, appPaths := newFilePreviewThemePickerTestApp(t)
 	app.previewCtrl.TryDispatchFileView(keymap.ActionPreviewThemePicker)
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	// Read selection from picker state before Enter flushes it.
 	selected := app.previewCtrl.SelectedPreviewStyleName()
 	if selected == "" {
 		t.Fatal("no selection after Down")
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FilePreviewThemePicker.Open {
 		t.Fatal("style picker still open after Enter save")
 	}
@@ -256,13 +256,13 @@ func TestFilePreviewThemePickerEscReverts(t *testing.T) {
 	app, _ := newFilePreviewThemePickerTestApp(t)
 	initial := app.config.Preview.Style
 	app.previewCtrl.TryDispatchFileView(keymap.ActionPreviewThemePicker)
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	// Simulate the debounce firing so the style actually changes before Esc.
 	app.previewCtrl.FlushStylePickerPreviewNow()
 	if app.config.Preview.Style == initial {
 		t.Fatalf("preview style still %q after flush, want new selection", initial)
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FilePreviewThemePicker.Open {
 		t.Fatal("style picker still open after Esc")
 	}
@@ -313,8 +313,8 @@ func TestActiveFooterKeysThemeDialogShowsToggles(t *testing.T) {
 		t.Fatalf("fifth footer key = %+v, want F10", keys[4])
 	}
 	// Each toggle shows its state, and a footer click replays the key.
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone))
 	keys = app.activeFooterKeys()
 	if keys[1].Hint != "Reload off" || app.model.ThemeDialog.Page != 1 {
 		t.Fatalf("after F5 and PgDn: reload hint %q, page %d, want Reload off, page 1", keys[1].Hint, app.model.ThemeDialog.Page)
@@ -373,9 +373,9 @@ func TestThemeDialogAutoReloadToggleReloadsPreviewFromDisk(t *testing.T) {
 	}
 
 	// F5 switches auto reload off, then on again: that reloads at once.
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	writeDiskDefault("#222222")
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey(F5) quit = true, want false")
 	}
@@ -433,9 +433,9 @@ func TestThemeDialogAutoReloadToggleReloadsMenuDropdownAccentFromDisk(t *testing
 		t.Fatalf("initial preview menu.dropdown.accent fg = %v, want %v", fg1, wantFG1)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	writeAccentFG("success_strong")
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey(F5) quit = true, want false")
 	}
@@ -497,8 +497,8 @@ func TestThemePreviewReloadErrorSetsCriticalStatusMessage(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(themesDir, 0700) })
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)) // auto reload off
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)) // on: reloads
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)) // auto reload off
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)) // on: reloads
 	if app.model.MessageDialog.Open {
 		t.Fatal("expected no message dialog after reload error (transient message instead)")
 	}

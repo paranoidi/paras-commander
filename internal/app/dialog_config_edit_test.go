@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/configdoc"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -110,7 +110,7 @@ file = "wc -l"
 		return nil
 	}
 
-	app.metaCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.metaCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	if !strings.Contains(app.model.Message, "updated documentation") {
 		t.Fatalf("Message = %q, want updated documentation notice", app.model.Message)
@@ -153,7 +153,7 @@ file = "wc -c"
 		return os.WriteFile(path, []byte(updated), 0o644)
 	}
 
-	app.metaCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.metaCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	if !app.model.ColumnsDialog.Open {
 		t.Fatal("columns dialog should stay open after F4 edit")
@@ -205,7 +205,7 @@ command = "true"
 		return nil
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	if !strings.Contains(app.model.Message, "updated documentation") {
 		t.Fatalf("Message = %q, want updated documentation notice", app.model.Message)
@@ -247,7 +247,7 @@ command = "true"
 		return os.WriteFile(path, []byte(updated), 0o644)
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("user menu dialog should stay open after F4 edit")
@@ -283,7 +283,7 @@ command = "true"
 		return os.WriteFile(path, []byte("shell_patterns = []\n"), 0o644)
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	assertUserMenuDisabled(t, app)
 	if app.model.MessageUrgency != ui.MessageUrgencyCritical {
@@ -309,7 +309,7 @@ func TestUserMenuDisabledF4RecoversAfterFix(t *testing.T) {
 	app.runExternalEditor = func(_ context.Context, path string, _ bool) error {
 		return os.WriteFile(path, []byte("[lantern]\nkey = \"l\"\ntitle = \"Lantern\"\ncommand = \"true\"\n"), 0o644)
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	st := app.model.LeaderMenu
 	if !st.Open || len(st.Items) != 1 || st.Items[0].Disabled || st.Items[0].Label != "Lantern" {
@@ -341,7 +341,7 @@ file = "wc -l"
 		return os.WriteFile(path, []byte("not valid meta\n"), 0o644)
 	}
 
-	app.metaCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	app.metaCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 
 	if !app.model.ColumnsDialog.Open {
 		t.Fatal("columns dialog should stay open")

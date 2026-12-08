@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
 	"github.com/paranoidi/paras-commander/internal/preview/chromastyles"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
@@ -27,7 +28,7 @@ func TestHighlightCustomLoadedStyle(t *testing.T) {
 		t.Fatalf("LoadFromDir: %v", err)
 	}
 
-	base := tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack)
+	base := tcell.StyleDefault.Foreground(color.White).Background(color.Black)
 	res := chromaformat.Highlight(t.Context(), "package main\n", chromaformat.Options{
 		Path:        "handler.go",
 		StyleName:   "cedar-glow-preview",
@@ -55,7 +56,7 @@ func TestHighlightCustomLoadedStyle(t *testing.T) {
 }
 
 func TestHighlightGoKeywordColored(t *testing.T) {
-	base := tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack)
+	base := tcell.StyleDefault.Foreground(color.White).Background(color.Black)
 	res := chromaformat.Highlight(t.Context(), "package main\n", chromaformat.Options{
 		Path:        "handler.go",
 		StyleName:   "monokai",

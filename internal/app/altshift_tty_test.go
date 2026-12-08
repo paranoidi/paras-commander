@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/vt"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -61,16 +62,28 @@ func TestAltShiftTtyReadOverflow(t *testing.T) {
 	}
 }
 
-// tcellKeyEvents feeds raw to tcell's real input parser and returns the key events it posts.
-func tcellKeyEvents(raw []byte) []*tcell.EventKey {
-	ch := make(chan tcell.Event, 16)
-	ip := tcell.NewInputProcessor(ch)
-	ip.ScanUTF8(raw)
-	time.Sleep(120 * time.Millisecond) // past tcell's 50ms ESC timeout
-	close(ch)
+// tcellKeyEvents sends raw to a real tcell screen over a mock terminal, optionally through altShiftTty
+// (the production wrapper), and returns the key events the screen posts.
+func tcellKeyEvents(t *testing.T, raw []byte, viaAltShift bool) []*tcell.EventKey {
+	t.Helper()
+	mt := vt.NewMockTerm(vt.MockOptSize{X: 40, Y: 5})
+	var tty tcell.Tty = mt
+	if viaAltShift {
+		tty = &altShiftTty{Tty: mt}
+	}
+	s, err := tcell.NewTerminfoScreenFromTty(tty, tcell.OptKeyboardProtocol(tcell.LegacyKeyboard), tcell.OptNegotiation(false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Init(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { go s.Fini() }) // Fini sleeps 50 ms right after Init
+	mt.SendRaw(raw)
+	time.Sleep(200 * time.Millisecond) // past tcell's ESC timeout
 	var out []*tcell.EventKey
-	for ev := range ch {
-		if k, ok := ev.(*tcell.EventKey); ok {
+	for tcellshim.Pending(s) {
+		if k, ok := tcellshim.Poll(s).(*tcell.EventKey); ok {
 			out = append(out, k)
 		}
 	}
@@ -80,7 +93,7 @@ func tcellKeyEvents(raw []byte) []*tcell.EventKey {
 // TestTcellStillDropsBareEscN is the ESC N twin of TestTcellStillDropsBareEscO: it fails once tcell posts
 // Alt+N for ESC N itself (gdamore/tcell#1242), the cue to drop the ESC N rewrite from rewriteAltShift.
 func TestTcellStillDropsBareEscN(t *testing.T) {
-	for _, k := range tcellKeyEvents([]byte("\x1bN")) {
+	for _, k := range tcellKeyEvents(t, []byte("\x1bN"), false) {
 		if k.Key() == tcell.KeyRune && tcellshim.EventRune(k) == 'N' {
 			t.Fatalf("tcell now decodes ESC N as %v itself (gdamore/tcell#1242 fixed?): drop the ESC N rewrite "+
 				"in internal/app/altshift_tty.go and this test", k)
@@ -92,7 +105,7 @@ func TestTcellStillDropsBareEscN(t *testing.T) {
 // bug the Alt+Shift+O workaround exists for, and FAILS once a tcell upgrade fixes it, which is the cue to
 // delete the workaround. See commit c5170a25 "fix(input): deliver Alt+Shift+O outside tmux".
 func TestTcellStillDropsBareEscO(t *testing.T) {
-	if got := tcellKeyEvents([]byte("\x1bO")); len(got) != 0 {
+	if got := tcellKeyEvents(t, []byte("\x1bO"), false); len(got) != 0 {
 		desc := make([]string, len(got))
 		for i, k := range got {
 			desc[i] = fmt.Sprintf("{key=%v rune=%q mod=%v}", k.Key(), tcellshim.EventRune(k), k.Modifiers())
@@ -124,7 +137,7 @@ func TestAltShiftNReachesBinding(t *testing.T) {
 
 func assertRewriteReachesBinding(t *testing.T, raw string, r rune, key string) {
 	t.Helper()
-	got := tcellKeyEvents(rewriteAltShift([]byte(raw)))
+	got := tcellKeyEvents(t, []byte(raw), true)
 	if len(got) != 1 || got[0].Key() != tcell.KeyRune || tcellshim.EventRune(got[0]) != r || got[0].Modifiers()&tcell.ModAlt == 0 {
 		t.Fatalf("rewritten %q decoded to %v, want one Alt+%q key", raw, got, r)
 	}

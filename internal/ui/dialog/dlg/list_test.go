@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -121,8 +121,8 @@ func TestListMotionFocused(t *testing.T) {
 		{"pgup clamps", listItem(30, 2, 0, 6), key(tcell.KeyPgUp), 0, 0},
 		{"home", listItem(30, 20, 15, 6), key(tcell.KeyHome), 0, 0},
 		{"end", listItem(30, 2, 0, 6), key(tcell.KeyEnd), 29, 24},
-		{"ctrl-home", listItem(30, 20, 15, 6), tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModCtrl), 0, 0},
-		{"ctrl-end", listItem(30, 2, 0, 6), tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModCtrl), 29, 24},
+		{"ctrl-home", listItem(30, 20, 15, 6), tcell.NewEventKey(tcell.KeyHome, "", tcell.ModCtrl), 0, 0},
+		{"ctrl-end", listItem(30, 2, 0, 6), tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModCtrl), 29, 24},
 	}
 	for _, c := range cases {
 		focus := ID("hosts")
@@ -242,8 +242,8 @@ func TestInputDrivesList(t *testing.T) {
 		{"up", key(tcell.KeyUp), 4},
 		{"pgdn", key(tcell.KeyPgDn), 10},
 		{"pgup", key(tcell.KeyPgUp), 0},
-		{"ctrl-end", tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModCtrl), 29},
-		{"ctrl-home", tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModCtrl), 0},
+		{"ctrl-end", tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModCtrl), 29},
+		{"ctrl-home", tcell.NewEventKey(tcell.KeyHome, "", tcell.ModCtrl), 0},
 	}
 	for _, c := range cases {
 		ev, ok := HandleKey(spec, &focus, c.k)

@@ -5,7 +5,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 
@@ -432,7 +433,7 @@ func TestDrawDialogFrameTitleForegroundFromDialogTitleWhenSet(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 60, 20)
 
 	th := theme.Default()
-	th.DialogFrame = th.DialogFrame.Foreground(tcell.ColorRed)
+	th.DialogFrame = th.DialogFrame.Foreground(color.Red)
 	rect := Rect{X: 5, Y: 2, Width: 40, Height: 6}
 	titleFg := func() tcell.Color {
 		DrawDialogFrame(screen, rect, "Hi", th)
@@ -442,12 +443,12 @@ func TestDrawDialogFrameTitleForegroundFromDialogTitleWhenSet(t *testing.T) {
 		return fg
 	}
 	th.DialogTitle = th.DialogTitle.Foreground(tcell.ColorDefault)
-	if got := titleFg(); got != tcell.ColorRed {
-		t.Fatalf("unset title fg = %v, want frame fg %v", got, tcell.ColorRed)
+	if got := titleFg(); got != color.Red {
+		t.Fatalf("unset title fg = %v, want frame fg %v", got, color.Red)
 	}
-	th.DialogTitle = th.DialogTitle.Foreground(tcell.ColorBlue)
-	if got := titleFg(); got != tcell.ColorBlue {
-		t.Fatalf("set title fg = %v, want %v", got, tcell.ColorBlue)
+	th.DialogTitle = th.DialogTitle.Foreground(color.Blue)
+	if got := titleFg(); got != color.Blue {
+		t.Fatalf("set title fg = %v, want %v", got, color.Blue)
 	}
 }
 

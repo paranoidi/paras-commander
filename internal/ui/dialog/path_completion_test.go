@@ -3,7 +3,7 @@ package dialog
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
 )
 
@@ -197,7 +197,7 @@ func TestHandlePathCompletionKeyTabSingleItemAccepts(t *testing.T) {
 	c.Set(value, 5, []pathpick.Candidate{{Name: "foo", IsDir: true}})
 	c.Open = false // closed dropdown, but a single candidate is known
 
-	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionAccepted {
 		t.Fatalf("handled=%v outcome=%v, want true,true", handled, outcome)
 	}
@@ -213,7 +213,7 @@ func TestHandlePathCompletionKeyTabMultiItemOpensThenCycles(t *testing.T) {
 	c.Set(value, 5, []pathpick.Candidate{{Name: "foo"}, {Name: "fum"}})
 	c.Open = false
 
-	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionNone {
 		t.Fatalf("first Tab: handled=%v outcome=%v, want true,false (opens, doesn't accept)", handled, outcome)
 	}
@@ -221,7 +221,7 @@ func TestHandlePathCompletionKeyTabMultiItemOpensThenCycles(t *testing.T) {
 		t.Fatalf("expected dropdown open with Selected=0, got Open=%v Selected=%d", c.Open, c.Selected)
 	}
 
-	handled, outcome = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionNone {
 		t.Fatal("second Tab should cycle, not accept")
 	}
@@ -239,7 +239,7 @@ func TestHandlePathCompletionKeyEnterAcceptsAndEscClosesOnly(t *testing.T) {
 		t.Fatal("expected auto-open")
 	}
 
-	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionNone {
 		t.Fatal("Esc should be handled without accepting")
 	}
@@ -251,7 +251,7 @@ func TestHandlePathCompletionKeyEnterAcceptsAndEscClosesOnly(t *testing.T) {
 	}
 
 	// Closed + Enter is NOT handled by the completion dropdown (falls through to the dialog).
-	handled, _ = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, _ = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone), &c, &value, &cursor)
 	if handled {
 		t.Fatal("Enter while closed should not be handled by the completion dropdown")
 	}
@@ -259,7 +259,7 @@ func TestHandlePathCompletionKeyEnterAcceptsAndEscClosesOnly(t *testing.T) {
 	// Re-open and accept via Enter.
 	c.Open = true
 	c.Selected = 1
-	handled, outcome = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionAccepted {
 		t.Fatalf("handled=%v outcome=%v, want true,true", handled, outcome)
 	}
@@ -274,11 +274,11 @@ func TestHandlePathCompletionKeyUpDownMoveWhileOpen(t *testing.T) {
 	cursor := len([]rune(value))
 	c.Set(value, 5, []pathpick.Candidate{{Name: "foo"}, {Name: "fum"}, {Name: "fizz"}})
 
-	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionNone || c.Selected != 1 {
 		t.Fatalf("Down: handled=%v outcome=%v Selected=%d, want true,false,1", handled, outcome, c.Selected)
 	}
-	handled, outcome = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), &c, &value, &cursor)
+	handled, outcome = HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone), &c, &value, &cursor)
 	if !handled || outcome != CompletionNone || c.Selected != 0 {
 		t.Fatalf("Up: handled=%v outcome=%v Selected=%d, want true,false,0", handled, outcome, c.Selected)
 	}
@@ -294,7 +294,7 @@ func TestSetCreateTabFallsThrough(t *testing.T) {
 	value := "/tmp/lantern/"
 	cursor := len([]rune(value))
 	c.SetCreate(value, "/tmp/lantern")
-	if handled, _ := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone), &c, &value, &cursor); handled {
+	if handled, _ := HandlePathCompletionKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone), &c, &value, &cursor); handled {
 		t.Fatal("Tab on the create row must fall through to the form (focus move)")
 	}
 	if c.Open {
@@ -314,7 +314,7 @@ func TestSetCreateOpensAndEnterReportsCreate(t *testing.T) {
 		if c.GhostSuffix(value) != "" {
 			t.Fatal("the create row must not paint ghost text")
 		}
-		handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(key, 0, tcell.ModNone), &c, &value, &cursor)
+		handled, outcome := HandlePathCompletionKey(tcell.NewEventKey(key, "", tcell.ModNone), &c, &value, &cursor)
 		if !handled || outcome != CompletionCreateDir {
 			t.Fatalf("key %v: handled=%v outcome=%v, want true, CompletionCreateDir", key, handled, outcome)
 		}

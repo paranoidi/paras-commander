@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 )
@@ -119,9 +119,9 @@ func TestNavOpenSelectionOverThresholdAsksFirst(t *testing.T) {
 		key  *tcell.EventKey
 		open bool
 	}{
-		{"yes", tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), true},
-		{"no", tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt), false},
-		{"esc", tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone), false},
+		{"yes", tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone), true},
+		{"no", tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModAlt), false},
+		{"esc", tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newSelectedOpenFixture(t, n)

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	comparectrl "github.com/paranoidi/paras-commander/internal/apphandler/compare"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -68,7 +68,7 @@ func compareRowIndex(t *testing.T, app *App, rel string, secondary bool) int {
 
 func pressKey(t *testing.T, app *App, key tcell.Key, mod tcell.ModMask) {
 	t.Helper()
-	if quit, _ := app.handleKey(tcell.NewEventKey(key, 0, mod)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(key, "", mod)); quit {
 		t.Fatal("unexpected quit")
 	}
 }
@@ -113,14 +113,14 @@ func TestCompareF6KeepsBrowserMoveBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f6 := tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone)
+	f6 := tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone)
 	if id, ok := bundle.Global.Lookup(f6); !ok || id != keymap.ActionMove {
 		t.Fatalf("global F6 = %q %v", id, ok)
 	}
 	if id, ok := bundle.Compare.Lookup(f6); !ok || id != keymap.ActionCompareRename {
 		t.Fatalf("compare F6 = %q %v", id, ok)
 	}
-	sf6 := tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModShift)
+	sf6 := tcell.NewEventKey(tcell.KeyF6, "", tcell.ModShift)
 	if id, ok := bundle.Compare.Lookup(sf6); !ok || id != keymap.ActionCompareMassRename {
 		t.Fatalf("compare S-F6 = %q %v", id, ok)
 	}

@@ -3,7 +3,7 @@ package jobs
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -35,7 +35,7 @@ func TestDetailPaneTickrateKeys(t *testing.T) {
 	var got []int
 	h := New(Deps{Host: tickrateHost{deltas: &got}, Model: &ui.Model{}, State: jobs.NewState(), Config: config.Default()})
 	for _, r := range []rune{'+', '=', '-', '_', 'x'} {
-		h.handleJobsDetailPaneKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.handleJobsDetailPaneKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	step := config.ThroughputChartColumnMSLiveStep
 	want := []int{-step, -step, step, step}
@@ -61,8 +61,8 @@ func TestDetailPaneTickrateKeysThroughViewKey(t *testing.T) {
 	if !h.DetailFocused() {
 		t.Fatal("Details not focused")
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, '+', tcell.ModNone))
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "+", tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "-", tcell.ModNone))
 	step := config.ThroughputChartColumnMSLiveStep
 	if len(got) != 2 || got[0] != -step || got[1] != step {
 		t.Fatalf("deltas = %v, want [%d %d]", got, -step, step)

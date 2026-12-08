@@ -4,7 +4,7 @@ package tcelltest
 import (
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // TextAt reads up to width terminal cells starting at (x, y), returning one rune per

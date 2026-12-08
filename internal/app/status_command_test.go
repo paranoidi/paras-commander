@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/statuscmds"
@@ -50,7 +50,7 @@ func TestStatusCommandsDialogSavesShowAndRestarts(t *testing.T) {
 	})
 	staleGen := app.statusCmdGen
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlY, 0, tcell.ModAlt|tcell.ModCtrl))
+	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlY, "", tcell.ModAlt|tcell.ModCtrl))
 	st := &app.model.StatusCommandsDialog
 	if !st.Open {
 		t.Fatal("status commands dialog not open after Ctrl+Alt+Y")

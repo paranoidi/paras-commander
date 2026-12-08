@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	sftpb "github.com/paranoidi/paras-commander/internal/fsbackend/sftp"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -47,8 +47,8 @@ func TestPromptSFTPPasswordEscAndAltCCompleteWaiter(t *testing.T) {
 		name string
 		ev   *tcell.EventKey
 	}{
-		{name: "Esc", ev: tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)},
-		{name: "Alt+C", ev: tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModAlt)},
+		{name: "Esc", ev: tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)},
+		{name: "Alt+C", ev: tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt)},
 	}
 	for _, tt := range keys {
 		t.Run(tt.name, func(t *testing.T) {

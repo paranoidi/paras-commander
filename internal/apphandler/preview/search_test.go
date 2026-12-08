@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -144,7 +144,7 @@ func TestSearchNavKeysWhileEditing(t *testing.T) {
 		t.Fatalf("Matches = %d, want 3", n)
 	}
 	const below, above = "Search: no more matches below", "Search: no more matches above"
-	key := func(k tcell.Key, m tcell.ModMask) *tcell.EventKey { return tcell.NewEventKey(k, 0, m) }
+	key := func(k tcell.Key, m tcell.ModMask) *tcell.EventKey { return tcell.NewEventKey(k, "", m) }
 	down, ctrlJ := key(tcell.KeyDown, tcell.ModNone), key(tcell.KeyCtrlJ, tcell.ModCtrl)
 	up, ctrlK := key(tcell.KeyUp, tcell.ModNone), key(tcell.KeyCtrlK, tcell.ModCtrl)
 	steps := []struct {
@@ -184,13 +184,13 @@ func TestSearchNavKeysDoNotJumpAfterAccept(t *testing.T) {
 	h, _ := newSearchNavHandler(t)
 	h.startFilePreviewSearch()
 	h.applyFilePreviewSearchFieldEdit(dialog.FileDialogField{Value: "needle"})
-	h.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if h.model.FullscreenFilePreview.Search.Editing {
 		t.Fatal("Enter should accept the search")
 	}
 	cur := h.searchCurrent()
 	scroll := h.model.FullscreenFilePreview.Scroll
-	h.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	h.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if got := h.searchCurrent(); got != cur {
 		t.Fatalf("Current = %d, want unchanged %d", got, cur)
 	}
@@ -201,7 +201,7 @@ func TestSearchNavKeysDoNotJumpAfterAccept(t *testing.T) {
 
 func TestDownScrollsWithoutSearch(t *testing.T) {
 	h, _ := newSearchNavHandler(t)
-	h.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	h.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if got := h.model.FullscreenFilePreview.Scroll; got != 1 {
 		t.Fatalf("Scroll = %d, want 1", got)
 	}
@@ -211,7 +211,7 @@ func TestSearchNavKeyIgnoredWithoutMatches(t *testing.T) {
 	h, _ := newSearchNavHandler(t)
 	h.startFilePreviewSearch()
 	h.applyFilePreviewSearchFieldEdit(dialog.FileDialogField{Value: "zzzzz"})
-	if h.handleFilePreviewSearchNavKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) {
+	if h.handleFilePreviewSearchNavKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone)) {
 		t.Fatal("Down with no matches should not be consumed")
 	}
 }

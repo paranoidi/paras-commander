@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -38,7 +38,7 @@ func newWelcomeApp(t *testing.T) (*App, config.Paths) {
 }
 
 func welcomeKey(app *App, key tcell.Key, r rune, mod tcell.ModMask) {
-	app.handleKey(tcell.NewEventKey(key, r, mod))
+	app.handleKey(tcell.NewEventKey(key, string(r), mod))
 }
 
 func TestWelcomeOpensAtStartupOnlyWhenEnabled(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -113,8 +113,8 @@ func waitUntilAppJobsFinished(t *testing.T, app *App, d time.Duration) {
 func activateFileMenuItem(t *testing.T, app *App, shortcut rune) {
 	t.Helper()
 	app.dispatch(keymap.ActionAppOpenMenu)
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, shortcut, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(shortcut), tcell.ModNone))
 	if quit {
 		t.Fatal("menu item should not quit")
 	}
@@ -217,7 +217,6 @@ type losslessSim struct {
 }
 
 func (s losslessSim) PostEvent(ev tcell.Event) error { return s.l.PostEvent(ev) }
-func (s losslessSim) PostEventWait(ev tcell.Event)   { s.l.PostEventWait(ev) }
 func (s losslessSim) PollEvent() tcell.Event         { return s.l.PollEvent() }
 func (s losslessSim) HasPendingEvent() bool          { return s.l.HasPendingEvent() }
 

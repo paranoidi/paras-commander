@@ -1,7 +1,7 @@
 package keymap
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"unicode"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -58,7 +58,7 @@ func RemapViMotionKey(event *tcell.EventKey) *tcell.EventKey {
 	default:
 		return event
 	}
-	return tcell.NewEventKey(target, 0, event.Modifiers())
+	return tcell.NewEventKey(target, "", event.Modifiers())
 }
 
 // EventChord returns a normalized chord representation of ev for reverse-map keys.
@@ -92,9 +92,9 @@ func CanonicalChord(ch Chord) Chord {
 	key := ch.Key
 	mod := ch.Mod
 
-	if key == tcell.KeyCtrlSpace {
+	if key == tcell.KeyNUL {
 		mod &^= tcell.ModCtrl
-		return Chord{Key: tcell.KeyCtrlSpace, Rune: 0, Mod: mod}
+		return Chord{Key: tcell.KeyNUL, Rune: 0, Mod: mod}
 	}
 	if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
 		mod &^= tcell.ModCtrl
@@ -103,7 +103,7 @@ func CanonicalChord(ch Chord) Chord {
 	// Terminals often deliver Ctrl+Space as NUL (fish_key_reader: bind -k nul).
 	if key == tcell.KeyNUL || (key == tcell.KeyRune && ch.Rune == 0) {
 		mod &^= tcell.ModCtrl
-		return Chord{Key: tcell.KeyCtrlSpace, Rune: 0, Mod: mod}
+		return Chord{Key: tcell.KeyNUL, Rune: 0, Mod: mod}
 	}
 	// Terminals often deliver ^Letter as legacy ASCII control codes (KeySOH..KeySUB) with no ModCtrl
 	// (fish_key_reader \cQ → KeyDC1). ParseKey("C-letter") stores KeyCtrl* instead. Do not remap
@@ -133,7 +133,7 @@ func CanonicalChord(ch Chord) Chord {
 	// tmux 3.4 always delivers it) arrives as Alt+Ctrl+'`'.
 	if r == ' ' || r == '`' {
 		return Chord{
-			Key:  tcell.KeyCtrlSpace,
+			Key:  tcell.KeyNUL,
 			Rune: 0,
 			Mod:  mod &^ tcell.ModCtrl,
 		}

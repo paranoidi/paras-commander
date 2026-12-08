@@ -3,7 +3,7 @@ package dialog
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
@@ -14,7 +14,7 @@ func TestTransferViewFocusOrder(t *testing.T) {
 	var order []dlg.ID
 	for i := 0; i < 7; i++ {
 		order = append(order, dlg.Focused(spec, focus))
-		dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	}
 	want := []dlg.ID{TransferDest, TransferPerm, TransferTimes, TransferDeref, TransferFlatten, dlg.OK, dlg.OK}
 	for i := range want {

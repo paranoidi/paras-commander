@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -34,9 +34,9 @@ func TestSymlinkDialogRightAtEndIsNoOp(t *testing.T) {
 		t.Fatal("symlink target field should have PathPicker enabled")
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	cursorAtEnd := f.Cursor
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if f.Cursor != cursorAtEnd {
 		t.Fatalf("Right at end should stay at end: cursor = %d, want %d", f.Cursor, cursorAtEnd)
 	}
@@ -76,7 +76,7 @@ func TestSymlinkDialogTabAcceptsFilesystemCompletion(t *testing.T) {
 		t.Fatalf("Completion.Items = %+v, want single foo candidate", f.Completion.Items)
 	}
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	want := filepath.Join(root, "foo") + "/"
 	if f.Value != want {
 		t.Fatalf("Value = %q want %q", f.Value, want)
@@ -120,7 +120,7 @@ func TestSymlinkDialogBookmarkShortcutOpensPathPicker(t *testing.T) {
 
 	// The bookmarks path-picker keyboard shortcut (default Ctrl+B) opens the picker directly
 	// on a path-picker-capable field; there is no trailing icon to focus first.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyCtrlB, 0, tcell.ModCtrl))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyCtrlB, "", tcell.ModCtrl))
 	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyFileDialogField {
 		t.Fatalf("path picker = open %v purpose %v, want ApplyFileDialogField",
 			app.model.PathPicker.Open, app.model.PathPicker.Purpose)

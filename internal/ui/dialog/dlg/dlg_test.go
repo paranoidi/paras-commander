@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -12,9 +13,11 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 )
 
-func key(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, 0, tcell.ModNone) }
+func key(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, "", tcell.ModNone) }
 
-func runeKey(r rune, m tcell.ModMask) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, m) }
+func runeKey(r rune, m tcell.ModMask) *tcell.EventKey {
+	return tcell.NewEventKey(tcell.KeyRune, string(r), m)
+}
 
 func radio(id ID, label string, m rune) Item {
 	return Item{ID: id, Kind: KindRadio, Label: label, Mnemonic: m}
@@ -868,8 +871,8 @@ func mnemonicFG(t *testing.T, spec Spec, focus ID, styles *theme.Theme, r rune) 
 
 func TestMnemonicAccentNeedsAlt(t *testing.T) {
 	styles := theme.Default()
-	styles.DialogAccent = tcell.StyleDefault.Foreground(tcell.ColorGreen)
-	styles.DialogAccentAlt = tcell.StyleDefault.Foreground(tcell.ColorRed)
+	styles.DialogAccent = tcell.StyleDefault.Foreground(color.Green)
+	styles.DialogAccentAlt = tcell.StyleDefault.Foreground(color.Red)
 	altOnly := inputSpec()
 	altOnly.AltOnly = true
 	for _, c := range []struct {
@@ -878,9 +881,9 @@ func TestMnemonicAccentNeedsAlt(t *testing.T) {
 		focus ID
 		want  tcell.Color
 	}{
-		{"checkbox focus", inputSpec(), "c0", tcell.ColorGreen},
-		{"input focus", inputSpec(), "find", tcell.ColorRed},
-		{"alt only", altOnly, "c0", tcell.ColorRed},
+		{"checkbox focus", inputSpec(), "c0", color.Green},
+		{"input focus", inputSpec(), "find", color.Red},
+		{"alt only", altOnly, "c0", color.Red},
 	} {
 		for _, r := range []rune{'L', 'O'} { // a checkbox letter and a button letter
 			if got := mnemonicFG(t, c.spec, c.focus, styles, r); got != c.want {

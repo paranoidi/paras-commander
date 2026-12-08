@@ -1,7 +1,7 @@
 package theme
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -170,17 +170,17 @@ func (t *Theme) panelListingCursorThemeStyle(opts PanelListingCursorOpts) tcell.
 // file name on the cursor bar.
 func (t *Theme) PanelListingInfoStyle(rowCell tcell.Style, cursorKey string, cursorInfo tcell.Style) tcell.Style {
 	if cursorKey != "" {
-		fg, _, attrs := tcellshim.StyleParts(cursorInfo)
+		fg, _, _ := tcellshim.StyleParts(cursorInfo)
 		_, bg, _ := tcellshim.StyleParts(rowCell)
-		return tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
+		return cursorInfo.Foreground(fg).Background(bg)
 	}
 	info := t.PanelRowInfo
 	if info == (tcell.Style{}) {
 		info = t.PanelRowFile
 	}
-	fg, _, attrs := tcellshim.StyleParts(info)
+	fg, _, _ := tcellshim.StyleParts(info)
 	_, bg, _ := tcellshim.StyleParts(rowCell)
-	return tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
+	return info.Foreground(fg).Background(bg)
 }
 
 // PanelListingCursorIconKey returns the theme key for panel.*.row.cursor icon overrides on the cursor row.

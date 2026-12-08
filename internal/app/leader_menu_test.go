@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -73,7 +73,7 @@ func TestBuiltinLeaderMenuQuitKeyExits(t *testing.T) {
 	app := testLeaderMenuApp(t)
 
 	app.openBuiltinLeaderMenu()
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 	if !quit {
 		t.Fatal("handleKey() quit = false, want true for q from leader menu")
 	}
@@ -87,7 +87,7 @@ func TestBuiltinLeaderMenuLetterDispatchesAction(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'm', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "m", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after activation")
@@ -102,7 +102,7 @@ func TestBuiltinLeaderMenuMkdirKey(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'M', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "M", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after activation")
@@ -120,7 +120,7 @@ func TestBuiltinLeaderMenuMkdirOpenInOtherKey(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after activation")
@@ -138,7 +138,7 @@ func TestBuiltinLeaderMenuCasePairFindVsFilter(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after f")
 	}
@@ -148,7 +148,7 @@ func TestBuiltinLeaderMenuCasePairFindVsFilter(t *testing.T) {
 	app.model.FindDialog = dialog.FindDialogState{}
 
 	app.openBuiltinLeaderMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'F', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "F", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after F")
 	}
@@ -162,7 +162,7 @@ func TestBuiltinLeaderMenuCasePairDuplicateVsFindDuplicates(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'P', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "P", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after P")
 	}
@@ -177,7 +177,7 @@ func TestBuiltinLeaderMenuQuestionMarkOpensHelp(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, '?', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "?", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after ?")
@@ -192,7 +192,7 @@ func TestBuiltinLeaderMenuHistoryKey(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after h")
@@ -209,7 +209,7 @@ func TestBuiltinLeaderMenuExtractKey(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after x")
@@ -230,7 +230,7 @@ command = "lazygit"
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'X', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "X", tcell.ModNone))
 
 	st := app.model.LeaderMenu
 	if !st.Open || st.Kind != ui.LeaderMenuUser {
@@ -243,7 +243,7 @@ func TestBuiltinLeaderMenuF9Noop(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF9, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone))
 
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("F9 should not close built-in leader menu")
@@ -275,7 +275,7 @@ func TestBuiltinLeaderMenuJobsKeyOpensJobsView(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewJobs {
 		t.Fatalf("view after j = %v, want jobs", app.model.ViewMode)
 	}
@@ -285,7 +285,7 @@ func TestBuiltinLeaderMenuMessagesKeyOpensMessagesView(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'L', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "L", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewMessages {
 		t.Fatalf("view after L = %v, want messages", app.model.ViewMode)
 	}
@@ -324,7 +324,7 @@ func TestBuiltinLeaderMenuPeriodTogglesHidden(t *testing.T) {
 	app.model.Secondary.ShowHidden = true
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, '.', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, ".", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after .")
@@ -339,7 +339,7 @@ func TestBuiltinLeaderMenuCommaOpensColumnsDialog(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, ',', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after ,")
@@ -354,7 +354,7 @@ func TestBuiltinLeaderMenuGOpensSelectGroup(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.openBuiltinLeaderMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after g")
@@ -397,7 +397,7 @@ func TestBuiltinLeaderMenuF3TogglesDirectKeysAndPersists(t *testing.T) {
 		t.Fatal("expected Find files DirectKey C-f before toggle")
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if app.config.UI.LeaderMenuShowDirectKeys {
 		t.Fatal("LeaderMenuShowDirectKeys = true, want false after F3")
 	}
@@ -417,7 +417,7 @@ func TestBuiltinLeaderMenuF3TogglesDirectKeysAndPersists(t *testing.T) {
 		t.Fatal("persisted leader_menu_show_direct_keys = true, want false")
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if !app.config.UI.LeaderMenuShowDirectKeys {
 		t.Fatal("LeaderMenuShowDirectKeys = false, want true after second F3")
 	}
@@ -471,7 +471,7 @@ func TestBuiltinLeaderMenuHiddenEntryStillActivatesByKey(t *testing.T) {
 	if hidden := ui.LeaderMenuHiddenActionCount(layout, app.model.LeaderMenu.Items); hidden == 0 {
 		t.Fatalf("test setup: hidden = 0 at %dx%d, want >0", w, h)
 	}
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 	if !quit {
 		t.Fatal("handleKey() quit = false, want true for hidden q (quit)")
 	}
@@ -572,7 +572,7 @@ func TestBuiltinLeaderMenuDirectKeyDisabledWhenConfigOff(t *testing.T) {
 
 func TestColonKeyOpensBuiltinLeaderMenu(t *testing.T) {
 	app := testLeaderMenuApp(t)
-	id, ok := app.keys.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	id, ok := app.keys.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !ok || id != keymap.ActionAppLeaderMenu {
 		t.Fatalf("lookup = %q %v, want %q", id, ok, keymap.ActionAppLeaderMenu)
 	}
@@ -588,7 +588,7 @@ func TestColonKeyTogglesBuiltinLeaderMenuClosed(t *testing.T) {
 	if !app.leaderMenuOpen(ui.LeaderMenuBuiltin) {
 		t.Fatal("expected menu open")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("expected menu closed after second :")
 	}
@@ -598,7 +598,7 @@ func TestColonKeyOpensPerViewLeaderMenuInCompare(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewCompare
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey() quit = true for :")
 	}
@@ -626,7 +626,7 @@ func TestColonKeyOpensPerViewLeaderMenuInCompare(t *testing.T) {
 
 	// Activating 'c' runs it through activateCompareHelpAction (tryDispatchCompare), closing
 	// the Compare view and the leader menu, mirroring what F1 help does for the same action.
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after activation")
 	}
@@ -639,7 +639,7 @@ func TestColonKeyOpensPerViewLeaderMenuInDedup(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewDedup
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey() quit = true for :")
 	}
@@ -660,7 +660,7 @@ func TestColonKeyOpensPerViewLeaderMenuInDedup(t *testing.T) {
 	}
 
 	// 'x' = dedup.close (activateDedupHelpAction -> tryDispatchDedup).
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after activation")
 	}
@@ -673,7 +673,7 @@ func TestColonKeyOpensPerViewLeaderMenuInMessages(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.openMessagesView()
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if quit {
 		t.Fatal("handleKey() quit = true for :")
 	}
@@ -691,7 +691,7 @@ func TestColonKeyOpensPerViewLeaderMenuInMessages(t *testing.T) {
 	}
 
 	// 'x' = messages.close (activateMessagesHelpAction -> tryDispatchMessages).
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after activation")
 	}
@@ -703,11 +703,11 @@ func TestColonKeyOpensPerViewLeaderMenuInMessages(t *testing.T) {
 func TestColonKeyTogglesPerViewLeaderMenuClosed(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewCompare
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("expected menu open")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("expected menu closed after second :")
 	}
@@ -720,7 +720,7 @@ func TestAltSOpensSortDialog(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewBrowser
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt))
 
 	if !app.model.SortDialog.Open {
 		t.Fatal("expected sort dialog after Alt+S")
@@ -745,9 +745,9 @@ func TestCompareLeaderMenuChordHintsToggle(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewCompare
 	app.config.UI.LeaderMenuShowDirectKeys = true
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 
-	f3 := tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone)
+	f3 := tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone)
 	want := map[string]string{"Merge": "F5", "Left only": "C-←", "Rename file": "F6", "Delete": "F8"}
 	for label, chord := range want {
 		if got := compareLeaderDirectKey(t, app, label); got != chord {
@@ -783,8 +783,8 @@ func TestLeaderMenuChordToggleExplainsNoRoom(t *testing.T) {
 	app := newTestApp(t, newScreen(t, 80, 50), opts)
 	app.model.ViewMode = ui.ViewCompare
 	app.config.UI.LeaderMenuShowDirectKeys = false
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	app.render()
 	if text := screenText(app); !strings.Contains(text, "no room") {
 		t.Fatalf("toggle message missing the reason:\n%s", text)

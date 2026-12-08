@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/fileindex/db"
 	fileindexctrl "github.com/paranoidi/paras-commander/internal/apphandler/fileindex"
 	findctrl "github.com/paranoidi/paras-commander/internal/apphandler/find"
@@ -124,8 +124,8 @@ func TestFileIndexActionsInHelpAndMenus(t *testing.T) {
 func TestFileIndexMenuScanLetters(t *testing.T) {
 	for key, want := range map[rune]string{'s': "fileindex scan queued", 'S': "fileindex fast scan queued"} {
 		a, screen, _, _ := fileIndexApp(t)
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, '<', tcell.ModNone))
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, key, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, "<", tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(key), tcell.ModNone))
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.Message == want })
 	}
 }
@@ -133,18 +133,18 @@ func TestFileIndexMenuScanLetters(t *testing.T) {
 func TestFileIndexMenuOpensOnLessThanAndRunsLetter(t *testing.T) {
 	a, screen, _, _ := fileIndexApp(t)
 	cursorTo(t, a, "harbor.txt")
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, '<', tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "<", tcell.ModNone))
 	if !a.leaderMenuOpen(ui.LeaderMenuFileIndex) {
 		t.Fatalf("leader menu = %+v, want the fileindex menu", a.model.LeaderMenu)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 	if a.model.LeaderMenu.Open {
 		t.Fatal("activating an entry should close the menu")
 	}
 	waitTagPrompt(t, a, screen)
 	a.fileindexCtrl.CloseTagDialog()
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, '<', tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, '<', tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "<", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "<", tcell.ModNone))
 	if a.model.LeaderMenu.Open {
 		t.Fatal("the menu key again should close the menu")
 	}
@@ -206,11 +206,11 @@ func waitTagPrompt(t *testing.T, a *App, screen tcell.Screen) {
 
 func typeTags(a *App, text string) {
 	for _, r := range text {
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 }
 
-func altKey(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, tcell.ModAlt) }
+func altKey(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModAlt) }
 
 // seedTags tags entries of dir before the dialog opens.
 func seedTags(t *testing.T, a *App, dir string, tags []string, names ...string) {
@@ -259,7 +259,7 @@ func TestFileIndexTagPromptTagsCursorEntry(t *testing.T) {
 		t.Fatalf("targets = %v", got)
 	}
 	typeTags(a, "clover, field")
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !a.model.IndexTagsDialog.Open {
 		t.Fatal("Enter in the input should keep the dialog open")
 	}
@@ -313,7 +313,7 @@ func TestFileIndexTagEditorShowsAndTogglesTags(t *testing.T) {
 		t.Fatalf("focus = %q, want the grid", st.Focus)
 	}
 	typeTags(a, "c")
-	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if !st.Open || st.JumpQuery != "" {
 		t.Fatalf("Esc should clear the jump text first: open %v, query %q", st.Open, st.JumpQuery)
 	}
@@ -325,7 +325,7 @@ func TestFileIndexTagEditorShowsAndTogglesTags(t *testing.T) {
 	if st.JumpQuery != "c" {
 		t.Fatalf("jump text = %q", st.JumpQuery)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if st.JumpQuery != "" {
 		t.Fatalf("jump text after Enter = %q", st.JumpQuery)
 	}
@@ -377,7 +377,7 @@ func TestFileIndexTagEditorArrowsLeaveTheGrid(t *testing.T) {
 	st := &a.model.IndexTagsDialog
 	press := func(k tcell.Key, want dlg.ID) {
 		t.Helper()
-		a.handleKey(tcell.NewEventKey(k, 0, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(k, "", tcell.ModNone))
 		if st.Focus != want {
 			t.Fatalf("focus = %q, want %q", st.Focus, want)
 		}
@@ -409,7 +409,7 @@ func TestFileIndexTagEditorPlainLettersOutsideTheGrid(t *testing.T) {
 		waitTagPrompt(t, a, screen)
 		return &a.model.IndexTagsDialog
 	}
-	tab := func() { a.handleKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)) }
+	tab := func() { a.handleKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)) }
 
 	st := open()
 	typeTags(a, "o") // a jump in the grid, not OK
@@ -443,8 +443,8 @@ func TestFileIndexTagEditorCancelDiscards(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexTags)
 	waitTagPrompt(t, a, screen)
 	typeTags(a, "clover")
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if a.model.IndexTagsDialog.Open {
 		t.Fatal("Esc should close the dialog")
 	}
@@ -464,7 +464,7 @@ func TestFileIndexTagEditorKeepsMixedTag(t *testing.T) {
 	if got := a.model.IndexTagsDialog.Tags[0].State; got != dlg.CheckMixed {
 		t.Fatalf("state = %v, want mixed", got)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)) // the input
+	a.handleKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)) // the input
 	typeTags(a, "clover")
 	a.handleKey(altKey('o'))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
@@ -555,7 +555,7 @@ func TestFileIndexOutdatedIndexAsksToUpgrade(t *testing.T) {
 	if !a.model.FileDialog.IndexUpgrade || a.model.FileDialog.Message != dbPath {
 		t.Fatalf("prompt = upgrade %v at %q, want the upgrade prompt for %q", a.model.FileDialog.IndexUpgrade, a.model.FileDialog.Message, dbPath)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	waitTagPrompt(t, a, screen)
 	if !strings.HasPrefix(a.model.Message, "Upgraded fileindex database") {
 		t.Fatalf("message = %q", a.model.Message)
@@ -597,7 +597,7 @@ func TestFileIndexMissingIndexAsksToCreate(t *testing.T) {
 	if a.model.FileDialog.Message != dbPath {
 		t.Fatalf("prompt path = %q, want %q", a.model.FileDialog.Message, dbPath)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if a.model.FileDialog.Open {
 		t.Fatal("Esc should close the prompt")
 	}
@@ -611,7 +611,7 @@ func TestFileIndexMissingIndexAsksToCreate(t *testing.T) {
 	// Yes: the database is created and the waiting action continues.
 	a.dispatch(keymap.ActionFileIndexTags)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, initPrompt)
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	waitTagPrompt(t, a, screen)
 	if _, err := os.Stat(dbPath); err != nil {
 		t.Fatalf("database not created: %v", err)
@@ -759,7 +759,7 @@ func openIndexFind(t *testing.T, a *App, screen tcell.Screen, dir string) {
 func typeIndexFindQuery(t *testing.T, a *App, screen tcell.Screen, query string, want int) {
 	t.Helper()
 	for _, r := range query {
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		st := a.model.IndexFindDialog
@@ -780,7 +780,7 @@ func TestFindDialogOnFileIndexPanelOpensIndexFind(t *testing.T) {
 	if r := a.model.IndexFindDialog.Results[0]; r.Path != filepath.Join(dir, "harbor.txt") || r.Rel != r.Path { // the whole index shows full paths
 		t.Fatalf("result = %+v", r)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if a.model.IndexFindDialog.Open {
 		t.Fatal("Esc should close the dialog")
 	}
@@ -813,12 +813,12 @@ func TestIndexFindEnterWithMarksAddsSelections(t *testing.T) {
 	a, screen, dir, _ := fileIndexApp(t)
 	openIndexFind(t, a, screen, dir)
 	typeIndexFindQuery(t, a, screen, ".txt", 2)
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if n := a.model.IndexFindDialog.MarkedCount(); n != 2 {
 		t.Fatalf("marked = %d, want 2", n)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if a.model.IndexFindDialog.Open {
 		t.Fatal("Enter should close the dialog")
 	}
@@ -841,8 +841,8 @@ func TestFileIndexFindFromLocalPanelSelectsHostPaths(t *testing.T) {
 		t.Fatalf("root = %q fromIndex = %v, want %q local", st.Root, st.FromIndexPanel, dir)
 	}
 	typeIndexFindQuery(t, a, screen, ".txt", 2)
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if sel := a.focusedPanel().SelectedPaths; !sel[filepath.Join(dir, "harbor.txt")] {
 		t.Fatalf("harbor.txt not selected as a plain path: %v", sel)
 	}
@@ -852,7 +852,7 @@ func TestIndexFindEnterWithoutMarksNavigates(t *testing.T) {
 	a, screen, dir, _ := fileIndexApp(t)
 	openIndexFind(t, a, screen, dir)
 	typeIndexFindQuery(t, a, screen, "meadow", 1)
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		e, ok := a.focusedPanel().CurrentEntry()
 		return ok && e.Name == "meadow.txt" && !a.focusedPanel().ListingPending
@@ -867,11 +867,11 @@ func TestIndexFindPinToggleOnResult(t *testing.T) {
 	openIndexFind(t, a, screen, dir)
 	typeIndexFindQuery(t, a, screen, "harbor", 1)
 	want := filepath.Join(dir, "harbor.txt")
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt))
 	if len(a.model.PinnedItems) != 1 || a.model.PinnedItems[0].Path != want || !a.model.IndexFindDialog.Open {
 		t.Fatalf("pinned = %+v open=%v, want %s pinned and the dialog open", a.model.PinnedItems, a.model.IndexFindDialog.Open, want)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt))
 	if len(a.model.PinnedItems) != 0 {
 		t.Fatalf("second toggle should unpin: %+v", a.model.PinnedItems)
 	}
@@ -879,7 +879,7 @@ func TestIndexFindPinToggleOnResult(t *testing.T) {
 	if err := os.Remove(want); err != nil {
 		t.Fatal(err)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt))
 	if len(a.model.PinnedItems) != 0 || !strings.Contains(a.model.Message, "Selected path no longer exists") {
 		t.Fatalf("pins=%+v status=%q, want refusal", a.model.PinnedItems, a.model.Message)
 	}
@@ -904,12 +904,12 @@ func TestIndexFindGroupSelectAndParentDirs(t *testing.T) {
 		t.Fatalf("unselect left marks: %v", a.model.IndexFindDialog.Marked)
 	}
 	// every result already sits in the panel's own directory: nothing to select
-	a.handleKey(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone))
 	if a.model.Message != "Already in the containing directory" || !a.model.IndexFindDialog.Open {
 		t.Fatalf("message = %q open=%v", a.model.Message, a.model.IndexFindDialog.Open)
 	}
 	// F6 opens the group dialog in its index context
-	a.handleKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone))
 	if gs := a.model.GroupSelect; !gs.Open || gs.Context != "index-find" {
 		t.Fatalf("group select = %+v", gs)
 	}
@@ -951,7 +951,7 @@ func TestIndexFindSelectedDirectoriesScopeAndDepth(t *testing.T) {
 	}
 	// depth 1 keeps direct children of the panel directory: the selected scope stays
 	st.Focus = dialog.IndexFindDepth
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, '1', tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModNone))
 	if st.MaxDepth != 1 || st.Focus != dialog.IndexFindQuery || st.Advanced.Scope != dialog.IndexScopeSelected {
 		t.Fatalf("depth = %d focus = %q scope = %v", st.MaxDepth, st.Focus, st.Advanced.Scope)
 	}
@@ -982,7 +982,7 @@ func TestIndexFindWholeIndexDefaultAndDepth(t *testing.T) {
 		t.Fatalf("results = %+v, want the file outside the panel directory by its full path", st.Results)
 	}
 	st.Focus = dialog.IndexFindDepth
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, '1', tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModNone))
 	if st.Advanced.Scope != dialog.IndexScopeCurrent || st.MaxDepth != 1 {
 		t.Fatalf("scope = %v depth = %d after setting a depth, want the current directory and 1", st.Advanced.Scope, st.MaxDepth)
 	}
@@ -1005,7 +1005,7 @@ func TestIndexFindAdvancedKeys(t *testing.T) {
 	openIndexFind(t, a, screen, dir)
 	st := &a.model.IndexFindDialog
 	alt := map[string]rune{keymap.ActionFindToggleAdvanced: 'a', keymap.ActionFindCycleMatchMode: 'm', keymap.ActionFindResetAdvanced: 'r'}
-	run := func(action string) { a.handleKey(tcell.NewEventKey(tcell.KeyRune, alt[action], tcell.ModAlt)) }
+	run := func(action string) { a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(alt[action]), tcell.ModAlt)) }
 	if st.AdvancedMnemonic != 'A' {
 		t.Fatalf("Advanced mnemonic = %q, want A", st.AdvancedMnemonic)
 	}
@@ -1024,7 +1024,7 @@ func TestIndexFindAdvancedKeys(t *testing.T) {
 	}
 	// Enter on a focused radio selects it, as in Find.
 	st.Focus = dialog.IndexFindAdvModeID(findcrit.IndexPattern)
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if st.Advanced.Mode != findcrit.IndexPattern || !st.Advanced.Expanded {
 		t.Fatalf("Enter on the Pattern radio: mode = %v, expanded = %v", st.Advanced.Mode, st.Advanced.Expanded)
 	}
@@ -1680,7 +1680,7 @@ func TestFileIndexReportDifferences(t *testing.T) {
 		t.Fatal("no job kept the 2 differences")
 	}
 	// Choosing a row shows the file in the panel.
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.model.PathPicker.Open })
 }
 
@@ -1893,7 +1893,7 @@ func TestFileIndexShowResultsFromJobsView(t *testing.T) {
 	if !a.model.PathPicker.Open || a.model.ViewMode != ui.ViewJobs {
 		t.Fatalf("picker %v view %v, want the picker over the jobs view", a.model.PathPicker.Open, a.model.ViewMode)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if a.model.PathPicker.Open || a.model.ViewMode != ui.ViewJobs {
 		t.Fatalf("after cancel: picker %v view %v, want the jobs view", a.model.PathPicker.Open, a.model.ViewMode)
 	}
@@ -1903,7 +1903,7 @@ func TestFileIndexShowResultsFromJobsView(t *testing.T) {
 	a.model.PathPicker.Selected = slices.IndexFunc(a.model.PathPicker.Items, func(it dialog.PathPickerItem) bool {
 		return it.Path == filepath.Join(dir, "willow.txt")
 	})
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	// The panel lands on the file once its async listing applies, after the view switch.
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		e, ok := a.focusedPanel().CurrentEntry()
@@ -1985,7 +1985,7 @@ func TestFilePickerEnterShowsChosenFile(t *testing.T) {
 		if st.Purpose != dialog.PathPickerPurposeNavigateFile || st.IndexPanel != onIndex || len(st.Items) != 1 {
 			t.Fatalf("onIndex=%v picker = %+v", onIndex, st)
 		}
-		a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			p := a.focusedPanel()
 			e, ok := p.CurrentEntry()
@@ -2007,11 +2007,11 @@ func TestFilePickerMarksAddToSelection(t *testing.T) {
 			want = "fileindex://" + copyPath
 		}
 		openCopiesPicker(t, a, screen)
-		a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 		if !a.model.PathPicker.Marked[copyPath] {
 			t.Fatalf("onIndex=%v: Insert did not mark: %v", onIndex, a.model.PathPicker.Marked)
 		}
-		a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 		if a.model.PathPicker.Open || !a.focusedPanel().SelectedPaths[want] || a.model.Message != "Added 1 to selection" {
 			t.Fatalf("onIndex=%v: open=%v selected=%v message=%q", onIndex, a.model.PathPicker.Open, a.focusedPanel().SelectedPaths, a.model.Message)
 		}
@@ -2040,7 +2040,7 @@ func TestFilePickerOpenInSlotFollowsSwap(t *testing.T) {
 			if right {
 				key = tcell.KeyRight
 			}
-			a.handleKey(tcell.NewEventKey(key, 0, tcell.ModShift))
+			a.handleKey(tcell.NewEventKey(key, "", tcell.ModShift))
 			drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return wantPanel.PathString() == target })
 			if wantPanel.PathString() != target || otherPanel.PathString() != otherBefore || !a.model.PathPicker.Open {
 				t.Fatalf("swap=%v right=%v: want=%q other=%q (was %q) open=%v, want target %q",
@@ -2053,7 +2053,7 @@ func TestFilePickerOpenInSlotFollowsSwap(t *testing.T) {
 func TestFilePickerSpaceIsFilterText(t *testing.T) {
 	a, screen, _ := copiesApp(t)
 	openCopiesPicker(t, a, screen)
-	a.handleKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if st := a.model.PathPicker; len(st.Marked) != 0 || st.Query != " " {
 		t.Fatalf("space: marked=%v query=%q", st.Marked, st.Query)
 	}
@@ -2068,7 +2068,7 @@ func TestFilePickerPins(t *testing.T) {
 			want = "fileindex://" + want
 		}
 		openCopiesPicker(t, a, screen)
-		a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt))
+		a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt))
 		if !a.model.PathPicker.Open || len(a.model.PinnedItems) != 1 || a.model.PinnedItems[0].Path != want || a.model.PinnedItems[0].IsDir {
 			t.Fatalf("onIndex=%v: open=%v pins=%+v, want %s", onIndex, a.model.PathPicker.Open, a.model.PinnedItems, want)
 		}
@@ -2100,7 +2100,7 @@ func TestFilePickerOpensInEitherPanel(t *testing.T) {
 		{tcell.ModShift, tcell.KeyLeft, ui.PrimaryPanel},
 		{tcell.ModShift, tcell.KeyRight, ui.SecondaryPanel},
 	} {
-		a.handleKey(tcell.NewEventKey(tc.arrow, 0, tc.key))
+		a.handleKey(tcell.NewEventKey(tc.arrow, "", tc.key))
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			p := a.panelByID(tc.panelID)
 			e, ok := p.CurrentEntry()
@@ -2115,12 +2115,12 @@ func TestFilePickerOpensInEitherPanel(t *testing.T) {
 func TestFilePickerViewReturnsToPicker(t *testing.T) {
 	a, screen, _ := copiesApp(t)
 	openCopiesPicker(t, a, screen)
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if a.model.PathPicker.Open || !a.model.FullscreenFilePreview.Open {
 		t.Fatalf("picker open=%v, viewer open=%v", a.model.PathPicker.Open, a.model.FullscreenFilePreview.Open)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if st := a.model.PathPicker; !st.Open || a.model.FullscreenFilePreview.Open || len(st.Marked) != 1 {
 		t.Fatalf("after viewer: picker %+v, viewer open=%v", st, a.model.FullscreenFilePreview.Open)
 	}
@@ -2134,7 +2134,7 @@ func TestFilePickerEditOpensEditor(t *testing.T) {
 		return nil
 	}
 	openCopiesPicker(t, a, screen)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 	if want := filepath.Join(dir, "meadow", "harbor.txt"); edited != want || !a.model.PathPicker.Open {
 		t.Fatalf("edited %q, want %q; picker open=%v", edited, want, a.model.PathPicker.Open)
 	}
@@ -2145,11 +2145,11 @@ func TestFilePickerRefusesViewAndEditOfMissingFile(t *testing.T) {
 	a.dialogCtrl.OpenFilePicker("Differences", []dialog.PathPickerItem{
 		{Source: "missing", Path: filepath.Join(dir, "gone.txt"), PathMissing: true},
 	}, false)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if !a.model.PathPicker.Open || a.model.FullscreenFilePreview.Open || a.model.Message != "View: file is missing" {
 		t.Fatalf("view: picker=%v viewer=%v message=%q", a.model.PathPicker.Open, a.model.FullscreenFilePreview.Open, a.model.Message)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone))
 	if a.model.Message != "Edit: file is missing" {
 		t.Fatalf("edit: message=%q", a.model.Message)
 	}

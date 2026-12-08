@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -48,7 +48,7 @@ func TestDestinationCreateDirRowCreatesDirectory(t *testing.T) {
 	f := typeDestination(h, value)
 
 	armed := false
-	if !h.DestFieldTryCompletionKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), f, true, func() { armed = true }) {
+	if !h.DestFieldTryCompletionKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone), f, true, func() { armed = true }) {
 		t.Fatal("Enter on the create row should be handled")
 	}
 	if fi, err := os.Stat(target); err != nil || !fi.IsDir() {
@@ -76,7 +76,7 @@ func TestDestinationCreateDirEscClosesWithoutCreating(t *testing.T) {
 	target := filepath.Join(root, "harbor")
 	f := typeDestination(h, target+"/")
 
-	if !h.DestFieldTryCompletionKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone), f, true, nil) {
+	if !h.DestFieldTryCompletionKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone), f, true, nil) {
 		t.Fatal("Esc should close the dropdown")
 	}
 	if f.Completion.Open {

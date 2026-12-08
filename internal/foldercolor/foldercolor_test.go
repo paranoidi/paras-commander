@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // buf is a tiny big-endian writer that lays out GVfs metadata structures at known offsets.

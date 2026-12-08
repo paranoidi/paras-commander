@@ -3,7 +3,7 @@ package primitive
 import (
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // FuzzyQueryTitle paints "> query" in inputStyle on a panel's or dialog's top border, with a

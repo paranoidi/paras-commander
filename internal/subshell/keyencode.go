@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -90,8 +90,8 @@ func EncodeKey(ev *tcell.EventKey, appCursor bool) []byte {
 
 	// Ctrl+letter and other C0 control keys: tcell reports these as
 	// KeyCtrlSpace..KeyCtrlUnderscore, offset by 64 from the raw byte.
-	if k := ev.Key(); k >= tcell.KeyCtrlSpace && k <= tcell.KeyCtrlUnderscore {
-		return withAlt(alt, byte(k-tcell.KeyCtrlSpace))
+	if k := ev.Key(); k >= tcell.KeyNUL && k <= tcell.KeyUS {
+		return withAlt(alt, byte(k-tcell.KeyNUL))
 	}
 
 	return nil

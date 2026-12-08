@@ -5,7 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -47,8 +48,8 @@ func TestCollectPanelBottomIndicatorsOrder(t *testing.T) {
 
 func TestPanelBottomIndicatorStyleHonorsGitignoreAndDotfilesTheme(t *testing.T) {
 	t.Parallel()
-	status := tcell.StyleDefault.Foreground(tcell.ColorRed)
-	frame := tcell.StyleDefault.Foreground(tcell.ColorBlue)
+	status := tcell.StyleDefault.Foreground(color.Red)
+	frame := tcell.StyleDefault.Foreground(color.Blue)
 	styles := theme.Default()
 	styles.PanelStatusGitignore = status
 	styles.PanelStatusDotfilesHidden = status

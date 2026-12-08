@@ -4,7 +4,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -42,7 +43,7 @@ func cellRune(screen tcell.Screen, x, y int) rune {
 func TestDrawRowMarksSuffixBlankFillWhenNoMarks(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 20, 3)
 	styles := theme.Default()
-	bg := tcell.ColorBlack
+	bg := color.Black
 
 	used := dlg.DrawRowMarksSuffix(screen, 2, 1, 4, RowMarks{}, bg, styles)
 	if used != 0 {
@@ -58,7 +59,7 @@ func TestDrawRowMarksSuffixBlankFillWhenNoMarks(t *testing.T) {
 func TestDrawRowMarksSuffixPaintsJobBeforePin(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 20, 3)
 	styles := theme.Default()
-	bg := tcell.ColorBlack
+	bg := color.Black
 
 	m := RowMarks{Pinned: true, HasJob: true, JobStatus: "running", JobWrite: true}
 	used := dlg.DrawRowMarksSuffix(screen, 2, 1, dlg.RowMarksWidth(m), m, bg, styles)
@@ -98,7 +99,7 @@ func TestDrawRowMarksSuffixPaintsJobBeforePin(t *testing.T) {
 func TestDrawRowMarksSuffixTruncatesToMaxWidth(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 20, 3)
 	styles := theme.Default()
-	bg := tcell.ColorBlack
+	bg := color.Black
 
 	m := RowMarks{Pinned: true, HasJob: true}
 	// Only 2 cells available: job fits, pin does not.
@@ -118,7 +119,7 @@ func TestDrawRowMarksSuffixMissingColorFollowsCursor(t *testing.T) {
 	for _, cursor := range []bool{false, true} {
 		screen := tcelltest.NewScreen(t, 20, 3)
 		m := RowMarks{Missing: true, Cursor: cursor}
-		if used := dlg.DrawRowMarksSuffix(screen, 2, 1, dlg.RowMarksWidth(m), m, tcell.ColorBlack, styles); used != 2 {
+		if used := dlg.DrawRowMarksSuffix(screen, 2, 1, dlg.RowMarksWidth(m), m, color.Black, styles); used != 2 {
 			t.Fatalf("cursor=%v: used = %d, want 2", cursor, used)
 		}
 		if r := cellRune(screen, 3, 1); string(r) != styles.IconDialogMissing() {

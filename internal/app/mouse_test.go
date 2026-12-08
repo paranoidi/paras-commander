@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/clipboard"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -521,7 +521,7 @@ func TestMouseAuxListHoverKeepsSelection(t *testing.T) {
 	if app.model.MessagesView.Selected != 0 {
 		t.Fatalf("selected = %d, want 0: hover must not move the selection", app.model.MessagesView.Selected)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.render()
 	if app.model.AuxListHover.Active {
 		t.Fatal("a key press must hide the row hover")
@@ -718,7 +718,7 @@ func TestMouseHoverInvertsTitleSegment(t *testing.T) {
 	if _, rendered := app.handleMouse(mouseEv(x, y, tcell.ButtonNone)); rendered {
 		t.Fatal("motion within the same segment must not render")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.PanelTitleHover.Active {
 		t.Fatal("a key press must hide the title hover")
 	}
@@ -861,7 +861,7 @@ func TestMouseHoverHighlightsDialogButton(t *testing.T) {
 	if _, rendered := app.handleMouse(mouseEv(x+4, y, tcell.ButtonNone)); rendered {
 		t.Fatal("motion within the same button must not render")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	app.render()
 	if app.model.DialogButtonHover.Active {
 		t.Fatal("a key press must hide the button hover")
@@ -890,7 +890,7 @@ func TestMouseHoverHighlightsMenuTitle(t *testing.T) {
 	if app.model.Menu.Open {
 		t.Fatal("hover opened the menu")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.render()
 	if app.model.MenuBarHover.Active {
 		t.Fatal("a key press must hide the title hover")
@@ -929,7 +929,7 @@ func TestMousePulldownSelectionFollowsPointer(t *testing.T) {
 	if !app.model.Menu.Open || app.model.Menu.SelectedItem != want {
 		t.Fatalf("leaving the pulldown changed the menu: open=%v selected=%d", app.model.Menu.Open, app.model.Menu.SelectedItem)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !app.model.SortDialog.Open {
 		t.Fatal("Enter did not run the item under the pointer")
 	}
@@ -976,7 +976,7 @@ func TestMouseDialogListHoverKeepsCursor(t *testing.T) {
 	if _, rendered := app.handleMouse(mouseEv(x+1, y, tcell.ButtonNone)); rendered {
 		t.Fatal("motion within the same row must not render")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	app.render()
 	if app.model.DialogListHover.Width != 0 {
 		t.Fatal("a key press must hide the row hover")
@@ -994,7 +994,7 @@ func TestMousePanelRowHoverHiddenByKeyboard(t *testing.T) {
 	if !app.model.PanelRowHover.Active {
 		t.Fatal("pointer over a row must show its hover")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.render()
 	if app.model.PanelRowHover.Active {
 		t.Fatal("a key press must hide the row hover")
@@ -1028,7 +1028,7 @@ func TestMouseCompareHoverKeepsSelection(t *testing.T) {
 	if app.model.CompareView.Selected != 0 {
 		t.Fatalf("selected = %d, want 0: hover must not move the selection", app.model.CompareView.Selected)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.render()
 	if app.model.AuxListHover.Active {
 		t.Fatal("a key press must hide the row hover")
@@ -1063,7 +1063,7 @@ func dedupMouseTestApp(t *testing.T) *App {
 	app.config.UI.Mouse = true
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if len(app.model.DedupList) < 2 || len(app.model.DedupCopiesList) < 2 {
 		t.Fatalf("need two rows per pane, got %d/%d", len(app.model.DedupList), len(app.model.DedupCopiesList))
 	}
@@ -1102,7 +1102,7 @@ func TestMouseDedupHoverKeepsSelection(t *testing.T) {
 	if app.model.DedupView.Main.Selected != sel || app.model.DedupView.FocusCopies {
 		t.Fatal("hover must not move the selection or focus")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.render()
 	if app.model.AuxListHover.Active {
 		t.Fatal("a key press must hide the row hover")
@@ -1149,7 +1149,7 @@ func TestMouseDedupBrowsePanelHoverAndClick(t *testing.T) {
 	if app.model.DedupPanel.Cursor == want || app.model.DedupView.FocusPanel {
 		t.Fatal("hover must not move the cursor or focus")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.render()
 	if app.model.PanelRowHover.Active {
 		t.Fatal("a key press must hide the row hover")

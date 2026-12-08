@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -443,9 +444,9 @@ func legendTestState() LeaderMenuState {
 			{Key: 'b', Label: "Bravo", GroupColumn: 0},
 		},
 		Legend: []primitive.LegendItem{
-			{Icon: "=", Style: tcell.StyleDefault.Foreground(tcell.ColorGreen), Label: "indexed"},
-			{Icon: "~", Style: tcell.StyleDefault.Foreground(tcell.ColorYellow), Label: "changed"},
-			{Icon: "+", Style: tcell.StyleDefault.Foreground(tcell.ColorRed), Label: "not in index"},
+			{Icon: "=", Style: tcell.StyleDefault.Foreground(color.Green), Label: "indexed"},
+			{Icon: "~", Style: tcell.StyleDefault.Foreground(color.Yellow), Label: "changed"},
+			{Icon: "+", Style: tcell.StyleDefault.Foreground(color.Red), Label: "not in index"},
 		},
 	}
 }
@@ -487,7 +488,7 @@ func TestDrawLeaderMenuLegendDrawsAndWraps(t *testing.T) {
 		t.Fatalf("legend starts at %d, want centered at %d", strings.Index(row, "="), want)
 	}
 	_, st, _ := screen.Get(strings.Index(row, "="), rect.Y+rect.Height-2)
-	if fg, _, _ := tcellshim.StyleParts(st); fg != tcell.ColorGreen {
+	if fg, _, _ := tcellshim.StyleParts(st); fg != color.Green {
 		t.Fatalf("icon fg = %v, want green", fg)
 	}
 

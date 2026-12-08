@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	sftpb "github.com/paranoidi/paras-commander/internal/fsbackend/sftp"
 )
 
@@ -15,8 +15,8 @@ func TestHandleFileDialogKeyEscAndAltCCancelSFTPPasswordWaiter(t *testing.T) {
 		name string
 		ev   *tcell.EventKey
 	}{
-		{name: "Esc", ev: tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)},
-		{name: "Alt+C", ev: tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModAlt)},
+		{name: "Esc", ev: tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)},
+		{name: "Alt+C", ev: tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt)},
 	}
 	for _, tt := range keys {
 		t.Run(tt.name, func(t *testing.T) {
@@ -52,7 +52,7 @@ func TestExecuteSFTPPasswordStillCompletesWaiter(t *testing.T) {
 	waitSFTPPasswordWait(t, app)
 	app.openSFTPPasswordDialog(sftpb.PasswordPrompt{User: "alice", Host: "example.com"})
 	app.model.FileDialog.Fields[0].Value = "secret"
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	select {
 	case got := <-result:
 		if got.err != nil {

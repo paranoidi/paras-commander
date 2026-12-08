@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
@@ -34,7 +34,7 @@ func TestPathPickerBackspaceRevealScrollAtLeftOverflowMarker(t *testing.T) {
 
 	query := "/very/long/path/with/many/segments/that/exceeds/the/visible/picker/input/width/~/synthetic/workspace/catalog/"
 	for _, r := range query {
-		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	app.dialogCtrl.SyncPathPickerScroll()
 	if st.QueryScroll == 0 {
@@ -45,7 +45,7 @@ func TestPathPickerBackspaceRevealScrollAtLeftOverflowMarker(t *testing.T) {
 	st.QueryCursor = st.QueryScroll + 1
 	scrollBefore := st.QueryScroll
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if st.QueryScroll >= scrollBefore {
 		t.Fatalf("QueryScroll = %d want < %d after erasing first visible rune", st.QueryScroll, scrollBefore)
 	}

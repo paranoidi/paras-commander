@@ -3,7 +3,7 @@ package menu
 import (
 	"strconv"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 )
 
@@ -26,7 +26,7 @@ type FunctionKey struct {
 // keymap binding carry only KeyLabel, which is then parsed as that binding.
 func (fk FunctionKey) Event() (*tcell.EventKey, bool) {
 	if fk.Key != tcell.KeyNUL {
-		return tcell.NewEventKey(fk.Key, 0, fk.Mod), true
+		return tcell.NewEventKey(fk.Key, "", fk.Mod), true
 	}
 	return keymap.EventForKey(fk.KeyLabel)
 }

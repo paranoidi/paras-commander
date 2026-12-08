@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -37,7 +37,7 @@ func TestTransferMultiDirSelectionOpensTransferDialogWithPreview(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	settleFileOpProbe(t, app)
@@ -143,11 +143,11 @@ func TestTransferFlattenToggleAltI(t *testing.T) {
 		t.Fatal("expected multi-location copy dialog")
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModAlt))
 	if !app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("Alt+I should toggle FlattenIntoDest on")
 	}
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'I', tcell.ModAlt))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "I", tcell.ModAlt))
 	if app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("Alt+I should toggle FlattenIntoDest off")
 	}
@@ -164,7 +164,7 @@ func TestTransferFlattenToggleAltIWorksForMove(t *testing.T) {
 		t.Fatal("expected multi-location move dialog")
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModAlt))
 	if !app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("Alt+I should toggle FlattenIntoDest on for move too")
 	}
@@ -179,7 +179,7 @@ func TestTransferFlattenToggleFocusedSpace(t *testing.T) {
 	settleFileOpProbe(t, app)
 
 	app.model.TransferDialog.Focus = dialog.TransferFlatten
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if !app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("space on the focused flatten row should toggle FlattenIntoDest")
 	}
@@ -188,7 +188,7 @@ func TestTransferFlattenToggleFocusedSpace(t *testing.T) {
 	app.dialogCtrl.ActivateMoveAction()
 	settleFileOpProbe(t, app)
 	app.model.TransferDialog.Focus = dialog.TransferFlatten
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if !app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("space on the focused flatten row should toggle FlattenIntoDest for move")
 	}
@@ -241,14 +241,14 @@ func TestTransferPreviewListPgUpPgDnClampsScroll(t *testing.T) {
 	}
 
 	for range 20 {
-		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
+		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone))
 	}
 	if d.EntriesScroll != maxScroll {
 		t.Fatalf("scroll after repeated PgDn = %d, want clamped max %d", d.EntriesScroll, maxScroll)
 	}
 
 	for range 20 {
-		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyPgUp, 0, tcell.ModNone))
+		app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyPgUp, "", tcell.ModNone))
 	}
 	if d.EntriesScroll != 0 {
 		t.Fatalf("scroll after repeated PgUp = %d, want 0", d.EntriesScroll)
@@ -272,13 +272,13 @@ func TestTransferConfirmWithFlattenEnqueuesFlatJob(t *testing.T) {
 
 	app.dialogCtrl.ActivateCopyAction()
 	settleFileOpProbe(t, app)
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModAlt))
 	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.FlattenIntoDest {
 		t.Fatal("expected FlattenIntoDest set before confirm")
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	settleFileOpProbe(t, app)
@@ -322,7 +322,7 @@ func TestTransferEscClearsDestinationTargetMarks(t *testing.T) {
 		t.Fatal("expected Secondary (inactive) panel marked as destination target")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.TransferDialog.Open {
 		t.Fatal("transfer dialog should close on Esc")
 	}
@@ -337,7 +337,7 @@ func TestOpenSelectedRootNavigatesToCommonRoot(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 
-	ev := tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt)
 	if quit, _ := app.handleKey(ev); quit {
 		t.Fatal("unexpected quit")
 	}
@@ -364,7 +364,7 @@ func TestOpenSelectedRootSingleDirNavigatesToParent(t *testing.T) {
 		t.Fatalf("load bravo: %v", err)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if got := app.focusedPanel().PathString(); got != alpha {
@@ -375,7 +375,7 @@ func TestOpenSelectedRootSingleDirNavigatesToParent(t *testing.T) {
 func TestOpenSelectedRootWithoutSelectionsKeepsLocation(t *testing.T) {
 	app, _, alpha, _ := setupMultiDirSelection(t)
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if got := app.focusedPanel().PathString(); got != alpha {

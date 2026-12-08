@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -295,11 +295,11 @@ func profileDialogHandler(t *testing.T) (*Handler, *fakeHost) {
 	return h, fh
 }
 
-func press(h *Handler, key tcell.Key) { h.HandleDialogKey(tcell.NewEventKey(key, 0, tcell.ModNone)) }
+func press(h *Handler, key tcell.Key) { h.HandleDialogKey(tcell.NewEventKey(key, "", tcell.ModNone)) }
 
 func typeText(h *Handler, text string) {
 	for _, r := range text {
-		h.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 }
 

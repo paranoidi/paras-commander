@@ -16,7 +16,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	commandsctrl "github.com/paranoidi/paras-commander/internal/apphandler/commands"
 	comparectrl "github.com/paranoidi/paras-commander/internal/apphandler/compare"
 	copiesviewctrl "github.com/paranoidi/paras-commander/internal/apphandler/copiesview"
@@ -57,6 +57,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/sched"
 	"github.com/paranoidi/paras-commander/internal/sshconfig"
 	"github.com/paranoidi/paras-commander/internal/subshell"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -1574,7 +1575,7 @@ func (a *App) Run() error {
 	a.loadStartupPanelListings()
 	go a.runFolderColorRefresh(a.jobStopCh)
 	for {
-		event := a.screen.PollEvent()
+		event := tcellshim.Poll(a.screen)
 		var jobsDirty bool
 		var shouldRenderJobs bool
 		didRender := false

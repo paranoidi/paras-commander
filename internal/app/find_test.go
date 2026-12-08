@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	findctrl "github.com/paranoidi/paras-commander/internal/apphandler/find"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -127,13 +127,13 @@ func TestFindDialogQueryAltVAltDToggleCheckboxes(t *testing.T) {
 	}
 
 	for _, r := range "find" {
-		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if st.Query != "find" {
 		t.Fatalf("query = %q want find", st.Query)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'v', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "v", tcell.ModAlt))
 	if st.StayOnCurrentVolume {
 		t.Fatal("Alt+V should toggle stay-on-volume while typing filter")
 	}
@@ -141,7 +141,7 @@ func TestFindDialogQueryAltVAltDToggleCheckboxes(t *testing.T) {
 		t.Fatalf("focus = %q want the query after Alt+V", st.Focus)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModAlt))
 	if !st.OnlyDirectories {
 		t.Fatal("Alt+N should toggle only-directories while typing filter")
 	}
@@ -152,7 +152,7 @@ func TestFindDialogQueryAltVAltDToggleCheckboxes(t *testing.T) {
 		t.Fatalf("focus = %q want the query after Alt+N", st.Focus)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'y', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "y", tcell.ModAlt))
 	if !st.OnlyFiles {
 		t.Fatal("Alt+Y should toggle only-files while typing filter")
 	}
@@ -166,7 +166,7 @@ func TestFindDialogQueryAltVAltDToggleCheckboxes(t *testing.T) {
 	if st.IncludeHidden {
 		t.Fatal("expected include-hidden default off")
 	}
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModAlt))
 	if !st.IncludeHidden {
 		t.Fatal("Alt+I should toggle include-hidden while typing filter")
 	}
@@ -212,12 +212,12 @@ func TestFindDialogHandleKeyAltDDoesNotStartDiskUsageScan(t *testing.T) {
 	waitFindIndexDone(t, app)
 	st := &app.model.FindDialog
 	for _, r := range "find" {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)); quit {
 			t.Fatal("handleKey quit while typing find query")
 		}
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt)); quit {
+	app.handleKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt)); quit {
 		t.Fatal("handleKey quit on Alt+D")
 	}
 	if st.Query != "" || st.OnlyDirectories {
@@ -247,30 +247,30 @@ func TestFindDialogQueryAltBAltFCtrlL(t *testing.T) {
 	waitFindIndexDone(t, app)
 
 	for _, r := range "foo bar" {
-		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	st := &app.model.FindDialog
 	if st.Query != "foo bar" || st.QueryCursor != 7 {
 		t.Fatalf("after type: query=%q cursor=%d", st.Query, st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'b', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt))
 	if st.QueryCursor != 4 {
 		t.Fatalf("after Alt+b: cursor=%d want 4", st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	if st.QueryCursor != 7 {
 		t.Fatalf("after Alt+f: cursor=%d want 7", st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'b', tcell.ModAlt))
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt))
 	if st.Query != "foo " || st.QueryCursor != 4 {
 		t.Fatalf("after Alt+d: query=%q cursor=%d", st.Query, st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone))
 	if st.Query != "" || st.QueryCursor != 0 || st.QueryScroll != 0 {
 		t.Fatalf("after Ctrl+L: query=%q cursor=%d scroll=%d", st.Query, st.QueryCursor, st.QueryScroll)
 	}
@@ -296,33 +296,33 @@ func TestFindDialogQueryHomeEndAndCtrlHomeEndList(t *testing.T) {
 	}
 
 	for _, r := range "ab" {
-		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if st.QueryCursor != 2 {
 		t.Fatalf("cursor after type = %d want 2", st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
 	if st.QueryCursor != 0 {
 		t.Fatalf("after Home: cursor=%d want 0", st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	if st.QueryCursor != 2 {
 		t.Fatalf("after End: cursor=%d want 2", st.QueryCursor)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone))
 	if len(st.Ranked) < 2 {
 		t.Fatalf("ranked len after clear = %d, want at least 2", len(st.Ranked))
 	}
 	st.Selected = len(st.Ranked) - 1
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModCtrl))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModCtrl))
 	if st.Selected != 0 {
 		t.Fatalf("after Ctrl+Home: selected=%d want 0", st.Selected)
 	}
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModCtrl))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModCtrl))
 	if st.Selected != len(st.Ranked)-1 {
 		t.Fatalf("after Ctrl+End: selected=%d want %d", st.Selected, len(st.Ranked)-1)
 	}
@@ -349,7 +349,7 @@ func TestFindDialogSelectsFile(t *testing.T) {
 	waitFindIndexDone(t, app)
 
 	for _, r := range "target" {
-		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	waitFindRankDone(t, app)
 	if len(app.model.FindDialog.Ranked) == 0 {
@@ -393,7 +393,7 @@ func TestFindDialogInsertMarksAndOKAddsToPanelSelection(t *testing.T) {
 	waitFindIndexDone(t, app)
 
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)
 	if id, ok := km.Lookup(ev); !ok || id != keymap.ActionPanelSelectToggle {
 		t.Fatalf("Insert lookup = %q ok=%v", id, ok)
 	}
@@ -434,7 +434,7 @@ func newFindDialogTestApp(t *testing.T) *App {
 
 func assertFindDialogGroupSelectViaKey(t *testing.T, app *App, key tcell.Key, mod tcell.ModMask, wantMode string) {
 	t.Helper()
-	if quit, _ := app.handleKey(tcell.NewEventKey(key, 0, mod)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(key, "", mod)); quit {
 		t.Fatalf("%v: handleKey quit", key)
 	}
 	if !app.model.GroupSelect.Open || app.model.GroupSelect.Mode != wantMode || app.model.GroupSelect.Context != "find" {
@@ -444,14 +444,14 @@ func assertFindDialogGroupSelectViaKey(t *testing.T, app *App, key tcell.Key, mo
 		t.Fatal("find dialog should stay open under group select")
 	}
 	for _, r := range "*.txt" {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)); quit {
 			t.Fatalf("handleKey(%q) quit", r)
 		}
 	}
 	if got := app.model.GroupSelect.Text; got != "*.txt" {
 		t.Fatalf("pattern after single key open = %q, want *.txt", got)
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)); quit {
 		t.Fatal("Esc quit")
 	}
 	if app.model.GroupSelect.Open {
@@ -464,7 +464,7 @@ func assertFindDialogGroupSelectViaKey(t *testing.T, app *App, key tcell.Key, mo
 
 func TestFindDialogF6OpensGroupSelectForFindContext(t *testing.T) {
 	app := newFindDialogTestApp(t)
-	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone)); !ok || id != keymap.ActionFindSelectGroup {
+	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone)); !ok || id != keymap.ActionFindSelectGroup {
 		t.Fatalf("F6 lookup = %q ok=%v", id, ok)
 	}
 	assertFindDialogGroupSelectViaKey(t, app, tcell.KeyF6, tcell.ModNone, "select")
@@ -472,7 +472,7 @@ func TestFindDialogF6OpensGroupSelectForFindContext(t *testing.T) {
 
 func TestFindDialogShiftF6OpensUnselectGroupSelectForFindContext(t *testing.T) {
 	app := newFindDialogTestApp(t)
-	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModShift)); !ok || id != keymap.ActionFindUnselectGroup {
+	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModShift)); !ok || id != keymap.ActionFindUnselectGroup {
 		t.Fatalf("Shift+F6 lookup = %q ok=%v", id, ok)
 	}
 	assertFindDialogGroupSelectViaKey(t, app, tcell.KeyF6, tcell.ModShift, "unselect")
@@ -495,11 +495,11 @@ func TestFindDialogGroupSelectGlobMarksFullCorpusResults(t *testing.T) {
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone))
 	for _, r := range "*.txt" {
-		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.GroupSelect.Open {
 		t.Fatal("group select should close after OK")
@@ -529,15 +529,15 @@ func TestFindDialogUnselectAllClearsMarks(t *testing.T) {
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if len(app.model.FindDialog.MarkedPaths) != 2 {
 		t.Fatalf("select all marks = %v", app.model.FindDialog.MarkedPaths)
 	}
 
-	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModShift)); !ok || id != keymap.ActionFindUnselectAll {
+	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModShift)); !ok || id != keymap.ActionFindUnselectAll {
 		t.Fatalf("Shift+F5 lookup = %q ok=%v", id, ok)
 	}
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModShift))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModShift))
 	if app.model.FindDialog.MarkedPaths != nil {
 		t.Fatalf("unselect all cleared marks = %v", app.model.FindDialog.MarkedPaths)
 	}
@@ -560,19 +560,19 @@ func TestFindDialogSelectAllMarksFullCorpusResults(t *testing.T) {
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
 
-	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); !ok || id != keymap.ActionFindSelectAll {
+	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)); !ok || id != keymap.ActionFindSelectAll {
 		t.Fatalf("F5 lookup = %q ok=%v", id, ok)
 	}
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if !app.model.FindDialog.MarkedPaths[filepath.Clean(aPath)] || !app.model.FindDialog.MarkedPaths[filepath.Clean(bPath)] {
 		t.Fatalf("select all marks = %v", app.model.FindDialog.MarkedPaths)
 	}
 
 	app.model.FindDialog.MarkedPaths = nil
-	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlA, 0, tcell.ModNone)); !ok || id != keymap.ActionFindSelectAll {
+	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModNone)); !ok || id != keymap.ActionFindSelectAll {
 		t.Fatalf("Ctrl+A lookup = %q ok=%v", id, ok)
 	}
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlA, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModNone))
 	if !app.model.FindDialog.MarkedPaths[filepath.Clean(aPath)] || !app.model.FindDialog.MarkedPaths[filepath.Clean(bPath)] {
 		t.Fatalf("Ctrl+A select all marks = %v", app.model.FindDialog.MarkedPaths)
 	}
@@ -601,7 +601,7 @@ func TestFindDialogBulkSelectAllManyFiles(t *testing.T) {
 	}
 
 	deadline := time.Now().Add(raceSlowdown * time.Second)
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if time.Now().After(deadline) {
 		t.Fatal("F5 select-all took too long")
 	}
@@ -641,7 +641,7 @@ func TestFindDialogBulkSelectAllMixedTree(t *testing.T) {
 	}
 
 	deadline := time.Now().Add(raceSlowdown * time.Second)
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if time.Now().After(deadline) {
 		t.Fatal("F5 select-all on mixed tree took too long")
 	}
@@ -667,7 +667,7 @@ func TestFindDialogBulkOKApplyManyFiles(t *testing.T) {
 	waitFindIndexDone(t, app)
 	waitFindRankDone(t, app)
 
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	st := &app.model.FindDialog
 	if len(st.MarkedPaths) != n {
 		t.Fatalf("marked = %d, want %d", len(st.MarkedPaths), n)
@@ -965,7 +965,7 @@ func TestFindDialogMarkDirRemovesDescendantMarks(t *testing.T) {
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
 
-	ev := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)
 	app.model.FindDialog.Selected = findRankedIndexForPath(&app.model.FindDialog, child)
 	app.findCtrl.HandleDialogKey(ev)
 	if !app.model.FindDialog.MarkedPaths[filepath.Clean(child)] {
@@ -1002,7 +1002,7 @@ func TestFindDialogMarkFileRemovesAncestorDirMarks(t *testing.T) {
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
 
-	ev := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)
 	app.model.FindDialog.Selected = findRankedIndexForPath(&app.model.FindDialog, sub)
 	app.findCtrl.HandleDialogKey(ev)
 	if !app.model.FindDialog.MarkedPaths[filepath.Clean(sub)] {
@@ -1038,7 +1038,7 @@ func TestFindDialogMarkParentThenChildDirRemovesParentMark(t *testing.T) {
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
 	waitFindIndexDone(t, app)
 
-	ev := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)
 	app.model.FindDialog.Selected = findRankedIndexForPath(&app.model.FindDialog, sub)
 	app.findCtrl.HandleDialogKey(ev)
 	if !app.model.FindDialog.MarkedPaths[filepath.Clean(sub)] {
@@ -1214,7 +1214,7 @@ func TestFindDialogColonOpensFindMenu(t *testing.T) {
 	waitFindIndexDone(t, app)
 
 	queryBefore := app.model.FindDialog.Query
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("':' in the find dialog should open the Find menu")
 	}
@@ -1222,7 +1222,7 @@ func TestFindDialogColonOpensFindMenu(t *testing.T) {
 		t.Fatalf("query = %q, want unchanged %q", app.model.FindDialog.Query, queryBefore)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after choosing an entry")
 	}

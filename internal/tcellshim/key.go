@@ -1,9 +1,17 @@
 package tcellshim
 
-import "github.com/gdamore/tcell/v2"
+import (
+	"unicode/utf8"
 
-// EventRune returns the rune typed for a KeyRune event. In tcell v3 this becomes the first rune
-// of EventKey.Str().
+	"github.com/gdamore/tcell/v3"
+)
+
+// EventRune returns the rune typed for a KeyRune event: the first rune of
+// EventKey.Str(), or 0 when the event carries no text.
 func EventRune(ev *tcell.EventKey) rune {
-	return ev.Rune()
+	r, n := utf8.DecodeRuneInString(ev.Str())
+	if n == 0 {
+		return 0
+	}
+	return r
 }

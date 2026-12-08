@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -66,7 +66,9 @@ func usedSlots(app *App, panelID int) []int {
 	return slots
 }
 
-func ctrlKey(r rune) *tcell.EventKey { return tcell.NewEventKey(tcell.KeyRune, r, tcell.ModCtrl) }
+func ctrlKey(r rune) *tcell.EventKey {
+	return tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModCtrl)
+}
 
 func TestTabCreateSwitchCloseWithGaps(t *testing.T) {
 	app, screen, dir := tabsApp(t)
@@ -140,7 +142,7 @@ func TestTabKeysAndNoOpOutsideTheBrowser(t *testing.T) {
 	if app.panelInst(0).activeTab != 2 {
 		t.Fatalf("C-2 left slot %d active", app.panelInst(0).activeTab)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
+	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModCtrl))
 	if app.panelInst(0).activeTab != 1 || len(usedSlots(app, 0)) != 1 {
 		t.Fatalf("C-w left slots %v active %d", usedSlots(app, 0), app.panelInst(0).activeTab)
 	}
@@ -163,7 +165,7 @@ func TestCloseTabIgnoredInQuickFilterAndTabKeyCancelsIt(t *testing.T) {
 	if !app.inQuickFilterUI() {
 		t.Fatal("quick filter not open")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl))
+	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModCtrl))
 	if len(usedSlots(app, 0)) != 2 || !app.inQuickFilterUI() {
 		t.Fatalf("C-w closed a tab (%v) or the filter (%v)", usedSlots(app, 0), app.inQuickFilterUI())
 	}
@@ -375,12 +377,12 @@ func TestQueuedTreeChildResultOfACancelledFetchIsDropped(t *testing.T) {
 // Extended-key terminals may report Ctrl+W as the letter with ModCtrl; it must not type into the
 // filter either.
 func TestCtrlWInQuickFilterTypesNothing(t *testing.T) {
-	for _, ev := range []*tcell.EventKey{tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModCtrl), ctrlKey('w')} {
+	for _, ev := range []*tcell.EventKey{tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModCtrl), ctrlKey('w')} {
 		app, screen, _ := tabsApp(t)
 		settleTabLoads(t, app, screen)
 		app.selectTab(ui.PrimaryPanel, 2)
 		settleTabLoads(t, app, screen)
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 		app.handleKey(ev)
 		if got := app.model.Primary.Filter.Query; got != "h" {
 			t.Errorf("%s: filter query = %q, want \"h\"", ev.Name(), got)
@@ -629,7 +631,7 @@ func TestMoveTabRefusals(t *testing.T) {
 
 func TestMoveTabKeyDispatchesAction(t *testing.T) {
 	app, screen, _ := moveTabApp(t)
-	ev := tcell.NewEventKey(tcell.KeyRune, '3', tcell.ModCtrl|tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyRune, "3", tcell.ModCtrl|tcell.ModAlt)
 	if quit, _ := app.handleKey(ev); quit {
 		t.Fatal("move tab key quit")
 	}

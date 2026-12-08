@@ -3,7 +3,7 @@ package dlg
 import (
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -406,5 +406,5 @@ func handleRune(spec Spec, focus *ID, inInput bool, ev *tcell.EventKey) (Event, 
 	if needsAlt(spec, inInput) {
 		return Event{}, false
 	}
-	return HandleMnemonic(spec, focus, tcell.NewEventKey(tcell.KeyRune, tcellshim.EventRune(ev), tcell.ModAlt))
+	return HandleMnemonic(spec, focus, tcell.NewEventKey(tcell.KeyRune, string(tcellshim.EventRune(ev)), tcell.ModAlt))
 }

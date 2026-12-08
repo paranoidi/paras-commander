@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -345,7 +345,7 @@ func TestLocalTreeReloadUsesChildSchedulerKeepsLoopResponsive(t *testing.T) {
 	}
 
 	prior := left.Cursor
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if left.Cursor == prior {
 		t.Fatal("Down during in-flight local tree restore did not move the cursor")
 	}

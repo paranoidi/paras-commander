@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // colorsDir holds folder-color-switcher's palette files; a var so tests can point it at a fixture.

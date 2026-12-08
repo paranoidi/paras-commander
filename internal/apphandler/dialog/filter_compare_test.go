@@ -3,7 +3,7 @@ package dialog
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/localfs"
@@ -101,7 +101,7 @@ func TestFilterDialogReopenRestoresActiveFilterAndClear(t *testing.T) {
 	if !fd.FilterActive {
 		t.Fatal("Clear should be shown while the filter is active")
 	}
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	if fd.Open || model.Primary.ActiveEntryFilter != nil {
 		t.Fatalf("Clear: open %v filter %v", fd.Open, model.Primary.ActiveEntryFilter)
 	}
@@ -109,7 +109,7 @@ func TestFilterDialogReopenRestoresActiveFilterAndClear(t *testing.T) {
 	if fd.FilterActive {
 		t.Fatal("Clear should be hidden with no filter")
 	}
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	if !fd.Open {
 		t.Fatal("Alt+F must not clear while Clear is hidden")
 	}

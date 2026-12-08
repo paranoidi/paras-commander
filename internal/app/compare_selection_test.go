@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -56,7 +56,7 @@ func TestCompareWithSelectionAsksFirst(t *testing.T) {
 func TestCompareSelectionDrop(t *testing.T) {
 	app, _, _ := compareSelectionApp(t)
 	app.openComparePanels()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt))
 	if app.model.CompareSelection.Open || app.model.ViewMode != ui.ViewCompare {
 		t.Fatalf("dialog=%v view=%v, want Compare open", app.model.CompareSelection.Open, app.model.ViewMode)
 	}
@@ -81,7 +81,7 @@ func TestCompareSelectionStashMergesIntoExistingStash(t *testing.T) {
 	p.AddSelection(left)
 
 	app.openComparePanels()
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)) // Stash has focus
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)) // Stash has focus
 	if app.model.ViewMode != ui.ViewCompare {
 		t.Fatalf("view = %v, want Compare", app.model.ViewMode)
 	}
@@ -93,7 +93,7 @@ func TestCompareSelectionStashMergesIntoExistingStash(t *testing.T) {
 func TestCompareSelectionCancelKeepsSelection(t *testing.T) {
 	app, _, _ := compareSelectionApp(t)
 	app.openComparePanels()
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if app.model.CompareSelection.Open || app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("dialog=%v view=%v, want browser", app.model.CompareSelection.Open, app.model.ViewMode)
 	}
@@ -110,7 +110,7 @@ func TestCompareSelectionCountsBothPanels(t *testing.T) {
 	if d := app.model.CompareSelection; d.Selected != 2 {
 		t.Fatalf("selected = %d, want 2", d.Selected)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt))
 	if app.model.Primary.StashPathCount() != 1 || app.model.Secondary.StashPathCount() != 1 {
 		t.Fatalf("stash left=%d right=%d, want 1 each", app.model.Primary.StashPathCount(), app.model.Secondary.StashPathCount())
 	}

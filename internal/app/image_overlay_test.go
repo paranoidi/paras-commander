@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/preview"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
@@ -153,7 +153,7 @@ func (*fakeTty) Start() error                          { return nil }
 func (*fakeTty) Stop() error                           { return nil }
 func (*fakeTty) Drain() error                          { return nil }
 func (*fakeTty) Close() error                          { return nil }
-func (*fakeTty) NotifyResize(func())                   {}
+func (*fakeTty) NotifyResize(chan<- bool)              {}
 func (*fakeTty) WindowSize() (tcell.WindowSize, error) { return tcell.WindowSize{}, nil }
 
 // screenWithTty wraps a tcell.Screen and reports a fakeTty as available, since

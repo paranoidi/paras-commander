@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -94,7 +94,7 @@ func TestPanelStashRestoreDialogMerge(t *testing.T) {
 
 func TestActionFromKeyMapsStashToggle(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModCtrl|tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModCtrl|tcell.ModAlt)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelStashToggle {
 		t.Fatalf("C-M-insert = %q, want %s", got, keymap.ActionPanelStashToggle)
@@ -103,7 +103,7 @@ func TestActionFromKeyMapsStashToggle(t *testing.T) {
 
 func TestActionFromKeyMapsPinToggle(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelPinToggle {
 		t.Fatalf("M-insert = %q, want %s", got, keymap.ActionPanelPinToggle)
@@ -196,11 +196,11 @@ func TestStripCursorBelongsToSelectionSet(t *testing.T) {
 
 func TestStashRestoreDialogCancelKeepsStashAndSelection(t *testing.T) {
 	keys := map[string]func(app *App){
-		"esc":   func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone)) },
-		"alt-c": func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModAlt)) },
+		"esc":   func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone)) },
+		"alt-c": func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt)) },
 		"enter-on-cancel": func(app *App) {
 			app.model.StashRestoreDialog.Focus = dlg.Cancel
-			app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+			app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 		},
 	}
 	for name, press := range keys {

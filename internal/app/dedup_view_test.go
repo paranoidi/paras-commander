@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	dedupctrl "github.com/paranoidi/paras-commander/internal/apphandler/dedup"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -86,7 +86,7 @@ func TestDedupViewFindsDuplicates(t *testing.T) {
 	app.render() // exercise drawDedupView; must not panic
 
 	// Esc closes back to the browser.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("after esc ViewMode = %v, want ViewBrowser", app.model.ViewMode)
 	}
@@ -242,12 +242,12 @@ func TestDedupViewPlainLeftCollapseDoesNotCloseView(t *testing.T) {
 		t.Fatalf("groups-mode rows = %d, want 1 (collapsed header)", got)
 	}
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if got := len(app.model.DedupList); got != 2 {
 		t.Fatalf("after plain Right expand rows = %d, want 2", got)
 	}
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if quit {
 		t.Fatal("KeyLeft in dedup view must not quit the application")
 	}
@@ -277,7 +277,7 @@ func TestDedupViewViMotionHJKLOnlyWhenModeOn(t *testing.T) {
 	waitDedupDone(t, app)
 
 	before := app.model.DedupView.Main.Selected
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.DedupView.Main.Selected != before {
 		t.Fatalf("vi-motion off: 'j' moved selection from %d to %d", before, app.model.DedupView.Main.Selected)
 	}
@@ -287,11 +287,11 @@ func TestDedupViewViMotionHJKLOnlyWhenModeOn(t *testing.T) {
 	}
 	app.dedupCtrl.CancelFilter()
 	app.model.ViMotionMode = true
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.DedupView.Main.Selected != before+1 {
 		t.Fatalf("vi-motion on: 'j' selection = %d, want %d", app.model.DedupView.Main.Selected, before+1)
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 'k', tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "k", tcell.ModNone))
 	if app.model.DedupView.Main.Selected != before {
 		t.Fatalf("vi-motion on: 'k' selection = %d, want %d", app.model.DedupView.Main.Selected, before)
 	}
@@ -312,14 +312,14 @@ func TestDedupViewViMotionLeaderLetterOnlyWhenModeOn(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewDedup {
 		t.Fatal("vi-motion off: 'x' must not close the dedup view")
 	}
 
 	app.dedupCtrl.CancelFilter() // the plain 'x' opened type-to-jump
 	app.model.ViMotionMode = true
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("vi-motion on: 'x' should dispatch dedup.close directly, ViewMode = %v", app.model.ViewMode)
 	}
@@ -387,14 +387,14 @@ func TestDedupViewJumpsBetweenVisibleDirs(t *testing.T) {
 		t.Fatal("NextDir on last dir should stay (next row is a file)")
 	}
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // file row
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone)) // file row
 	if app.model.DedupList[app.model.DedupView.Main.Selected].Value.Kind != ui.DedupRowFile {
 		t.Fatal("expected file row after Down from orchard")
 	}
 	dedupPrevDir(app)
 	mainSelDir("orchard")
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	before = app.model.DedupView.Main.Selected
 	dedupNextDir(app)
 	if app.model.DedupView.Main.Selected != before {
@@ -402,7 +402,7 @@ func TestDedupViewJumpsBetweenVisibleDirs(t *testing.T) {
 	}
 
 	// Copies pane: cursor is on root file; Tab focuses copies dirs.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if !app.model.DedupView.FocusCopies {
 		t.Fatal("Tab did not focus copies pane")
 	}
@@ -444,7 +444,7 @@ func TestDedupViewCopiesPaneTabFocusAndMark(t *testing.T) {
 	waitDedupDone(t, app)
 
 	// Dirs mode starts collapsed; Down from the first directory row selects the root file.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 
 	// Cursor on a duplicate file: copies pane lists the two OTHER copies.
 	if got := len(app.model.DedupCopiesList); got == 0 {
@@ -465,25 +465,25 @@ func TestDedupViewCopiesPaneTabFocusAndMark(t *testing.T) {
 	}
 
 	// Tab focuses the copies pane; Down moves its cursor, not the main one.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if !app.model.DedupView.FocusCopies {
 		t.Fatal("Tab did not focus the copies pane")
 	}
 	mainSel := app.model.DedupView.Main.Selected
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.DedupView.Main.Selected != mainSel {
 		t.Fatal("Down in copies pane moved the main cursor")
 	}
 
 	// Space marks the focused copy.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 1 {
 		t.Fatalf("MarkedCount = %d, want 1 after marking in copies pane", app.model.DedupView.MarkedCount)
 	}
 
 	// Tab passes through the browse panel (Dirs view) back to the main pane.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if app.model.DedupView.FocusCopies {
 		t.Fatal("second Tab did not return focus to the main pane")
 	}
@@ -516,8 +516,8 @@ func TestDedupViewCopiesPaneFolderSelectToggle(t *testing.T) {
 	waitDedupDone(t, app)
 
 	// Select root lantern.txt (dirs mode: meadow, orchard, then root file).
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if !app.model.DedupView.FocusCopies {
 		t.Fatal("Tab did not focus copies pane")
 	}
@@ -538,7 +538,7 @@ func TestDedupViewCopiesPaneFolderSelectToggle(t *testing.T) {
 	orchardLantern := filepath.Join(dir, "orchard", "lantern.txt")
 
 	// Insert on meadow: mark all files under meadow, advance to orchard.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 2 {
 		t.Fatalf("MarkedCount = %d, want 2 after meadow folder mark", app.model.DedupView.MarkedCount)
 	}
@@ -560,21 +560,21 @@ func TestDedupViewCopiesPaneFolderSelectToggle(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 0 {
 		t.Fatalf("MarkedCount = %d, want 0 after meadow folder clear", app.model.DedupView.MarkedCount)
 	}
 
 	// Partial mark under meadow, then folder Insert clears all under meadow.
 	app.dedupCtrl.ExpandAll()
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)) // meadow dir
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone)) // meadow dir
 	for i, r := range app.model.DedupCopiesList {
 		if r.Value.Kind == ui.DedupRowFile && r.Value.File.Rel == "meadow/beacon.txt" {
 			app.model.DedupView.Copies.Selected = i
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)) // mark beacon only
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)) // mark beacon only
 	if app.model.DedupView.MarkedCount != 1 || !app.model.DedupView.Marked[meadowBeacon] {
 		t.Fatalf("partial mark failed: count=%d marked=%v", app.model.DedupView.MarkedCount, app.model.DedupView.Marked)
 	}
@@ -584,7 +584,7 @@ func TestDedupViewCopiesPaneFolderSelectToggle(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 0 {
 		t.Fatalf("folder clear after partial mark: count=%d, want 0", app.model.DedupView.MarkedCount)
 	}
@@ -644,7 +644,7 @@ func TestDedupViewMainPaneFolderSelectToggle(t *testing.T) {
 	rootLantern := filepath.Join(dir, "lantern.txt")
 
 	// Insert on meadow in file-tree: mark all files under meadow, advance to orchard.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 2 {
 		t.Fatalf("MarkedCount = %d, want 2 after meadow folder mark", app.model.DedupView.MarkedCount)
 	}
@@ -666,14 +666,14 @@ func TestDedupViewMainPaneFolderSelectToggle(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 0 {
 		t.Fatalf("MarkedCount = %d, want 0 after meadow folder clear", app.model.DedupView.MarkedCount)
 	}
 
 	// Partial mark under meadow, then folder Insert clears all under meadow.
 	app.dedupCtrl.ExpandAll()
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)) // orchard dir
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone)) // orchard dir
 	for i, r := range app.model.DedupList {
 		if r.Value.Kind == ui.DedupRowDir && r.Value.DirRel == "meadow" {
 			app.model.DedupView.Main.Selected = i
@@ -686,7 +686,7 @@ func TestDedupViewMainPaneFolderSelectToggle(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)) // mark beacon only
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)) // mark beacon only
 	if app.model.DedupView.MarkedCount != 1 || !app.model.DedupView.Marked[meadowBeacon] {
 		t.Fatalf("partial mark failed: count=%d marked=%v", app.model.DedupView.MarkedCount, app.model.DedupView.Marked)
 	}
@@ -696,7 +696,7 @@ func TestDedupViewMainPaneFolderSelectToggle(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.MarkedCount != 0 {
 		t.Fatalf("folder clear after partial mark: count=%d, want 0", app.model.DedupView.MarkedCount)
 	}
@@ -721,7 +721,7 @@ func TestDedupViewMainPaneFolderSelectToggle(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.Marked[meadowLantern] {
 		t.Fatal("kept meadow lantern must not be marked for deletion")
 	}
@@ -755,8 +755,8 @@ func TestDedupViewCopiesPaneSelectAll(t *testing.T) {
 	waitDedupDone(t, app)
 
 	// Select root lantern.txt and focus the copies pane.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if !app.model.DedupView.FocusCopies {
 		t.Fatal("Tab did not focus copies pane")
 	}
@@ -765,14 +765,14 @@ func TestDedupViewCopiesPaneSelectAll(t *testing.T) {
 	meadowBeacon := filepath.Join(dir, "meadow", "beacon.txt")
 	orchardLantern := filepath.Join(dir, "orchard", "lantern.txt")
 
-	star := tcell.NewEventKey(tcell.KeyRune, '*', tcell.ModNone)
+	star := tcell.NewEventKey(tcell.KeyRune, "*", tcell.ModNone)
 	if id, ok := app.keys.Global.Lookup(star); !ok || id != keymap.ActionPanelInvertSelection {
 		t.Fatalf("* key = %q %v, want panel.invert-selection", id, ok)
 	}
 
 	// * in main pane is a no-op. Dirs view: Copies -> browse panel -> main.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if app.model.DedupView.FocusCopies {
 		t.Fatal("Tab did not return focus to main pane")
 	}
@@ -781,7 +781,7 @@ func TestDedupViewCopiesPaneSelectAll(t *testing.T) {
 		t.Fatalf("main pane * marked %d files, want no-op", app.model.DedupView.MarkedCount)
 	}
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 
 	// * marks all copy-pane files (three other copies).
 	app.handleDedupViewKey(star)
@@ -835,14 +835,14 @@ func TestDedupViewRightExpandsCollapsedDirInPlace(t *testing.T) {
 	waitDedupDone(t, app)
 
 	app.dedupCtrl.CollapseAll()
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
 	rows := app.model.DedupList
 	if len(rows) != 2 || rows[0].ID != "d:orchard/deep/deeper" {
 		t.Fatalf("collapsed rows = %+v, want [d:orchard/deep/deeper, root lantern]", rows)
 	}
 
 	// First Right on the combined row: expand only, cursor stays on the folder row.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	rows = app.model.DedupList
 	sel := app.model.DedupView.Main.Selected
 	if sel != 0 || rows[sel].ID != "d:orchard/deep/deeper" {
@@ -873,11 +873,11 @@ func TestDedupViewRightDescendsToFirstFile(t *testing.T) {
 	waitDedupDone(t, app)
 
 	app.dedupCtrl.CollapseAll()
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone))
 
 	// Expand the combined row in place, then descend on the second Right.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	rows := app.model.DedupList
 	sel := app.model.DedupView.Main.Selected
 	if sel < 0 || sel >= len(rows) || rows[sel].Value.Kind != ui.DedupRowFile {
@@ -918,9 +918,9 @@ func TestDedupViewRightOnExpandedDirDoesNotCollapse(t *testing.T) {
 			break
 		}
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	beforeRows := len(app.model.DedupList)
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if got := len(app.model.DedupList); got != beforeRows {
 		t.Fatalf("rows after Right on expanded dir = %d, want %d (no collapse)", got, beforeRows)
 	}
@@ -951,8 +951,8 @@ func TestDedupViewCopiesPaneRightDescendsToFirstFile(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone)) // root lantern.txt
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone)) // root lantern.txt
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if !app.model.DedupView.FocusCopies {
 		t.Fatal("Tab did not focus copies pane")
 	}
@@ -965,13 +965,13 @@ func TestDedupViewCopiesPaneRightDescendsToFirstFile(t *testing.T) {
 	}
 
 	// First Right expands meadow in place; second Right descends to the first file.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	rows := app.model.DedupCopiesList
 	sel := app.model.DedupView.Copies.Selected
 	if sel < 0 || sel >= len(rows) || rows[sel].ID != "d:meadow" {
 		t.Fatalf("copies cursor on %q at %d, want meadow dir after first Right", rows[sel].ID, sel)
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	rows = app.model.DedupCopiesList
 	sel = app.model.DedupView.Copies.Selected
 	if sel < 0 || sel >= len(rows) || rows[sel].Value.Kind != ui.DedupRowFile {
@@ -1011,17 +1011,17 @@ func TestDedupViewTreeCollapseAndModes(t *testing.T) {
 	}
 
 	// Right expands the group header; the copy row appears.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if got := len(app.model.DedupList); got != 2 {
 		t.Fatalf("after expand rows = %d, want 2", got)
 	}
 	// Left collapses again.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if got := len(app.model.DedupList); got != 1 {
 		t.Fatalf("after collapse rows = %d, want 1", got)
 	}
 	// Right again re-expands.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if got := len(app.model.DedupList); got != 2 {
 		t.Fatalf("after re-expand rows = %d, want 2", got)
 	}
@@ -1051,7 +1051,7 @@ func TestDedupViewMarkAndDelete(t *testing.T) {
 	waitDedupDone(t, app)
 
 	// Insert marks the selected file for deletion.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if got := len(app.dedupCtrl.MarkedPaths()); got != 1 {
 		t.Fatalf("marked = %d, want 1", got)
 	}
@@ -1062,7 +1062,7 @@ func TestDedupViewMarkAndDelete(t *testing.T) {
 		t.Fatalf("MarkedReclaimBytes = %d, want %d", app.model.DedupView.MarkedReclaimBytes, len("dup"))
 	}
 	// F8 opens the standard delete confirmation dialog listing the marked files.
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !app.deleteDialogOpen() {
 		t.Fatal("delete key did not open the delete dialog")
 	}
@@ -1110,13 +1110,13 @@ func TestDedupViewEmptyDirsConfirmDefaultsYesAndRemoves(t *testing.T) {
 			waitDedupDone(t, app)
 
 			// Mark both duplicate rows (Insert marks + advances cursor, per panel.select-toggle).
-			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
-			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
+			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 			if got := len(app.dedupCtrl.MarkedPaths()); got != 2 {
 				t.Fatalf("marked paths = %d, want 2", got)
 			}
 
-			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 			if !app.deleteDialogOpen() {
 				t.Fatal("delete key did not open the delete dialog")
 			}
@@ -1131,9 +1131,9 @@ func TestDedupViewEmptyDirsConfirmDefaultsYesAndRemoves(t *testing.T) {
 				t.Fatalf("empty-dirs confirm dirs = %v, want [\".\"] (sub is the scan root)", got)
 			}
 			if removeEmpty {
-				app.handleDedupEmptyDirsConfirmKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+				app.handleDedupEmptyDirsConfirmKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 			} else {
-				app.handleDedupEmptyDirsConfirmKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+				app.handleDedupEmptyDirsConfirmKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModNone))
 			}
 
 			flushBackgroundJobs(t, app)
@@ -1213,7 +1213,7 @@ func TestDedupViewFooterSortHintInGroupsMode(t *testing.T) {
 	}
 	assertDedupFooterGroupOnlyHints(t, app.activeFooterKeys(), false)
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt))
 	if app.model.DedupView.TreeDirs {
 		t.Fatal("M-t did not switch to groups tree mode")
 	}
@@ -1301,7 +1301,7 @@ func TestDedupViewKeepMarking(t *testing.T) {
 	}
 	markedBefore := app.model.DedupView.MarkedCount
 	selBefore := app.model.DedupView.Main.Selected
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.model.DedupView.Main.Selected != selBefore {
 		t.Fatalf("Insert on kept file moved cursor from %d to %d", selBefore, app.model.DedupView.Main.Selected)
 	}
@@ -1363,8 +1363,8 @@ func TestDedupViewCopiesPaneKeep(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	for i, r := range app.model.DedupCopiesList {
 		if r.Value.Kind == ui.DedupRowFile && r.Value.AbsKey == meadowLantern {
 			app.model.DedupView.Copies.Selected = i
@@ -1408,8 +1408,8 @@ func TestDedupViewCopiesPaneFolderKeep(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 
 	meadowLantern := filepath.Join(dir, "meadow", "lantern.txt")
 	meadowBeacon := filepath.Join(dir, "meadow", "beacon.txt")
@@ -1450,7 +1450,7 @@ func TestDedupProgressDialogCancelClosesScan(t *testing.T) {
 		t.Fatal("expected progress dialog open")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.DedupProgressDialog.Open {
 		t.Fatal("progress dialog should close after cancel")
 	}
@@ -1555,11 +1555,11 @@ func TestDedupViewCursorMotionFollowsNavRebind(t *testing.T) {
 	app.keys.Global = m
 
 	app.model.DedupView.Main.Selected = 0
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if got := app.model.DedupView.Main.Selected; got != 0 {
 		t.Fatalf("Down moved cursor to %d after nav.down was rebound, want 0", got)
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, '9', tcell.ModAlt))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "9", tcell.ModAlt))
 	if got := app.model.DedupView.Main.Selected; got != 1 {
 		t.Fatalf("rebound key moved cursor to %d, want 1", got)
 	}
@@ -1586,7 +1586,7 @@ func TestDedupViewOpenFileAndExternalBrowser(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 	app.tryDispatchDedup(keymap.ActionDedupToggleTree) // groups mode
-	key := func(k tcell.Key) { app.handleDedupViewKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { app.handleDedupViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 	key(tcell.KeyRight) // expand group header (not a file: nothing opens)
 	if len(opened) != 0 {
 		t.Fatalf("group row opened %v", opened)
@@ -1605,7 +1605,7 @@ func TestDedupViewOpenFileAndExternalBrowser(t *testing.T) {
 		t.Fatal("opening a file must keep the dedup view")
 	}
 	opened = nil
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModAlt))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt))
 	if len(opened) != 1 || opened[0] != filepath.Dir(path) {
 		t.Fatalf("Alt+x opened %v, want %q", opened, filepath.Dir(path))
 	}
@@ -1615,11 +1615,11 @@ func TestDedupViewOpenFileAndExternalBrowser(t *testing.T) {
 // closes the dialog, queues no delete and leaves the marks intact.
 func TestDedupViewEmptyDirsConfirmCancelDeletesNothing(t *testing.T) {
 	presses := map[string]func(app *App){
-		"esc":   func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone)) },
-		"alt-c": func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModAlt)) },
+		"esc":   func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone)) },
+		"alt-c": func(app *App) { app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt)) },
 		"enter-on-cancel": func(app *App) {
 			app.model.DedupEmptyDirsConfirm.Focus = dlg.Cancel
-			app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+			app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 		},
 	}
 	for name, press := range presses {
@@ -1636,9 +1636,9 @@ func TestDedupViewEmptyDirsConfirmCancelDeletesNothing(t *testing.T) {
 			app := newApp(t, newScreen(t, 80, 24), sub)
 			app.openFindDuplicates()
 			waitDedupDone(t, app)
-			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
-			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
-			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
+			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
+			app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 			app.dialogCtrl.ExecuteDelete()
 			if !app.model.DedupEmptyDirsConfirm.Open {
 				t.Fatal("empty-dirs confirm dialog did not open")
@@ -1755,7 +1755,7 @@ func TestDedupViewSelectedStrip(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 	view := &app.model.DedupView
-	key := func(k tcell.Key) { app.handleDedupViewKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { app.handleDedupViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 
 	// Nothing marked: Ctrl+S warns and there is no strip.
 	key(tcell.KeyCtrlS)
@@ -1841,8 +1841,8 @@ func TestDedupViewSelectedStripTree(t *testing.T) {
 	if view.MarkedCount != 2 {
 		t.Fatalf("MarkedCount = %d, want 2", view.MarkedCount)
 	}
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyCtrlS, 0, tcell.ModNone))
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt))
 	if !app.model.SelectedStripTree() {
 		t.Fatal("M-t in the dedup strip did not enable tree mode")
 	}
@@ -1852,7 +1852,7 @@ func TestDedupViewSelectedStripTree(t *testing.T) {
 	}
 	app.render()
 	view.Strip.Cursor = 0 // first folder row: unmarking it clears its subtree
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if view.MarkedCount != 1 {
 		t.Fatalf("after folder unmark: MarkedCount = %d, want 1", view.MarkedCount)
 	}

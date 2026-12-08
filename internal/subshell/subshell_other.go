@@ -2,7 +2,7 @@
 
 package subshell
 
-import "github.com/gdamore/tcell/v2"
+import "github.com/gdamore/tcell/v3"
 
 // Subshell is a persistent PTY-backed shell (Linux only).
 type Subshell struct{}

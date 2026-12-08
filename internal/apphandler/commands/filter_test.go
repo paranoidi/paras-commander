@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/cmdmacro"
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -32,7 +32,7 @@ func TestCommandsQuickFilterJumpsToMacroTarget(t *testing.T) {
 		})
 	}
 	for _, r := range "lant" {
-		h.HandleViewKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.HandleViewKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if got := h.model.CommandsView.Selected; got != 1 {
 		t.Fatalf("Selected = %d, want 1", got)
@@ -67,7 +67,7 @@ func openNewestFirst(t *testing.T, n int) *Handler {
 func TestCommandsViewNavigationIsVisual(t *testing.T) {
 	h := openNewestFirst(t, 5)
 	sel := func() int { return h.model.CommandsView.Selected }
-	key := func(k tcell.Key) { h.HandleViewKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { h.HandleViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 
 	key(tcell.KeyUp)
 	if sel() != 4 {
@@ -115,7 +115,7 @@ func TestCommandsFilterCycleMovesDownTheScreen(t *testing.T) {
 	h.model.CommandsList[2].UserCommandLine = "alpha"
 	h.model.CommandsList[4].UserCommandLine = "alpha"
 	for _, r := range "alpha" {
-		h.HandleViewKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		h.HandleViewKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	h.model.CommandsView.Selected = 4
 	h.CycleFilterMatch(1)

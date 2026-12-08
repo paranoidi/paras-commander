@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -43,7 +43,7 @@ func TestPathPickerAcceptLongCompletionScrollsToEnd(t *testing.T) {
 	st.Completion.Set(long, start, []pathpick.Candidate{{Name: partial + "EXTRA"}})
 	st.QueryScroll = 0
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	wantCursor := len([]rune(long + "EXTRA"))
 	if st.QueryCursor != wantCursor {
 		t.Fatalf("cursor = %d want %d", st.QueryCursor, wantCursor)
@@ -57,7 +57,7 @@ func TestPathPickerAcceptLongCompletionScrollsToEnd(t *testing.T) {
 		t.Fatalf("QueryScroll = %d want <= %d for tail visibility", st.QueryScroll, wantScroll)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone))
 	if st.QueryCursor != wantCursor {
 		t.Fatalf("after End cursor = %d want %d", st.QueryCursor, wantCursor)
 	}
@@ -146,7 +146,7 @@ func TestPathPickerCreateDirRow(t *testing.T) {
 		t.Fatalf("want create row, got open=%v items=%+v", st.Completion.Open, st.Completion.Items)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if fi, err := os.Stat(target); err != nil || !fi.IsDir() {
 		t.Fatalf("directory not created: %v", err)
 	}

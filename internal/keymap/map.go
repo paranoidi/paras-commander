@@ -5,7 +5,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // Map resolves key events to action IDs.
@@ -80,9 +80,9 @@ func EventForKey(key string) (*tcell.EventKey, bool) {
 
 func chordToEventKey(ch Chord) *tcell.EventKey {
 	if ch.Key == tcell.KeyRune {
-		return tcell.NewEventKey(tcell.KeyRune, ch.Rune, ch.Mod)
+		return tcell.NewEventKey(tcell.KeyRune, string(ch.Rune), ch.Mod)
 	}
-	return tcell.NewEventKey(ch.Key, ch.Rune, ch.Mod)
+	return tcell.NewEventKey(ch.Key, string(ch.Rune), ch.Mod)
 }
 
 // Build parses bindings and validates uniqueness of every chord.

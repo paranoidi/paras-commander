@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -60,7 +61,7 @@ func TestPanelFeedRendersOutputAndColors(t *testing.T) {
 	waitFeedText(t, feed, "READY")
 
 	var crimsonStyle tcell.Style
-	base := tcell.StyleDefault.Foreground(tcell.ColorGray).Background(tcell.ColorBlack)
+	base := tcell.StyleDefault.Foreground(color.Gray).Background(color.Black)
 	feed.Draw(base, func(x, y int, r rune, style tcell.Style) {
 		if y == 0 && r == 'c' {
 			crimsonStyle = style

@@ -1,7 +1,7 @@
 package keymap
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"testing"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -9,7 +9,7 @@ import (
 
 func TestTcellKeyConstants(t *testing.T) {
 	t.Logf("KeyCtrlA=%d KeyCtrlQ=%d KeyEnter=%d KeyRune=%d", tcell.KeyCtrlA, tcell.KeyCtrlQ, tcell.KeyEnter, tcell.KeyRune)
-	ev := tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)
 	t.Logf("Enter ev key=%d rune=%q mod=%v", ev.Key(), tcellshim.EventRune(ev), ev.Modifiers())
 	ch := CanonicalChord(EventChord(ev))
 	t.Logf("Enter canonical %+v", ch)

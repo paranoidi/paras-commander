@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -105,7 +105,7 @@ func TestQuickFilterF5OpensCopyDialogWithoutEnqueue(t *testing.T) {
 	app.focusedPanel().OpenFilter(app.focusedViewportRows())
 	app.focusedPanel().AcceptFilter(app.focusedViewportRows())
 
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if quit {
 		t.Fatal("F5 from quick filter should not quit")
 	}

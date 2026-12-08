@@ -3,7 +3,7 @@ package dialog_test
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -224,12 +224,12 @@ func TestColumnsDialogView_descriptionIsTheTooltip(t *testing.T) {
 func TestColumnsDialogView_upDownStayInColumn(t *testing.T) {
 	spec := dialog.ColumnsDialogView(gridState(), columnsScreenW, columnsScreenH)
 	focus := dialog.ColumnsFileID(3)
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if focus != dialog.ColumnsFileID(4) {
 		t.Fatalf("Down from the second column focuses %q", focus)
 	}
 	focus = dialog.ColumnsFileID(0)
-	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	dlg.HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if focus != dialog.ColumnsFileID(3) {
 		t.Fatalf("Right from Size focuses %q", focus)
 	}

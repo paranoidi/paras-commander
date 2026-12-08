@@ -3,7 +3,7 @@ package dlg
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // modeSpec: a row of three radios (the second selected) and an option row, then an input.

@@ -3,7 +3,7 @@ package app
 import (
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -32,7 +32,7 @@ func wrap(value, count int) int {
 
 func (a *App) handleMenuKey(event *tcell.EventKey) bool {
 	switch event.Key() {
-	case tcell.KeyEsc, tcell.KeyCtrlLeftSq:
+	case tcell.KeyEsc:
 		if a.model.Menu.PulldownOpen {
 			a.model.Menu.PulldownOpen = false
 		} else {

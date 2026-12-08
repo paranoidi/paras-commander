@@ -10,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/themes"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -113,13 +114,14 @@ func TestParseResolvesPaletteHexAndAttributes(t *testing.T) {
 	}
 
 	foreground, background, attrs := tcellshim.StyleParts(styles.MenuBarActive)
+	hasUnderline := styles.MenuBarActive.HasUnderline()
 	if foreground != tcell.NewRGBColor(1, 2, 3) {
 		t.Fatalf("foreground = %v, want palette white", foreground)
 	}
 	if background != tcell.NewRGBColor(10, 11, 12) {
 		t.Fatalf("background = %v, want hex role value", background)
 	}
-	if attrs&tcell.AttrUnderline == 0 {
+	if !hasUnderline {
 		t.Fatal("attrs do not include underline")
 	}
 	if attrs&tcell.AttrReverse == 0 {
@@ -690,8 +692,8 @@ func TestResolveSkipsBrokenSiblingTomlFiles(t *testing.T) {
 
 func TestPanelBottomIndicatorUsesDedicatedGitignoreAndDotfilesStyles(t *testing.T) {
 	t.Parallel()
-	status := tcell.StyleDefault.Foreground(tcell.ColorRed)
-	frame := tcell.StyleDefault.Foreground(tcell.ColorBlue)
+	status := tcell.StyleDefault.Foreground(color.Red)
+	frame := tcell.StyleDefault.Foreground(color.Blue)
 	th := Theme{
 		PanelStatusGitignore:      status,
 		PanelStatusDotfilesHidden: status,
@@ -711,10 +713,10 @@ func testTheme(t *testing.T, name string, skip map[string]bool, overrides map[st
 }
 
 func TestDialogTextSelectStyleUsesSurfaceWhenUnset(t *testing.T) {
-	th := Theme{DialogSurface: tcell.StyleDefault.Background(tcell.ColorYellow)}
+	th := Theme{DialogSurface: tcell.StyleDefault.Background(color.Yellow)}
 	_, surfaceBG, _ := tcellshim.StyleParts(th.DialogSurface)
-	fg, bg, attrs := tcellshim.StyleParts(th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(tcell.ColorRed).Bold(true)))
-	if bg != surfaceBG || fg != tcell.ColorRed || attrs&tcell.AttrBold == 0 {
+	fg, bg, attrs := tcellshim.StyleParts(th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(color.Red).Bold(true)))
+	if bg != surfaceBG || fg != color.Red || attrs&tcell.AttrBold == 0 {
 		t.Fatalf("fallback style fg=%v bg=%v attrs=%v", fg, bg, attrs)
 	}
 
@@ -729,7 +731,7 @@ func TestDialogTextSelectStyleUsesSurfaceWhenUnset(t *testing.T) {
 	}
 	_, surfaceBG, _ = tcellshim.StyleParts(th.DialogSurface)
 	_, want, _ := tcellshim.StyleParts(th.DialogTextSelect)
-	if _, bg, _ = tcellshim.StyleParts(th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(tcell.ColorRed))); bg != want || bg == surfaceBG {
+	if _, bg, _ = tcellshim.StyleParts(th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(color.Red))); bg != want || bg == surfaceBG {
 		t.Fatalf("bg = %v, want %v", bg, want)
 	}
 }
@@ -739,11 +741,11 @@ func TestEmptyTextAndStyle(t *testing.T) {
 	if fg, _, _ := tcellshim.StyleParts(bare.PanelEmptyStyle()); fg != tcell.PaletteColor(8) {
 		t.Fatalf("fallback fg = %v", fg)
 	}
-	set := Theme{Icons: map[string]string{IconKeyEmpty: "nothing"}, PanelEmpty: tcell.StyleDefault.Foreground(tcell.ColorRed)}
+	set := Theme{Icons: map[string]string{IconKeyEmpty: "nothing"}, PanelEmpty: tcell.StyleDefault.Foreground(color.Red)}
 	if got := set.EmptyText(); got != "nothing" {
 		t.Fatalf("EmptyText = %q", got)
 	}
-	if fg, _, _ := tcellshim.StyleParts(set.PanelEmptyStyle()); fg != tcell.ColorRed {
+	if fg, _, _ := tcellshim.StyleParts(set.PanelEmptyStyle()); fg != color.Red {
 		t.Fatalf("fg = %v", fg)
 	}
 	def := Default()
@@ -769,13 +771,13 @@ func TestResolveColorUsesPalette(t *testing.T) {
 }
 
 func TestPreviewSearchIconStyle(t *testing.T) {
-	row := tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlue)
+	row := tcell.StyleDefault.Foreground(color.White).Background(color.Blue)
 	if got := (&Theme{}).PreviewSearchIconStyle(row); got != row {
 		t.Errorf("PreviewSearchIconStyle without the key = %v, want the row style", got)
 	}
-	th := Theme{PreviewSearchIcon: tcell.StyleDefault.Foreground(tcell.ColorTeal).Background(tcell.ColorRed)}
+	th := Theme{PreviewSearchIcon: tcell.StyleDefault.Foreground(color.Teal).Background(color.Red)}
 	fg, bg, _ := tcellshim.StyleParts(th.PreviewSearchIconStyle(row))
-	if fg != tcell.ColorTeal || bg != tcell.ColorBlue {
+	if fg != color.Teal || bg != color.Blue {
 		t.Errorf("PreviewSearchIconStyle = (%v, %v), want teal on the row's blue (key bg ignored)", fg, bg)
 	}
 	if Default().PreviewSearchIcon == (tcell.Style{}) {

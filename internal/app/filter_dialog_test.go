@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -15,7 +15,7 @@ import (
 func typeRunes(t *testing.T, app *App, s string) {
 	t.Helper()
 	for _, r := range s {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)); quit {
 			t.Fatalf("handleKey(%q) quit", r)
 		}
 	}
@@ -36,7 +36,7 @@ func TestFilterDialogMAltFOpensAndNarrows(t *testing.T) {
 		t.Fatalf("initial VisibleEntryCount = %d, want 3", got)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt)); quit {
 		t.Fatal("M-f handleKey quit = true")
 	}
 	if !app.model.FilterDialog.Open {
@@ -47,7 +47,7 @@ func TestFilterDialogMAltFOpensAndNarrows(t *testing.T) {
 	}
 
 	typeRunes(t, app, "walnut*")
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("Enter handleKey quit = true")
 	}
 	if app.model.FilterDialog.Open {
@@ -63,14 +63,14 @@ func TestFilterDialogMAltFOpensAndNarrows(t *testing.T) {
 	}
 
 	// Reopening shows the active filter's settings; the Clear button removes it.
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt)); quit {
 		t.Fatal("M-f handleKey quit = true")
 	}
 	if !app.model.FilterDialog.Open || app.model.FilterDialog.Text != "walnut*" || app.model.FilterDialog.PrefillPending {
 		t.Fatalf("reopened dialog = %+v, want the active filter's pattern", app.model.FilterDialog)
 	}
 	app.model.FilterDialog.Focus = dialog.PatternClearButton
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("Enter handleKey quit = true")
 	}
 	if app.model.FilterDialog.Open {
@@ -101,7 +101,7 @@ func TestFilterDialogOnlyMetaColumnsMatchesMetaValue(t *testing.T) {
 		Results:     map[string]string{filepath.Join(dir, "gravel.txt"): "harbor light"},
 	}}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt)); quit {
 		t.Fatal("M-f handleKey quit = true")
 	}
 	if !app.model.FilterDialog.Open {
@@ -116,7 +116,7 @@ func TestFilterDialogOnlyMetaColumnsMatchesMetaValue(t *testing.T) {
 
 	// Alt+N (Only meta columns) mid-typing keeps focus on the Pattern field.
 	typeRunes(t, app, "*harbor")
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModAlt)); quit {
 		t.Fatal("M-N handleKey quit = true")
 	}
 	if app.model.FilterDialog.Focus != dialog.PatternInput {
@@ -127,7 +127,7 @@ func TestFilterDialogOnlyMetaColumnsMatchesMetaValue(t *testing.T) {
 		t.Fatalf("expected Only+Include meta columns set, got %+v", app.model.FilterDialog)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("Enter handleKey quit = true")
 	}
 	if app.model.FilterDialog.Open {
@@ -150,7 +150,7 @@ func TestFilterDialogOnlyMetaColumnsMatchesMetaValue(t *testing.T) {
 func TestFilterDialogScopeLettersAltLSelectsSimple(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, t.TempDir())
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	fd := &app.model.FilterDialog
 	if fd.Scope != panel.ScopeBoth {
 		t.Fatalf("scope at open = %v, want Both", fd.Scope)
@@ -159,17 +159,17 @@ func TestFilterDialogScopeLettersAltLSelectsSimple(t *testing.T) {
 		key  rune
 		want panel.PatternScope
 	}{{'d', panel.ScopeDirs}, {'h', panel.ScopeBoth}, {'i', panel.ScopeFiles}} {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, step.key, tcell.ModAlt))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(step.key), tcell.ModAlt))
 		if fd.Scope != step.want {
 			t.Fatalf("Alt+%c scope = %v, want %v", step.key, fd.Scope, step.want)
 		}
 	}
 	// Alt+Y is not a pattern dialog letter: the scope stays.
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'y', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "y", tcell.ModAlt))
 	if fd.Scope != panel.ScopeFiles {
 		t.Fatalf("Alt+Y scope = %v, want Files unchanged", fd.Scope)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'l', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "l", tcell.ModAlt))
 	if fd.PatternMode != panel.GroupPatternSimple {
 		t.Fatalf("Alt+L mode = %v, want simple", fd.PatternMode)
 	}

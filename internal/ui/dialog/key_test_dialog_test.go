@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -42,11 +42,11 @@ func keyTestGoldenState(variant, focus string) KeyTestDialogState {
 	case "explain", "explainhint":
 		st.StartExplaining()
 		now := time.Now()
-		st.RecordExplained(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt), now)
-		st.RecordExplained(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModShift), now)
-		st.RecordExplained(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone), now)
+		st.RecordExplained(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt), now)
+		st.RecordExplained(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModShift), now)
+		st.RecordExplained(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone), now)
 		if variant == "explainhint" {
-			st.RecordExplained(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone), now)
+			st.RecordExplained(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone), now)
 		}
 	}
 	if focus == "close" {
@@ -182,7 +182,7 @@ func TestKeyTestOpensIdleWithButtons(t *testing.T) {
 }
 
 func explainKey(st *KeyTestDialogState, key tcell.Key, r rune, mod tcell.ModMask, at time.Time) bool {
-	return st.RecordExplained(tcell.NewEventKey(key, r, mod), at)
+	return st.RecordExplained(tcell.NewEventKey(key, string(r), mod), at)
 }
 
 func TestKeyTestExplainExit(t *testing.T) {

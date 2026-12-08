@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	commandsctrl "github.com/paranoidi/paras-commander/internal/apphandler/commands"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -296,7 +296,7 @@ command = "true"
 		t.Fatal("expected user menu open")
 	}
 
-	f2 := tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone)
+	f2 := tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone)
 	_, rendered := app.handleKey(f2)
 	if !rendered {
 		t.Fatal("second F2 should render after closing the user menu")
@@ -331,7 +331,7 @@ background = false
 		t.Fatal("user menu should be open")
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("user menu should close after entry key")
@@ -346,7 +346,7 @@ background = false
 
 func TestShiftF2MapsToEditUserMenu(t *testing.T) {
 	km := defaultKeymap(t)
-	got := lookupActionForView(tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModShift), &keymap.Bundle{Global: km}, ui.ViewBrowser)
+	got := lookupActionForView(tcell.NewEventKey(tcell.KeyF2, "", tcell.ModShift), &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionAppUserMenuEdit {
 		t.Fatalf("got %q, want %q", got, keymap.ActionAppUserMenuEdit)
 	}
@@ -399,7 +399,7 @@ interactive = true
 	t.Cleanup(func() { userMenuInteractiveRunner = prev })
 
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
 
 	if app.model.ViewMode == ui.ViewCommands {
 		t.Fatal("interactive user menu should not open commands view")
@@ -441,7 +441,7 @@ detach = true
 	})
 
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModNone))
 
 	if app.model.ViewMode == ui.ViewCommands {
 		t.Fatal("detach user menu should not open commands view")
@@ -473,7 +473,7 @@ background = true
 
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone))
 
 	if app.model.ViewMode == ui.ViewCommands {
 		t.Fatal("background user menu should not open commands view")
@@ -500,7 +500,7 @@ background = true
 
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModNone))
 	waitCommandsDone(t, app)
 
 	app.commandsCtrl.ApplyWake(backgroundWakePayloadForEntry(t, app, "Fail"))
@@ -529,7 +529,7 @@ background = true
 
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 	waitCommandsDone(t, app)
 
 	app.commandsCtrl.ApplyWake(commandsctrl.WakePayload{RefreshBrowserPanel: true})
@@ -592,9 +592,9 @@ max_parallel = 1
 	app := testUserMenuApp(t, dir, cfgDir)
 
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModNone))
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModNone))
 
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
@@ -677,7 +677,7 @@ func TestUserMenuSubmenuOpensChildren(t *testing.T) {
 		t.Fatalf("top-level items len = %d, want 2", len(app.model.LeaderMenu.Items))
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should stay open after entering submenu")
@@ -695,8 +695,8 @@ func TestUserMenuSubmenuOpensChildren(t *testing.T) {
 
 func TestUserMenuBackInSubmenuReturnsToParentLevel(t *testing.T) {
 	for _, ev := range []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone),
-		tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone),
 	} {
 		dir := t.TempDir()
 		cfgDir := filepath.Join(dir, "config")
@@ -708,7 +708,7 @@ func TestUserMenuBackInSubmenuReturnsToParentLevel(t *testing.T) {
 
 		app := testUserMenuApp(t, dir, cfgDir)
 		app.openUserMenu()
-		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 		if len(app.model.LeaderMenu.Items) != 1 {
 			t.Fatalf("test setup: expected to be inside submenu, items = %+v", app.model.LeaderMenu.Items)
 		}
@@ -744,9 +744,9 @@ func TestUserMenuEscInSubmenuClosesWholeMenu(t *testing.T) {
 
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("Esc inside submenu should close the whole menu")
@@ -768,7 +768,7 @@ func TestUserMenuEscAtTopLevelClosesMenu(t *testing.T) {
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.openUserMenu()
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("Esc at top level should close the whole menu")
@@ -786,8 +786,8 @@ func TestUserMenuLeafRunFromSubmenuClearsStack(t *testing.T) {
 
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModNone))
 
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after running a leaf from inside a submenu")
@@ -849,14 +849,14 @@ func TestUserMenuKeepOpenStaysOpenWithToast(t *testing.T) {
 		stubDetach(t, nil)
 
 		app.openUserMenu()
-		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 		if !app.leaderMenuOpen(ui.LeaderMenuUser) {
 			t.Fatal("menu should stay open")
 		}
 		if app.model.Message != tc.want {
 			t.Fatalf("Message = %q, want %q", app.model.Message, tc.want)
 		}
-		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
+		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModNone))
 		if app.leaderMenuOpen(ui.LeaderMenuUser) {
 			t.Fatal("non-keep_open entry should close the menu")
 		}
@@ -875,7 +875,7 @@ func TestUserMenuViHClosesTopLevel(t *testing.T) {
 	app := testUserMenuApp(t, dir, cfgDir)
 	app.model.ViMotionMode = true
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("h in vi-motion mode at top level should close the user menu")
 	}
@@ -915,7 +915,7 @@ func TestUserMenuClearsOnlyConsumedSelection(t *testing.T) {
 			stubDetach(t, nil)
 
 			app.openUserMenu()
-			app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModNone))
+			app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModNone))
 
 			if got := len(app.model.Primary.SelectedPaths); got != tc.wantActive {
 				t.Fatalf("active tags = %d, want %d", got, tc.wantActive)
@@ -969,7 +969,7 @@ func userMenuTreeFixtureWith(t *testing.T, menuBody string, overlay panel.IndexO
 
 func runUserMenuKey(app *App, key rune) {
 	app.openUserMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, key, tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, string(key), tcell.ModNone))
 }
 
 func assertFileExists(t *testing.T, path string, want bool) {

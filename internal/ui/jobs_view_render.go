@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/oplog"
 	"github.com/paranoidi/paras-commander/internal/panellist"
@@ -851,7 +851,7 @@ func composeJobsProgressLabelCell(barCell tcell.Style, labelStyle tcell.Style) t
 	if attrs&tcell.AttrBold != 0 {
 		out = out.Bold(true)
 	}
-	if attrs&tcell.AttrUnderline != 0 {
+	if labelStyle.HasUnderline() {
 		out = out.Underline(true)
 	}
 	return out

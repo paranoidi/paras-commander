@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -76,8 +76,8 @@ func TestOptionsMenuOpensPreviewSettingsDialog(t *testing.T) {
 
 	app.dispatch(keymap.ActionAppOpenMenu)
 	app.moveMenu(3) // File → Command → Display → Options
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModNone))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -139,7 +139,7 @@ func TestPreviewSettingsOpenAndSavePreservesCapabilityTriState(t *testing.T) {
 				})
 
 				app.openPreviewSettingsDialog()
-				quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+				quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 				if quit {
 					t.Fatal("handleKey() quit = true, want false")
 				}
@@ -202,9 +202,9 @@ func TestPreviewSettingsDialogCanPersistCapabilityNo(t *testing.T) {
 			})
 
 			app.openPreviewSettingsDialog()
-			app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, field.cycle, tcell.ModAlt))
-			app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, field.cycle, tcell.ModAlt))
-			quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+			app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, string(field.cycle), tcell.ModAlt))
+			app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, string(field.cycle), tcell.ModAlt))
+			quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 			if quit {
 				t.Fatal("handleKey() quit = true, want false")
 			}
@@ -242,12 +242,12 @@ func TestPreviewSettingsDialogApplyPersists(t *testing.T) {
 	})
 
 	app.openPreviewSettingsDialog()
-	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, 'k', tcell.ModAlt))
-	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModAlt))
-	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt))
-	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, 'u', tcell.ModAlt))
-	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, 'v', tcell.ModAlt))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, "k", tcell.ModAlt))
+	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModAlt))
+	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt))
+	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, "u", tcell.ModAlt))
+	app.handlePreviewSettingsDialogKey(tcell.NewEventKey(tcell.KeyRune, "v", tcell.ModAlt))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")

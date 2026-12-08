@@ -11,7 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	terminal "github.com/micro-editor/terminal"
 	"golang.org/x/sys/unix"
 

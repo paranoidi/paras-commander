@@ -1,7 +1,7 @@
 package app
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	dedupctrl "github.com/paranoidi/paras-commander/internal/apphandler/dedup"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"

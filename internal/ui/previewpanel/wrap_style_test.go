@@ -3,13 +3,14 @@ package previewpanel_test
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
 
 func TestWrapCacheInvalidatesWhenHighlightStylesChange(t *testing.T) {
-	base := tcell.StyleDefault.Foreground(tcell.ColorWhite)
-	alt := tcell.StyleDefault.Foreground(tcell.ColorRed)
+	base := tcell.StyleDefault.Foreground(color.White)
+	alt := tcell.StyleDefault.Foreground(color.Red)
 	text := "package main\n"
 
 	makeCells := func(st tcell.Style) []previewpanel.AnsiCell {

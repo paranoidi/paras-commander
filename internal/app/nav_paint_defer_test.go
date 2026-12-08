@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -33,7 +33,7 @@ func navDeferApp(t *testing.T, runLoop bool) (*App, tcell.Screen) {
 }
 
 func pressDown(app *App) {
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 }
 
 // TestJobsViewScrollPaintDeferredWhenEventsQueued: a held scroll key in the jobs view coalesces
@@ -56,7 +56,7 @@ func TestJobsViewScrollPaintDeferredWhenEventsQueued(t *testing.T) {
 		t.Fatalf("PostEvent: %v", err)
 	}
 	app.lastNavPaintAt = time.Now()
-	app.handleKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if app.navPaintDeferred {
 		t.Fatal("Tab deferred its paint")
 	}
@@ -148,11 +148,11 @@ func TestNonCursorNavActionsAreNeverDeferred(t *testing.T) {
 	if !app.browserListNavPartialRenderEligibleFor(keymap.ActionNavParent) || listNavAction(keymap.ActionNavParent) {
 		t.Fatal("setup: nav.parent must be a partial-render folder change, not a list-nav action")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if app.navPaintDeferred {
 		t.Fatal("folder-change action deferred its paint")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if app.navPaintDeferred {
 		t.Fatal("non-nav action deferred its paint")
 	}

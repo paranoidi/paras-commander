@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 func TestSyncRanksEmptyQueryPreservesOrderAndSlots(t *testing.T) {
@@ -88,10 +88,10 @@ func TestHandleSelectionKeyIgnoresWrongFocusAndEmptyList(t *testing.T) {
 	selected := 1
 	called := false
 	ensure := func() { called = true }
-	if HandleSelectionKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), 1, &selected, 3, func() int { return 5 }, ensure) {
+	if HandleSelectionKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone), 1, &selected, 3, func() int { return 5 }, ensure) {
 		t.Fatal("expected focus!=0 to be ignored")
 	}
-	if HandleSelectionKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), 0, &selected, 0, func() int { return 5 }, ensure) {
+	if HandleSelectionKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone), 0, &selected, 0, func() int { return 5 }, ensure) {
 		t.Fatal("expected empty ranked list to be ignored")
 	}
 	if selected != 1 || called {
@@ -109,14 +109,14 @@ func TestHandleSelectionKeyPageAndCtrlHomeEnd(t *testing.T) {
 		want        int
 		wantHandled bool
 	}{
-		{name: "up", ev: tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone), start: 2, rows: 4, want: 1, wantHandled: true},
-		{name: "down", ev: tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone), start: 1, rows: 4, want: 2, wantHandled: true},
-		{name: "pgup", ev: tcell.NewEventKey(tcell.KeyPgUp, 0, tcell.ModNone), start: 5, rows: 4, want: 2, wantHandled: true},
-		{name: "pgdn", ev: tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone), start: 0, rows: 4, want: 3, wantHandled: true},
-		{name: "ctrl-home", ev: tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModCtrl), start: 4, rows: 4, want: 0, wantHandled: true},
-		{name: "ctrl-end", ev: tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModCtrl), start: 1, rows: 4, want: 6, wantHandled: true},
-		{name: "home without ctrl", ev: tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone), start: 4, rows: 4, want: 4, wantHandled: false},
-		{name: "end without ctrl", ev: tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone), start: 1, rows: 4, want: 1, wantHandled: false},
+		{name: "up", ev: tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone), start: 2, rows: 4, want: 1, wantHandled: true},
+		{name: "down", ev: tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone), start: 1, rows: 4, want: 2, wantHandled: true},
+		{name: "pgup", ev: tcell.NewEventKey(tcell.KeyPgUp, "", tcell.ModNone), start: 5, rows: 4, want: 2, wantHandled: true},
+		{name: "pgdn", ev: tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone), start: 0, rows: 4, want: 3, wantHandled: true},
+		{name: "ctrl-home", ev: tcell.NewEventKey(tcell.KeyHome, "", tcell.ModCtrl), start: 4, rows: 4, want: 0, wantHandled: true},
+		{name: "ctrl-end", ev: tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModCtrl), start: 1, rows: 4, want: 6, wantHandled: true},
+		{name: "home without ctrl", ev: tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone), start: 4, rows: 4, want: 4, wantHandled: false},
+		{name: "end without ctrl", ev: tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone), start: 1, rows: 4, want: 1, wantHandled: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

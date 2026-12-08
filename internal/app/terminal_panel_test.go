@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	commandsctrl "github.com/paranoidi/paras-commander/internal/apphandler/commands"
 	"github.com/paranoidi/paras-commander/internal/cmdmacro"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -116,22 +116,22 @@ func TestTerminalPanelFocusedKeysBypassGlobals(t *testing.T) {
 	}
 
 	// F10 must reach the shell (htop's quit key), not open the app quit flow.
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if quit || app.model.QuitConfirm.Open {
 		t.Fatalf("F10 while terminal focused: quit=%v confirmOpen=%v, want neither", quit, app.model.QuitConfirm.Open)
 	}
 	// F1 must not open help.
-	if _, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone)); app.model.HelpView.Open {
+	if _, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone)); app.model.HelpView.Open {
 		t.Fatal("F1 while terminal focused must not open help")
 	}
 
 	// Alt+P (terminal.focus in [terminal]) unfocuses.
-	if _, _ = app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModAlt)); app.model.TerminalPanel.Focused {
+	if _, _ = app.handleKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModAlt)); app.model.TerminalPanel.Focused {
 		t.Fatal("M-p while focused should unfocus the panel")
 	}
 
 	// Unfocused: F10 goes back to the global quit flow.
-	quit, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	quit, _ = app.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if !quit && !app.model.QuitConfirm.Open {
 		t.Fatal("F10 with panel unfocused should reach the quit flow")
 	}
@@ -146,7 +146,7 @@ func TestTerminalPanelKeystrokesReachShell(t *testing.T) {
 		if r == '\r' {
 			key = tcell.KeyEnter
 		}
-		_, _ = app.handleKey(tcell.NewEventKey(key, r, tcell.ModNone))
+		_, _ = app.handleKey(tcell.NewEventKey(key, string(r), tcell.ModNone))
 	}
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
@@ -363,7 +363,7 @@ func (s *failOncePostScreen) PostEvent(ev tcell.Event) error {
 		s.failsLeft--
 		return tcell.ErrEventQFull
 	}
-	return s.Screen.PostEvent(ev)
+	return tcelltest.Post(s.Screen, ev)
 }
 
 func startAppWakePump(t *testing.T, app *App, screen tcell.Screen) func() {

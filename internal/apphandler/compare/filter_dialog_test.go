@@ -3,7 +3,7 @@ package compare
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -20,7 +20,7 @@ func TestFilterDialogArrowDoesNotApplyUntilOK(t *testing.T) {
 	h := New(Deps{Host: compareHandlerHost{}, Model: model})
 	h.OpenFilterDialog()
 
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if model.CompareView.Filter != comparepkg.FilterAll {
 		t.Fatalf("after Down: view Filter = %v, want All (pending only)", model.CompareView.Filter)
 	}
@@ -31,7 +31,7 @@ func TestFilterDialogArrowDoesNotApplyUntilOK(t *testing.T) {
 		t.Fatalf("after Down: Focus = %q, want Equal radio", model.CompareFilterDialog.Focus)
 	}
 
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	wantPending := comparepkg.FilterAll &^ comparepkg.FilterEqual
 	if model.CompareFilterDialog.Filter != wantPending {
 		t.Fatalf("after Space: dialog Filter = %v, want All minus Equal", model.CompareFilterDialog.Filter)
@@ -41,9 +41,9 @@ func TestFilterDialogArrowDoesNotApplyUntilOK(t *testing.T) {
 	}
 
 	for model.CompareFilterDialog.Focus != dlg.OK {
-		h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	}
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if model.CompareView.Filter != wantPending {
 		t.Fatalf("after OK: view Filter = %v, want All minus Equal", model.CompareView.Filter)
 	}
@@ -59,7 +59,7 @@ func TestFilterDialogTogglesMasterAndKinds(t *testing.T) {
 	}
 	h := New(Deps{Host: compareHandlerHost{}, Model: model})
 	h.OpenFilterDialog()
-	alt := func(r rune) { h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModAlt)) }
+	alt := func(r rune) { h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModAlt)) }
 
 	alt('a')
 	if got := model.CompareFilterDialog.Filter; got != comparepkg.FilterNone {
@@ -87,8 +87,8 @@ func TestFilterDialogCancelDiscardsPending(t *testing.T) {
 	}
 	h := New(Deps{Host: compareHandlerHost{}, Model: model})
 	h.OpenFilterDialog()
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	h.FilterDialogCancel()
 	if model.CompareView.Filter != comparepkg.FilterAll {
 		t.Fatalf("after Esc: view Filter = %v, want All", model.CompareView.Filter)
@@ -124,11 +124,11 @@ func (h *selectRecordHost) SetPanelSelections(id int, paths []string, selected b
 
 // pickKindAndConfirm chooses the radio with Alt+mnemonic, then presses OK.
 func pickKindAndConfirm(h *Handler, model *ui.Model, mnemonic rune) {
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, mnemonic, tcell.ModAlt))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, string(mnemonic), tcell.ModAlt))
 	for model.CompareFilterDialog.Focus != dlg.OK {
-		h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	}
-	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	h.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 }
 
 func TestSelectDialogSelectsAndUnselectsMatchingFocusedSidePaths(t *testing.T) {

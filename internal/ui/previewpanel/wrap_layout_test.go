@@ -5,7 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 )
 
 func internalState(text string, gutter int) State {
@@ -93,7 +94,7 @@ func TestSearchStepKeepsLayout(t *testing.T) {
 
 func TestSearchOverlaySpansSoftWrapAndStylesIndent(t *testing.T) {
 	base := tcell.StyleDefault
-	hit := base.Foreground(tcell.ColorYellow)
+	hit := base.Foreground(color.Yellow)
 	st := internalState("1 abcdef", 2)
 	// "bcde" crosses the soft wrap after "b".
 	st.Search = SearchState{Active: true, Current: -1, Matches: []SearchMatch{{Start: 3, End: 7}}, MatchStyle: hit}

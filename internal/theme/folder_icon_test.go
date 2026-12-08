@@ -3,7 +3,8 @@ package theme
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 )
 
 func TestFolderIconTreeExpandedIconMatchesOpen(t *testing.T) {
@@ -16,7 +17,7 @@ func TestFolderIconTreeExpandedIconMatchesOpen(t *testing.T) {
 
 func TestFolderIconTreeExpandedForegroundMatchesDefault(t *testing.T) {
 	th := Default()
-	rowStyle := tcell.StyleDefault.Foreground(tcell.ColorLightGray)
+	rowStyle := tcell.StyleDefault.Foreground(color.LightGray)
 
 	gotFG := th.FolderIconForeground(FolderIconTreeExpanded, "", rowStyle)
 	wantFG := th.FolderIconForeground(FolderIconDefault, "", rowStyle)

@@ -4,11 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 )
 
 func TestFilePreviewWrapCacheCountsRows(t *testing.T) {
-	base := tcell.StyleDefault.Foreground(tcell.ColorWhite)
+	base := tcell.StyleDefault.Foreground(color.White)
 	text := strings.Repeat("word ", 200)
 	st := FilePreviewState{
 		Open:         true,

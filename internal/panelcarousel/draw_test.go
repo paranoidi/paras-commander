@@ -6,7 +6,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
@@ -270,8 +271,8 @@ func TestDrawBodyPaintsBoundariesMatchingSplitColumnsWithMeasuredFitWidth(t *tes
 	frame := geom.Rect{X: 0, Y: 0, Width: 92, Height: 18}
 	screen.SetSize(frame.Width, frame.Height)
 	styles := theme.Default()
-	parentHeaderStyle := tcell.StyleDefault.Background(tcell.ColorRed)
-	centerHeaderStyle := tcell.StyleDefault.Background(tcell.ColorBlue)
+	parentHeaderStyle := tcell.StyleDefault.Background(color.Red)
+	centerHeaderStyle := tcell.StyleDefault.Background(color.Blue)
 	entries := []localfs.Entry{{Name: "cat", Path: "/vol/cat", Type: localfs.EntryFile}}
 	center := panel.State{Path: pathloc.MustParse("/vol"), Entries: entries}
 	parent := Column{Kind: ColumnParent, Populated: true, Snapshot: panel.ListingSnapshot{Entries: entries}}

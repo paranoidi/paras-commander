@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/apphandler/commands"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -29,7 +29,7 @@ func pollData(t *testing.T, s tcell.Screen, n int) []any {
 	got := make(chan any, n)
 	go func() {
 		for i := 0; i < n; i++ {
-			ev, ok := s.PollEvent().(*tcell.EventInterrupt)
+			ev, ok := tcelltest.Poll(s).(*tcell.EventInterrupt)
 			if !ok {
 				got <- nil
 				continue
@@ -204,10 +204,10 @@ func TestLosslessScreenHasPendingEvent(t *testing.T) {
 		_ = s.PostEvent(tcell.NewEventInterrupt(numbered{i}))
 	}
 	for i := 0; i < 10; i++ { // empty the raw queue without the refill a poll through s does
-		sim.PollEvent()
+		tcelltest.Poll(sim)
 	}
-	if len(s.overflow) != 1 || sim.HasPendingEvent() {
-		t.Fatalf("setup: overflow %d, raw pending %v, want 1 and false", len(s.overflow), sim.HasPendingEvent())
+	if len(s.overflow) != 1 || tcelltest.Pending(sim) {
+		t.Fatalf("setup: overflow %d, raw pending %v, want 1 and false", len(s.overflow), tcelltest.Pending(sim))
 	}
 	if !s.HasPendingEvent() {
 		t.Fatal("overflow event not reported pending")

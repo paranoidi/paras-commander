@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -132,7 +132,7 @@ func TestHelpEnterRunsDedupAction(t *testing.T) {
 	if !selectHelpEntry(app, keymap.ActionDedupToggleEmpty) {
 		t.Fatal("dedup help missing dedup.toggle-empty")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("Enter on dedup.toggle-empty should not quit")
 	}
 	if app.model.HelpView.Open {
@@ -148,7 +148,7 @@ func TestHelpEnterRunsDedupAction(t *testing.T) {
 
 func TestHelpEnterNavUpInDedupView(t *testing.T) {
 	app := setupDedupViewApp(t)
-	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleDedupViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	before := app.model.DedupView.Main.Selected
 	if before == 0 {
 		t.Fatal("need non-zero main selection for nav.up test")
@@ -157,7 +157,7 @@ func TestHelpEnterNavUpInDedupView(t *testing.T) {
 	if !selectHelpEntry(app, keymap.ActionNavUp) {
 		t.Fatal("dedup help missing nav.up")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("Enter on nav.up should not quit")
 	}
 	if got := app.model.DedupView.Main.Selected; got != before-1 {

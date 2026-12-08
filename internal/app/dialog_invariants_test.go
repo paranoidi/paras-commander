@@ -7,7 +7,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 
@@ -33,7 +33,7 @@ func checkDialogInvariants(t *testing.T, app *App) {
 	t.Helper()
 	app.render()
 	w, h := app.screen.Size()
-	d, ok := app.activeDialog(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	d, ok := app.activeDialog(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !ok {
 		t.Errorf("invariant: input mode %v has no activeDialog entry", app.inputMode())
 		return
@@ -84,7 +84,7 @@ func checkDialogInvariants(t *testing.T, app *App) {
 	for queue := []dlg.ID{start}; len(queue) > 0; queue = queue[1:] {
 		for _, k := range keys {
 			f := queue[0]
-			dlg.HandleKey(spec, &f, tcell.NewEventKey(k, 0, tcell.ModNone))
+			dlg.HandleKey(spec, &f, tcell.NewEventKey(k, "", tcell.ModNone))
 			if !reached[f] {
 				reached[f] = true
 				queue = append(queue, f)

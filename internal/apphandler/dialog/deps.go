@@ -17,7 +17,7 @@
 package dialog
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	commandsctrl "github.com/paranoidi/paras-commander/internal/apphandler/commands"
 	copiesviewctrl "github.com/paranoidi/paras-commander/internal/apphandler/copiesview"
 	dedupctrl "github.com/paranoidi/paras-commander/internal/apphandler/dedup"

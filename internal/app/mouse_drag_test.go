@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -219,7 +219,7 @@ func TestMouseDragKeyCancels(t *testing.T) {
 	app.handleMouse(mouseEv(x, y, tcell.Button1))
 	x, y = cellOf(t, app, ui.PrimaryPanel, 4)
 	app.handleMouse(mouseEv(x, y, tcell.Button1))
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if p.RangeAnchor != "" || app.mouse.drag.armed {
 		t.Fatalf("anchor=%q drag=%+v", p.RangeAnchor, app.mouse.drag)
 	}

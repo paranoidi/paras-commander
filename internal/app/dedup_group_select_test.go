@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 func TestDedupViewGroupSelect(t *testing.T) {
@@ -26,7 +26,7 @@ func TestDedupViewGroupSelect(t *testing.T) {
 
 	press := func(k tcell.Key, r rune) {
 		t.Helper()
-		if quit, _ := app.handleKey(tcell.NewEventKey(k, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(k, string(r), tcell.ModNone)); quit {
 			t.Fatal("quit")
 		}
 	}

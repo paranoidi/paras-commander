@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -713,7 +713,7 @@ func TestSortDialogHandleKeyAltDTogglesDirectoriesFirstWithoutStartingDiskUsageS
 	if st.DirectoriesFirst {
 		t.Fatal("sort dialog should mirror panel directories-first=false")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt)); quit {
 		t.Fatal("handleKey quit on Alt+D")
 	}
 	if !st.DirectoriesFirst {

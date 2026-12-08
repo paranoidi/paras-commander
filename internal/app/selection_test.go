@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -23,7 +23,7 @@ func TestFilePanelPlusMinusStarSelectionShortcuts(t *testing.T) {
 	app := newApp(t, screen, dir)
 
 	t.Run("minus opens unselect dialog without quick filter", func(t *testing.T) {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '-', tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "-", tcell.ModNone)); quit {
 			t.Fatal("handleKey('-') quit = true")
 		}
 		if !app.model.GroupSelect.Open || app.model.GroupSelect.Mode != "unselect" {
@@ -33,7 +33,7 @@ func TestFilePanelPlusMinusStarSelectionShortcuts(t *testing.T) {
 		if f.Active || f.Editing || f.Query != "" {
 			t.Fatalf("quick filter should stay off, got %+v", f)
 		}
-		app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 		if app.model.GroupSelect.Open {
 			t.Fatal("dialog should close on Esc")
 		}
@@ -41,8 +41,8 @@ func TestFilePanelPlusMinusStarSelectionShortcuts(t *testing.T) {
 
 	t.Run("plus opens select dialog with or without shift", func(t *testing.T) {
 		for _, ev := range []*tcell.EventKey{
-			tcell.NewEventKey(tcell.KeyRune, '+', tcell.ModNone),
-			tcell.NewEventKey(tcell.KeyRune, '+', tcell.ModShift),
+			tcell.NewEventKey(tcell.KeyRune, "+", tcell.ModNone),
+			tcell.NewEventKey(tcell.KeyRune, "+", tcell.ModShift),
 		} {
 			if quit, _ := app.handleKey(ev); quit {
 				t.Fatalf("handleKey(%+v) quit", ev)
@@ -50,12 +50,12 @@ func TestFilePanelPlusMinusStarSelectionShortcuts(t *testing.T) {
 			if !app.model.GroupSelect.Open || app.model.GroupSelect.Mode != "select" {
 				t.Fatalf("ev %+v: want select dialog, got %+v", ev, app.model.GroupSelect)
 			}
-			app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+			app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 		}
 	})
 
 	t.Run("star inverts selection", func(t *testing.T) {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '*', tcell.ModShift)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "*", tcell.ModShift)); quit {
 			t.Fatal("handleKey('*') quit = true")
 		}
 		if !strings.Contains(app.model.Message, "Selection inverted") {
@@ -75,19 +75,19 @@ func TestGroupSelectPatternCtrlLAndWordNav(t *testing.T) {
 	app.openGroupSelect("select", "panel")
 
 	for _, r := range "ab cd" {
-		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	gs := &app.model.GroupSelect
 	if gs.Text != "ab cd" || gs.TextCursor != 5 {
 		t.Fatalf("after type: text=%q cursor=%d", gs.Text, gs.TextCursor)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'b', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt))
 	if gs.TextCursor != 3 {
 		t.Fatalf("after Alt+b: cursor=%d want 3", gs.TextCursor)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone))
 	if gs.Text != "" || gs.TextCursor != 0 || gs.TextScroll != 0 {
 		t.Fatalf("after Ctrl+L: text=%q cursor=%d scroll=%d", gs.Text, gs.TextCursor, gs.TextScroll)
 	}
@@ -103,12 +103,12 @@ func TestGroupSelectEnterOnPatternInputConfirms(t *testing.T) {
 	app := newApp(t, screen, dir)
 	app.openGroupSelect("select", "panel")
 	for _, r := range "*.txt" {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if app.model.GroupSelect.Focus != dialog.PatternInput {
 		t.Fatalf("focus = %q, want %q (pattern input)", app.model.GroupSelect.Focus, dialog.PatternInput)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.GroupSelect.Open {
 		t.Fatal("Enter on pattern input should close dialog")
 	}
@@ -125,7 +125,7 @@ func TestGroupSelectPlainTypingDoesNotTriggerShortcuts(t *testing.T) {
 	app.openGroupSelect("select", "panel")
 
 	for _, r := range "focus" {
-		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if got := app.model.GroupSelect.Text; got != "focus" {
 		t.Fatalf("pattern = %q, want focus", got)
@@ -134,17 +134,17 @@ func TestGroupSelectPlainTypingDoesNotTriggerShortcuts(t *testing.T) {
 		t.Fatalf("checkbox/mode state changed unexpectedly: %+v", app.model.GroupSelect)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'F', tcell.ModShift))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "F", tcell.ModShift))
 	if got := app.model.GroupSelect.Text; got != "focusF" {
 		t.Fatalf("pattern after shifted letter = %q, want focusF", got)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt))
 	if app.model.GroupSelect.Scope != panel.ScopeBoth || app.model.GroupSelect.Focus != dialog.PatternInput {
 		t.Fatalf("Alt+H should pick the Both scope and keep pattern focus; got Scope=%v focus=%q",
 			app.model.GroupSelect.Scope, app.model.GroupSelect.Focus)
 	}
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if got := app.model.GroupSelect.Text; got != "focusFx" {
 		t.Fatalf("pattern after Alt+H then typing = %q, want focusFx", got)
 	}
@@ -157,14 +157,14 @@ func TestGroupSelectModeShortcutKeepsPatternFocus(t *testing.T) {
 	app.openGroupSelect("select", "panel")
 
 	for _, r := range "foo" {
-		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	gs := &app.model.GroupSelect
 	if gs.Focus != dialog.PatternInput {
 		t.Fatalf("focus = %q, want pattern", gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	if gs.PatternMode != panel.GroupPatternRegex {
 		t.Fatalf("mode = %v, want regex", gs.PatternMode)
 	}
@@ -172,7 +172,7 @@ func TestGroupSelectModeShortcutKeepsPatternFocus(t *testing.T) {
 		t.Fatalf("after Alt+R: text=%q focus=%q", gs.Text, gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'l', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "l", tcell.ModAlt))
 	if gs.PatternMode != panel.GroupPatternSimple {
 		t.Fatalf("mode = %v, want simple", gs.PatternMode)
 	}
@@ -184,11 +184,11 @@ func TestGroupSelectInvalidRegexBlocksOK(t *testing.T) {
 	app := newApp(t, screen, dir)
 	app.openGroupSelect("select", "panel")
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt))
 	for _, r := range "[" {
-		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !app.model.GroupSelect.Open {
 		t.Fatal("invalid regex should keep dialog open")
 	}
@@ -201,22 +201,22 @@ func TestGroupSelectCheckboxFocusNavigation(t *testing.T) {
 	app.openGroupSelect("select", "panel")
 
 	gs := &app.model.GroupSelect
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // pattern -> both
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone)) // pattern -> both
 	if gs.Focus != dialog.PatternScopeBoth {
 		t.Fatalf("after Down from pattern: focus = %q, want both scope", gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)) // both -> case
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone)) // both -> case
 	if gs.Focus != dialog.PatternCase {
 		t.Fatalf("after Down from both: focus = %q, want case sensitive", gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)) // case -> both
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone)) // case -> both
 	if gs.Focus != dialog.PatternScopeBoth {
 		t.Fatalf("after Up from case: focus = %q, want both scope", gs.Focus)
 	}
 
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)) // both -> files
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)) // both -> files
 	if gs.Focus != dialog.PatternScopeFiles {
 		t.Fatalf("after Right from both: focus = %q, want files scope", gs.Focus)
 	}
@@ -268,7 +268,7 @@ func TestViMotionHJKLSelectedStripWhenFocused(t *testing.T) {
 	left.Strip.Cursor = 0
 
 	app.model.ViMotionMode = true
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if left.Strip.Cursor != 1 {
 		t.Fatalf("'j' with vi-motion on: strip cursor = %d, want 1", left.Strip.Cursor)
 	}
@@ -276,7 +276,7 @@ func TestViMotionHJKLSelectedStripWhenFocused(t *testing.T) {
 		t.Fatalf("'j' with vi-motion on must not open strip filter, got %+v", left.Strip.Filter)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'k', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "k", tcell.ModNone))
 	if left.Strip.Cursor != 0 {
 		t.Fatalf("'k' with vi-motion on: strip cursor = %d, want 0", left.Strip.Cursor)
 	}
@@ -287,7 +287,7 @@ func TestViMotionToggleWhileSelectedStripFocused(t *testing.T) {
 	if app.model.ViMotionMode {
 		t.Fatal("ViMotionMode should start false")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "`", tcell.ModNone)); quit {
 		t.Fatal("handleKey(`) quit = true, want false")
 	}
 	if !app.model.ViMotionMode {
@@ -296,7 +296,7 @@ func TestViMotionToggleWhileSelectedStripFocused(t *testing.T) {
 	if app.model.ActiveSubFocus != ui.SubFocusSelectedStrip {
 		t.Fatalf("ActiveSubFocus = %d, want selected strip", app.model.ActiveSubFocus)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "`", tcell.ModNone))
 	if app.model.ViMotionMode {
 		t.Fatal("second ` should toggle ViMotionMode back off")
 	}
@@ -426,7 +426,7 @@ func TestSelectedStripLeaderMenuParentDirs(t *testing.T) {
 	app, left := setupSelectedStripFocusTest(t)
 	root := filepath.Dir(left.Path.String())
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone))
 	if !app.model.LeaderMenu.Open {
 		t.Fatal("':' with selected strip focused should open the strip menu")
 	}
@@ -439,7 +439,7 @@ func TestSelectedStripLeaderMenuParentDirs(t *testing.T) {
 		t.Fatalf("items = %+v, want strip-scoped entries", app.model.LeaderMenu.Items)
 	}
 
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModNone))
 	if got, _ := left.SelectedPathAtStripIndex(0); got != root {
 		t.Fatalf("strip path after p = %q, want %q", got, root)
 	}
@@ -461,7 +461,7 @@ func TestViMotionSelectedStripLeaderLetters(t *testing.T) {
 		}
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModNone))
 	if p, _ := left.SelectedPathAtStripIndex(0); p != root {
 		t.Fatalf("strip path after p = %q, want %q", p, root)
 	}
@@ -470,7 +470,7 @@ func TestViMotionSelectedStripLeaderLetters(t *testing.T) {
 func TestViMotionSelectedStripCopyLetter(t *testing.T) {
 	app, _ := setupSelectedStripFocusTest(t)
 	app.model.ViMotionMode = true
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	settleFileOpProbe(t, app)
 	if !app.model.TransferDialog.Open {
 		t.Fatal("c with selected strip focused in vi-mode should open the copy dialog")
@@ -484,14 +484,14 @@ func TestGroupSelectTypeMnemonicKeepsPatternFocus(t *testing.T) {
 	app.openGroupSelect("select", "panel")
 
 	gs := &app.model.GroupSelect
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'v', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "v", tcell.ModAlt))
 	if !gs.Types[dialog.FilterTypeVideos] || gs.Focus != dialog.PatternInput {
 		t.Fatalf("Alt+V: Types=%v focus=%q, want Videos checked and pattern focus", gs.Types, gs.Focus)
 	}
 	if app.groupSelectEmpty() {
 		t.Fatal("a checked type with an empty pattern is not empty")
 	}
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt))
 	if gs.Scope != panel.ScopeDirs {
 		t.Fatal("Alt+D should select the Dirs scope")
 	}
@@ -537,14 +537,14 @@ func TestGroupSelectGhostExtensionPrefill(t *testing.T) {
 	if gs.Text != "*.stl" || !gs.PrefillPending || gs.TextCursor != 5 {
 		t.Fatalf("on open: text=%q pending=%v cursor=%d", gs.Text, gs.PrefillPending, gs.TextCursor)
 	}
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if gs.Text != "x" || gs.PrefillPending {
 		t.Fatalf("after typing: text=%q pending=%v", gs.Text, gs.PrefillPending)
 	}
 	app.closeGroupSelect()
 
 	open("lantern.stl")
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if gs.Text != "*.st" || gs.PrefillPending {
 		t.Fatalf("after backspace: text=%q pending=%v", gs.Text, gs.PrefillPending)
 	}
@@ -569,7 +569,7 @@ func TestFilterDialogGhostExtensionPrefill(t *testing.T) {
 	if fd.Text != "*.stl" || !fd.PrefillPending {
 		t.Fatalf("on open: text=%q pending=%v", fd.Text, fd.PrefillPending)
 	}
-	app.dialogCtrl.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, 'q', tcell.ModNone))
+	app.dialogCtrl.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModNone))
 	if fd.Text != "q" || fd.PrefillPending {
 		t.Fatalf("after typing: text=%q pending=%v", fd.Text, fd.PrefillPending)
 	}
@@ -577,7 +577,7 @@ func TestFilterDialogGhostExtensionPrefill(t *testing.T) {
 
 func TestSelectedStripToggleTreeAction(t *testing.T) {
 	app, left := setupSelectedStripFocusTest(t)
-	altT := func() { app.handleKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt)) }
+	altT := func() { app.handleKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt)) }
 	altT()
 	if !left.Strip.Tree || !app.model.Secondary.Strip.Tree || !app.model.SelectedStripTree() {
 		t.Fatal("M-t in the focused strip must enable tree mode on both panels")
@@ -613,7 +613,7 @@ func TestSelectedStripShiftArrowsOpenInPanels(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen)
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	applyNextInterruptEvent(t, app, screen)
 	if !right.Path.Equal(root) || cursorName(right) != "beta" {
 		t.Fatalf("S-right: inactive panel at %s on %q, want %s on beta", right.Path, cursorName(right), root)
@@ -622,7 +622,7 @@ func TestSelectedStripShiftArrowsOpenInPanels(t *testing.T) {
 		t.Fatalf("S-right moved the active panel (%s) or strip focus (%v)", left.Path, app.model.ActiveSubFocus)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	applyNextInterruptEvent(t, app, screen)
 	if !left.Path.Equal(root) || cursorName(left) != "beta" {
 		t.Fatalf("S-left: active panel at %s on %q, want %s on beta", left.Path, cursorName(left), root)

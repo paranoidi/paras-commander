@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -23,83 +23,83 @@ func goldenKeyEvent(t *testing.T, tok string) *tcell.EventKey {
 	t.Helper()
 	switch tok {
 	case "Down":
-		return tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone)
 	case "Up":
-		return tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyUp, "", tcell.ModNone)
 	case "Left":
-		return tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone)
 	case "Right":
-		return tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)
 	case "Tab":
-		return tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)
 	case "Backtab":
-		return tcell.NewEventKey(tcell.KeyBacktab, 0, tcell.ModShift)
+		return tcell.NewEventKey(tcell.KeyBacktab, "", tcell.ModShift)
 	case "Enter":
-		return tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)
 	case "Esc":
-		return tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)
 	case "Space":
-		return tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone)
 	case "Alt+Enter":
-		return tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModAlt)
+		return tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModAlt)
 	case "F9":
-		return tcell.NewEventKey(tcell.KeyF9, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone)
 	case "Backspace":
-		return tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone)
 	case "Delete":
-		return tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyDelete, "", tcell.ModNone)
 	case "Home":
-		return tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyHome, "", tcell.ModNone)
 	case "End":
-		return tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModNone)
 	case "Insert":
-		return tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)
 	case "F8":
-		return tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)
 	case "PgUp":
-		return tcell.NewEventKey(tcell.KeyPgUp, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyPgUp, "", tcell.ModNone)
 	case "PgDn":
-		return tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone)
 	case "Ctrl+Home":
-		return tcell.NewEventKey(tcell.KeyHome, 0, tcell.ModCtrl)
+		return tcell.NewEventKey(tcell.KeyHome, "", tcell.ModCtrl)
 	case "Ctrl+End":
-		return tcell.NewEventKey(tcell.KeyEnd, 0, tcell.ModCtrl)
+		return tcell.NewEventKey(tcell.KeyEnd, "", tcell.ModCtrl)
 	case "F5":
-		return tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)
 	case "Ctrl+W":
-		return tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone)
 	case "Ctrl+U":
-		return tcell.NewEventKey(tcell.KeyCtrlU, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyCtrlU, "", tcell.ModNone)
 	case "Ctrl+K":
-		return tcell.NewEventKey(tcell.KeyCtrlK, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyCtrlK, "", tcell.ModNone)
 	case "Ctrl+L":
-		return tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone)
 	case "Ctrl+Y":
-		return tcell.NewEventKey(tcell.KeyCtrlY, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyCtrlY, "", tcell.ModNone)
 	case "Alt+Backspace":
-		return tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModAlt)
+		return tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModAlt)
 	case "Alt+Insert":
-		return tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt)
+		return tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt)
 	case "F3":
-		return tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone)
 	case "F2":
-		return tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone)
 	case "F4":
-		return tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone)
 	case "F7":
-		return tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone)
 	case "Shift+F8":
-		return tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModShift)
+		return tcell.NewEventKey(tcell.KeyF8, "", tcell.ModShift)
 	case "Shift+Left":
-		return tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift)
+		return tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift)
 	case "Shift+Right":
-		return tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift)
+		return tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift)
 	}
 	if r, ok := strings.CutPrefix(tok, "Alt+"); ok && len([]rune(r)) == 1 {
-		return tcell.NewEventKey(tcell.KeyRune, []rune(r)[0], tcell.ModAlt)
+		return tcell.NewEventKey(tcell.KeyRune, string([]rune(r)[0]), tcell.ModAlt)
 	}
 	if len([]rune(tok)) == 1 {
-		return tcell.NewEventKey(tcell.KeyRune, []rune(tok)[0], tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyRune, string([]rune(tok)[0]), tcell.ModNone)
 	}
 	t.Fatalf("bad script token %q", tok)
 	return nil

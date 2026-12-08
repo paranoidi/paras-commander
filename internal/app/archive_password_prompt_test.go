@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 func TestArchivePasswordDialogOKAnswersWaiter(t *testing.T) {
@@ -14,9 +14,9 @@ func TestArchivePasswordDialogOKAnswersWaiter(t *testing.T) {
 	reply := make(chan archivePasswordAnswer, 1)
 	app.archivePw.wait = &archivePasswordWait{id: 1, reply: reply}
 	for _, r := range "heron" {
-		app.handleArchivePasswordDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleArchivePasswordDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 	if ans := <-reply; !ans.ok || ans.password != "heron" {
 		t.Fatalf("answer = %+v", ans)
 	}
@@ -35,9 +35,9 @@ func TestArchivePasswordDialogEnterAnswersAndEscSkips(t *testing.T) {
 		reply := make(chan archivePasswordAnswer, 1)
 		app.archivePw.wait = &archivePasswordWait{id: 1, reply: reply}
 		for _, r := range "heron" {
-			app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+			app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 		}
-		app.handleKey(tcell.NewEventKey(tc.key, 0, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tc.key, "", tcell.ModNone))
 		select {
 		case ans := <-reply:
 			if ans.ok != tc.wantOK {

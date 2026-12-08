@@ -5,7 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/mattn/go-runewidth"
 
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -466,7 +467,7 @@ func TestRenderTabWithDefaultBackgroundBlanksCapGlyphs(t *testing.T) {
 	screen := newTreeTestScreen(t, w, h)
 	model, layout := tabsModel(w)
 	styles := capTheme(slantStart, slantEnd)
-	styles.PanelTabInactive = tcell.StyleDefault.Foreground(tcell.ColorWhite) // no background of its own
+	styles.PanelTabInactive = tcell.StyleDefault.Foreground(color.White) // no background of its own
 	_, gapBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 	Render(screen, model, styles)
 	for _, x := range []int{14, 14 + 11} { // the inactive tab's start and end glyph cells

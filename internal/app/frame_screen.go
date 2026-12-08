@@ -3,7 +3,7 @@ package app
 import (
 	"slices"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -37,7 +37,7 @@ type frameCell struct {
 // Only the UI goroutine paints, so there is no mutex. Other goroutines only call PostEvent, which
 // the embedded losslessScreen serves under its own mutex.
 //
-// ponytail: reads and direct writes (Get, GetContent, Put, ...) flush mid-frame instead of being
+// ponytail: reads and direct writes (Get, Put, ...) flush mid-frame instead of being
 // served from the buffer. Get+Put is only used by the panel title hover (panel_render.go) and the
 // dialog hover (dlg/mouse.go), so those frames can re-emit cells transiently overwritten before
 // the flush. Serve reads from pending if those paths ever become hot.
@@ -121,11 +121,6 @@ func (f *frameScreen) Get(x, y int) (string, tcell.Style, int) {
 	return f.Screen.Get(x, y)
 }
 
-func (f *frameScreen) GetContent(x, y int) (rune, []rune, tcell.Style, int) {
-	f.writePending()
-	return f.Screen.GetContent(x, y) //nolint:staticcheck // SA1019: forwarding the deprecated interface method
-}
-
 func (f *frameScreen) Put(x, y int, str string, style tcell.Style) (string, int) {
 	f.writePending()
 	return f.Screen.Put(x, y, str, f.withBase(style))
@@ -141,11 +136,6 @@ func (f *frameScreen) PutStrStyled(x, y int, str string, style tcell.Style) {
 	f.Screen.PutStrStyled(x, y, str, f.withBase(style))
 }
 
-func (f *frameScreen) SetCell(x, y int, style tcell.Style, ch ...rune) {
-	f.writePending()
-	f.Screen.SetCell(x, y, f.withBase(style), ch...)
-}
-
 func (f *frameScreen) Fill(r rune, style tcell.Style) {
 	f.writePending()
 	f.Screen.Fill(r, f.withBase(style))
@@ -155,3 +145,9 @@ func (f *frameScreen) Clear() {
 	f.writePending()
 	f.Screen.Clear()
 }
+
+// PostEvent, PollEvent and HasPendingEvent are not part of tcell.Screen, so the embedded screen
+// does not promote them; they forward to the wrapped screen so tcellshim reaches losslessScreen.
+func (f *frameScreen) PostEvent(ev tcell.Event) error { return tcellshim.Post(f.Screen, ev) }
+func (f *frameScreen) PollEvent() tcell.Event         { return tcellshim.Poll(f.Screen) }
+func (f *frameScreen) HasPendingEvent() bool          { return tcellshim.Pending(f.Screen) }

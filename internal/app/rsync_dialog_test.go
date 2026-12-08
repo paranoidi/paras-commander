@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -115,7 +115,7 @@ func TestRsyncDialogEnqueuesRsyncJobAndSyncs(t *testing.T) {
 	app := openRsyncOn(t, srcDir, destDir, "lantern.txt", "willow.txt")
 	app.focusedPanel().AddSelection(filepath.Join(srcDir, "lantern.txt"))
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	flushBackgroundJobs(t, app)
 
 	all := app.jobState.AllJobs()
@@ -144,7 +144,7 @@ func TestRsyncDialogRemembersLastOptionsForTheSession(t *testing.T) {
 	app.dialogCtrl.ApplyFileDialogEvent(dlg.Event{ID: dialog.RsyncModeMove})
 	app.dialogCtrl.ApplyFileDialogEvent(dlg.Event{ID: dialog.RsyncArchive})
 	app.model.FileDialog.Fields[dialog.RsyncFieldExclude].Value = "*.tmp"
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	flushBackgroundJobs(t, app)
 
 	selectPanelEntryByName(t, app.focusedPanel(), "orchard.txt")
@@ -161,7 +161,7 @@ func TestRsyncDialogKeepsOpenOnInvalidOptions(t *testing.T) {
 	app := openRsyncOn(t, t.TempDir(), t.TempDir(), "lantern.txt")
 	app.model.FileDialog.Fields[dialog.RsyncFieldBandwidth].Value = "-3"
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if !app.model.FileDialog.Open || len(app.jobState.AllJobs()) != 0 {
 		t.Fatal("an invalid bandwidth limit must keep the dialog open and queue nothing")
@@ -176,7 +176,7 @@ func TestRsyncDryRunKeepsChangesAsJobResults(t *testing.T) {
 	srcDir, destDir := t.TempDir(), t.TempDir()
 	app := openRsyncOn(t, srcDir, destDir, "lantern.txt")
 	app.dialogCtrl.ApplyFileDialogEvent(dlg.Event{ID: dialog.RsyncDryRun})
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	var task *jobs.Task
 	drainInterruptEventsUntil(t, app, app.screen, 10*time.Second, func() bool {

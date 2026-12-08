@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -44,7 +44,7 @@ func TestActionFromKeyMapsNavigationKeys(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			event := tcell.NewEventKey(tt.key, 0, tcell.ModNone)
+			event := tcell.NewEventKey(tt.key, "", tcell.ModNone)
 			got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 			if got != tt.want {
 				t.Fatalf("actionFromKeyEvent() = %v, want %v", got, tt.want)
@@ -55,7 +55,7 @@ func TestActionFromKeyMapsNavigationKeys(t *testing.T) {
 
 func TestActionFromKeyMapsQuitImmediate(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModShift)
+	ev := tcell.NewEventKey(tcell.KeyF10, "", tcell.ModShift)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionAppQuitImmediate {
 		t.Fatalf("Shift+F10 = %v, want %v", got, keymap.ActionAppQuitImmediate)
@@ -70,7 +70,7 @@ func TestActionFromKeyCtrlCShadowsGlobalCopyInJobsView(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	event := tcell.NewEventKey(tcell.KeyCtrlC, 0, tcell.ModNone)
+	event := tcell.NewEventKey(tcell.KeyCtrlC, "", tcell.ModNone)
 	if got := lookupActionForView(event, bundle, ui.ViewJobs); got != keymap.ActionJobsCancel {
 		t.Fatalf("jobs view Ctrl+C = %v, want %s", got, keymap.ActionJobsCancel)
 	}
@@ -81,7 +81,7 @@ func TestActionFromKeyCtrlCShadowsGlobalCopyInJobsView(t *testing.T) {
 
 func TestActionFromKeyColonOpensLeaderMenuInBrowser(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, ':', tcell.ModNone)
+	event := tcell.NewEventKey(tcell.KeyRune, ":", tcell.ModNone)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionAppLeaderMenu {
 		t.Fatalf("actionFromKeyEvent(:) = %q, want %s", got, keymap.ActionAppLeaderMenu)
@@ -90,7 +90,7 @@ func TestActionFromKeyColonOpensLeaderMenuInBrowser(t *testing.T) {
 
 func TestActionFromKeyEscDoesNotOpenLeaderMenuInBrowser(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone)
+	event := tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got == keymap.ActionAppLeaderMenu {
 		t.Fatalf("actionFromKeyEvent(Esc) = %q, want not %s", got, keymap.ActionAppLeaderMenu)
@@ -99,7 +99,7 @@ func TestActionFromKeyEscDoesNotOpenLeaderMenuInBrowser(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlAltLeftToTreeCollapseAll(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt|tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt|tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreeCollapseAll {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreeCollapseAll", got)
@@ -108,7 +108,7 @@ func TestActionFromKeyMapsCtrlAltLeftToTreeCollapseAll(t *testing.T) {
 
 func TestActionFromKeyMapsAltShiftLeftToTreeCollapseAllFull(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt|tcell.ModShift)
+	event := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt|tcell.ModShift)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreeCollapseAllFull {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreeCollapseAllFull", got)
@@ -117,7 +117,7 @@ func TestActionFromKeyMapsAltShiftLeftToTreeCollapseAllFull(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlAltRightToTreeExpandAllShallow(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModAlt|tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyRight, "", tcell.ModAlt|tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreeExpandAllShallow {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreeExpandAllShallow", got)
@@ -126,7 +126,7 @@ func TestActionFromKeyMapsCtrlAltRightToTreeExpandAllShallow(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlLeftToTreeCollapse(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreeCollapse {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreeCollapse", got)
@@ -135,7 +135,7 @@ func TestActionFromKeyMapsCtrlLeftToTreeCollapse(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlRightToTreeExpand(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyRight, "", tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreeExpand {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreeExpand", got)
@@ -144,7 +144,7 @@ func TestActionFromKeyMapsCtrlRightToTreeExpand(t *testing.T) {
 
 func TestActionFromKeyMapsAltUpToTreePrevSiblingDir(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyUp, "", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreePrevSiblingDir {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreePrevSiblingDir", got)
@@ -153,7 +153,7 @@ func TestActionFromKeyMapsAltUpToTreePrevSiblingDir(t *testing.T) {
 
 func TestActionFromKeyMapsAltDownToTreeNextSiblingDir(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyDown, "", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelTreeNextSiblingDir {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelTreeNextSiblingDir", got)
@@ -162,11 +162,11 @@ func TestActionFromKeyMapsAltDownToTreeNextSiblingDir(t *testing.T) {
 
 func TestActionFromKeyMapsAltArrowsToDirectoryHistory(t *testing.T) {
 	km := defaultKeymap(t)
-	fwd := tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModAlt)
+	fwd := tcell.NewEventKey(tcell.KeyRight, "", tcell.ModAlt)
 	if got := lookupActionForView(fwd, &keymap.Bundle{Global: km}, ui.ViewBrowser); got != keymap.ActionNavForward {
 		t.Fatalf("actionFromKeyEvent(M-right) = %v, want ActionNavForward", got)
 	}
-	back := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt)
+	back := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt)
 	if got := lookupActionForView(back, &keymap.Bundle{Global: km}, ui.ViewBrowser); got != keymap.ActionNavBackward {
 		t.Fatalf("actionFromKeyEvent(M-left) = %v, want ActionNavBackward", got)
 	}
@@ -174,7 +174,7 @@ func TestActionFromKeyMapsAltArrowsToDirectoryHistory(t *testing.T) {
 
 func TestActionFromKeyMapsAltXToExternalBrowser(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelExternalBrowser {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelExternalBrowser", got)
@@ -183,7 +183,7 @@ func TestActionFromKeyMapsAltXToExternalBrowser(t *testing.T) {
 
 func TestActionFromKeyMapsAltEToEdit(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'e', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "e", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionFileEdit {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionFileEdit", got)
@@ -192,7 +192,7 @@ func TestActionFromKeyMapsAltEToEdit(t *testing.T) {
 
 func TestActionFromKeyMapsAltZToToggleZoomActivePanel(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "z", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelToggleZoomActivePanel {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelToggleZoomActivePanel", got)
@@ -201,7 +201,7 @@ func TestActionFromKeyMapsAltZToToggleZoomActivePanel(t *testing.T) {
 
 func TestActionFromKeyMapsAltOToOpenDirInOtherPanel(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelOpenDirInOther {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelOpenDirInOther", got)
@@ -210,7 +210,7 @@ func TestActionFromKeyMapsAltOToOpenDirInOtherPanel(t *testing.T) {
 
 func TestActionFromKeyMapsAltIToOpenActivePathInOtherPanel(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelOpenActivePathInOther {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelOpenActivePathInOther", got)
@@ -219,7 +219,7 @@ func TestActionFromKeyMapsAltIToOpenActivePathInOtherPanel(t *testing.T) {
 
 func TestActionFromKeyMapsMetaIToOpenActivePathInOtherPanel(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModMeta)
+	event := tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModMeta)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelOpenActivePathInOther {
 		t.Fatalf("Meta+i = %v, want ActionPanelOpenActivePathInOther", got)
@@ -228,7 +228,7 @@ func TestActionFromKeyMapsMetaIToOpenActivePathInOtherPanel(t *testing.T) {
 
 func TestActionFromKeyMapsAltYToToggleSync(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'y', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "y", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelToggleSync {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelToggleSync", got)
@@ -237,7 +237,7 @@ func TestActionFromKeyMapsAltYToToggleSync(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlAltPToTerminalTogglePanel(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModAlt|tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModAlt|tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionTerminalTogglePanel {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionTerminalTogglePanel", got)
@@ -246,7 +246,7 @@ func TestActionFromKeyMapsCtrlAltPToTerminalTogglePanel(t *testing.T) {
 
 func TestActionFromKeyMapsAltPToTerminalFocus(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'p', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "p", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionTerminalFocus {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionTerminalFocus", got)
@@ -255,7 +255,7 @@ func TestActionFromKeyMapsAltPToTerminalFocus(t *testing.T) {
 
 func TestActionFromKeyMapsAltHToHistoryDialog(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelHistoryDialog {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelHistoryDialog", got)
@@ -264,7 +264,7 @@ func TestActionFromKeyMapsAltHToHistoryDialog(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlHToHistoryDialog(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyCtrlH, 0, tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelHistoryDialog {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelHistoryDialog", got)
@@ -273,7 +273,7 @@ func TestActionFromKeyMapsCtrlHToHistoryDialog(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlFToFindDialog(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyCtrlF, 0, tcell.ModCtrl)
+	event := tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModCtrl)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelFindDialog {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelFindDialog", got)
@@ -282,7 +282,7 @@ func TestActionFromKeyMapsCtrlFToFindDialog(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlAltDToClearDiskUsageData(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModAlt|tcell.ModCtrl)
+	ev := tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModAlt|tcell.ModCtrl)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelDiskUsageClear {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelDiskUsageClear", got)
@@ -291,7 +291,7 @@ func TestActionFromKeyMapsCtrlAltDToClearDiskUsageData(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlPToDuplicate(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyCtrlP, 0, tcell.ModNone)
+	ev := tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModNone)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionFileDuplicate {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionFileDuplicate", got)
@@ -300,7 +300,7 @@ func TestActionFromKeyMapsCtrlPToDuplicate(t *testing.T) {
 
 func TestActionFromKeyMapsCtrlLToSymlink(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModCtrl)
+	ev := tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModCtrl)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionFileSymlink {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionFileSymlink", got)
@@ -309,7 +309,7 @@ func TestActionFromKeyMapsCtrlLToSymlink(t *testing.T) {
 
 func TestActionFromKeyMapsAltDToDiskUsageScan(t *testing.T) {
 	km := defaultKeymap(t)
-	ev := tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt)
 	got := lookupActionForView(ev, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelDiskUsageScan {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelDiskUsageScan", got)
@@ -318,7 +318,7 @@ func TestActionFromKeyMapsAltDToDiskUsageScan(t *testing.T) {
 
 func TestActionFromKeyMapsAltFToFilterDialog(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt)
+	event := tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != keymap.ActionPanelFilterDialog {
 		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelFilterDialog", got)
@@ -327,7 +327,7 @@ func TestActionFromKeyMapsAltFToFilterDialog(t *testing.T) {
 
 func TestActionFromKeyIgnoresUnknownKey(t *testing.T) {
 	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModNone)
+	event := tcell.NewEventKey(tcell.KeyRune, "z", tcell.ModNone)
 	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
 	if got != "" {
 		t.Fatalf("actionFromKeyEvent() = %v, want empty string", got)
@@ -341,13 +341,13 @@ func TestActionFromKeyMapsF3F4(t *testing.T) {
 		ev   *tcell.EventKey
 		want string
 	}{
-		{"F3 view", tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone), keymap.ActionFileView},
-		{"S-F3 quick view", tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModShift), keymap.ActionFileQuickView},
-		{"F4 edit", tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone), keymap.ActionFileEdit},
-		{"F5 copy", tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone), keymap.ActionCopy},
-		{"S-F5 duplicate", tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModShift), keymap.ActionFileDuplicate},
-		{"F7 mkdir", tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone), keymap.ActionFileMkdir},
-		{"S-F7 mkdir in other", tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModShift), keymap.ActionFileMkdirOpenInOther},
+		{"F3 view", tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone), keymap.ActionFileView},
+		{"S-F3 quick view", tcell.NewEventKey(tcell.KeyF3, "", tcell.ModShift), keymap.ActionFileQuickView},
+		{"F4 edit", tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone), keymap.ActionFileEdit},
+		{"F5 copy", tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone), keymap.ActionCopy},
+		{"S-F5 duplicate", tcell.NewEventKey(tcell.KeyF5, "", tcell.ModShift), keymap.ActionFileDuplicate},
+		{"F7 mkdir", tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone), keymap.ActionFileMkdir},
+		{"S-F7 mkdir in other", tcell.NewEventKey(tcell.KeyF7, "", tcell.ModShift), keymap.ActionFileMkdirOpenInOther},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -363,7 +363,7 @@ func TestLookupF8BrowserVsJobsOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	f8 := tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)
+	f8 := tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)
 	if got := lookupActionForView(f8, bundle, ui.ViewBrowser); got != keymap.ActionFileDelete {
 		t.Fatalf("browser F8 = %q, want file.delete", got)
 	}
@@ -377,7 +377,7 @@ func TestLookupF8BrowserVsMessagesOverlay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	f8 := tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)
+	f8 := tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)
 	if got := lookupActionForView(f8, bundle, ui.ViewBrowser); got != keymap.ActionFileDelete {
 		t.Fatalf("browser F8 = %q, want file.delete", got)
 	}

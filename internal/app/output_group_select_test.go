@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -36,7 +36,7 @@ func TestOutputGroupSelect(t *testing.T) {
 	}
 	press := func(k tcell.Key, r rune) {
 		t.Helper()
-		if quit, _ := app.handleKey(tcell.NewEventKey(k, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(k, string(r), tcell.ModNone)); quit {
 			t.Fatal("quit")
 		}
 	}

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -40,7 +40,7 @@ func TestBookmarkDialogOpensAndNavigates(t *testing.T) {
 	if !app.model.PathPicker.Open {
 		t.Fatal("expected path picker open")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if app.model.PathPicker.Open {
@@ -97,7 +97,7 @@ func TestBookmarkDialogF8DeletesFZFMark(t *testing.T) {
 	if !app.dialogCtrl.BookmarkDialogDeleteFooterEligible() {
 		t.Fatal("expected delete footer for fzf-marks row")
 	}
-	if !app.dialogCtrl.TryBookmarkDialogShortcut(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)) {
+	if !app.dialogCtrl.TryBookmarkDialogShortcut(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)) {
 		t.Fatal("F8 should delete selected fzf-marks bookmark")
 	}
 	if len(app.model.PathPicker.Items) != 0 {
@@ -166,7 +166,7 @@ func TestBookmarkDialogDeleteFooterSkippedForGnomeMark(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if app.dialogCtrl.TryBookmarkDialogShortcut(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)) {
+	if app.dialogCtrl.TryBookmarkDialogShortcut(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)) {
 		t.Fatal("F8 should not delete gnome bookmark")
 	}
 	after, err := os.ReadFile(gtkMarks)
@@ -183,7 +183,7 @@ func TestHistoryDialogAltHUsesActivePanel(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, dir)
 	app.model.ActivePanel = ui.SecondaryPanel
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if !app.model.HistoryDialog.Open {
@@ -215,14 +215,14 @@ func TestHistoryDialogFilterNavigatesToMatch(t *testing.T) {
 		t.Fatal("expected history dialog open")
 	}
 	for _, r := range "alpha" {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)); quit {
 			t.Fatal("unexpected quit")
 		}
 	}
 	if len(app.model.HistoryDialog.Ranked) == 0 {
 		t.Fatal("expected fuzzy matches for alpha")
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if app.model.HistoryDialog.Open {
@@ -267,7 +267,7 @@ func TestHistoryDialogF5TogglesBothPanels(t *testing.T) {
 		t.Fatal("expected single-panel mode on open")
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if !app.model.HistoryDialog.BothPanels {
@@ -277,7 +277,7 @@ func TestHistoryDialogF5TogglesBothPanels(t *testing.T) {
 		t.Fatalf("merged paths = %d want > single %d", len(app.model.HistoryDialog.Paths), singleCount)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if app.model.HistoryDialog.BothPanels {
@@ -306,7 +306,7 @@ func TestHistoryDialogBothPanelsOKNavigatesPanelID(t *testing.T) {
 	navigatePanelIntoDir(t, app, screen, ui.SecondaryPanel, "beta")
 
 	app.openHistoryDialog(ui.PrimaryPanel)
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	wantBeta := filepath.Clean(beta)
@@ -346,7 +346,7 @@ func TestHistoryDialogBothEmptyInfoNoDialog(t *testing.T) {
 	app.panelByID(ui.PrimaryPanel).History = nil
 	app.panelByID(ui.SecondaryPanel).History = nil
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if app.model.HistoryDialog.Open {
@@ -383,7 +383,7 @@ func TestHistoryDialogFooterF5Hints(t *testing.T) {
 		t.Fatalf("footer keys missing F5 Both Panels: %+v", keys)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	keys = app.activeFooterKeys()
@@ -423,7 +423,7 @@ func TestBookmarkDialogFilterSelectsRankedFirst(t *testing.T) {
 	})
 	app.dialogCtrl.OpenBookmarkDialog()
 	for _, r := range "b" {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)); quit {
 			t.Fatal("unexpected quit")
 		}
 	}
@@ -433,7 +433,7 @@ func TestBookmarkDialogFilterSelectsRankedFirst(t *testing.T) {
 	if app.model.PathPicker.Ranked[0] != 1 {
 		t.Fatalf("first ranked index = %d want 1 (bbb line), ranked=%v", app.model.PathPicker.Ranked[0], app.model.PathPicker.Ranked)
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	// Opening the bookmark dialog also kicked off a background missing-path scan, so more than
@@ -466,7 +466,7 @@ func TestBookmarkDialogTypingODoesNotActivateWithoutEnter(t *testing.T) {
 	})
 	startPath := app.focusedPanel().Path
 	app.dialogCtrl.OpenBookmarkDialog()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if !app.model.PathPicker.Open {
@@ -523,9 +523,9 @@ func TestAddBookmarkExecuteAppendsToMarksFile(t *testing.T) {
 
 	// Replace prefilled name by typing a fresh value (first printable clears prefill).
 	for _, r := range "myproject" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter")
@@ -563,14 +563,14 @@ func TestAddBookmarkConfirmFromOKButtonWritesFile(t *testing.T) {
 
 	app.dispatch(keymap.ActionBookmarkAdd)
 	for _, r := range "okbtn" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	// Move focus from name field to OK, then confirm (Enter must still append).
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.FileDialog.Focus != dlg.OK {
 		t.Fatalf("Focus = %q, want OK", app.model.FileDialog.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after Enter on OK")
@@ -599,7 +599,7 @@ func TestAddBookmarkEmptyNameClosesWithError(t *testing.T) {
 	app.model.FileDialog.Fields[0].Cursor = 0
 	app.model.FileDialog.Fields[0].PrefillPending = false
 
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after rejected confirm")
@@ -638,7 +638,7 @@ func TestHistoryDialogZoxideRowsCheckboxAndBothPanels(t *testing.T) {
 		t.Fatalf("paths = %q (zoxide from %d), want %q", st.Paths, st.ZoxideFrom, want)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'i', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "i", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if st.IncludeZoxide || !slices.Equal(st.Paths, history) {
@@ -646,8 +646,8 @@ func TestHistoryDialogZoxideRowsCheckboxAndBothPanels(t *testing.T) {
 	}
 	// Tab reaches the checkbox (Find-style focus), Space toggles it back on, Tab moves to OK.
 	for _, ev := range []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone),
-		tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone),
 	} {
 		if quit, _ := app.handleKey(ev); quit {
 			t.Fatal("unexpected quit")
@@ -656,7 +656,7 @@ func TestHistoryDialogZoxideRowsCheckboxAndBothPanels(t *testing.T) {
 	if st.Focus != dialog.HistoryZoxide || !st.IncludeZoxide {
 		t.Fatalf("focus=%q include=%v, want checkbox focused and checked", st.Focus, st.IncludeZoxide)
 	}
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone)); quit || st.Focus != dlg.OK {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone)); quit || st.Focus != dlg.OK {
 		t.Fatalf("focus=%q, want OK", st.Focus)
 	}
 

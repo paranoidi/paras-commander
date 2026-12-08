@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -48,10 +48,10 @@ func TestCarouselKeyboardNavPaintDeferredUntilParentSnapshotLands(t *testing.T) 
 		t.Fatal("parent paint should be pending while the parent cache is stale for the current dir")
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone)); quit {
 		t.Fatal("nav.parent quit")
 	}
-	if id, ok := app.keys.Global.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone)); !ok || id != keymap.ActionNavParent {
+	if id, ok := app.keys.Global.Lookup(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone)); !ok || id != keymap.ActionNavParent {
 		t.Fatalf("Left lookup = %q ok=%v, want %s", id, ok, keymap.ActionNavParent)
 	}
 	if !app.panelInst(ui.PrimaryPanel).carouselPaintDefer.active {

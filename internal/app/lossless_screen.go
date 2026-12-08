@@ -4,13 +4,12 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 )
 
-// losslessScreen makes PostEvent lossless. tcell's PostEvent drops the event when its queue is full
-// (256 slots on a terminal, 10 on a SimulationScreen), and PostEventWait drops it while the screen
-// is suspended; every payload posted here is a result or wake nothing sends again, and a
+// losslessScreen makes PostEvent lossless. A send on tcell's event queue is dropped when the queue
+// is full (256 slots on a terminal, 10 on the test fake screen); every payload posted here is a result or wake nothing sends again, and a
 // coalescer whose wake was dropped stays pending forever. Events that do not fit wait in overflow
 // and move into the queue as the event loop polls. Neither method blocks, so both are safe from
 // the event loop itself.
@@ -29,10 +28,20 @@ func newLosslessScreen(inner tcell.Screen) *losslessScreen {
 	return &losslessScreen{Screen: inner}
 }
 
+// innerPost is a non-blocking send on the inner queue; it reports whether the event fit.
+func (s *losslessScreen) innerPost(ev tcell.Event) bool {
+	select {
+	case s.EventQ() <- ev:
+		return true
+	default:
+		return false
+	}
+}
+
 // refill moves overflow events, in order, into the inner queue until it is full. Caller holds mu.
 func (s *losslessScreen) refill() {
 	n := 0
-	for n < len(s.overflow) && s.Screen.PostEvent(s.overflow[n]) == nil {
+	for n < len(s.overflow) && s.innerPost(s.overflow[n]) {
 		n++
 	}
 	clear(s.overflow[:n])
@@ -75,7 +84,7 @@ func (s *losslessScreen) PostEvent(ev tcell.Event) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.refill()
-	if len(s.overflow) == 0 && s.Screen.PostEvent(ev) == nil {
+	if len(s.overflow) == 0 && s.innerPost(ev) {
 		return nil
 	}
 	// ponytail: linear scan; the overflow stays short because repeating payloads are merged here.
@@ -85,15 +94,12 @@ func (s *losslessScreen) PostEvent(ev tcell.Event) error {
 	return nil
 }
 
-// PostEventWait is PostEvent: the inner one drops the event while the screen is suspended.
-func (s *losslessScreen) PostEventWait(ev tcell.Event) { _ = s.PostEvent(ev) }
-
 // PollEvent returns the next event, then refills the queue from the overflow. An event is in the
 // overflow only because the inner queue was full when it was posted, and a refill follows every
 // poll, so an overflow event could stay stuck only if the inner queue were empty, which that
 // refill prevents: the queue is empty only once the overflow is.
 func (s *losslessScreen) PollEvent() tcell.Event {
-	ev := s.Screen.PollEvent()
+	ev := <-s.EventQ()
 	s.mu.Lock()
 	s.refill()
 	s.mu.Unlock()
@@ -103,5 +109,5 @@ func (s *losslessScreen) PollEvent() tcell.Event {
 func (s *losslessScreen) HasPendingEvent() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.Screen.HasPendingEvent() || len(s.overflow) > 0
+	return len(s.EventQ()) > 0 || len(s.overflow) > 0
 }

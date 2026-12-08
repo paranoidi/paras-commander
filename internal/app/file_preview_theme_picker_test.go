@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 )
 
@@ -12,7 +12,7 @@ func TestFilePreviewOverlayMapsF9ToThemePicker(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.FilePreview.Lookup(tcell.NewEventKey(tcell.KeyF9, 0, tcell.ModNone))
+	id, ok := bundle.FilePreview.Lookup(tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone))
 	if !ok || id != keymap.ActionPreviewThemePicker {
 		t.Fatalf("FilePreview.Lookup(F9) = %q %v, want %s", id, ok, keymap.ActionPreviewThemePicker)
 	}

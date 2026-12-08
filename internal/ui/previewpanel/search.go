@@ -4,7 +4,7 @@ import (
 	"sort"
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // SearchMatch is a half-open rune range [Start,End) into the flat pre-wrap body cell

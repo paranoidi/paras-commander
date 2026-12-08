@@ -3,7 +3,7 @@ package dialog
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -59,7 +59,7 @@ func TestSortDialogTwoColumnGrid(t *testing.T) {
 	focus := dlg.ID("mode:Size")
 	step := func(k tcell.Key, want dlg.ID) {
 		t.Helper()
-		if _, ok := dlg.HandleKey(spec, &focus, tcell.NewEventKey(k, 0, tcell.ModNone)); !ok || focus != want {
+		if _, ok := dlg.HandleKey(spec, &focus, tcell.NewEventKey(k, "", tcell.ModNone)); !ok || focus != want {
 			t.Fatalf("key %v: focus %q ok=%v, want %q", k, focus, ok, want)
 		}
 	}

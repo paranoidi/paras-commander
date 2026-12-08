@@ -1,6 +1,6 @@
 package subshell
 
-import "github.com/gdamore/tcell/v2"
+import "github.com/gdamore/tcell/v3"
 
 // PanelDrawer adapts a Subshell/PanelFeed pair to a generic terminal-panel drawer: paints live
 // content and forwards input. Used by both the persistent Alt+P shell (internal/app) and

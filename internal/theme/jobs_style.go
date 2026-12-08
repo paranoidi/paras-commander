@@ -1,7 +1,7 @@
 package theme
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // Jobs list icon keys ([icons.jobs.list] in TOML — flattened as jobs.list.<status>).

@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -276,7 +277,7 @@ func (a *App) markNavPainted() {
 // are already queued and the last paint is recent. Only inside Run: direct handleKey callers
 // (tests) and idle queues keep painting synchronously.
 func (a *App) shouldDeferNavPaint() bool {
-	return a.runLoopActive && a.screen.HasPendingEvent() &&
+	return a.runLoopActive && tcellshim.Pending(a.screen) &&
 		time.Since(a.lastNavPaintAt) < config.NavPaintMaxStale
 }
 
@@ -294,7 +295,7 @@ func (a *App) deferNavPaint(panelID int) {
 // navPaintDeferredPanel is noRowPanel; both paint paths clear
 // navPaintDeferred (markNavPainted), so an async apply landing in between supersedes it.
 func (a *App) flushDeferredNavPaint() {
-	if a.navPaintDeferred && (!a.screen.HasPendingEvent() || time.Since(a.lastNavPaintAt) >= config.NavPaintMaxStale) {
+	if a.navPaintDeferred && (!tcellshim.Pending(a.screen) || time.Since(a.lastNavPaintAt) >= config.NavPaintMaxStale) {
 		if a.navPaintDeferredPanel != noRowPanel && a.browserListNavPartialRenderEligible() {
 			a.renderBrowserListNavUpdate(a.navPaintDeferredPanel, true)
 		} else {

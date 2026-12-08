@@ -3,7 +3,7 @@ package keymap
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // TestCtrlAltSpaceEncodings covers the shapes tcell reports for Ctrl+Alt+Space: CSI-u
@@ -14,9 +14,9 @@ func TestCtrlAltSpaceEncodings(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := []*tcell.EventKey{
-		tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModCtrl|tcell.ModAlt),
-		tcell.NewEventKey(tcell.KeyRune, '`', tcell.ModCtrl|tcell.ModAlt),
-		tcell.NewEventKey(tcell.KeyCtrlSpace, 0, tcell.ModCtrl|tcell.ModAlt),
+		tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl|tcell.ModAlt),
+		tcell.NewEventKey(tcell.KeyRune, "`", tcell.ModCtrl|tcell.ModAlt),
+		tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModCtrl|tcell.ModAlt),
 	}
 	for _, ev := range cases {
 		if got := CanonicalChord(EventChord(ev)); got != want {

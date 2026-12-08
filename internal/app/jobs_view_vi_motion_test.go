@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -39,18 +39,18 @@ func TestJobsViewViMotionHJKLOnlyWhenModeOn(t *testing.T) {
 	app.model.JobsView.FocusPane = 0
 
 	before := app.model.JobsView.Selected
-	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.JobsView.Selected != before {
 		t.Fatalf("vi-motion off: 'j' moved selection from %d to %d", before, app.model.JobsView.Selected)
 	}
 
 	app.model.ViMotionMode = true
-	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.JobsView.Selected == before {
 		t.Fatal("vi-motion on: 'j' should move the selection")
 	}
 	moved := app.model.JobsView.Selected
-	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'k', tcell.ModNone))
+	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "k", tcell.ModNone))
 	if app.model.JobsView.Selected != before {
 		t.Fatalf("vi-motion on: 'k' selection = %d, want %d (back from %d)", app.model.JobsView.Selected, before, moved)
 	}
@@ -63,13 +63,13 @@ func TestJobsViewViMotionLeaderLetterOnlyWhenModeOn(t *testing.T) {
 	app := newApp(t, screen, t.TempDir())
 	openJobsViewWithQueuedJobs(t, app, 1)
 
-	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewJobs {
 		t.Fatal("vi-motion off: 'x' must not close the jobs view")
 	}
 
 	app.model.ViMotionMode = true
-	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.jobsCtrl.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("vi-motion on: 'x' should dispatch jobs.close directly, ViewMode = %v", app.model.ViewMode)
 	}

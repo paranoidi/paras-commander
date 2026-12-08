@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -30,7 +30,7 @@ func manyLines(n int) []string {
 	return out
 }
 
-func key(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, 0, 0) }
+func key(k tcell.Key) *tcell.EventKey { return tcell.NewEventKey(k, "", 0) }
 
 func TestOutputDialogHomeEndAndFollow(t *testing.T) {
 	h, _ := newOutputDialogHandler(t)

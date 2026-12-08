@@ -1,7 +1,7 @@
 package app
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -16,7 +16,7 @@ func (a *App) handleDialogMouse(x, y int, buttons, pressed tcell.ButtonMask) (qu
 	if wheel == 0 && pressed&tcell.Button1 == 0 {
 		return false, false
 	}
-	d, ok := a.activeDialog(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	d, ok := a.activeDialog(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !ok {
 		return false, false
 	}

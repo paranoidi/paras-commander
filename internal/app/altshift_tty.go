@@ -3,7 +3,7 @@ package app
 import (
 	"bytes"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // Terminals without an extended-key mode send Alt+Shift+O as the bytes ESC O, which tcell reads as the

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -112,7 +112,7 @@ func TestPathPickerQueryInsertAdvancesCursorAndScroll(t *testing.T) {
 
 	const longPath = "/very/long/path/with/many/segments/that/exceeds/the/visible/picker/input/width/value"
 	for _, r := range longPath {
-		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 
 	st := &app.model.PathPicker
@@ -127,13 +127,13 @@ func TestPathPickerQueryInsertAdvancesCursorAndScroll(t *testing.T) {
 		t.Fatalf("expected QueryScroll > 0 for long input, got 0")
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if st.QueryCursor != wantCursor-1 {
 		t.Fatalf("Left arrow: QueryCursor = %d want %d", st.QueryCursor, wantCursor-1)
 	}
 
 	for i := 0; i < 200; i++ {
-		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	}
 	if st.QueryCursor != 0 {
 		t.Fatalf("after many Left: QueryCursor = %d want 0", st.QueryCursor)
@@ -142,12 +142,12 @@ func TestPathPickerQueryInsertAdvancesCursorAndScroll(t *testing.T) {
 		t.Fatalf("after cursor home: QueryScroll = %d want 0", st.QueryScroll)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlE, 0, tcell.ModCtrl))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlE, "", tcell.ModCtrl))
 	if st.QueryCursor != wantCursor {
 		t.Fatalf("Ctrl+E: QueryCursor = %d want %d", st.QueryCursor, wantCursor)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if st.QueryCursor != wantCursor-1 {
 		t.Fatalf("Backspace: QueryCursor = %d want %d", st.QueryCursor, wantCursor-1)
 	}
@@ -155,12 +155,12 @@ func TestPathPickerQueryInsertAdvancesCursorAndScroll(t *testing.T) {
 		t.Fatalf("after Backspace Query = %q want %q", got, longPath[:len(longPath)-1])
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlA, 0, tcell.ModCtrl))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModCtrl))
 	if st.QueryCursor != 0 || st.QueryScroll != 0 {
 		t.Fatalf("Ctrl+A: cursor/scroll = (%d,%d) want (0,0)", st.QueryCursor, st.QueryScroll)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyDelete, "", tcell.ModNone))
 	if got := st.Query; got != longPath[1:len(longPath)-1] {
 		t.Fatalf("after Delete Query = %q want %q", got, longPath[1:len(longPath)-1])
 	}
@@ -194,17 +194,17 @@ func TestPathPickerQueryCtrlWAndAltBWordNav(t *testing.T) {
 	st.QueryCursor = len([]rune(st.Query))
 	st.Focus = dialog.PathPickerFilter
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlW, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone))
 	if st.Query != "/foo/" || st.QueryCursor != 5 {
 		t.Fatalf("after Ctrl+W: query=%q cursor=%d", st.Query, st.QueryCursor)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, 'b', tcell.ModAlt))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt))
 	if st.QueryCursor != 1 {
 		t.Fatalf("after Alt+b: cursor=%d want 1", st.QueryCursor)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlL, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone))
 	if st.Query != "" || st.QueryCursor != 0 || st.QueryScroll != 0 {
 		t.Fatalf("after Ctrl+L: query=%q cursor=%d scroll=%d", st.Query, st.QueryCursor, st.QueryScroll)
 	}
@@ -234,7 +234,7 @@ func TestPathPickerTabAcceptsFilesystemCompletion(t *testing.T) {
 
 	prefix := filepath.Join(root, "f")
 	for _, r := range prefix {
-		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if len(st.Completion.Items) != 1 || st.Completion.Items[0].Name != "foo" {
 		t.Fatalf("Completion.Items = %+v, want single foo candidate", st.Completion.Items)
@@ -243,7 +243,7 @@ func TestPathPickerTabAcceptsFilesystemCompletion(t *testing.T) {
 		t.Fatal("expected directory completion")
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	want := filepath.Join(root, "foo") + "/"
 	if st.Query != want {
 		t.Fatalf("Query = %q want %q", st.Query, want)
@@ -280,7 +280,7 @@ func TestPathPickerBackspaceRevealScrollOnLastVisible(t *testing.T) {
 
 	query := "/very/long/path/with/many/segments/that/exceeds/the/visible/picker/input/width/~/projects/paras-commander/"
 	for _, r := range query {
-		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	app.dialogCtrl.SyncPathPickerScroll()
 	width := app.dialogCtrl.PathPickerQueryWidth()
@@ -295,7 +295,7 @@ func TestPathPickerBackspaceRevealScrollOnLastVisible(t *testing.T) {
 	if st.QueryCursor != len(runes) {
 		t.Fatalf("cursor = %d want %d", st.QueryCursor, len(runes))
 	}
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if st.QueryScroll >= scrollBefore {
 		t.Fatalf("QueryScroll = %d want < %d after backspace on last visible char", st.QueryScroll, scrollBefore)
 	}

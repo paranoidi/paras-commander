@@ -3,7 +3,7 @@ package primitive
 import (
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -26,8 +26,8 @@ func (it LegendItem) Width() int {
 
 // IconStyle is the icon's style on a surface with background bg.
 func (it LegendItem) IconStyle(bg tcell.Color) tcell.Style {
-	fg, _, attrs := tcellshim.StyleParts(it.Style)
-	return tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
+	fg, _, _ := tcellshim.StyleParts(it.Style)
+	return it.Style.Foreground(fg).Background(bg)
 }
 
 // LegendLines flows the legend entries left to right into lines of at most width

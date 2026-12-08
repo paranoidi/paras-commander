@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
@@ -47,8 +47,8 @@ func drawFullscreenPreviewSpinner(screen tcell.Screen, layout Layout, model Mode
 	chromaStyleName := filePreviewChromaStyleName(model.FullscreenFilePreviewDraw)
 	frame := filePreviewFrameStyle(styles, true, chromeBlocked, false, chromaStyleName)
 	header := previewpanel.ContentPadStyle(frame, styles.PanelChrome(true, chromeBlocked).Surface, FilePreviewBodyStyle(styles, chromeBlocked))
-	fg, _, attrs := tcellshim.StyleParts(styles.StatusScanning)
-	style := chromaformat.TokenFrameStyle(header.Foreground(fg).Attributes(attrs), chromaStyleName, chroma.LiteralNumber)
+	_, headerBG, _ := tcellshim.StyleParts(header)
+	style := chromaformat.TokenFrameStyle(styles.StatusScanning.Background(headerBG), chromaStyleName, chroma.LiteralNumber)
 	screen.SetContent(x, previewRect.Y, MenuBarSpinnerIcon(model.SpinPhase), nil, style)
 	return true
 }

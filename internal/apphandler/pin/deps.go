@@ -3,7 +3,7 @@
 package pin
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	comparectrl "github.com/paranoidi/paras-commander/internal/apphandler/compare"
 	dedupctrl "github.com/paranoidi/paras-commander/internal/apphandler/dedup"
 	previewctrl "github.com/paranoidi/paras-commander/internal/apphandler/preview"

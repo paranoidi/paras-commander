@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 )
 
@@ -47,9 +47,9 @@ func TestDefaultBundlePinDialogOverlayKeys(t *testing.T) {
 		ev   *tcell.EventKey
 		want string
 	}{
-		{tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift), ActionOpenInPrimary},
-		{tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift), ActionOpenInSecondary},
-		{tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone), ActionPinRemove},
+		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift), ActionOpenInPrimary},
+		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift), ActionOpenInSecondary},
+		{tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone), ActionPinRemove},
 	}
 	for _, tt := range tests {
 		id, ok := bundle.PinDialog.Lookup(tt.ev)
@@ -71,12 +71,12 @@ func TestPinDialogOverlayRoundTripFromKeybindingsFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFromPaths: %v", err)
 	}
-	id, ok := bundle.PinDialog.Lookup(tcell.NewEventKey(tcell.KeyDelete, 0, tcell.ModNone))
+	id, ok := bundle.PinDialog.Lookup(tcell.NewEventKey(tcell.KeyDelete, "", tcell.ModNone))
 	if !ok || id != ActionPinRemove {
 		t.Fatalf("PinDialog delete = %q %v, want %q", id, ok, ActionPinRemove)
 	}
 	// F8 default is replaced, not merged, by the explicit override.
-	if _, ok := bundle.PinDialog.Lookup(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)); ok {
+	if _, ok := bundle.PinDialog.Lookup(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)); ok {
 		t.Fatal("F8 should no longer bind pin.remove after explicit [dialog.pin] override")
 	}
 }

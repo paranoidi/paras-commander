@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/fileindex/db"
 
 	uniquefilesctrl "github.com/paranoidi/paras-commander/internal/apphandler/uniquefiles"
@@ -185,17 +185,17 @@ func TestUniqueViewTreeKeysAndMarks(t *testing.T) {
 	st := &a.model.UniqueView
 
 	// Right opens the cursor directory in place; Left closes it again.
-	a.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if got := uniqueRowTexts(a); !slices.Contains(got, "thistle.txt") || st.Pane.Selected != 0 {
 		t.Fatalf("expanded rows = %v cursor = %d", got, st.Pane.Selected)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if got := uniqueRowTexts(a); slices.Contains(got, "thistle.txt") {
 		t.Fatalf("collapsed rows = %v", got)
 	}
 
 	// Marking a collapsed directory marks what is inside it and moves past it.
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if len(st.Marked) != 2 || !st.Marked[filepath.Join(orchard, "thistle.txt")] || st.MarkedBytes != 10 {
 		t.Fatalf("marked = %v bytes = %d", st.Marked, st.MarkedBytes)
 	}
@@ -208,7 +208,7 @@ func TestUniqueViewTreeKeysAndMarks(t *testing.T) {
 	}
 	// Marking it again from the row clears the marks.
 	st.Pane.Selected = 0
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if len(st.Marked) != 0 || st.MarkedBytes != 0 {
 		t.Fatalf("after unmark: %v %d", st.Marked, st.MarkedBytes)
 	}
@@ -239,7 +239,7 @@ func TestUniqueViewHidingDropsMarksOfHiddenFiles(t *testing.T) {
 	if a.model.UniqueList[0].Value.Display != ".nook" {
 		t.Fatalf("rows = %v", uniqueRowTexts(a))
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if len(st.Marked) != 1 {
 		t.Fatalf("marked = %v", st.Marked)
 	}
@@ -269,9 +269,9 @@ func TestUniqueViewCopyAndMoveTargetOtherPanel(t *testing.T) {
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
 
-	a.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)) // orchard open: clover.txt, thistle.txt
+	a.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)) // orchard open: clover.txt, thistle.txt
 	st.Pane.Selected = slices.Index(uniqueRowTexts(a), "thistle.txt")
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	a.dispatch(keymap.ActionCopy)
 	if !a.model.TransferDialog.Open || !strings.HasPrefix(a.model.TransferDialog.Destination.Value, dest) {
 		t.Fatalf("copy dialog: %+v", a.model.TransferDialog)
@@ -290,7 +290,7 @@ func TestUniqueViewCopyAndMoveTargetOtherPanel(t *testing.T) {
 
 	// A move drops the file from the list.
 	st.Pane.Selected = slices.Index(uniqueRowTexts(a), "thistle.txt")
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	a.dispatch(keymap.ActionMove)
 	a.dialogCtrl.TransferDialogOK()
 	settleFileOpProbe(t, a)
@@ -304,7 +304,7 @@ func TestUniqueViewDeleteConfirmsAndDropsFiles(t *testing.T) {
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
 	st.Pane.Selected = slices.Index(uniqueRowTexts(a), "harbor.txt")
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	a.dispatch(keymap.ActionFileDelete)
 	fd := a.model.FileDialog
 	harbor := filepath.Join(dir, "harbor.txt")
@@ -421,9 +421,9 @@ func TestUniqueViewKeepsResultsOnLeave(t *testing.T) {
 	a, screen, dir, _, _ := uniqueApp(t)
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	marks := len(st.Marked)
-	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if a.model.ViewMode != ui.ViewBrowser || !strings.Contains(a.model.Message, "kept") {
 		t.Fatalf("view=%v message=%q", a.model.ViewMode, a.model.Message)
 	}
@@ -445,7 +445,7 @@ func TestUniqueViewRefresh(t *testing.T) {
 	a, screen, dir, orchard, _ := uniqueApp(t)
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
-	a.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)) // orchard stays open across the refresh
+	a.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)) // orchard stays open across the refresh
 	st.Pane.Selected = slices.Index(uniqueRowTexts(a), "thistle.txt")
 	thistle := filepath.Join(orchard, "thistle.txt")
 	a.uniqueCtrl.SelectToggleAndAdvance()
@@ -484,12 +484,12 @@ func TestUniqueViewDestinationPanelFocus(t *testing.T) {
 	if !p.SelectVisibleEntry("orchard") {
 		t.Fatal("no orchard entry in the destination")
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.PathString() == orchard && !p.ListingPending })
 	if a.model.ActivePanel != active || a.model.ViewMode != ui.ViewUnique {
 		t.Fatalf("active = %d view = %v", a.model.ActivePanel, a.model.ViewMode)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if a.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("view = %v", a.model.ViewMode)
 	}
@@ -581,7 +581,7 @@ func findUniqueChord(t *testing.T, a *App) *tcell.EventKey {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return tcell.NewEventKey(ch.Key, ch.Rune, ch.Mod)
+	return tcell.NewEventKey(ch.Key, string(ch.Rune), ch.Mod)
 }
 
 // The focused destination is a file list for selection, while copy from it still acts on the tree's
@@ -594,15 +594,15 @@ func TestUniqueViewDestinationSelectsAndCopiesTreeFiles(t *testing.T) {
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().ListingPending })
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
-	a.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone)) // orchard open
+	a.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)) // orchard open
 	st.Pane.Selected = slices.Index(uniqueRowTexts(a), "thistle.txt")
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	thistle := filepath.Join(orchard, "thistle.txt")
 	if !st.Marked[thistle] {
 		t.Fatalf("tree marks = %v", st.Marked)
 	}
 
-	a.handleKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	dest := a.otherBrowserPanel()
 	if !st.FocusPanel || a.focusedPanelID() != a.otherBrowserPanelID() {
 		t.Fatal("tab did not focus the destination")
@@ -610,18 +610,18 @@ func TestUniqueViewDestinationSelectsAndCopiesTreeFiles(t *testing.T) {
 	if !dest.SelectVisibleEntry("sedge.txt") {
 		t.Fatal("no sedge.txt in the destination")
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	sedge := filepath.Join(willow, "sedge.txt")
 	if !dest.SelectedPaths[sedge] || len(st.Marked) != 1 {
 		t.Fatalf("destination selection = %v, tree marks = %v", dest.SelectedPaths, st.Marked)
 	}
 
-	a.handleKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone)) // a delete needs the tree focused
+	a.handleKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone)) // a delete needs the tree focused
 	if a.model.FileDialog.Open {
 		t.Fatalf("delete from the destination opened %+v", a.model.FileDialog)
 	}
 
-	a.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if !a.model.TransferDialog.Open || !strings.HasPrefix(a.model.TransferDialog.Destination.Value, willow) {
 		t.Fatalf("copy dialog: %+v", a.model.TransferDialog)
 	}

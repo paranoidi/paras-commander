@@ -5,7 +5,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
 
 	"github.com/paranoidi/paras-commander/internal/localfs"
@@ -144,9 +144,9 @@ func MetaCellStyle(info tcell.Style, metaCell int, alerts []MetaAlert, cursorSty
 	for _, a := range alerts {
 		if metaCell >= a.Start && metaCell < a.End {
 			_, bg, _ := tcellshim.StyleParts(info)
-			own, _, attrs := tcellshim.StyleParts(a.Style)
+			own, _, _ := tcellshim.StyleParts(a.Style)
 			fg := th.PanelRowIconForeground(cursorStyleKey, a.Style)
-			st := tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
+			st := a.Style.Foreground(fg).Background(bg)
 			if fg != own {
 				st = st.Bold(true) // the cursor took its colour (its neighbours have it too): bold keeps it apart
 			}

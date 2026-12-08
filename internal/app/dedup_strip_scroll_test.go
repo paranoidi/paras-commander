@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -37,7 +37,7 @@ func TestDedupMarkDirKeepsCursorVisibleWhenStripGrows(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 	view := &app.model.DedupView
-	key := func(k tcell.Key) { app.handleDedupViewKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+	key := func(k tcell.Key) { app.handleDedupViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 
 	// Walk down to the last directory row that is still on screen without marks.
 	visible := app.dedupVisibleRows()

@@ -5,14 +5,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func pressDiskUsageScan(t *testing.T, app *App) {
 	t.Helper()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt)); quit {
 		t.Fatal("handleKey quit on the disk usage scan key")
 	}
 }
@@ -47,7 +47,7 @@ func newDiskUsagePromptApp(t *testing.T) *App {
 func TestDiskUsagePromptClear(t *testing.T) {
 	t.Parallel()
 	app := newDiskUsagePromptApp(t)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'l', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "l", tcell.ModAlt))
 	if app.model.DiskUsagePrompt.Open {
 		t.Fatal("Clear should close the prompt")
 	}
@@ -64,7 +64,7 @@ func TestDiskUsagePromptRescan(t *testing.T) {
 	t.Parallel()
 	app := newDiskUsagePromptApp(t)
 	app.model.Message = ""
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.DiskUsagePrompt.Open {
 		t.Fatal("Rescan should close the prompt")
 	}
@@ -80,7 +80,7 @@ func TestDiskUsagePromptCancel(t *testing.T) {
 	t.Parallel()
 	app := newDiskUsagePromptApp(t)
 	app.model.Message = ""
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if app.model.DiskUsagePrompt.Open {
 		t.Fatal("Esc should close the prompt")
 	}

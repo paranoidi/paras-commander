@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -36,7 +36,7 @@ func tvOpenBrowseTags(t *testing.T, a *App, screen tcell.Screen) *dialog.IndexTa
 	return &a.model.IndexTagBrowseDialog
 }
 
-func tvKey(a *App, k tcell.Key) { a.handleKey(tcell.NewEventKey(k, 0, tcell.ModNone)) }
+func tvKey(a *App, k tcell.Key) { a.handleKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
 
 // tvWaitMessage waits for the toast text.
 func tvWaitMessage(t *testing.T, a *App, screen tcell.Screen, want string) {

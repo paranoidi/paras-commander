@@ -3,7 +3,7 @@ package dlg
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // listHeight is the height of list "hosts" in spec fitted to an 80 x screenH screen.

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/findcrit"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -170,7 +170,7 @@ func TestAdvancedFieldCommitsWhenFocusLeaves(t *testing.T) {
 	st.Focus = dialog.FindAdvFieldID(dialog.FindAdvSizeMin)
 	st.Advanced.Fields[dialog.FindAdvSizeMin].Value = "10k"
 	h.advEditing = st.Focus
-	h.HandleDialogKey(tcell.NewEventKey(tcell.KeyTab, 0, tcell.ModNone))
+	h.HandleDialogKey(tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone))
 	if st.Focus == dialog.FindAdvFieldID(dialog.FindAdvSizeMin) {
 		t.Fatal("Tab did not move focus")
 	}

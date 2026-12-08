@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/apphandler/hashwalk"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 	jobsctrl "github.com/paranoidi/paras-commander/internal/apphandler/jobs"

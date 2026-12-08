@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -159,8 +159,8 @@ func TestOptionsMenuOpensConfigurationDialog(t *testing.T) {
 
 	app.dispatch(keymap.ActionAppOpenMenu)
 	app.moveMenu(3) // File → Command → Display → Options
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -196,8 +196,8 @@ func TestConfigDialogApplyPersistsUseNerdfontIcons(t *testing.T) {
 	})
 
 	app.openConfigDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModAlt))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -239,8 +239,8 @@ func TestConfigDialogApplyPersistsZoomActivePanel(t *testing.T) {
 	})
 
 	app.openConfigDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModAlt))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "z", tcell.ModAlt))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -276,8 +276,8 @@ func TestConfigDialogApplyPersistsPaneSplitOrientation(t *testing.T) {
 	})
 
 	app.openConfigDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
 	}
@@ -315,8 +315,8 @@ func TestConfigDialogApplyPersistsScrollMode(t *testing.T) {
 	}
 
 	app.openConfigDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModAlt))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModAlt))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -357,8 +357,8 @@ func TestOptionsMenuOpensThemeDialog(t *testing.T) {
 	app.dispatch(keymap.ActionAppOpenMenu)
 	app.moveMenu(3) // File → Command → Display → Options
 	// Open pulldown for Options menu, then press shortcut.
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -392,13 +392,13 @@ func TestConfigDialogApplyCarouselSplit(t *testing.T) {
 		st.Focus = dialog.ConfigSplitID(idx)
 		st.Split[idx].Clear()
 		for _, r := range text {
-			app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+			app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 		}
 	}
 
 	app.openConfigDialog()
 	typeInto(2, "<5")
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 	if !app.model.ConfigDialog.Open || app.model.ConfigDialog.Focus != dialog.ConfigSplitID(2) {
 		t.Fatalf("invalid split: open=%v focus=%q, want open focus split-2", app.model.ConfigDialog.Open, app.model.ConfigDialog.Focus)
 	}
@@ -408,7 +408,7 @@ func TestConfigDialogApplyCarouselSplit(t *testing.T) {
 
 	typeInto(2, "*")
 	typeInto(1, "<30%")
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModAlt))
 	if app.model.ConfigDialog.Open {
 		t.Fatal("dialog should close after valid apply")
 	}

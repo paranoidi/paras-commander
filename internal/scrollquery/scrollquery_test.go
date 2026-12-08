@@ -3,7 +3,7 @@ package scrollquery
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 func TestHandleKeyInsertAndBackspace(t *testing.T) {
@@ -12,14 +12,14 @@ func TestHandleKeyInsertAndBackspace(t *testing.T) {
 	changed := 0
 	edit := NewEdit(&value, &cursor, &scroll, 40, func() { changed++ })
 
-	if !HandleKey(nil, tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone), true, edit) {
+	if !HandleKey(nil, tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone), true, edit) {
 		t.Fatal("expected rune key to be consumed")
 	}
 	if value != "a" || changed != 1 {
 		t.Fatalf("after insert: value=%q changed=%d, want %q 1", value, changed, "a")
 	}
 
-	if !HandleKey(nil, tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone), true, edit) {
+	if !HandleKey(nil, tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone), true, edit) {
 		t.Fatal("expected backspace to be consumed")
 	}
 	if value != "" || changed != 2 {
@@ -32,7 +32,7 @@ func TestHandleKeyIgnoredWhenNotFocused(t *testing.T) {
 	var cursor, scroll int
 	edit := NewEdit(&value, &cursor, &scroll, 40, nil)
 
-	if HandleKey(nil, tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModNone), false, edit) {
+	if HandleKey(nil, tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModNone), false, edit) {
 		t.Fatal("expected key to be ignored when input not focused")
 	}
 	if value != "" {

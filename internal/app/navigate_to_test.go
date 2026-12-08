@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -15,7 +15,7 @@ func TestSlashOpensNavigateToDialogPrefilledWithRoot(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "lantern.txt"))
 	app := newApp(t, newScreen(t, 100, 30), dir)
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '/', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "/", tcell.ModNone))
 
 	d := app.model.FileDialog
 	if !d.Open || d.DialogType != dialog.FileDialogNavigateTo {
@@ -39,11 +39,11 @@ func TestNavigateToDialogEnterMovesActivePanel(t *testing.T) {
 	screen := newScreen(t, 100, 30)
 	app := newApp(t, screen, start)
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '/', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "/", tcell.ModNone))
 	// The field starts as "/": type the rest of the absolute path after it.
 	typeRunes(t, app, target[1:])
 	app.model.FileDialog.Fields[0].Completion.Clear()
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatalf("dialog still open: %+v", app.model.FileDialog)
@@ -62,10 +62,10 @@ func TestNavigateToDialogMissingPathLeavesPanel(t *testing.T) {
 	screen := newScreen(t, 100, 30)
 	app := newApp(t, screen, start)
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '/', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "/", tcell.ModNone))
 	typeRunes(t, app, filepath.Join(start, "harbor-missing")[1:])
 	app.model.FileDialog.Fields[0].Completion.Clear()
-	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
 		return !app.focusedPanel().ListingPending

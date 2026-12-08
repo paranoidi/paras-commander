@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -65,7 +65,7 @@ func TestCompareViewAltFOpensFilterDialog(t *testing.T) {
 	app := newApp(t, screen, t.TempDir())
 	app.model.ViewMode = ui.ViewCompare
 
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	if !app.model.FilterDialog.Open || app.model.FilterDialog.Target != dialog.FilterTargetCompare {
 		t.Fatal("Alt+F in compare should open the Filter dialog for compare rows")
 	}
@@ -134,17 +134,17 @@ func TestCompareViewViMotionHJKLOnlyWhenModeOn(t *testing.T) {
 		},
 	}
 
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 	if app.model.CompareView.FocusColumn != ui.CompareColumnSecondary {
 		t.Fatalf("vi-motion off: 'h' moved FocusColumn to %v, want unchanged secondary", app.model.CompareView.FocusColumn)
 	}
 
 	app.model.ViMotionMode = true
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 	if app.model.CompareView.FocusColumn != ui.CompareColumnPrimary {
 		t.Fatalf("vi-motion on: 'h' FocusColumn = %v, want primary", app.model.CompareView.FocusColumn)
 	}
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, 'l', tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, "l", tcell.ModNone))
 	if app.model.CompareView.FocusColumn != ui.CompareColumnSecondary {
 		t.Fatalf("vi-motion on: 'l' FocusColumn = %v, want secondary", app.model.CompareView.FocusColumn)
 	}
@@ -157,13 +157,13 @@ func TestCompareViewViMotionLeaderLetterOnlyWhenModeOn(t *testing.T) {
 	app := newApp(t, screen, t.TempDir())
 	app.model.ViewMode = ui.ViewCompare
 
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewCompare {
 		t.Fatal("vi-motion off: 'c' must not close the compare view")
 	}
 
 	app.model.ViMotionMode = true
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("vi-motion on: 'c' should dispatch compare.close directly, ViewMode = %v", app.model.ViewMode)
 	}
@@ -180,12 +180,12 @@ func TestCompareViewLeftRightColumnFocus(t *testing.T) {
 		},
 	}
 
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if app.model.CompareView.FocusColumn != ui.CompareColumnPrimary {
 		t.Fatalf("after left: FocusColumn = %v, want primary", app.model.CompareView.FocusColumn)
 	}
 
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if app.model.CompareView.FocusColumn != ui.CompareColumnSecondary {
 		t.Fatalf("after right: FocusColumn = %v, want secondary", app.model.CompareView.FocusColumn)
 	}
@@ -198,7 +198,7 @@ func TestCompareViewAltArrowsLeaveColumnFocus(t *testing.T) {
 	app.model.CompareView = ui.CompareViewState{FocusColumn: ui.CompareColumnSecondary}
 	before := app.focusedPanel().PathString()
 
-	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModAlt))
+	app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt))
 	if app.model.CompareView.FocusColumn != ui.CompareColumnSecondary {
 		t.Fatalf("Alt+Left moved column focus to %v", app.model.CompareView.FocusColumn)
 	}
@@ -307,7 +307,7 @@ func TestCompareViewKeyRightVisuallyFocusesRightColumn(t *testing.T) {
 		t.Fatal("open: right column should not have cursor background")
 	}
 
-	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	_, _ = app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	app.render()
 	if app.model.CompareView.FocusColumn != ui.CompareColumnSecondary {
 		t.Fatalf("after right: FocusColumn = %v, want secondary", app.model.CompareView.FocusColumn)
@@ -349,7 +349,7 @@ func TestCompareViewKeyDownScrollsBeforeCursorLeavesViewport(t *testing.T) {
 	app.model.CompareView = ui.CompareViewState{Selected: 0, Filter: comparepkg.FilterAll}
 
 	for i := 0; i < visible; i++ {
-		app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		app.handleCompareViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	}
 	st := app.model.CompareView
 	if st.Selected != visible {
@@ -531,7 +531,7 @@ func TestCompareViewExternalBrowserUsesFocusedColumn(t *testing.T) {
 		},
 	}
 	app.model.CompareView = ui.CompareViewState{Filter: comparepkg.FilterAll, FocusColumn: ui.CompareColumnSecondary}
-	altX := tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModAlt)
+	altX := tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModAlt)
 
 	_, _ = app.handleKey(altX)
 	app.model.CompareView.FocusColumn = ui.CompareColumnPrimary
@@ -578,7 +578,7 @@ func TestCompareCategoryChords(t *testing.T) {
 		{tcell.KeyDown, tcell.ModCtrl | tcell.ModAlt, comparepkg.FilterRelocated, 1},
 		{tcell.KeyUp, tcell.ModCtrl, comparepkg.FilterAll, 5},
 	} {
-		app.handleKey(tcell.NewEventKey(tc.key, 0, tc.mod))
+		app.handleKey(tcell.NewEventKey(tc.key, "", tc.mod))
 		st := app.model.CompareView
 		if st.Filter != tc.want {
 			t.Fatalf("key %v: filter = %v, want %v", tc.key, st.Filter, tc.want)

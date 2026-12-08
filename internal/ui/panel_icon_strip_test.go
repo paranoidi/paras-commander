@@ -8,7 +8,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 
 	devicons "github.com/epilande/go-devicons"
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panellist"
 	"github.com/paranoidi/paras-commander/internal/theme"

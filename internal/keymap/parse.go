@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 )
 
 // ParseKey parses a single key chord string. Multi-stroke forms (containing a space) are rejected.
@@ -61,7 +61,7 @@ func ParseKey(s string) (Chord, error) {
 
 	if restLower == "space" {
 		if mod&tcell.ModCtrl != 0 {
-			return Chord{Key: tcell.KeyCtrlSpace, Mod: mod &^ tcell.ModCtrl}, nil
+			return Chord{Key: tcell.KeyNUL, Mod: mod &^ tcell.ModCtrl}, nil
 		}
 		return Chord{Key: tcell.KeyRune, Rune: ' ', Mod: mod}, nil
 	}

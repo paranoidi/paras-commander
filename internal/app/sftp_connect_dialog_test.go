@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -34,7 +34,7 @@ func TestSFTPConnectDialogFilterSelectsHost(t *testing.T) {
 	}
 
 	for _, r := range "alpha" {
-		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone)); quit {
+		if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone)); quit {
 			t.Fatal("unexpected quit")
 		}
 	}
@@ -49,7 +49,7 @@ func TestSFTPConnectDialogFilterSelectsHost(t *testing.T) {
 		t.Fatalf("selected host alias = %q, want alpha-server", app.sftp.connectHosts[idx].Alias)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if app.model.SFTPConnectDialog.Focus != dialog.SFTPLocation {

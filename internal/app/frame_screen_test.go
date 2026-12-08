@@ -2,13 +2,12 @@ package app
 
 import (
 	"bytes"
-	"io"
 	"sync"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
-	"github.com/gdamore/tcell/v2/terminfo"
-	_ "github.com/gdamore/tcell/v2/terminfo/extended"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
+	"github.com/gdamore/tcell/v3/vt"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -66,8 +65,8 @@ func TestFrameScreenGetFlushesAndReturnsFinalValue(t *testing.T) {
 
 func TestFrameScreenLastStyleWins(t *testing.T) {
 	f, _, sim := newRecordingFrame(t, 10, 3)
-	red := tcell.StyleDefault.Foreground(tcell.ColorRed)
-	blue := tcell.StyleDefault.Foreground(tcell.ColorBlue)
+	red := tcell.StyleDefault.Foreground(color.Red)
+	blue := tcell.StyleDefault.Foreground(color.Blue)
 	f.SetContent(0, 0, 'x', nil, red)
 	f.SetContent(0, 0, 'x', nil, blue)
 	f.Show()
@@ -131,30 +130,19 @@ func TestFrameScreenResize(t *testing.T) {
 	f.Show()
 }
 
-// captureTty is a Tty that captures everything written to it.
+// captureTty is a mock terminal that records every byte tcell writes to it.
 type captureTty struct {
-	mu     sync.Mutex
-	out    bytes.Buffer
-	closed chan struct{}
-	once   sync.Once
+	vt.MockTerm
+	mu  sync.Mutex
+	out bytes.Buffer
 }
 
-func newCaptureTty() *captureTty { return &captureTty{closed: make(chan struct{})} }
-
-func (t *captureTty) Start() error        { return nil }
-func (t *captureTty) Stop() error         { return nil }
-func (t *captureTty) Drain() error        { return t.Close() } // wakes the blocked Read so Fini can finish
-func (t *captureTty) NotifyResize(func()) {}
-func (t *captureTty) WindowSize() (tcell.WindowSize, error) {
-	return tcell.WindowSize{Width: 40, Height: 5}, nil
-}
-func (t *captureTty) Read([]byte) (int, error) { <-t.closed; return 0, io.EOF }
 func (t *captureTty) Write(p []byte) (int, error) {
 	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.out.Write(p)
+	t.out.Write(p)
+	t.mu.Unlock()
+	return t.MockTerm.Write(p)
 }
-func (t *captureTty) Close() error { t.once.Do(func() { close(t.closed) }); return nil }
 
 func (t *captureTty) take() []byte {
 	t.mu.Lock()
@@ -164,27 +152,26 @@ func (t *captureTty) take() []byte {
 	return b
 }
 
+// newTerminfoScreen is a real tcell screen over a mock terminal (legacy keyboard, no negotiation).
 func newTerminfoScreen(t *testing.T) (tcell.Screen, *captureTty) {
 	t.Helper()
-	ti, err := terminfo.LookupTerminfo("xterm-256color")
-	if err != nil {
-		t.Fatal(err)
-	}
-	tty := newCaptureTty()
-	s, err := tcell.NewTerminfoScreenFromTtyTerminfo(tty, ti)
+	tty := &captureTty{MockTerm: vt.NewMockTerm(vt.MockOptSize{X: 40, Y: 5})}
+	s, err := tcell.NewTerminfoScreenFromTty(tty, tcell.OptKeyboardProtocol(tcell.LegacyKeyboard), tcell.OptNegotiation(false))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Init(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(s.Fini)
+	// Fini sleeps 50 ms when called right after Init; don't hold the test for it.
+	t.Cleanup(func() { go s.Fini() })
+	tty.take() // drop the init sequences
 	return s, tty
 }
 
 // paintFrame is the paint pattern the UI uses: blank the row, then draw text over it.
 func paintFrame(s tcell.Screen, word string) {
-	st := tcell.StyleDefault.Foreground(tcell.ColorGreen)
+	st := tcell.StyleDefault.Foreground(color.Green)
 	for x := 0; x < 40; x++ {
 		s.SetContent(x, 2, ' ', nil, st)
 	}
@@ -205,7 +192,9 @@ func TestFrameScreenIdenticalFrameEmitsNothing(t *testing.T) {
 	paintFrame(raw, word)
 	raw.Show()
 	if !bytes.Contains(rawTty.take(), []byte(word)) {
-		t.Skip("raw tcell no longer re-emits blank-then-repaint cells; wrapper is unnecessary")
+		// tcell v3 diffs against the last flushed cell, so it no longer re-emits blank-then-repaint
+		// cells itself. frameScreen must still emit nothing, so the checks below run regardless.
+		t.Log("raw tcell v3 does not re-emit blank-then-repaint cells")
 	}
 
 	inner, tty := newTerminfoScreen(t)
@@ -228,9 +217,9 @@ func TestFrameScreenBaseBackground(t *testing.T) {
 	f, _, sim := newRecordingFrame(t, 6, 2)
 	base := tcell.NewRGBColor(0x30, 0x34, 0x46)
 	f.SetStyle(tcell.StyleDefault.Background(base))
-	f.Fill(' ', tcell.StyleDefault.Foreground(tcell.ColorRed))
-	f.SetContent(1, 0, 'a', nil, tcell.StyleDefault.Foreground(tcell.ColorGreen))
-	f.SetContent(2, 0, 'b', nil, tcell.StyleDefault.Background(tcell.ColorBlue))
+	f.Fill(' ', tcell.StyleDefault.Foreground(color.Red))
+	f.SetContent(1, 0, 'a', nil, tcell.StyleDefault.Foreground(color.Green))
+	f.SetContent(2, 0, 'b', nil, tcell.StyleDefault.Background(color.Blue))
 	f.Show()
 	bgAt := func(x, y int) tcell.Color {
 		_, st, _ := sim.Get(x, y)
@@ -240,7 +229,7 @@ func TestFrameScreenBaseBackground(t *testing.T) {
 	if got := bgAt(1, 0); got != base {
 		t.Errorf("default-bg cell bg = %v, want base %v", got, base)
 	}
-	if got := bgAt(2, 0); got != tcell.ColorBlue {
+	if got := bgAt(2, 0); got != color.Blue {
 		t.Errorf("explicit-bg cell bg = %v, want blue", got)
 	}
 	if got := bgAt(5, 1); got != base {

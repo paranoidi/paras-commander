@@ -3,7 +3,9 @@ package app
 import (
 	"slices"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // vsStripScreen drops emoji/text variation selectors (U+FE0E/U+FE0F) before tcell sees
@@ -23,3 +25,8 @@ func (s vsStripScreen) SetContent(x, y int, mainc rune, combc []rune, style tcel
 	}
 	s.Screen.SetContent(x, y, mainc, combc, style)
 }
+
+// PostEvent, PollEvent and HasPendingEvent forward to the wrapped screen (see frameScreen).
+func (s vsStripScreen) PostEvent(ev tcell.Event) error { return tcellshim.Post(s.Screen, ev) }
+func (s vsStripScreen) PollEvent() tcell.Event         { return tcellshim.Poll(s.Screen) }
+func (s vsStripScreen) HasPendingEvent() bool          { return tcellshim.Pending(s.Screen) }

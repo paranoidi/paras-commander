@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -77,7 +77,7 @@ func TestIconLegendShortScreenScrolls(t *testing.T) {
 func TestIconLegendKeysScrollWithCloseFocused(t *testing.T) {
 	state := IconLegendDialogState{Open: true, Items: iconLegendSample()}
 	spec, _ := legendListOf(t, state, 80, 14)
-	ev, ok := dlg.HandleKey(spec, &state.Focus, tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	ev, ok := dlg.HandleKey(spec, &state.Focus, tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if !ok || ev.Kind != dlg.EventListMove || ev.Offset != 1 {
 		t.Fatalf("Down = %+v, %v", ev, ok)
 	}

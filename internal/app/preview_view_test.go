@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
@@ -92,7 +92,7 @@ func TestFullscreenFilePreviewArrowDownScrollsWithoutNavigatingList(t *testing.T
 	app.commandsMu.Unlock()
 
 	cursorBefore := app.focusedPanel().Cursor
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if got := app.focusedPanel().Cursor; got != cursorBefore {
 		t.Fatalf("list cursor moved %d -> %d; Down must scroll preview, not nav.down", cursorBefore, got)
 	}
@@ -128,11 +128,11 @@ func TestFullscreenFilePreviewLeftBackspaceDoNotChangePanelPath(t *testing.T) {
 	app.model.FullscreenFilePreview.Scroll = 0
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if got := app.focusedPanel().Path; !got.Equal(pathBefore) {
 		t.Fatalf("KeyLeft changed path %q -> %q", pathBefore, got)
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyBackspace2, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
 	if got := app.focusedPanel().Path; !got.Equal(pathBefore) {
 		t.Fatalf("Backspace changed path %q -> %q", pathBefore, got)
 	}
@@ -157,7 +157,7 @@ func TestFullscreenFilePreviewRightDoesNotMoveListCursor(t *testing.T) {
 	app.commandsMu.Unlock()
 
 	cursorBefore := app.focusedPanel().Cursor
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if got := app.focusedPanel().Cursor; got != cursorBefore {
 		t.Fatalf("list cursor moved %d -> %d; Right must not nav.open", cursorBefore, got)
 	}
@@ -183,7 +183,7 @@ func TestFullscreenFilePreviewDoesNotOpenMenuFromDispatch(t *testing.T) {
 	if app.model.Menu.Open {
 		t.Fatal("ActionAppOpenMenu must not open menu during fullscreen file preview")
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF9, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone))
 	if app.model.Menu.Open {
 		t.Fatal("F9 must not open menu during fullscreen file preview")
 	}
@@ -236,11 +236,11 @@ func TestFullscreenFilePreviewIgnoresBrowserOnlyShortcuts(t *testing.T) {
 		name string
 		key  *tcell.EventKey
 	}{
-		{"user menu", tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModNone)},
-		{"edit user menu", tcell.NewEventKey(tcell.KeyF2, 0, tcell.ModShift)},
-		{"refresh panel", tcell.NewEventKey(tcell.KeyRune, 'r', tcell.ModAlt|tcell.ModCtrl)},
-		{"add bookmark", tcell.NewEventKey(tcell.KeyRune, 'b', tcell.ModCtrl)},
-		{"open bookmarks", tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModCtrl)},
+		{"user menu", tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone)},
+		{"edit user menu", tcell.NewEventKey(tcell.KeyF2, "", tcell.ModShift)},
+		{"refresh panel", tcell.NewEventKey(tcell.KeyRune, "r", tcell.ModAlt|tcell.ModCtrl)},
+		{"add bookmark", tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModCtrl)},
+		{"open bookmarks", tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModCtrl)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			app.previewCtrl.HandleFilePreviewViewKey(tc.key)
@@ -262,7 +262,7 @@ func TestFilePreviewOverlayMapsF6ToToggleRaw(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.FilePreview.Lookup(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	id, ok := bundle.FilePreview.Lookup(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone))
 	if !ok || id != keymap.ActionPreviewToggleRaw {
 		t.Fatalf("FilePreview.Lookup(F6) = %q %v, want %s", id, ok, keymap.ActionPreviewToggleRaw)
 	}
@@ -273,7 +273,7 @@ func TestFilePreviewOverlayMapsF5ToReload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
 	}
-	id, ok := bundle.FilePreview.Lookup(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	id, ok := bundle.FilePreview.Lookup(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if !ok || id != keymap.ActionPreviewReload {
 		t.Fatalf("FilePreview.Lookup(F5) = %q %v, want %s", id, ok, keymap.ActionPreviewReload)
 	}
@@ -294,7 +294,7 @@ func TestToggleFilePreviewRawFlipsForMarkdown(t *testing.T) {
 	app.model.FullscreenFilePreview.Scroll = 5
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone))
 
 	if !app.model.FullscreenFilePreviewRaw {
 		t.Fatal("FullscreenFilePreviewRaw = false, want true after F6 on a markdown file")
@@ -316,7 +316,7 @@ func TestToggleFilePreviewRawNoOpForNonMarkdown(t *testing.T) {
 	app.model.FullscreenFilePreview.Scroll = 5
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 
 	if app.model.FullscreenFilePreviewRaw {
 		t.Fatal("FullscreenFilePreviewRaw = true, want false for a non-markdown file")
@@ -348,7 +348,7 @@ func TestToggleFilePreviewRawLeavesDiffAndComesBack(t *testing.T) {
 	if got := app.previewCtrl.FilePreviewToggleRawHint(); got != "Raw" {
 		t.Fatalf("hint on a diff = %q, want Raw", got)
 	}
-	f6 := tcell.NewEventKey(tcell.KeyF6, 0, tcell.ModNone)
+	f6 := tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone)
 	app.previewCtrl.HandleFilePreviewViewKey(f6)
 
 	if !app.model.FullscreenFilePreviewRaw || !app.model.FullscreenFilePreviewRawFromDiff {
@@ -400,14 +400,14 @@ func TestF8DeletesOnlyPreviewedFileKeepingPanelSelection(t *testing.T) {
 	app.model.FullscreenFilePreview.Path = previewedPath
 	app.model.FullscreenFilePreview.TitleBase = filepath.Base(previewedPath)
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF8, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyF8, "", tcell.ModNone))
 	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogDelete {
 		t.Fatal("F8 should open the delete dialog for the previewed file")
 	}
 
 	// Default focus is No; move to Yes then Enter confirms delete.
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if app.model.FileDialog.Open {
 		t.Fatal("dialog should be closed after confirm")
@@ -459,7 +459,7 @@ func TestFullscreenFilePreviewSearchStartTypeEnterNavigateEsc(t *testing.T) {
 	app.model.FullscreenFilePreview.Scroll = 0
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, '/', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "/", tcell.ModNone))
 	app.commandsMu.RLock()
 	search := app.model.FullscreenFilePreview.Search
 	app.commandsMu.RUnlock()
@@ -468,7 +468,7 @@ func TestFullscreenFilePreviewSearchStartTypeEnterNavigateEsc(t *testing.T) {
 	}
 
 	for _, r := range "foo" {
-		app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	app.commandsMu.RLock()
 	search = app.model.FullscreenFilePreview.Search
@@ -477,7 +477,7 @@ func TestFullscreenFilePreviewSearchStartTypeEnterNavigateEsc(t *testing.T) {
 		t.Fatalf("after typing \"foo\", Search = %+v, want Query=foo len(Matches)=3 Current=0", search)
 	}
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	app.commandsMu.RLock()
 	search = app.model.FullscreenFilePreview.Search
 	app.commandsMu.RUnlock()
@@ -486,7 +486,7 @@ func TestFullscreenFilePreviewSearchStartTypeEnterNavigateEsc(t *testing.T) {
 	}
 
 	// "n" must now navigate (not be captured as query text, since Editing is false).
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModNone))
 	app.commandsMu.RLock()
 	current := app.model.FullscreenFilePreview.Search.Current
 	scroll := app.model.FullscreenFilePreview.Scroll
@@ -499,7 +499,7 @@ func TestFullscreenFilePreviewSearchStartTypeEnterNavigateEsc(t *testing.T) {
 	}
 
 	// First Esc clears the search but leaves the fullscreen preview open.
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	app.commandsMu.RLock()
 	search = app.model.FullscreenFilePreview.Search
 	open := app.model.FullscreenFilePreview.Open
@@ -512,7 +512,7 @@ func TestFullscreenFilePreviewSearchStartTypeEnterNavigateEsc(t *testing.T) {
 	}
 
 	// Second Esc closes the preview (no active search left to clear).
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("ViewMode = %v, want ViewBrowser after second Esc", app.model.ViewMode)
 	}
@@ -539,7 +539,7 @@ func TestFullscreenFilePreviewViMotionKeys(t *testing.T) {
 	app.model.FullscreenFilePreview.Scroll = 0
 	app.commandsMu.Unlock()
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	app.commandsMu.RLock()
 	scroll := app.model.FullscreenFilePreview.Scroll
 	app.commandsMu.RUnlock()
@@ -547,7 +547,7 @@ func TestFullscreenFilePreviewViMotionKeys(t *testing.T) {
 		t.Fatalf("FullscreenFilePreview.Scroll = %d, want 1 after 'j'", scroll)
 	}
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, 'k', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "k", tcell.ModNone))
 	app.commandsMu.RLock()
 	scroll = app.model.FullscreenFilePreview.Scroll
 	app.commandsMu.RUnlock()
@@ -555,16 +555,16 @@ func TestFullscreenFilePreviewViMotionKeys(t *testing.T) {
 		t.Fatalf("FullscreenFilePreview.Scroll = %d, want 0 after 'k'", scroll)
 	}
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, 't', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "t", tcell.ModNone))
 	if !app.model.FilePreviewThemePicker.Open {
 		t.Fatal("FilePreviewThemePicker.Open = false, want true after 't'")
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.FilePreviewThemePicker.Open {
 		t.Fatal("FilePreviewThemePicker.Open = true, want false after Esc")
 	}
 
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone))
 	if app.model.ViewMode == ui.ViewFilePreview {
 		t.Fatalf("ViewMode = %v, want not ViewFilePreview after 'h'", app.model.ViewMode)
 	}

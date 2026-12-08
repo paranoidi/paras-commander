@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/fileindex/db"
 	jumpctrl "github.com/paranoidi/paras-commander/internal/apphandler/jump"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -44,7 +44,7 @@ func TestJumpLeavesParkedFindAlone(t *testing.T) {
 		t.Fatalf("relocate=%v jump=%v parked=%v, want Jump open beside the parked Find",
 			app.model.FindRelocate.Open, app.model.JumpDialog.Open, app.model.FindDialog.Parked)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	app.dispatch(keymap.ActionPanelFindDialog)
 	if !app.model.FindDialog.Open || app.model.FindDialog.Query != "lantern" {
 		t.Fatalf("find open=%v query=%q, want the parked Find restored", app.model.FindDialog.Open, app.model.FindDialog.Query)
@@ -71,7 +71,7 @@ func TestJumpRescansOnEveryOpen(t *testing.T) {
 // Shift+Right points the other panel at the cursor directory and keeps the dialog open.
 func TestJumpOpenInSecondaryKeepsDialog(t *testing.T) {
 	app, dir := openJumpOnFixture(t)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if !app.model.JumpDialog.Open {
 		t.Fatal("open-in-panel closed the dialog")
 	}
@@ -118,7 +118,7 @@ func TestJumpOnFileIndexPanelQueriesIndex(t *testing.T) {
 		t.Fatalf("state = %+v", st)
 	}
 	for _, r := range "orch" {
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		st := a.model.JumpDialog
@@ -127,7 +127,7 @@ func TestJumpOnFileIndexPanelQueriesIndex(t *testing.T) {
 	if r := a.model.JumpDialog.Results[0]; r.Path != orchard || r.Rel != "orchard" {
 		t.Fatalf("result = %+v", r)
 	}
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		return a.focusedPanel().PathString() == "fileindex://"+orchard
 	})

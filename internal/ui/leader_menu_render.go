@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -660,9 +660,8 @@ func drawLeaderMenuLegend(screen tcell.Screen, rect geom.Rect, itemRows int, leg
 // cell fill take it whole, the key keeps its attributes (bold) and the arrow and a disabled row
 // keep their own foreground, all on the hover background.
 func leaderMenuHoverStyles(hover tcell.Style, disabled bool, key, arrow, label tcell.Style) (k, a, l, fill tcell.Style) {
-	_, hbg, _ := tcellshim.StyleParts(hover)
-	_, _, keyAttrs := tcellshim.StyleParts(key)
-	k = hover.Attributes(keyAttrs)
+	hfg, hbg, _ := tcellshim.StyleParts(hover)
+	k = key.Foreground(hfg).Background(hbg)
 	a = arrow.Background(hbg)
 	l = hover
 	if disabled {

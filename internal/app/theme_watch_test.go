@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
@@ -138,18 +138,18 @@ func TestThemeWatchRunsOnlyWhileDialogOpenWithAutoReload(t *testing.T) {
 		t.Fatal("opening the dialog should start the watch (auto reload defaults on)")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if app.themeWatch != nil || app.model.ThemeDialog.AutoReload || !ended(first) {
 		t.Fatal("auto reload off should stop the watch")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	second := app.themeWatch
 	if second == nil || second == first {
 		t.Fatal("auto reload on should start a new watch")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.ThemeDialog.Open || app.themeWatch != nil || !ended(second) {
 		t.Fatal("closing the dialog should stop the watch")
 	}
@@ -190,7 +190,7 @@ func TestThemeDialogPreviewPageCyclesBackwards(t *testing.T) {
 	app.openThemeDialog()
 	defer app.closeThemeDialog()
 	n := dialog.ThemePreviewPageCount()
-	pgUp := tcell.NewEventKey(tcell.KeyPgUp, 0, tcell.ModNone)
+	pgUp := tcell.NewEventKey(tcell.KeyPgUp, "", tcell.ModNone)
 	app.handleKey(pgUp)
 	if app.model.ThemeDialog.Page != n-1 {
 		t.Fatalf("PgUp on page 1 gave page %d, want the last (%d)", app.model.ThemeDialog.Page, n-1)
@@ -211,12 +211,12 @@ func TestThemeDialogPreviewPageCycles(t *testing.T) {
 		t.Fatal("the picker should open on preview page 1")
 	}
 	for i := 1; i <= dialog.ThemePreviewPageCount(); i++ {
-		app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone))
 		if want := i % dialog.ThemePreviewPageCount(); app.model.ThemeDialog.Page != want {
 			t.Fatalf("after %d PgDn presses page = %d, want %d (wraps after the last page)", i, app.model.ThemeDialog.Page, want)
 		}
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyPgDn, "", tcell.ModNone))
 	app.closeThemeDialog()
 	app.openThemeDialog()
 	if app.model.ThemeDialog.Page != 0 {

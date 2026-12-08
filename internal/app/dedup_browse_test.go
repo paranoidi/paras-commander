@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -30,7 +30,7 @@ func dedupBrowseSettle(t *testing.T, app *App, screen tcell.Screen) {
 }
 
 func dedupBrowseKey(app *App, k tcell.Key) {
-	app.handleKey(tcell.NewEventKey(k, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(k, "", tcell.ModNone))
 	app.reconcileAfterEvent()
 }
 
@@ -262,7 +262,7 @@ func TestDedupAltArrowsWalkHistoryOnlyInBrowsePanel(t *testing.T) {
 	app.openFindDuplicates()
 	waitDedupDone(t, app)
 	alt := func(k tcell.Key) {
-		app.handleKey(tcell.NewEventKey(k, 0, tcell.ModAlt))
+		app.handleKey(tcell.NewEventKey(k, "", tcell.ModAlt))
 		app.reconcileAfterEvent()
 	}
 
@@ -274,10 +274,10 @@ func TestDedupAltArrowsWalkHistoryOnlyInBrowsePanel(t *testing.T) {
 	if app.model.DedupView.Main.Selected != treeRow || app.model.ViewMode != ui.ViewDedup {
 		t.Fatalf("Alt arrows acted on the tree: row %d, view %v", app.model.DedupView.Main.Selected, app.model.ViewMode)
 	}
-	if got, _ := app.keys.Dedup.Lookup(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModCtrl)); got != keymap.ActionDedupCollapse {
+	if got, _ := app.keys.Dedup.Lookup(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModCtrl)); got != keymap.ActionDedupCollapse {
 		t.Fatalf("C-left in dedup = %q", got)
 	}
-	if got, _ := app.keys.Dedup.Lookup(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModCtrl)); got != keymap.ActionDedupToggleNode {
+	if got, _ := app.keys.Dedup.Lookup(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModCtrl)); got != keymap.ActionDedupToggleNode {
 		t.Fatalf("C-right in dedup = %q", got)
 	}
 
@@ -365,7 +365,7 @@ func TestDedupBrowsePanelActsAsFileList(t *testing.T) {
 	}
 
 	// Space is the view's mark-keep key; with the panel focused it selects like in the browser.
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, ' ', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModNone))
 	if !p.SelectedPaths[beacon] || app.model.DedupView.MarkedCount != 0 {
 		t.Fatalf("selection = %v, dedup marks = %d", p.SelectedPaths, app.model.DedupView.MarkedCount)
 	}
@@ -407,7 +407,7 @@ func TestDedupBrowsePanelActsAsFileList(t *testing.T) {
 	// match.
 	app.dispatch(keymap.ActionPanelFilterOpen)
 	for _, r := range "thick" {
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	if p.Filter.Query != "thick" || dedupBrowseCursorName(t, app) != "thicket" {
 		t.Fatalf("browse panel filter = %+v cursor = %q", p.Filter, dedupBrowseCursorName(t, app))
@@ -428,7 +428,7 @@ func TestDedupBrowsePanelActsAsFileList(t *testing.T) {
 	if p.Sort.Reverse == reverse {
 		t.Fatal("reverse sort did not change the browse panel")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 's', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt))
 	if !app.model.SortDialog.Open || app.model.SortDialog.PanelID != app.model.DedupPanelID {
 		t.Fatalf("sort dialog: %+v", app.model.SortDialog)
 	}

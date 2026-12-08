@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -128,7 +128,7 @@ func TestMenuInputUsesMenuStateInsteadOfPanelNavigation(t *testing.T) {
 	}
 
 	// F9 now opens menu bar only (no pulldown). Press Down to open pulldown.
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.Primary.Cursor != 0 {
 		t.Fatalf("left cursor = %d, want unchanged 0 while menu is open", app.model.Primary.Cursor)
 	}
@@ -140,13 +140,13 @@ func TestMenuInputUsesMenuStateInsteadOfPanelNavigation(t *testing.T) {
 		t.Fatalf("selected menu item = %d, want 0", app.model.Menu.SelectedItem)
 	}
 	// Press Down again to move to second item.
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.Menu.SelectedItem != 1 {
 		t.Fatalf("selected menu item = %d, want 1", app.model.Menu.SelectedItem)
 	}
 
 	// Esc when pulldown open: closes pulldown, keeps menu bar active.
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.Menu.PulldownOpen {
 		t.Fatal("pulldown open = true, want false after Esc")
 	}
@@ -154,19 +154,19 @@ func TestMenuInputUsesMenuStateInsteadOfPanelNavigation(t *testing.T) {
 		t.Fatal("menu open = false, want true after Esc (menu bar stays active)")
 	}
 	// Second Esc closes the menu bar entirely.
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.Menu.Open {
 		t.Fatal("menu open = true, want false after second Esc")
 	}
 
 	app.dispatch(keymap.ActionAppOpenMenu)
-	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlLeftSq, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyESC, "", tcell.ModNone))
 	if app.model.Menu.Open {
 		t.Fatal("menu open = true, want false after Ctrl-[ (Esc alias)")
 	}
 
 	app.dispatch(keymap.ActionAppOpenMenu)
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '\x1b', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "\x1b", tcell.ModNone))
 	if app.model.Menu.Open {
 		t.Fatal("menu open = true, want false after escape rune")
 	}
@@ -185,9 +185,9 @@ func TestLeftMenuToggleHiddenIsGlobal(t *testing.T) {
 	app.dispatch(keymap.ActionAppOpenMenu)
 	app.moveMenu(-1)
 	// Open pulldown for Left menu.
-	app.handleKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	app.moveMenuItem(2)
-	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	if quit {
 		t.Fatal("handleKey() quit = true, want false")
@@ -661,11 +661,11 @@ func TestShiftArrowOpensDirByOnScreenSideAfterSwap(t *testing.T) {
 	}
 	app.model.ActivePanel = ui.PrimaryPanel
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift)) // own side: no-op
+	app.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift)) // own side: no-op
 	if got := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()); got != filepath.Clean(root) {
 		t.Fatalf("Shift+Right on right panel moved left panel to %q", got)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.handleKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	applyNextInterruptEvent(t, app, screen)
 	if got := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()); got != filepath.Clean(alpha) {
 		t.Fatalf("left panel path = %q want %q", got, alpha)

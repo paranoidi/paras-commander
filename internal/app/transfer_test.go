@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -62,7 +62,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters dstDir
 
 	p := app.focusedPanel()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if len(p.SelectedPaths) == 0 {
@@ -76,7 +76,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 	if len(p.SelectedPaths) == 0 {
 		t.Fatal("opening copy dialog must not clear selection")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.TransferDialog.Open {
 		t.Fatal("copy dialog should close on Esc")
 	}
@@ -85,7 +85,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 	}
 
 	app.dialogCtrl.OpenCopyDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'C', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "C", tcell.ModAlt))
 	if app.model.TransferDialog.Open {
 		t.Fatal("copy dialog should close on Alt+C")
 	}
@@ -100,7 +100,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 	if len(p.SelectedPaths) == 0 {
 		t.Fatal("opening move dialog must not clear selection")
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.TransferDialog.Open {
 		t.Fatal("move dialog should close on Esc")
 	}
@@ -109,7 +109,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 	}
 
 	app.dialogCtrl.OpenMoveDialog()
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt))
 	if app.model.TransferDialog.Open {
 		t.Fatal("move dialog should close on Alt+c")
 	}
@@ -127,7 +127,7 @@ func TestCopyMoveClearsSelectionOnlyWhenQueued(t *testing.T) {
 		t.Fatalf("expected one job after confirmCopy, got %d", len(app.jobState.AllJobs()))
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	nJobs := len(app.jobState.AllJobs())
@@ -157,7 +157,7 @@ func TestTransferDialogEnterFromDestinationConfirms(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters dstDir
 
 	p := app.focusedPanel()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if len(p.SelectedPaths) == 0 {
@@ -168,7 +168,7 @@ func TestTransferDialogEnterFromDestinationConfirms(t *testing.T) {
 	if !app.model.TransferDialog.FocusOnDest() {
 		t.Fatalf("Focus = %q, want destination row", app.model.TransferDialog.Focus)
 	}
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.Open {
 		t.Fatal("copy dialog should close after Enter from destination")
@@ -194,10 +194,10 @@ func TestTransferConfirmQueuesOnlyAfterLocalProbeApplied(t *testing.T) {
 		t.Fatalf("inactive Load: %v", err)
 	}
 	applyNextInterruptEvent(t, app, screen)
-	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 
 	app.dialogCtrl.OpenCopyDialog()
-	enter := tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)
+	enter := tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)
 	app.dialogCtrl.HandleTransferDialogKey(enter)
 	app.dialogCtrl.HandleTransferDialogKey(enter)
 	if !app.dialogCtrl.FileOpPending() || !app.model.TransferDialog.Open || len(app.jobState.AllJobs()) != 0 {
@@ -340,7 +340,7 @@ func TestTransferDialogDestinationLeftRightMoveCursor(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters dstDir
 
 	p := app.focusedPanel()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if len(p.SelectedPaths) == 0 {
@@ -357,22 +357,22 @@ func TestTransferDialogDestinationLeftRightMoveCursor(t *testing.T) {
 		t.Fatalf("expected destination prefill cursor > 0, got %d", startCursor)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if d.Destination.Cursor != startCursor-1 {
 		t.Fatalf("Left: cursor = %d, want %d", d.Destination.Cursor, startCursor-1)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone))
 	if d.Destination.Cursor != startCursor-2 {
 		t.Fatalf("Left again: cursor = %d, want %d", d.Destination.Cursor, startCursor-2)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone))
 	if d.Destination.Cursor != startCursor-1 {
 		t.Fatalf("Right: cursor = %d, want %d", d.Destination.Cursor, startCursor-1)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, 'X', tcell.ModNone))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, "X", tcell.ModNone))
 	wantInsertPos := startCursor - 1
 	runes := []rune(d.Destination.Value)
 	if wantInsertPos < 0 || wantInsertPos >= len(runes) || runes[wantInsertPos] != 'X' {
@@ -398,7 +398,7 @@ func TestTransferDestinationFooterShowsActiveAndInactive(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters dstDir
 
 	p := app.focusedPanel()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if len(p.SelectedPaths) == 0 {
@@ -433,7 +433,7 @@ func TestTransferDestinationShortcutSetsActiveAndInactivePath(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen) // async load, inactive panel enters dstDir
 
 	p := app.focusedPanel()
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if len(p.SelectedPaths) == 0 {
@@ -444,11 +444,11 @@ func TestTransferDestinationShortcutSetsActiveAndInactivePath(t *testing.T) {
 	wantActive := dialogctrl.TransferPrefilledDestination(app.focusedPanel().PathString()).Value
 	wantInactive := dialogctrl.TransferPrefilledDestination(app.otherBrowserPanel().PathString()).Value
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRight, 0, tcell.ModShift))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModShift))
 	if app.model.TransferDialog.Destination.Value != wantInactive {
 		t.Fatalf("after Shift+Right destination = %q, want %q", app.model.TransferDialog.Destination.Value, wantInactive)
 	}
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if app.model.TransferDialog.Destination.Value != wantActive {
 		t.Fatalf("after Shift+Left destination = %q, want %q", app.model.TransferDialog.Destination.Value, wantActive)
 	}
@@ -474,13 +474,13 @@ func TestTransferDestinationShortcutFollowsSwappedPanels(t *testing.T) {
 	}
 
 	p := app.focusedPanel()
-	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModNone))
 	if len(p.SelectedPaths) == 0 {
 		t.Fatal("expected current entry tagged after Insert")
 	}
 	app.dialogCtrl.OpenCopyDialog()
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	if want := dialogctrl.TransferPrefilledDestination(app.otherBrowserPanel().PathString()).Value; app.model.TransferDialog.Destination.Value != want {
 		t.Fatalf("after Shift+Left destination = %q, want the left-drawn panel path %q", app.model.TransferDialog.Destination.Value, want)
 	}
@@ -510,7 +510,7 @@ func TestTransferDestinationShortcutNoOpDuringSelfCopyRename(t *testing.T) {
 		t.Fatalf("footer = %+v, must not show Path hints during self-copy rename", keys)
 	}
 
-	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModShift))
+	app.dialogCtrl.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModShift))
 	settleFileOpProbe(t, app)
 	if app.model.TransferDialog.SelfCopyNewName.Value != want {
 		t.Fatalf("Shift+Left mutated SelfCopyNewName = %q, want unchanged %q", app.model.TransferDialog.SelfCopyNewName.Value, want)
@@ -794,7 +794,7 @@ func TestPathPickerHostFooterShowsPathsOnCopyAndSymlinkDialogs(t *testing.T) {
 		t.Fatalf("footer = %+v, want Path ► S-→ hint", keys)
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	app.dispatch(keymap.ActionFileSymlink)
 	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogSymlink {
 		t.Fatal("symlink dialog should be open")
@@ -849,7 +849,7 @@ func TestPathPickerHostBookmarkOpenOpensPickerFromCopyAndSymlinkDialogs(t *testi
 	if !app.model.TransferDialog.FocusOnDest() {
 		t.Fatalf("Focus = %q, want the destination", app.model.TransferDialog.Focus)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlG, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModNone))
 	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
 		t.Fatalf("path picker = open %v purpose %v, want ApplyTransferDestination",
 			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
@@ -857,12 +857,12 @@ func TestPathPickerHostBookmarkOpenOpensPickerFromCopyAndSymlinkDialogs(t *testi
 	if app.model.PathPicker.Title != "Bookmarks" {
 		t.Fatalf("path picker title = %q, want Bookmarks", app.model.PathPicker.Title)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 	if app.model.PathPicker.Open {
 		t.Fatal("path picker should close")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt))
 	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
 		t.Fatalf("history path picker = open %v purpose %v, want ApplyTransferDestination",
 			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
@@ -870,14 +870,14 @@ func TestPathPickerHostBookmarkOpenOpensPickerFromCopyAndSymlinkDialogs(t *testi
 	if app.model.PathPicker.Title != "History" {
 		t.Fatalf("path picker title = %q, want History", app.model.PathPicker.Title)
 	}
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
-	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, 0, tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
 
 	app.dispatch(keymap.ActionFileSymlink)
 	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogSymlink {
 		t.Fatal("symlink dialog should be open")
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyCtrlG, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModNone))
 	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyFileDialogField {
 		t.Fatalf("path picker = open %v purpose %v, want ApplyFileDialogField",
 			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
@@ -1035,19 +1035,19 @@ func TestDuplicateDialogFocusCheckboxToggle(t *testing.T) {
 	if app.model.FileDialog.RenameFocusAfter {
 		t.Fatal("RenameFocusAfter = true, want false (default)")
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt))
 	if !app.model.FileDialog.RenameFocusAfter {
 		t.Fatal("Alt+A should toggle focus-after checkbox on")
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.FileDialog.Focus != dialog.FileRenameFocusAfter {
 		t.Fatalf("Down from field: focus = %q, want the checkbox", app.model.FileDialog.Focus)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if app.model.FileDialog.RenameFocusAfter {
 		t.Fatal("Enter on checkbox should toggle focus-after off")
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 	if app.model.FileDialog.Focus != dlg.OK {
 		t.Fatalf("Down from checkbox: focus = %q, want OK", app.model.FileDialog.Focus)
 	}
@@ -1073,10 +1073,10 @@ func TestDuplicateWithFocusAfterSelectsAfterJob(t *testing.T) {
 	newName := "99"
 	app.dispatch(keymap.ActionFileDuplicate)
 	for _, r := range newName {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt))
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	// Drain screen events continuously while the job runs (rather than in one big batch
 	// afterward): tcell's event queue is a bounded, non-blocking buffer (10 slots) that silently
@@ -1133,18 +1133,18 @@ func TestDuplicateConfirmsFromOKButtonWithFocusAfter(t *testing.T) {
 	app.dispatch(keymap.ActionFileDuplicate)
 	// Replace the prefilled name.
 	for _, r := range "copy.txt" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 		settleFileOpProbe(t, app)
 	}
 	// Enable focus-after, then navigate focus down to the OK button and confirm
 	// from there (the real user flow that used to drop the copy silently).
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, 'a', tcell.ModAlt))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt))
 	settleFileOpProbe(t, app)
 	for app.model.FileDialog.Focus != dlg.OK {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyDown, "", tcell.ModNone))
 		settleFileOpProbe(t, app)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	settleFileOpProbe(t, app)
 
 	if app.model.FileDialog.Open {
@@ -1172,10 +1172,10 @@ func TestDuplicateQueuesJobWithNewName(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileDuplicate)
 	for _, r := range "beta" {
-		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 		settleFileOpProbe(t, app)
 	}
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	settleFileOpProbe(t, app)
 
 	jobsList := app.jobState.AllJobs()

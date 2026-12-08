@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/clipboard"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -67,7 +67,7 @@ func TestOpenCopyMenuShowsCopyActions(t *testing.T) {
 func TestCopyMenuFilenameKeyCopiesBasename(t *testing.T) {
 	app, _ := testCopyMenuApp(t)
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModNone))
 	if app.model.LeaderMenu.Open {
 		t.Fatal("copy menu should close after f")
 	}
@@ -79,7 +79,7 @@ func TestCopyMenuFilenameKeyCopiesBasename(t *testing.T) {
 func TestCopyMenuFileURLKeyCopiesPath(t *testing.T) {
 	app, filePath := testCopyMenuApp(t)
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if got := clipboard.LastSet(); got != filePath {
 		t.Fatalf("clipboard = %q, want %q", got, filePath)
 	}
@@ -88,7 +88,7 @@ func TestCopyMenuFileURLKeyCopiesPath(t *testing.T) {
 func TestCopyMenuDirURLKeyCopiesParent(t *testing.T) {
 	app, filePath := testCopyMenuApp(t)
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModNone))
 	wantDir := filepath.Dir(filePath)
 	if got := clipboard.LastSet(); got != wantDir {
 		t.Fatalf("clipboard = %q, want %q", got, wantDir)
@@ -98,7 +98,7 @@ func TestCopyMenuDirURLKeyCopiesParent(t *testing.T) {
 func TestCopyMenuNameWithoutExtKey(t *testing.T) {
 	app, _ := testCopyMenuApp(t)
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'n', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "n", tcell.ModNone))
 	if got := clipboard.LastSet(); got != "meadow" {
 		t.Fatalf("clipboard = %q, want meadow", got)
 	}
@@ -106,7 +106,7 @@ func TestCopyMenuNameWithoutExtKey(t *testing.T) {
 
 func TestQuoteKeyOpensCopyMenu(t *testing.T) {
 	app, _ := testCopyMenuApp(t)
-	id, ok := app.keys.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, '"', tcell.ModNone))
+	id, ok := app.keys.Global.Lookup(tcell.NewEventKey(tcell.KeyRune, "\"", tcell.ModNone))
 	if !ok || id != keymap.ActionAppCopyMenu {
 		t.Fatalf("lookup = %q %v, want %q", id, ok, keymap.ActionAppCopyMenu)
 	}
@@ -123,7 +123,7 @@ func TestQuoteKeyTogglesCopyMenuClosed(t *testing.T) {
 		t.Fatal("expected copy menu open")
 	}
 
-	quote := tcell.NewEventKey(tcell.KeyRune, '"', tcell.ModNone)
+	quote := tcell.NewEventKey(tcell.KeyRune, "\"", tcell.ModNone)
 	_, rendered := app.handleKey(quote)
 	if !rendered {
 		t.Fatal("second \" should render after closing the copy menu")
@@ -257,19 +257,19 @@ func TestCopyMenuGitSubmenuInsideRepo(t *testing.T) {
 	if gitMenuItem(app).Disabled {
 		t.Fatal("g row should be enabled inside a work tree")
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
 	st := app.model.LeaderMenu
 	if !st.Open || st.Kind != ui.LeaderMenuCopy || !st.CopyGit || len(st.Items) != 2 {
 		t.Fatalf("expected open git submenu with 2 rows, got %+v", st)
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if got, want := clipboard.LastSet(), filepath.Join("orchard", "lantern", "meadow.txt"); got != want {
 		t.Fatalf("clipboard = %q, want %q", got, want)
 	}
 
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModNone))
 	if got, want := clipboard.LastSet(), filepath.Join("orchard", "lantern"); got != want {
 		t.Fatalf("clipboard = %q, want %q", got, want)
 	}
@@ -280,10 +280,10 @@ func TestCopyMenuGitSubmenuLeftReturnsToTop(t *testing.T) {
 		app := testCopyMenuGitApp(t)
 		app.model.ViMotionMode = vi
 		app.toggleCopyMenu()
-		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
-		ev := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone)
+		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
+		ev := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone)
 		if vi {
-			ev = tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone)
+			ev = tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone)
 		}
 		app.handleLeaderMenuKey(ev)
 		st := app.model.LeaderMenu
@@ -298,9 +298,9 @@ func TestCopyMenuLeftCloses(t *testing.T) {
 		app, _ := testCopyMenuApp(t)
 		app.model.ViMotionMode = vi
 		app.toggleCopyMenu()
-		ev := tcell.NewEventKey(tcell.KeyLeft, 0, tcell.ModNone)
+		ev := tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone)
 		if vi {
-			ev = tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModNone)
+			ev = tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModNone)
 		}
 		app.handleLeaderMenuKey(ev)
 		if app.model.LeaderMenu.Open {
@@ -339,7 +339,7 @@ func TestCopyMenuFileContentsBrowserCursor(t *testing.T) {
 		if !copyMenuItemByKey(app, 'o').Disabled {
 			t.Fatalf("file contents row should be dimmed on %s", name)
 		}
-		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
+		app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
 		if got := clipboard.LastSet(); got != "" {
 			t.Fatalf("clipboard = %q on %s, want empty", got, name)
 		}
@@ -349,7 +349,7 @@ func TestCopyMenuFileContentsBrowserCursor(t *testing.T) {
 	if copyMenuItemByKey(app, 'o').Disabled {
 		t.Fatal("file contents row should be enabled on a text file in the browser")
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
 	if got := clipboard.LastSet(); got != "lantern harbor\nquiet orchard\n" {
 		t.Fatalf("clipboard = %q", got)
 	}
@@ -368,7 +368,7 @@ func TestCopyMenuFileContentsFullscreenTextPreview(t *testing.T) {
 	if copyMenuItemByKey(app, 'o').Disabled {
 		t.Fatal("file contents row should be enabled in fullscreen text preview")
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'o', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone))
 	if got := clipboard.LastSet(); got != "lantern harbor\nquiet orchard\n" {
 		t.Fatalf("clipboard = %q", got)
 	}
@@ -425,14 +425,14 @@ func TestCopyMenuGitTreeCursorInRepoUnderPlainRoot(t *testing.T) {
 	if gitMenuItem(app).Disabled {
 		t.Fatal("g row should be enabled with the cursor inside a repo under a plain root")
 	}
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if got, want := clipboard.LastSet(), "ember.txt"; got != want {
 		t.Fatalf("git file path = %q, want %q", got, want)
 	}
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'd', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModNone))
 	if got, want := clipboard.LastSet(), "."; got != want {
 		t.Fatalf("git dir path = %q, want %q", got, want)
 	}
@@ -446,8 +446,8 @@ func TestCopyMenuGitSelectionAcrossFolders(t *testing.T) {
 		filepath.Join(root, "willow.txt"):           true,
 	}
 	app.toggleCopyMenu()
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModNone))
-	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, 'c', tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModNone))
+	app.handleLeaderMenuKey(tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModNone))
 	if got, want := clipboard.LastSet(), "ember.txt"; got != want {
 		t.Fatalf("git file path = %q, want %q", got, want)
 	}

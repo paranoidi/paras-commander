@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 )
 
@@ -27,7 +27,7 @@ func TestAltInsertPinsFromHistoryAndBookmarkDialogs(t *testing.T) {
 		CWD:    func() (string, error) { return root, nil },
 		Config: cfg,
 	})
-	altIns := tcell.NewEventKey(tcell.KeyInsert, 0, tcell.ModAlt)
+	altIns := tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt)
 
 	app.dialogCtrl.OpenBookmarkDialog()
 	app.handleKey(altIns)
@@ -41,7 +41,7 @@ func TestAltInsertPinsFromHistoryAndBookmarkDialogs(t *testing.T) {
 
 	// The current directory is hidden from History: leave root so it is listed.
 	navigatePanelIntoDir(t, app, screen, app.model.ActivePanel, "harbor")
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, 'h', tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt))
 	if !app.model.HistoryDialog.Open {
 		t.Fatal("expected history dialog open")
 	}

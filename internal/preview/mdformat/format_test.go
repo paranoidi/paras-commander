@@ -5,14 +5,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/preview/mdformat"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
-var testBase = tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack)
+var testBase = tcell.StyleDefault.Foreground(color.White).Background(color.Black)
 
 func linesOf(cells []previewpanel.AnsiCell) []string {
 	var lines []string
@@ -59,8 +60,7 @@ func isItalic(st tcell.Style) bool {
 }
 
 func isUnderline(st tcell.Style) bool {
-	_, _, attr := tcellshim.StyleParts(st)
-	return attr&tcell.AttrUnderline != 0
+	return st.HasUnderline()
 }
 
 func render(t *testing.T, source string, width int) mdformat.Result {

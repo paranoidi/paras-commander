@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
-var keyF4 = tcell.NewEventKey(tcell.KeyF4, 0, tcell.ModNone)
+var keyF4 = tcell.NewEventKey(tcell.KeyF4, "", tcell.ModNone)
 
 func helpFilteredBy(t *testing.T, vm ui.ViewMode, ev *tcell.EventKey) *App {
 	t.Helper()
@@ -52,7 +52,7 @@ func screenText(a *App) string {
 
 func TestHelpFooterOffersFindByKeypress(t *testing.T) {
 	a := newHelpEntriesApp(t)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone))
 	if !strings.Contains(screenText(a), "Find action by keypress") {
 		t.Fatalf("footer misses the item:\n%s", screenText(a))
 	}
@@ -65,7 +65,7 @@ func TestHelpKeyPromptDrawsAndCapturesQuit(t *testing.T) {
 	if !strings.Contains(screenText(a), "Press any key") {
 		t.Fatalf("prompt not drawn:\n%s", screenText(a))
 	}
-	quit, _ := a.handleKey(tcell.NewEventKey(tcell.KeyF10, 0, tcell.ModNone))
+	quit, _ := a.handleKey(tcell.NewEventKey(tcell.KeyF10, "", tcell.ModNone))
 	if quit {
 		t.Fatal("F10 quit from the prompt")
 	}
@@ -89,7 +89,7 @@ func TestHelpKeyFilterReportsEveryContext(t *testing.T) {
 }
 
 func TestHelpKeyFilterListsEveryActionOnAChord(t *testing.T) {
-	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyCtrlD, 0, tcell.ModCtrl))
+	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyCtrlD, "", tcell.ModCtrl))
 	got := helpFilterSections(a)
 	if s := got[keymap.ActionFileDelete]; s == "" || s == helpOtherContextsSection {
 		t.Fatalf("delete section = %q in %v", s, got)
@@ -103,7 +103,7 @@ func TestHelpKeyFilterListsEveryActionOnAChord(t *testing.T) {
 }
 
 func TestHelpKeyFilterShadowedActionIsNotActive(t *testing.T) {
-	a := helpFilteredBy(t, ui.ViewCompare, tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModAlt))
+	a := helpFilteredBy(t, ui.ViewCompare, tcell.NewEventKey(tcell.KeyRune, "f", tcell.ModAlt))
 	got := helpFilterSections(a)
 	if s := got[keymap.ActionCompareFilterDialog]; s == "" || s == helpOtherContextsSection {
 		t.Fatalf("compare filter section = %q", s)
@@ -114,7 +114,7 @@ func TestHelpKeyFilterShadowedActionIsNotActive(t *testing.T) {
 }
 
 func TestHelpKeyFilterListsActionsWithoutHelpView(t *testing.T) {
-	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyF1, 0, tcell.ModNone))
+	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyF1, "", tcell.ModNone))
 	if s := helpFilterSections(a)[keymap.ActionAppShowHelp]; s == "" || s == helpOtherContextsSection {
 		t.Fatalf("show-help section = %q", s)
 	}
@@ -124,7 +124,7 @@ func TestHelpKeyFilterListsActionsWithoutHelpView(t *testing.T) {
 // assertHelpEnterWarns presses Enter on the selected entry and expects help to stay open with want.
 func assertHelpEnterWarns(t *testing.T, a *App, want string) {
 	t.Helper()
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if !a.model.HelpView.Open {
 		t.Fatal("Enter on an entry that cannot run closed help")
 	}
@@ -149,8 +149,8 @@ func TestHelpEnterOnTextEditPageWarns(t *testing.T) {
 func TestHelpKeyFilterFromTextEditPageRunsTheActiveAction(t *testing.T) {
 	a := newOpenHelpTextEdit(t)
 	a.handleKey(keyF4)
-	a.handleKey(tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if a.model.HelpView.Open || !a.model.FileDialog.Open {
 		t.Fatalf("help %v file dialog %v", a.model.HelpView.Open, a.model.FileDialog.Open)
 	}
@@ -175,15 +175,15 @@ func TestHelpKeyFilterEscCaptureThenClearThenClose(t *testing.T) {
 }
 
 func TestHelpKeyFilterUnboundKey(t *testing.T) {
-	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModNone))
+	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyRune, "z", tcell.ModNone))
 	if len(a.model.HelpView.Entries) != 0 || !strings.Contains(a.model.HelpView.Title, "Nothing bound to z") {
 		t.Fatalf("state = %+v", a.model.HelpView)
 	}
 }
 
 func TestHelpKeyFilterEnterRunsTheActiveAction(t *testing.T) {
-	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyF7, 0, tcell.ModNone))
-	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone))
+	a := helpFilteredBy(t, ui.ViewBrowser, tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	if a.model.HelpView.Open || !a.model.FileDialog.Open {
 		t.Fatalf("help %v file dialog %v", a.model.HelpView.Open, a.model.FileDialog.Open)
 	}
@@ -193,7 +193,7 @@ func TestHelpKeyFilterQueryNarrowsFurther(t *testing.T) {
 	a := helpFilteredBy(t, ui.ViewBrowser, keyEsc)
 	all := len(a.model.HelpView.Ranked)
 	for _, r := range "cancel" {
-		a.handleKey(tcell.NewEventKey(tcell.KeyRune, r, tcell.ModNone))
+		a.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 	}
 	st := a.model.HelpView
 	if st.KeyFilter != "Esc" || len(st.Ranked) == 0 || len(st.Ranked) >= all {

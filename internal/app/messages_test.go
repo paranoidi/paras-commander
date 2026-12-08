@@ -10,7 +10,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/clipboard"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -28,18 +28,18 @@ func TestMessagesViewViMotionHJKLOnlyWhenModeOn(t *testing.T) {
 	app.openMessagesView()
 
 	before := app.model.MessagesView.Selected
-	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.MessagesView.Selected != before {
 		t.Fatalf("vi-motion off: 'j' moved selection from %d to %d", before, app.model.MessagesView.Selected)
 	}
 
 	app.model.ViMotionMode = true
-	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, 'j', tcell.ModNone))
+	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, "j", tcell.ModNone))
 	if app.model.MessagesView.Selected == before {
 		t.Fatal("vi-motion on: 'j' should move the selection")
 	}
 	moved := app.model.MessagesView.Selected
-	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, 'k', tcell.ModNone))
+	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, "k", tcell.ModNone))
 	if app.model.MessagesView.Selected != before {
 		t.Fatalf("vi-motion on: 'k' selection = %d, want %d (back from %d)", app.model.MessagesView.Selected, before, moved)
 	}
@@ -58,7 +58,7 @@ func TestMessagesViewQuoteCopiesSelectedMessage(t *testing.T) {
 	app.openMessagesView()
 	app.moveMessagesSelection(1) // the older message
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, '"', tcell.ModNone))
+	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "\"", tcell.ModNone))
 	if got := clipboard.LastSet(); got != "lantern copied to the harbor" {
 		t.Fatalf("clipboard = %q, want the selected message", got)
 	}
@@ -76,13 +76,13 @@ func TestMessagesViewViMotionLeaderLetterOnlyWhenModeOn(t *testing.T) {
 	app := testAppMinimal(t)
 	app.openMessagesView()
 
-	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewMessages {
 		t.Fatal("vi-motion off: 'x' must not close the messages view")
 	}
 
 	app.model.ViMotionMode = true
-	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone))
+	app.handleMessagesViewKey(tcell.NewEventKey(tcell.KeyRune, "x", tcell.ModNone))
 	if app.model.ViewMode != ui.ViewBrowser {
 		t.Fatalf("vi-motion on: 'x' should dispatch messages.close directly, ViewMode = %v", app.model.ViewMode)
 	}

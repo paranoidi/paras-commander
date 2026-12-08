@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -12,7 +12,7 @@ func TestAltGOpensGitFilterMenu(t *testing.T) {
 	app := testLeaderMenuApp(t)
 	app.model.ViewMode = ui.ViewBrowser
 
-	altG := tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModAlt)
+	altG := tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModAlt)
 	if id := app.actionFromKeyEvent(altG); id != keymap.ActionPanelGitFilterMenu {
 		t.Fatalf("Alt-G resolves to %q, want %q", id, keymap.ActionPanelGitFilterMenu)
 	}
@@ -52,7 +52,7 @@ func TestAltGTogglesGitFilterMenuClosed(t *testing.T) {
 		t.Fatal("expected git filter menu open")
 	}
 
-	altG := tcell.NewEventKey(tcell.KeyRune, 'g', tcell.ModAlt)
+	altG := tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModAlt)
 	_, rendered := app.handleKey(altG)
 	if !rendered {
 		t.Fatal("second Alt-G should render after closing the git filter menu")
@@ -71,7 +71,7 @@ func TestFolderColorKeyTogglesMenuClosed(t *testing.T) {
 		t.Fatalf("LeaderMenu = %+v, want folder color menu open", app.model.LeaderMenu)
 	}
 
-	altC := tcell.NewEventKey(tcell.KeyRune, 'C', tcell.ModAlt)
+	altC := tcell.NewEventKey(tcell.KeyRune, "C", tcell.ModAlt)
 	if id := app.actionFromKeyEvent(altC); id != keymap.ActionPanelFolderColorMenu {
 		t.Fatalf("Alt-Shift-C resolves to %q, want %q", id, keymap.ActionPanelFolderColorMenu)
 	}

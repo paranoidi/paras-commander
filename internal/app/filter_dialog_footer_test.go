@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -31,7 +31,7 @@ func TestActiveFooterKeysPatternDialogSavedPatterns(t *testing.T) {
 		}
 	}
 
-	app.dialogCtrl.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.dialogCtrl.HandleFilterDialogKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if app.model.FilterDialog.Phase != dialog.PatternPhaseSavePrompt {
 		t.Fatalf("phase = %v, want save prompt", app.model.FilterDialog.Phase)
 	}
@@ -56,11 +56,11 @@ func TestGroupSelectSavedPatternsFooterAndHistory(t *testing.T) {
 			t.Fatalf("group select footer = %v, want %s on %s", got, hint, key)
 		}
 	}
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyF5, 0, tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyF5, "", tcell.ModNone))
 	if app.model.GroupSelect.Phase != dialog.PatternPhaseSavePrompt {
 		t.Fatalf("F5: phase = %v, want save prompt", app.model.GroupSelect.Phase)
 	}
-	app.dispatchDialogButton(tcell.NewEventKey(tcell.KeyEscape, 0, tcell.ModNone))
+	app.dispatchDialogButton(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	if !app.model.GroupSelect.Open || app.model.GroupSelect.Phase != dialog.PatternPhaseMain {
 		t.Fatalf("Esc on the save prompt: open %v phase %v, want back on the main screen", app.model.GroupSelect.Open, app.model.GroupSelect.Phase)
 	}
@@ -68,7 +68,7 @@ func TestGroupSelectSavedPatternsFooterAndHistory(t *testing.T) {
 	app.model.GroupSelect.Text, app.model.GroupSelect.PrefillPending = "*.txt", false
 	app.executeGroupSelect()
 	app.openGroupSelect("select", "panel")
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyF3, 0, tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyF3, "", tcell.ModNone))
 	if items := app.model.GroupSelect.Picker.Items; len(items) != 1 || items[0].Pattern != "*.txt" {
 		t.Fatalf("history = %+v, want the applied *.txt", items)
 	}

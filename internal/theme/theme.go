@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/themes"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -654,7 +654,7 @@ func mergeForegroundOnBar(labelSrc, bar tcell.Style) tcell.Style {
 	if attrs&tcell.AttrBold != 0 {
 		out = out.Bold(true)
 	}
-	if attrs&tcell.AttrUnderline != 0 {
+	if labelSrc.HasUnderline() {
 		out = out.Underline(true)
 	}
 	if attrs&tcell.AttrReverse != 0 {
@@ -670,7 +670,7 @@ func mergeForegroundOnSurface(src, surface tcell.Style) tcell.Style {
 	if attrs&tcell.AttrBold != 0 {
 		s = s.Bold(true)
 	}
-	if attrs&tcell.AttrUnderline != 0 {
+	if src.HasUnderline() {
 		s = s.Underline(true)
 	}
 	if attrs&tcell.AttrReverse != 0 {
