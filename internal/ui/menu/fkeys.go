@@ -26,7 +26,7 @@ type FunctionKey struct {
 // keymap binding carry only KeyLabel, which is then parsed as that binding.
 func (fk FunctionKey) Event() (*tcell.EventKey, bool) {
 	if fk.Key != tcell.KeyNUL {
-		return tcell.NewEventKey(fk.Key, "", fk.Mod), true
+		return keymap.KeyEvent(fk.Key, fk.Mod), true
 	}
 	return keymap.EventForKey(fk.KeyLabel)
 }

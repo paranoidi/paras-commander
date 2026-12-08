@@ -147,7 +147,7 @@ func TestPathPickerQueryInsertAdvancesCursorAndScroll(t *testing.T) {
 		t.Fatalf("Ctrl+E: QueryCursor = %d want %d", st.QueryCursor, wantCursor)
 	}
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if st.QueryCursor != wantCursor-1 {
 		t.Fatalf("Backspace: QueryCursor = %d want %d", st.QueryCursor, wantCursor-1)
 	}
@@ -295,7 +295,7 @@ func TestPathPickerBackspaceRevealScrollOnLastVisible(t *testing.T) {
 	if st.QueryCursor != len(runes) {
 		t.Fatalf("cursor = %d want %d", st.QueryCursor, len(runes))
 	}
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if st.QueryScroll >= scrollBefore {
 		t.Fatalf("QueryScroll = %d want < %d after backspace on last visible char", st.QueryScroll, scrollBefore)
 	}

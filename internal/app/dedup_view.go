@@ -571,7 +571,7 @@ func (a *App) handleListFilterKey(c listFilterCtrl, event *tcell.EventKey) bool 
 		c.CycleFilterMatch(-1)
 	case tcell.KeyDown:
 		c.CycleFilterMatch(1)
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if event.Modifiers()&tcell.ModCtrl != 0 {
 			c.ClearFilter()
 		} else {

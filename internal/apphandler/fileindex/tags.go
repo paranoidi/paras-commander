@@ -101,7 +101,7 @@ func tagJumpKey(st *dialog.IndexTagGrid, ev *tcell.EventKey) bool {
 		st.CycleJump(-1)
 	case ev.Key() == tcell.KeyDown && st.CanCycleJump():
 		st.CycleJump(1)
-	case ev.Key() == tcell.KeyBackspace, ev.Key() == tcell.KeyBackspace2:
+	case ev.Key() == tcell.KeyBackspace:
 		st.BackspaceJump()
 	default:
 		return false

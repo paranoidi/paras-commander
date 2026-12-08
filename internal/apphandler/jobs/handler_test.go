@@ -1038,7 +1038,7 @@ func TestJobsViewOperationsFuzzyFilterKeys(t *testing.T) {
 	if q := model.JobsView.OpsFilter.Query; q != "qu" {
 		t.Fatalf("query = %q, want qu", q)
 	}
-	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	h.HandleJobsViewKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if q := model.JobsView.OpsFilter.Query; q != "q" {
 		t.Fatalf("query after Backspace = %q, want q", q)
 	}
@@ -1231,7 +1231,7 @@ func TestJobsViewCtrlSpaceTogglesOperationsAtBottom(t *testing.T) {
 	t.Parallel()
 	h, model, _ := newMaximizeTestHandler(t)
 	_, side := h.jobsPaneLayout()
-	ctrlSpace := tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModCtrl)
+	ctrlSpace := tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl)
 	h.HandleJobsViewKey(ctrlSpace)
 	if !model.JobsOpsBottom {
 		t.Fatal("Ctrl-Space did not move Operations to the bottom")

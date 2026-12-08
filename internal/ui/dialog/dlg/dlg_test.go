@@ -587,7 +587,7 @@ func TestInputsAreTheirOwnTabSegments(t *testing.T) {
 func TestInputKeyContract(t *testing.T) {
 	unhandled := []*tcell.EventKey{
 		key(tcell.KeyLeft), key(tcell.KeyRight), key(tcell.KeyHome), key(tcell.KeyEnd),
-		key(tcell.KeyBackspace), key(tcell.KeyBackspace2), key(tcell.KeyDelete), key(tcell.KeyEsc),
+		key(tcell.KeyBackspace), key(tcell.KeyDelete), key(tcell.KeyEsc),
 		runeKey(' ', tcell.ModNone), runeKey('a', tcell.ModNone), runeKey('Z', tcell.ModNone),
 		runeKey('o', tcell.ModNone), runeKey('c', tcell.ModNone), // mnemonic letters are text here
 		runeKey('x', tcell.ModAlt),

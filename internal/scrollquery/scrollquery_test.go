@@ -19,7 +19,7 @@ func TestHandleKeyInsertAndBackspace(t *testing.T) {
 		t.Fatalf("after insert: value=%q changed=%d, want %q 1", value, changed, "a")
 	}
 
-	if !HandleKey(nil, tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone), true, edit) {
+	if !HandleKey(nil, tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone), true, edit) {
 		t.Fatal("expected backspace to be consumed")
 	}
 	if value != "" || changed != 2 {

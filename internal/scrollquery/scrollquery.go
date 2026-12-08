@@ -203,7 +203,7 @@ func HandleKey(dialogInputKeys *keymap.Map, ev *tcell.EventKey, inputFocused boo
 		e.Q.MoveCursorEnd()
 		e.applyVisibleOnly()
 		return true
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		e.Q.Backspace()
 		e.applyAfterErase()
 		return true

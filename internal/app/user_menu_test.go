@@ -696,7 +696,7 @@ func TestUserMenuSubmenuOpensChildren(t *testing.T) {
 func TestUserMenuBackInSubmenuReturnsToParentLevel(t *testing.T) {
 	for _, ev := range []*tcell.EventKey{
 		tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModNone),
-		tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone),
+		tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone),
 	} {
 		dir := t.TempDir()
 		cfgDir := filepath.Join(dir, "config")

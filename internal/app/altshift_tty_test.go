@@ -28,6 +28,9 @@ func TestRewriteAltShift(t *testing.T) {
 		{"alt+shift+n", "\x1bN", "\x1b[27;3;78~"},
 		{"alt+shift+n keeps next key", "\x1bNq", "\x1b[27;3;78~q"},
 		{"alt+n lowercase untouched", "\x1bn", "\x1bn"},
+		{"alt+shift+p", "\x1bP", "\x1b[27;3;80~"},
+		{"alt+shift+p then another key", "\x1bP\x1bP", "\x1b[27;3;80~\x1b[27;3;80~"},
+		{"xtversion DCS reply untouched", "\x1bP>|xterm(1)\x1b\\", "\x1bP>|xterm(1)\x1b\\"},
 	}
 	for _, c := range cases {
 		if got := string(rewriteAltShift([]byte(c.in))); got != c.want {
@@ -133,6 +136,12 @@ func TestAltShiftOReachesOtherCopiesBinding(t *testing.T) {
 // The bytes WezTerm sends for Alt+Shift+N resolve to the M-N binding; without the rewrite tcell drops them.
 func TestAltShiftNReachesBinding(t *testing.T) {
 	assertRewriteReachesBinding(t, "\x1bN", 'N', "M-N")
+}
+
+// The bytes terminals send for Alt+Shift+P resolve to the M-P binding; without the rewrite tcell reads ESC P
+// as a DCS introducer and drops the key.
+func TestAltShiftPReachesBinding(t *testing.T) {
+	assertRewriteReachesBinding(t, "\x1bP", 'P', "M-P")
 }
 
 func assertRewriteReachesBinding(t *testing.T, raw string, r rune, key string) {

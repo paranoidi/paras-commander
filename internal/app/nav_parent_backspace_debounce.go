@@ -29,6 +29,6 @@ func isNavParentBackspaceEvent(event *tcell.EventKey, action string) bool {
 	if action != keymap.ActionNavParent {
 		return false
 	}
-	return (event.Key() == tcell.KeyBackspace || event.Key() == tcell.KeyBackspace2) &&
+	return event.Key() == tcell.KeyBackspace &&
 		event.Modifiers() == tcell.ModNone
 }

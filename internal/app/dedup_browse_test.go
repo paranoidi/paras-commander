@@ -448,7 +448,7 @@ func TestDedupBrowsePanelActsAsFileList(t *testing.T) {
 	dedupBrowseKey(app, tcell.KeyEnter)
 	thicket := filepath.Join(meadow, "thicket")
 	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == thicket && !p.ListingPending })
-	dedupBrowseKey(app, tcell.KeyBackspace2)
+	dedupBrowseKey(app, tcell.KeyBackspace)
 	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.ListingPending })
 	if !p.SelectVisibleEntry("thicket") {
 		t.Fatal("no thicket entry after parent")

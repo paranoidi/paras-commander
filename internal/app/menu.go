@@ -71,14 +71,6 @@ func (a *App) handleMenuKey(event *tcell.EventKey) bool {
 		a.model.Menu.PulldownOpen = true
 		a.model.Menu.SelectedItem = firstSelectableMenuItem(menu.ActiveDefinitions(a.model.MenuDefinitions)[a.model.Menu.ActiveMenu])
 	case tcell.KeyRune:
-		if event.Modifiers() == tcell.ModNone && tcellshim.EventRune(event) == '\x1b' {
-			if a.model.Menu.PulldownOpen {
-				a.model.Menu.PulldownOpen = false
-			} else {
-				a.closeMenu()
-			}
-			break
-		}
 		if keymap.AltLetterModifiers(event.Modifiers()) {
 			if a.selectTopMenuShortcut(tcellshim.EventRune(event)) {
 				a.model.Menu.PulldownOpen = true

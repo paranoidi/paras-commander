@@ -233,7 +233,7 @@ func (h *Handler) commitDepth() {
 func (h *Handler) handleDepthKey(ev *tcell.EventKey) {
 	st := &h.model.JumpDialog
 	switch ev.Key() {
-	case tcell.KeyBackspace, tcell.KeyBackspace2, tcell.KeyDelete:
+	case tcell.KeyBackspace, tcell.KeyDelete:
 		st.DepthInput = ""
 	case tcell.KeyRune:
 		if ev.Modifiers() != tcell.ModNone {

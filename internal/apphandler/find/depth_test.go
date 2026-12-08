@@ -40,7 +40,7 @@ func TestFindDepthKeyCommitsAndFocusesQuery(t *testing.T) {
 		t.Fatalf("MaxDepth = %d, Focus = %q; want 3, query", st.MaxDepth, st.Focus)
 	}
 	st.Focus = dialog.FindDepth
-	h.handleFindDepthKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	h.handleFindDepthKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if st.MaxDepth != 0 || st.Focus != dialog.FindQuery {
 		t.Fatalf("after Backspace: MaxDepth = %d, Focus = %q; want 0, query", st.MaxDepth, st.Focus)
 	}

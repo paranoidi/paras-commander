@@ -247,7 +247,7 @@ func (a *App) applyDebounceCalibrateEvent(ev dlg.Event) {
 // Keys it does not know are ignored, and non-digit runes are swallowed.
 func handleDebounceCalibrateInputKey(event *tcell.EventKey, value *string, cursor *int) {
 	switch event.Key() {
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if *cursor > 0 {
 			runes := []rune(*value)
 			*value = string(runes[:*cursor-1]) + string(runes[*cursor:])

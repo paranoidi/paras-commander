@@ -35,7 +35,7 @@ func EncodeKey(ev *tcell.EventKey, appCursor bool) []byte {
 		return withAlt(alt, '\r')
 	case tcell.KeyTab:
 		return withAlt(alt, '\t')
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		return withAlt(alt, 0x7f)
 	case tcell.KeyEsc:
 		return withAlt(alt, 0x1b)
@@ -88,26 +88,28 @@ func EncodeKey(ev *tcell.EventKey, appCursor bool) []byte {
 		return tildeSeq(24, mod)
 	}
 
-	// Ctrl+letter and other C0 control keys: tcell reports these as
-	// KeyCtrlSpace..KeyCtrlUnderscore, offset by 64 from the raw byte.
-	if k := ev.Key(); k >= tcell.KeyNUL && k <= tcell.KeyUS {
-		return withAlt(alt, byte(k-tcell.KeyNUL))
+	// Plain Ctrl+letter: tcell reports the C0 byte as KeyCtrlA..KeyCtrlZ (Alt+Ctrl+letter and
+	// the other Ctrl chords, Ctrl+Space and Ctrl+\ among them, arrive as a rune with ModCtrl).
+	if k := ev.Key(); k >= tcell.KeyCtrlA && k <= tcell.KeyCtrlZ {
+		return withAlt(alt, byte(k-tcell.KeyCtrlA+1))
 	}
 
 	return nil
 }
 
 // ctrlRuneByte maps a Ctrl-modified rune event to its C0 control byte. tcell reports
-// CSI-u Ctrl+letter as the plain letter with ModCtrl, and its legacy ESC+C0 path
-// (Alt+Ctrl+letter, e.g. under tmux 3.4) adds 0x60 to the control byte, so ESC NUL
-// arrives as Alt+Ctrl+'`'.
+// Ctrl+Space, Ctrl+[ \ ] ^ _ (bytes NUL, ESC, FS, GS, RS, US) and CSI-u Ctrl+letter as
+// the plain rune with ModCtrl, and its legacy ESC+C0 path (Alt+Ctrl+letter, e.g. under
+// tmux 3.4) adds 0x60 to the control byte, so ESC NUL arrives as Alt+Ctrl+'`'.
 func ctrlRuneByte(r rune) (byte, bool) {
 	r = unicode.ToLower(r)
 	switch {
-	case r == ' ' || r == '`':
+	case r == ' ' || r == '`' || r == '@':
 		return 0, true
 	case r >= 'a' && r <= 'z':
 		return byte(r - 'a' + 1), true
+	case r >= '[' && r <= '_':
+		return byte(r - '@'), true
 	}
 	return 0, false
 }

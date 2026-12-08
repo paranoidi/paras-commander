@@ -383,7 +383,7 @@ func (h *Handler) handleOperationsFilterKey(event *tcell.EventKey) bool {
 	switch event.Key() {
 	case tcell.KeyEsc:
 		h.setOperationsQuery(quickfilter.Filter{})
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if event.Modifiers()&tcell.ModCtrl != 0 {
 			h.clearOperationsQuery()
 			return true

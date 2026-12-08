@@ -1202,7 +1202,7 @@ func (h *Handler) commitFindDepth() {
 func (h *Handler) handleFindDepthKey(event *tcell.EventKey) bool {
 	st := &h.model.FindDialog
 	switch event.Key() {
-	case tcell.KeyBackspace, tcell.KeyBackspace2, tcell.KeyDelete:
+	case tcell.KeyBackspace, tcell.KeyDelete:
 		st.DepthInput = ""
 	case tcell.KeyRune:
 		if event.Modifiers() != tcell.ModNone {

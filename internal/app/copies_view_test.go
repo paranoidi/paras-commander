@@ -351,11 +351,11 @@ func TestCopiesViewTogglesSplitOrientation(t *testing.T) {
 			width, height := screen.Size()
 			return ui.CopiesRects(a.layoutForTerminalSize(width, height))
 		}
-		copiesKey(a, tcell.KeyNUL, 0, tcell.ModCtrl)
+		copiesKey(a, tcell.KeyRune, ' ', tcell.ModCtrl)
 		if list, p := rects(); p.Y < list.Y+list.Height || p.X != list.X {
 			t.Fatalf("fromPanel=%v: not stacked: list %+v, panel %+v", fromPanel, list, p)
 		}
-		copiesKey(a, tcell.KeyNUL, 0, tcell.ModCtrl)
+		copiesKey(a, tcell.KeyRune, ' ', tcell.ModCtrl)
 		if list, p := rects(); p.X < list.X+list.Width || p.Y != list.Y {
 			t.Fatalf("fromPanel=%v: not side by side again: list %+v, panel %+v", fromPanel, list, p)
 		}
@@ -383,7 +383,7 @@ func TestCopiesViewOpensInConfiguredOrientation(t *testing.T) {
 			}
 			openCopiesFor(t, a, screen, filepath.Join(dir, "meadow"))
 			check("at open", want)
-			copiesKey(a, tcell.KeyNUL, 0, tcell.ModCtrl)
+			copiesKey(a, tcell.KeyRune, ' ', tcell.ModCtrl)
 			check("toggled", flip[want])
 			copiesKey(a, tcell.KeyEsc, 0, tcell.ModNone)
 			if mode == config.OtherCopiesFollow {

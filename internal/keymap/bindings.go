@@ -229,7 +229,7 @@ func menuBindingKeyPriority(key string) int {
 	case tcell.KeyF1, tcell.KeyF2, tcell.KeyF3, tcell.KeyF4, tcell.KeyF5, tcell.KeyF6,
 		tcell.KeyF7, tcell.KeyF8, tcell.KeyF9, tcell.KeyF10, tcell.KeyF11, tcell.KeyF12:
 		return 10 + int(ch.Key-tcell.KeyF1)
-	case tcell.KeyEnter, tcell.KeyInsert, tcell.KeyDelete, tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyEnter, tcell.KeyInsert, tcell.KeyDelete, tcell.KeyBackspace:
 		return 30
 	case tcell.KeyUp, tcell.KeyDown, tcell.KeyLeft, tcell.KeyRight,
 		tcell.KeyPgUp, tcell.KeyPgDn, tcell.KeyHome, tcell.KeyEnd:
@@ -279,9 +279,9 @@ func MenuBindingLabelPreferOverlay(global, overlay *Map, actionID string) string
 // Examples: "C-d", "M-←", "S-Tab", "F5", "Enter", "C-M-d".
 func FormatChord(ch Chord) string {
 	var b strings.Builder
-	// Ctrl may be encoded in the key type (KeyCtrlA..KeyCtrlZ, KeyCtrlSpace) after
-	// CanonicalChord clears the ModCtrl bit.
-	isCtrlKey := ch.Key == tcell.KeyNUL || (ch.Key >= tcell.KeyCtrlA && ch.Key <= tcell.KeyCtrlZ)
+	// Ctrl may be encoded in the key type (KeyCtrlA..KeyCtrlZ) after CanonicalChord clears the
+	// ModCtrl bit.
+	isCtrlKey := ch.Key >= tcell.KeyCtrlA && ch.Key <= tcell.KeyCtrlZ
 	if ch.Mod&tcell.ModCtrl != 0 || isCtrlKey {
 		b.WriteString("C-")
 	}
@@ -330,9 +330,6 @@ func chordKeyName(ch Chord, isCtrlKey bool) string {
 		}
 		return string(r)
 	}
-	if ch.Key == tcell.KeyNUL {
-		return "Space"
-	}
 	if isCtrlKey {
 		return string('a' + rune(ch.Key-tcell.KeyCtrlA))
 	}
@@ -361,7 +358,7 @@ func chordKeyName(ch Chord, isCtrlKey bool) string {
 		return "Enter"
 	case tcell.KeyEsc:
 		return "Esc"
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		return "Backspace"
 	case tcell.KeyInsert:
 		return "Insert"

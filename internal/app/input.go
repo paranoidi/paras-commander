@@ -1183,7 +1183,7 @@ func (a *App) quickFilterRetainsKey(event *tcell.EventKey, resolvedAction string
 	}
 	f := a.activeQuickFilter()
 	switch event.Key() {
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if event.Modifiers()&tcell.ModCtrl != 0 {
 			return f.Editing || f.Active
 		}
@@ -1251,7 +1251,7 @@ func filterRetainsKey(f quickfilter.Filter, event *tcell.EventKey, global *keyma
 		return f.Editing || f.Active
 	case tcell.KeyUp, tcell.KeyDown, tcell.KeyInsert, tcell.KeyHome, tcell.KeyEnd:
 		return f.Editing || f.Active
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if event.Modifiers()&tcell.ModCtrl != 0 {
 			return f.Editing || f.Active
 		}
@@ -1538,7 +1538,7 @@ func (a *App) handleFilterKey(event *tcell.EventKey) {
 	case tcell.KeyInsert:
 		activePanel.CancelFilter(viewportRows)
 		activePanel.ToggleSelectionAndAdvance(viewportRows)
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if event.Modifiers()&tcell.ModCtrl != 0 {
 			activePanel.ClearFilter(viewportRows)
 		} else {
@@ -1583,7 +1583,7 @@ func (a *App) handleStripFilterKey(event *tcell.EventKey) {
 			return
 		}
 		p.CycleStripFilterMatch(1, vr)
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		if event.Modifiers()&tcell.ModCtrl != 0 {
 			p.ClearStripFilter(vr)
 		} else {

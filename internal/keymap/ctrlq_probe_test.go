@@ -18,11 +18,9 @@ func TestCtrlQTerminalEncodings(t *testing.T) {
 		ev   *tcell.EventKey
 	}{
 		{"KeyCtrlQ", tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModNone)},
+		{"KeyCtrlQ modctrl", tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModCtrl)},
 		{"Rune0x11 no mod", tcell.NewEventKey(tcell.KeyRune, string(rune(0x11)), tcell.ModNone)},
-		{"Rune0x11 modctrl", tcell.NewEventKey(tcell.KeyRune, string(rune(0x11)), tcell.ModCtrl)},
 		{"Rune q modctrl", tcell.NewEventKey(tcell.KeyRune, "q", tcell.ModCtrl)},
-		{"Key17 no mod", tcell.NewEventKey(tcell.Key(17), "", tcell.ModNone)},
-		{"Key17 modctrl", tcell.NewEventKey(tcell.Key(17), "", tcell.ModCtrl)},
 	}
 	for _, c := range cases {
 		ev := c.ev

@@ -544,7 +544,7 @@ func TestGroupSelectGhostExtensionPrefill(t *testing.T) {
 	app.closeGroupSelect()
 
 	open("lantern.stl")
-	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	app.handleGroupSelectKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if gs.Text != "*.st" || gs.PrefillPending {
 		t.Fatalf("after backspace: text=%q pending=%v", gs.Text, gs.PrefillPending)
 	}

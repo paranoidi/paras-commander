@@ -132,7 +132,7 @@ func TestFullscreenFilePreviewLeftBackspaceDoNotChangePanelPath(t *testing.T) {
 	if got := app.focusedPanel().Path; !got.Equal(pathBefore) {
 		t.Fatalf("KeyLeft changed path %q -> %q", pathBefore, got)
 	}
-	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	app.previewCtrl.HandleFilePreviewViewKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if got := app.focusedPanel().Path; !got.Equal(pathBefore) {
 		t.Fatalf("Backspace changed path %q -> %q", pathBefore, got)
 	}

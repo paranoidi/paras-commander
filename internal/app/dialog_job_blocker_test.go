@@ -60,7 +60,6 @@ func TestHandleKeyCtrlQOpensJobBlockerDialog(t *testing.T) {
 		ev   *tcell.EventKey
 	}{
 		{"KeyCtrlQ", tcell.NewEventKey(tcell.KeyCtrlQ, "", tcell.ModNone)},
-		{"legacy key 17", tcell.NewEventKey(tcell.Key(17), "", tcell.ModNone)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			app.model.ConflictDialog = dialog.ConflictDialogState{}

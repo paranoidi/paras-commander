@@ -33,19 +33,16 @@ var TerminalProbes = []TerminalProbe{
 	{Key: "M-N", Label: "Alt+Shift+N", Hint: "Alt+Shift letters not reported"},
 }
 
-// ProbeMatches reports whether ev is the chord p asks for. It compares the raw event, not the
-// canonical chord alone: tcell gives KeyCtrlM the value of KeyEnter (KeyCtrlI of Tab, KeyCtrlH of
-// Backspace) and CanonicalChord folds them, so a bare Enter would otherwise pass for Ctrl+M. A
-// probe spelled with a Ctrl modifier therefore needs ModCtrl on the event itself.
+// ProbeMatches reports whether ev is the chord p asks for: CanonicalChord equality with Shift
+// folded into a letter rune. A bare Enter, Tab or Backspace never passes for Ctrl+M, Ctrl+I or
+// Ctrl+H, because they are keys of their own (KeyEnter, KeyTab, KeyBackspace) and Ctrl+M/I/H
+// are KeyCtrlM, KeyCtrlI, KeyCtrlH.
 func ProbeMatches(p TerminalProbe, ev *tcell.EventKey) bool {
 	if ev == nil {
 		return false
 	}
 	want, err := ParseKey(p.Key)
 	if err != nil {
-		return false
-	}
-	if probeWantsCtrl(p.Key) && NormalizeAltMeta(ev.Modifiers())&tcell.ModCtrl == 0 {
 		return false
 	}
 	got := EventChord(ev)
@@ -59,40 +56,11 @@ func ProbeMatches(p TerminalProbe, ev *tcell.EventKey) bool {
 	return CanonicalChord(want) == CanonicalChord(got)
 }
 
-// probeWantsCtrl reports whether the probe's key spelling carries the Ctrl modifier.
-func probeWantsCtrl(key string) bool {
-	k := strings.ToLower(key)
-	return strings.HasPrefix(k, "c-") || strings.Contains(k, "-c-")
-}
-
-// ProbeReceived names what arrived for the "received ..." text of a failed probe. A bare Enter,
-// Tab, Backspace or NUL is named as such (DisplayEvent would call them C-m, C-i, C-h, C-Space).
+// ProbeReceived names what arrived for the "received ..." text of a failed probe, in
+// keybindings.toml spelling.
 func ProbeReceived(ev *tcell.EventKey) string {
 	if ev == nil {
 		return ""
-	}
-	mod := NormalizeAltMeta(ev.Modifiers())
-	if mod&tcell.ModCtrl == 0 {
-		name := ""
-		switch ev.Key() {
-		case tcell.KeyEnter:
-			name = "Enter"
-		case tcell.KeyTab:
-			name = "Tab"
-		case tcell.KeyBackspace, tcell.KeyBackspace2:
-			name = "Backspace"
-		case tcell.KeyNUL:
-			name = "NUL"
-		}
-		if name != "" {
-			if mod&tcell.ModAlt != 0 {
-				name = "M-" + name
-			}
-			if mod&tcell.ModShift != 0 {
-				name = "S-" + name
-			}
-			return name
-		}
 	}
 	return DisplayEvent(ev)
 }

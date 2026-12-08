@@ -25,12 +25,16 @@ func TestEncodeKey(t *testing.T) {
 		{"alt ctrl rune letter", tcell.KeyRune, 'a', tcell.ModCtrl | tcell.ModAlt, false, "\x1b\x01"},
 		{"alt ctrl space", tcell.KeyRune, ' ', tcell.ModCtrl | tcell.ModAlt, false, "\x1b\x00"},
 		{"alt ctrl backtick (legacy ESC NUL)", tcell.KeyRune, '`', tcell.ModCtrl | tcell.ModAlt, false, "\x1b\x00"},
+		{"ctrl space", tcell.KeyRune, ' ', tcell.ModCtrl, false, "\x00"},
+		{"ctrl backslash", tcell.KeyRune, '\\', tcell.ModCtrl, false, "\x1c"},
+		{"ctrl right bracket", tcell.KeyRune, ']', tcell.ModCtrl, false, "\x1d"},
+		{"ctrl caret", tcell.KeyRune, '^', tcell.ModCtrl, false, "\x1e"},
+		{"ctrl underscore", tcell.KeyRune, '_', tcell.ModCtrl, false, "\x1f"},
 		{"ctrl rune digit", tcell.KeyRune, '1', tcell.ModCtrl, false, "1"},
 
 		{"enter", tcell.KeyEnter, 0, tcell.ModNone, false, "\r"},
 		{"tab", tcell.KeyTab, 0, tcell.ModNone, false, "\t"},
 		{"backspace", tcell.KeyBackspace, 0, tcell.ModNone, false, "\x7f"},
-		{"backspace2", tcell.KeyBackspace2, 0, tcell.ModNone, false, "\x7f"},
 		{"esc", tcell.KeyEsc, 0, tcell.ModNone, false, "\x1b"},
 
 		{"up normal", tcell.KeyUp, 0, tcell.ModNone, false, "\x1b[A"},
@@ -60,16 +64,8 @@ func TestEncodeKey(t *testing.T) {
 		{"shift f5", tcell.KeyF5, 0, tcell.ModShift, false, "\x1b[15;2~"},
 	}
 
-	// Phase 3: v3 KeyCtrlA..Z are 65..90 and NewEventKey folds Ctrl+letter runes into them,
-	// outside the KeyNUL..KeyUS range EncodeKey maps to C0 bytes.
-	const ctrlLetterSkip = "TODO(tcell-v3): KeyCtrlA..Z renumbered to 65..90; EncodeKey's C0 range check no longer matches"
-	skip := map[string]string{"ctrl c": ctrlLetterSkip, "alt ctrl letter": ctrlLetterSkip, "ctrl rune letter": ctrlLetterSkip}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if why, ok := skip[tt.name]; ok {
-				t.Skip(why)
-			}
 			ev := tcell.NewEventKey(tt.key, string(tt.ch), tt.mod)
 			got := EncodeKey(ev, tt.appCursor)
 			if string(got) != tt.want {

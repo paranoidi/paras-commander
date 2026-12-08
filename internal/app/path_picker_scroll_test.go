@@ -45,7 +45,7 @@ func TestPathPickerBackspaceRevealScrollAtLeftOverflowMarker(t *testing.T) {
 	st.QueryCursor = st.QueryScroll + 1
 	scrollBefore := st.QueryScroll
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone))
 	if st.QueryScroll >= scrollBefore {
 		t.Fatalf("QueryScroll = %d want < %d after erasing first visible rune", st.QueryScroll, scrollBefore)
 	}

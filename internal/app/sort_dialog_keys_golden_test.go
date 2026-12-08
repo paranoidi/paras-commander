@@ -45,7 +45,7 @@ func goldenKeyEvent(t *testing.T, tok string) *tcell.EventKey {
 	case "F9":
 		return tcell.NewEventKey(tcell.KeyF9, "", tcell.ModNone)
 	case "Backspace":
-		return tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone)
+		return tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone)
 	case "Delete":
 		return tcell.NewEventKey(tcell.KeyDelete, "", tcell.ModNone)
 	case "Home":
@@ -77,7 +77,7 @@ func goldenKeyEvent(t *testing.T, tok string) *tcell.EventKey {
 	case "Ctrl+Y":
 		return tcell.NewEventKey(tcell.KeyCtrlY, "", tcell.ModNone)
 	case "Alt+Backspace":
-		return tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModAlt)
+		return tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModAlt)
 	case "Alt+Insert":
 		return tcell.NewEventKey(tcell.KeyInsert, "", tcell.ModAlt)
 	case "F3":

@@ -68,9 +68,6 @@ func EventChord(ev *tcell.EventKey) Chord {
 	}
 	mod := NormalizeAltMeta(ev.Modifiers())
 	key := ev.Key()
-	if key == tcell.KeyBackspace2 {
-		key = tcell.KeyBackspace
-	}
 	if key == tcell.KeyRune {
 		r := tcellshim.EventRune(ev)
 		// Kitty CSI-u reports Alt+Shift+n as 'n' + Shift, so fold Shift into the uppercase rune
@@ -84,67 +81,28 @@ func EventChord(ev *tcell.EventKey) Chord {
 	return Chord{Key: key, Mod: mod}
 }
 
-// CanonicalChord collapses redundant modifier bits so parsed bindings match live terminal events.
+// CanonicalChord collapses the shapes a terminal delivers one chord in, so parsed bindings match
+// live events. The canonical forms are what tcell's legacy keyboard mode produces:
 //
-// Chords parsed from "C-letter" store KeyCtrl* with Ctrl cleared from Mod; terminals often emit
-// KeyCtrl* with ModCtrl still set. ^Letter may arrive as KeyRune 1–26 ("^D") or as rune 'd' plus ModCtrl.
+//   - Ctrl+letter is KeyCtrlA..KeyCtrlZ with ModCtrl cleared (the key type carries Ctrl). A
+//     terminal that reports it as rune 'd' plus ModCtrl (CSI-u, ESC+C0 under Alt) is folded into it.
+//   - Ctrl+Space (byte NUL, CSI-u) is KeyRune ' ' with ModCtrl kept, like every other Ctrl+rune
+//     chord (Ctrl+1, Ctrl+[). Alt+Ctrl+Space arrives from ESC NUL as Alt+Ctrl+'`' and is folded in.
+//   - Enter, Tab, Backspace and Esc are their own keys, never Ctrl+M/I/H/[.
 func CanonicalChord(ch Chord) Chord {
-	key := ch.Key
-	mod := ch.Mod
-
-	if key == tcell.KeyNUL {
-		mod &^= tcell.ModCtrl
-		return Chord{Key: tcell.KeyNUL, Rune: 0, Mod: mod}
+	if ch.Key >= tcell.KeyCtrlA && ch.Key <= tcell.KeyCtrlZ {
+		return Chord{Key: ch.Key, Mod: ch.Mod &^ tcell.ModCtrl}
 	}
-	if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
-		mod &^= tcell.ModCtrl
-		return Chord{Key: key, Rune: ch.Rune, Mod: mod}
-	}
-	// Terminals often deliver Ctrl+Space as NUL (fish_key_reader: bind -k nul).
-	if key == tcell.KeyNUL || (key == tcell.KeyRune && ch.Rune == 0) {
-		mod &^= tcell.ModCtrl
-		return Chord{Key: tcell.KeyNUL, Rune: 0, Mod: mod}
-	}
-	// Terminals often deliver ^Letter as legacy ASCII control codes (KeySOH..KeySUB) with no ModCtrl
-	// (fish_key_reader \cQ → KeyDC1). ParseKey("C-letter") stores KeyCtrl* instead. Do not remap
-	// KeyBackspace/KeyTab/KeyEnter — tcell uses those same byte values for navigation keys.
-	if key >= tcell.KeySOH && key <= tcell.KeySUB && key != tcell.KeyRune {
-		switch key {
-		case tcell.KeyBackspace, tcell.KeyTab, tcell.KeyEnter:
-			return ch
-		}
-		mod &^= tcell.ModCtrl
-		return Chord{Key: tcell.KeyCtrlA + key - tcell.KeySOH, Rune: 0, Mod: mod}
-	}
-	if key != tcell.KeyRune || mod&tcell.ModCtrl == 0 {
+	if ch.Key != tcell.KeyRune || ch.Mod&tcell.ModCtrl == 0 {
 		return ch
-	}
-	r := ch.Rune
-	const ctrlLow = '\x01'
-	const ctrlHigh = '\x1a'
-	if r >= ctrlLow && r <= ctrlHigh {
-		return Chord{
-			Key:  tcell.KeyCtrlA + tcell.Key(r-ctrlLow),
-			Rune: 0,
-			Mod:  mod &^ tcell.ModCtrl,
-		}
 	}
 	// tcell's legacy ESC+C0 path adds 0x60 to the control byte, so Alt+Ctrl+Space (ESC NUL, as
 	// tmux 3.4 always delivers it) arrives as Alt+Ctrl+'`'.
-	if r == ' ' || r == '`' {
-		return Chord{
-			Key:  tcell.KeyNUL,
-			Rune: 0,
-			Mod:  mod &^ tcell.ModCtrl,
-		}
+	if ch.Rune == '`' {
+		return Chord{Key: tcell.KeyRune, Rune: ' ', Mod: ch.Mod}
 	}
-	lr := unicode.ToLower(r)
-	if lr >= 'a' && lr <= 'z' {
-		return Chord{
-			Key:  tcell.KeyCtrlA + tcell.Key(lr-'a'),
-			Rune: 0,
-			Mod:  mod &^ tcell.ModCtrl,
-		}
+	if lr := unicode.ToLower(ch.Rune); lr >= 'a' && lr <= 'z' {
+		return Chord{Key: tcell.KeyCtrlA + tcell.Key(lr-'a'), Mod: ch.Mod &^ tcell.ModCtrl}
 	}
 	return ch
 }

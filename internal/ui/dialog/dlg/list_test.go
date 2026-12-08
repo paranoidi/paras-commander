@@ -255,7 +255,7 @@ func TestInputDrivesList(t *testing.T) {
 		}
 	}
 	// Text editing keys stay with the caller.
-	for _, k := range []*tcell.EventKey{key(tcell.KeyHome), key(tcell.KeyEnd), key(tcell.KeyLeft), key(tcell.KeyRight), key(tcell.KeyBackspace2), runeKey('x', tcell.ModNone), runeKey(' ', tcell.ModNone)} {
+	for _, k := range []*tcell.EventKey{key(tcell.KeyHome), key(tcell.KeyEnd), key(tcell.KeyLeft), key(tcell.KeyRight), key(tcell.KeyBackspace), runeKey('x', tcell.ModNone), runeKey(' ', tcell.ModNone)} {
 		if ev, ok := HandleKey(spec, &focus, k); ok || ev != (Event{}) {
 			t.Errorf("%s in driving input: (%+v, %v), want (zero, false)", k.Name(), ev, ok)
 		}

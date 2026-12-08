@@ -35,14 +35,14 @@ func TestProbeMatchesEventShapes(t *testing.T) {
 		{"C-m CSI-u key ctrl-m", "C-m", tcell.NewEventKey(tcell.KeyCtrlM, "", tcell.ModCtrl), true, "C-m"},
 		{"C-m not Ctrl+Enter shape sans ctrl", "C-m", tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModShift), false, "S-Enter"},
 		{"C-m Tab", "C-m", tcell.NewEventKey(tcell.KeyTab, "", tcell.ModNone), false, "Tab"},
-		{"C-m Backspace", "C-m", tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModNone), false, "Backspace"},
-		{"C-m bare NUL", "C-m", tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModNone), false, "NUL"},
+		{"C-m Backspace", "C-m", tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModNone), false, "Backspace"},
+		{"C-m bare NUL", "C-m", tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl), false, "C-Space"},
 		{"C-m other ctrl letter", "C-m", tcell.NewEventKey(tcell.KeyCtrlJ, "", tcell.ModCtrl), false, "C-j"},
 		{"C-m Esc", "C-m", tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone), false, "Esc"},
 
 		// C-1: legacy sends the digit.
 		{"C-1 legacy", "C-1", tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModNone), false, "1"},
-		{"C-1 legacy NUL-ish C-2", "C-1", tcell.NewEventKey(tcell.KeyNUL, "", tcell.ModCtrl), false, "C-Space"},
+		{"C-1 legacy NUL-ish C-2", "C-1", tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl), false, "C-Space"},
 		{"C-1 CSI-u", "C-1", tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModCtrl), true, "C-1"},
 		{"C-1 modifyOtherKeys", "C-1", tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModCtrl), true, "C-1"},
 		{"C-1 alt digit", "C-1", tcell.NewEventKey(tcell.KeyRune, "1", tcell.ModAlt), false, "M-1"},

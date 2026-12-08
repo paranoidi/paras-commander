@@ -433,7 +433,7 @@ func (h *Handler) handleFilePreviewScrollKey(event *tcell.EventKey) bool {
 		h.fullscreenPreviewScrollBy(step)
 		return true
 	case tcell.KeyRune:
-		if tcellshim.EventRune(event) == ' ' {
+		if tcellshim.EventRune(event) == ' ' && event.Modifiers()&tcell.ModCtrl == 0 {
 			h.fullscreenPreviewScrollBy(step)
 			return true
 		}

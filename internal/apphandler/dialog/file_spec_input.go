@@ -145,7 +145,7 @@ func (h *Handler) handleFileDialogSpecKey(event *tcell.EventKey) bool {
 	if f != nil {
 		switch d.DialogType {
 		case dialog.FileDialogRename, dialog.FileDialogDuplicate, dialog.FileDialogMkdir:
-			if event.Key() == tcell.KeyRune && tcellshim.EventRune(event) == ' ' {
+			if event.Key() == tcell.KeyRune && tcellshim.EventRune(event) == ' ' && event.Modifiers()&tcell.ModCtrl == 0 {
 				f.CommitPrefill() // Space extends the suggested name instead of replacing it
 			}
 		}

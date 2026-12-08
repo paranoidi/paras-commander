@@ -386,7 +386,7 @@ func HandleFileDialogFieldKey(ev *tcell.EventKey, f *FileDialogField, keysDialog
 	case tcell.KeyEnd:
 		f.MoveCursorEnd()
 		edited = true
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
+	case tcell.KeyBackspace:
 		f.Backspace()
 		edited = true
 	case tcell.KeyDelete:

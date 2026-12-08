@@ -48,10 +48,9 @@ func TestPanelTabKeysResolveFromExtendedKeyEvents(t *testing.T) {
 		}
 	}
 	for name, ev := range map[string]*tcell.EventKey{
-		"KeyCtrlW":       tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone),
-		"KeyCtrlW+ctrl":  tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModCtrl),
-		"rune w + ctrl":  tcell.NewEventKey(tcell.KeyRune, "w", tcell.ModCtrl),
-		"rune 0x17 ctrl": tcell.NewEventKey(tcell.KeyRune, string(rune(0x17)), tcell.ModCtrl),
+		"KeyCtrlW":      tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone),
+		"KeyCtrlW+ctrl": tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModCtrl),
+		"rune w + ctrl": tcell.NewEventKey(tcell.KeyRune, "w", tcell.ModCtrl),
 	} {
 		if id, ok := m.Lookup(ev); !ok || id != ActionPanelCloseTab {
 			t.Errorf("%s = %q %v, want %q", name, id, ok, ActionPanelCloseTab)

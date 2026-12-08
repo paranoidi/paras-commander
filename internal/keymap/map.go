@@ -82,7 +82,20 @@ func chordToEventKey(ch Chord) *tcell.EventKey {
 	if ch.Key == tcell.KeyRune {
 		return tcell.NewEventKey(tcell.KeyRune, string(ch.Rune), ch.Mod)
 	}
-	return tcell.NewEventKey(ch.Key, string(ch.Rune), ch.Mod)
+	return KeyEvent(ch.Key, ch.Mod)
+}
+
+// KeyEvent builds the press of a non-rune key the way tcell's legacy parser delivers it: a
+// KeyCtrlA..KeyCtrlZ key carries ModCtrl, and with Alt held a terminal sends the letter rune
+// instead (ESC plus the control byte).
+func KeyEvent(key tcell.Key, mod tcell.ModMask) *tcell.EventKey {
+	if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
+		mod |= tcell.ModCtrl
+		if mod&tcell.ModAlt != 0 {
+			return tcell.NewEventKey(tcell.KeyRune, string(rune('a'+key-tcell.KeyCtrlA)), mod)
+		}
+	}
+	return tcell.NewEventKey(key, "", mod)
 }
 
 // Build parses bindings and validates uniqueness of every chord.

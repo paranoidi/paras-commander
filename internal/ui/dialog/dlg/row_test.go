@@ -321,7 +321,7 @@ func TestRowInputKeepsLeftRightForTextEditing(t *testing.T) {
 		Buttons: []Button{{ID: OK, Label: "OK"}},
 	}
 	for _, from := range []ID{"q", "d"} {
-		for _, k := range []tcell.Key{tcell.KeyLeft, tcell.KeyRight, tcell.KeyHome, tcell.KeyBackspace2} {
+		for _, k := range []tcell.Key{tcell.KeyLeft, tcell.KeyRight, tcell.KeyHome, tcell.KeyBackspace} {
 			focus := from
 			ev, ok := HandleKey(spec, &focus, key(k))
 			if ok || ev.ID != "" || focus != from {
