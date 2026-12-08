@@ -129,6 +129,3 @@ disabled = { fg = "info_columns" }  # surface2: unavailable entries sit well bel
 
 [tooltip]
 info = { fg = "ink" }       # foreground of the info icon ([icons.dialog] info) on the box
-
-[dialog.massrename]
-before.removed = { fg = "fg", bold = true }

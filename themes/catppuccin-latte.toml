@@ -232,7 +232,6 @@ match.selected = { fg = "fg_strong", bg = "focus_bg", bold = true, underline = t
 info = { fg = "ink" }       # foreground of the info icon ([icons.dialog] info) on the box
 
 [dialog.massrename]
-before.removed = { fg = "fg_strong", bold = true }
 before.replaced = { fg = "fg_strong", bold = true }
 after.base = { fg = "fg_strong" }
 after.added = { fg = "fg_strong", bold = true }
