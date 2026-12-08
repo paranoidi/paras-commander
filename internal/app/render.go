@@ -410,7 +410,8 @@ func (a *App) render() {
 }
 
 // emitScreenAfterFullRender flushes the terminal after ui.Render. When ScreenRenderHashCache is on,
-// identical consecutive frames skip Show() to reduce redundant terminal traffic.
+// identical consecutive frames skip Show() to reduce redundant terminal traffic, except in the
+// fullscreen file preview, which always Shows.
 // Terminal images are locked before Show and emitted after; a changed placement forces Show.
 func (a *App) emitScreenAfterFullRender() {
 	a.recordFullRenderToast()
@@ -420,7 +421,12 @@ func (a *App) emitScreenAfterFullRender() {
 		plan = nil
 	}
 	force := a.reconcileImageBeforeShow(plan)
-	if a.config.UI.ScreenRenderHashCache {
+	switch {
+	case a.model.ViewMode == ui.ViewFilePreview:
+		// Fullscreen preview frames are scrolls that change every cell, so hashing them is pure
+		// cost (and frame-time jitter). Zero the hash so the first frame after leaving always Shows.
+		a.lastScreenContentHash = 0
+	case a.config.UI.ScreenRenderHashCache:
 		h := ui.HashScreenLogical(a.screen)
 		if !force && h == a.lastScreenContentHash && a.pendingCursor == a.lastFlushedCursor {
 			return
