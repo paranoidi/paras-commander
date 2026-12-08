@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -109,8 +110,8 @@ func waitForDeleteDialogScanApplied(t *testing.T, app *App, screen tcell.Screen)
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			ev := screen.PollEvent()
+		for tcelltest.Pending(screen) {
+			ev := tcelltest.Poll(screen)
 			if interruptEv, ok := ev.(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(interruptEv.Data())
 				if _, ok := interruptEv.Data().(dialogctrl.DeleteDialogScanNeedPayload); ok {
@@ -176,8 +177,8 @@ func TestDeleteDialogSummaryIgnoresStaleCacheAfterFilesMovedOut(t *testing.T) {
 	for time.Now().Before(deadline) {
 		app.pollDiskUsageUpdates()
 		app.dialogCtrl.ReconcileDeleteDialogScans()
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}

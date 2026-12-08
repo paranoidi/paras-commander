@@ -275,7 +275,7 @@ func TestRefreshProviders_leavesShellColumnsAndCacheAlone(t *testing.T) {
 	}
 	wake := func() WakePayload {
 		for {
-			if in, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+			if in, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				if d, ok := in.Data().(WakePayload); ok {
 					return d
 				}

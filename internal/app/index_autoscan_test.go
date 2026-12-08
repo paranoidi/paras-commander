@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -80,8 +81,8 @@ func runAutoScanLoop(t *testing.T, app *App, screen tcell.Screen, settle time.Du
 	deadline := time.Now().Add(5 * time.Second)
 	var settleEnd time.Time
 	for {
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}

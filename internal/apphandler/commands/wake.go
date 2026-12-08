@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -63,7 +63,7 @@ type OutputDialogLive struct {
 // PostWake posts p through the screen's event queue so Run's interrupt switch delivers it to
 // ApplyWake on the main goroutine.
 func (h *Handler) PostWake(p WakePayload) {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(p))
+	_ = tcellshim.Wake(h.screen, p)
 }
 
 // PostRenderWake posts a zero-value WakePayload purely to wake the event loop and trigger a
@@ -154,7 +154,7 @@ func (h *Handler) applyTerminalPanelWake(p WakePayload) {
 func (h *Handler) postPanelWakeAndWait(ctx context.Context, p WakePayload) {
 	applied := make(chan struct{})
 	p.applied = applied
-	if err := h.screen.PostEvent(tcell.NewEventInterrupt(p)); err != nil {
+	if err := tcellshim.Wake(h.screen, p); err != nil {
 		return
 	}
 	if ctx == nil {

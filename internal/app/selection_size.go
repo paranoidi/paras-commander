@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/sched"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -110,7 +110,7 @@ func (a *App) reconcileSelectionSizeScans(panelID int) {
 		}
 		return diskusage.DirectoriesNeedingScan(roots, byPath, listingDev, listingDevValid, engine, descend, ignore)
 	}, func(need []string) {
-		_ = screen.PostEvent(tcell.NewEventInterrupt(selectionScanNeedPayload{PanelID: panelID, Need: need, Meta: meta, Vanished: vanished, Gen: gen}))
+		_ = tcellshim.Wake(screen, selectionScanNeedPayload{PanelID: panelID, Need: need, Meta: meta, Vanished: vanished, Gen: gen})
 	})
 }
 

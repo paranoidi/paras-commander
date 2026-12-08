@@ -540,12 +540,12 @@ func TestJobsViewHoldsPanelRelist(t *testing.T) {
 		t.Fatalf("loads in jobs view = %d, want 0", loads)
 	}
 	h.ReconcileJobsViewExit() // in the view: no wake
-	if screen.HasPendingEvent() {
+	if tcelltest.Pending(screen) {
 		t.Fatal("wake posted while still in the jobs view")
 	}
 	model.ViewMode = ui.ViewCompare // left by another view, not closeJobsView
 	h.ReconcileJobsViewExit()
-	if !screen.HasPendingEvent() {
+	if !tcelltest.Pending(screen) {
 		t.Fatal("leaving the jobs view must post a wake for the held re-list")
 	}
 	model.ViewMode = ui.ViewBrowser

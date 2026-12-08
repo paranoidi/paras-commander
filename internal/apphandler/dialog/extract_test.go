@@ -21,6 +21,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/uitest"
@@ -308,11 +309,11 @@ func waitRemoteFileOpPayload(t *testing.T, screen tcell.Screen) RemoteFileOpPayl
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if !screen.HasPendingEvent() {
+		if !tcelltest.Pending(screen) {
 			time.Sleep(5 * time.Millisecond)
 			continue
 		}
-		ev := screen.PollEvent()
+		ev := tcelltest.Poll(screen)
 		ie, ok := ev.(*tcell.EventInterrupt)
 		if !ok {
 			continue

@@ -5,10 +5,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -120,7 +120,7 @@ func (a *App) treeChildLoader(panelID int) (schedule panel.TreeChildLoadSchedule
 				err:     err,
 				ctx:     fetchCtx,
 			}) {
-				_ = a.screen.PostEvent(tcell.NewEventInterrupt(treeChildResultsReadyPayload{}))
+				_ = tcellshim.Wake(a.screen, treeChildResultsReadyPayload{})
 			}
 		})
 		return true

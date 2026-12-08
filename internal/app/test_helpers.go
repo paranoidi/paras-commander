@@ -31,7 +31,7 @@ func applyNextInterruptEvent(t *testing.T, app *App, screen tcell.Screen) {
 	timeout := time.After(2 * time.Second)
 	for {
 		done := make(chan tcell.Event, 1)
-		go func() { done <- screen.PollEvent() }()
+		go func() { done <- tcelltest.Poll(screen) }()
 		select {
 		case ev := <-done:
 			interruptEv, ok := ev.(*tcell.EventInterrupt)
@@ -74,8 +74,8 @@ func drainInterruptEventsUntil(t *testing.T, app *App, screen tcell.Screen, time
 	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for {
-		for screen.HasPendingEvent() {
-			ev := screen.PollEvent()
+		for tcelltest.Pending(screen) {
+			ev := tcelltest.Poll(screen)
 			if interruptEv, ok := ev.(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(interruptEv.Data())
 				app.reconcileAfterEvent()

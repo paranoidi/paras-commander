@@ -107,7 +107,7 @@ func newPathValidateHandler(t *testing.T, fake *delayedPathExists) (*Handler, tc
 func waitInterruptData(t *testing.T, screen tcell.Screen) any {
 	t.Helper()
 	done := make(chan tcell.Event, 1)
-	go func() { done <- screen.PollEvent() }()
+	go func() { done <- tcelltest.Poll(screen) }()
 	select {
 	case ev := <-done:
 		interruptEv, ok := ev.(*tcell.EventInterrupt)

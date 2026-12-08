@@ -13,6 +13,7 @@ import (
 	previewctrl "github.com/paranoidi/paras-commander/internal/apphandler/preview"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/uitest"
@@ -79,7 +80,7 @@ func waitRemoteFileOp(t *testing.T, screen tcell.Screen) RemoteFileOpPayload {
 	deadline := time.After(2 * time.Second)
 	for {
 		evCh := make(chan tcell.Event, 1)
-		go func() { evCh <- screen.PollEvent() }()
+		go func() { evCh <- tcelltest.Poll(screen) }()
 		select {
 		case ev := <-evCh:
 			interrupt, ok := ev.(*tcell.EventInterrupt)

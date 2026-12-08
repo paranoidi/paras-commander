@@ -6,10 +6,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/statuscmds"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/textutil"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -128,7 +128,7 @@ func (a *App) requestStatusCommandRun(r *statusCmdRunner, gen, index int) {
 		if result.LaunchErr == nil && result.ExitCode == 0 {
 			line = statusCommandLine(string(result.Stdout), maxWidth)
 		}
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(statusCommandResultPayload{Gen: gen, Index: index, Text: line}))
+		_ = tcellshim.Wake(a.screen, statusCommandResultPayload{Gen: gen, Index: index, Text: line})
 	}()
 }
 

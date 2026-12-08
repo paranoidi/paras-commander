@@ -17,6 +17,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/uitest"
@@ -46,7 +48,7 @@ func (b *passwordBackend) Scheme() pathloc.Scheme { return pathloc.SchemeSFTP }
 func (b *passwordBackend) requestPassword() {
 	b.once.Do(func() {
 		reply := make(chan struct{})
-		_ = b.screen.PostEvent(tcell.NewEventInterrupt(passwordRequestPayload{reply: reply}))
+		_ = tcellshim.Wake(b.screen, passwordRequestPayload{reply: reply})
 		<-reply
 	})
 }
@@ -128,7 +130,7 @@ func newRemotePasswordHarness(t *testing.T) (*Handler, tcell.Screen, *passwordBa
 
 func runRemoteOpUILoop(h *Handler, screen tcell.Screen) (accepted bool) {
 	for {
-		ev := screen.PollEvent()
+		ev := tcelltest.Poll(screen)
 		interruptEv, ok := ev.(*tcell.EventInterrupt)
 		if !ok {
 			continue
@@ -158,7 +160,7 @@ func assertPasswordAcceptedOnLoop(t *testing.T, h *Handler, screen tcell.Screen,
 	go func() {
 		done <- runRemoteOpUILoop(h, screen)
 	}()
-	if err := screen.PostEvent(tcell.NewEventInterrupt(startOpPayload{fn: start})); err != nil {
+	if err := tcellshim.Wake(screen, startOpPayload{fn: start}); err != nil {
 		t.Fatal(err)
 	}
 	select {

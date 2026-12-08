@@ -1,11 +1,11 @@
 package dialog
 
 import (
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -132,7 +132,7 @@ func (h *Handler) awaitPanelSelection(panelID int, title string, then func(), an
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(st))
+		_ = tcellshim.Wake(screen, st)
 	}()
 	return true
 }

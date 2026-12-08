@@ -5,6 +5,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -200,7 +201,7 @@ func (h *Handler) scheduleBlockerDialogChain() {
 	delay := time.Duration(h.config.Jobs.BlockerDialogNextDebounceMS) * time.Millisecond
 	gen := h.jobBlockerNextGen.Add(1)
 	h.jobBlockerNext.Arm(delay, func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(JobBlockerNextPayload{gen: gen}))
+		_ = tcellshim.Wake(h.screen, JobBlockerNextPayload{gen: gen})
 	})
 }
 

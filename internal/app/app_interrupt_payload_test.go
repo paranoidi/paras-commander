@@ -10,6 +10,8 @@ import (
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	metactrl "github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -26,7 +28,7 @@ func TestHandleInterruptPayloadAppliesPostedBookmarkLoad(t *testing.T) {
 		Purpose: dialog.PathPickerPurposeNavigate,
 	}
 	payload := bookmarkIOLoadPayload([]dialog.PathPickerItem{{Name: "harbor", Path: harbor}})
-	if err := screen.PostEvent(tcell.NewEventInterrupt(payload)); err != nil {
+	if err := tcellshim.Wake(screen, payload); err != nil {
 		t.Fatalf("PostEvent: %v", err)
 	}
 
@@ -52,7 +54,7 @@ func TestHandleInterruptPayloadConsumesMetaRenderFlush(t *testing.T) {
 	// A pending cell keeps the flush on the paced timer rather than firing at once.
 	app.model.MetaResults[ui.PrimaryPanel] = []ui.MetaColumnState{{EntryName: "heron", PendingCount: 1}}
 	app.metaCtrl.HandleWake(metactrl.WakePayload{EntryName: "heron"})
-	if err := screen.PostEvent(tcell.NewEventInterrupt(metactrl.RenderFlushPayload{})); err != nil {
+	if err := tcellshim.Wake(screen, metactrl.RenderFlushPayload{}); err != nil {
 		t.Fatalf("PostEvent: %v", err)
 	}
 
@@ -62,8 +64,8 @@ func TestHandleInterruptPayloadConsumesMetaRenderFlush(t *testing.T) {
 	// call, AfterFunc still posts a second RenderFlushPayload after the interval.
 	deadline := time.Now().Add(config.MetaLayoutInterval + 40*time.Millisecond)
 	for time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			ev := screen.PollEvent()
+		for tcelltest.Pending(screen) {
+			ev := tcelltest.Poll(screen)
 			ie, ok := ev.(*tcell.EventInterrupt)
 			if !ok {
 				continue
@@ -86,7 +88,7 @@ func bookmarkIOLoadPayload(items []dialog.PathPickerItem) dialogctrl.BookmarkIOP
 }
 
 func drainPendingEvents(screen tcell.Screen) {
-	for screen.HasPendingEvent() {
-		_ = screen.PollEvent()
+	for tcelltest.Pending(screen) {
+		_ = tcelltest.Poll(screen)
 	}
 }

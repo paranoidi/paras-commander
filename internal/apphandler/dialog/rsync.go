@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/jobbridge"
 	"github.com/paranoidi/paras-commander/internal/jobs"
@@ -14,6 +13,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/rsync"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -212,7 +212,7 @@ func (h *Handler) ExecuteRsync() {
 
 func (h *Handler) postRsyncDryRun(p RsyncDryRunPayload) {
 	if h.screen != nil {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(p))
+		_ = tcellshim.Wake(h.screen, p)
 	}
 }
 

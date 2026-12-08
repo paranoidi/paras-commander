@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -66,7 +66,7 @@ func (a *App) openFilesExternally(paths []string) {
 	screen := a.screen
 	go func() {
 		res := openFilesResultPayload{count: len(hosts), err: launchSharedApp(hosts)}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(res))
+		_ = tcellshim.Wake(screen, res)
 	}()
 }
 

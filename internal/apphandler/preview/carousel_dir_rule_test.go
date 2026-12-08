@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
 
 // A directory under the carousel cursor that a [[preview.commands]] rule matches opens the child
@@ -50,7 +51,7 @@ func TestCarouselDirRuleOpensAndDeclines(t *testing.T) {
 
 	var payload DirRuleDeclinedPayload
 	for {
-		interrupt, ok := h.screen.PollEvent().(*tcell.EventInterrupt)
+		interrupt, ok := tcelltest.Poll(h.screen).(*tcell.EventInterrupt)
 		if !ok {
 			continue
 		}

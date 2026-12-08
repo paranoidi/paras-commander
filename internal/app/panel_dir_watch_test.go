@@ -16,6 +16,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -42,8 +43,8 @@ func pumpWakes(t *testing.T, app *App, screen tcell.Screen, wakes *int, cond fun
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		for screen.HasPendingEvent() {
-			if ie, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ie, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				if _, isWake := ie.Data().(dirWatchWakePayload); isWake {
 					*wakes++
 				}

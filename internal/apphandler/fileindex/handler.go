@@ -23,6 +23,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -234,7 +235,7 @@ func (h *Handler) post(payload any) {
 	if h.screen == nil {
 		return
 	}
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(payload))
+	_ = tcellshim.Wake(h.screen, payload)
 }
 
 const messageTitle = "fileindex"

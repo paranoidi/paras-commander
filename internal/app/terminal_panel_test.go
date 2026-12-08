@@ -16,6 +16,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/subshell"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"golang.org/x/sys/unix"
 )
@@ -338,10 +340,10 @@ func TestPostTerminalWakeClearsPendingWhenPostEventFails(t *testing.T) {
 	if !app.terminalWakePending.Load() {
 		t.Fatal("successful PostEvent should leave pending set until handleTerminalWake")
 	}
-	if !inner.HasPendingEvent() {
+	if !tcelltest.Pending(inner) {
 		t.Fatal("second post should queue a terminal wake")
 	}
-	ev := inner.PollEvent()
+	ev := tcelltest.Poll(inner)
 	interrupt, ok := ev.(*tcell.EventInterrupt)
 	if !ok {
 		t.Fatalf("queued event is %T, want *tcell.EventInterrupt", ev)
@@ -372,7 +374,7 @@ func startAppWakePump(t *testing.T, app *App, screen tcell.Screen) func() {
 	go func() {
 		defer close(done)
 		for {
-			ev := screen.PollEvent()
+			ev := tcelltest.Poll(screen)
 			select {
 			case <-stop:
 				return
@@ -388,7 +390,7 @@ func startAppWakePump(t *testing.T, app *App, screen tcell.Screen) func() {
 	stopPump := func() {
 		once.Do(func() {
 			close(stop)
-			_ = screen.PostEvent(tcell.NewEventInterrupt(nil))
+			_ = tcellshim.Wake(screen, nil)
 			<-done
 		})
 	}

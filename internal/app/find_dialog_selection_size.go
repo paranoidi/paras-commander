@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/diskusage"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // reconcileFindDialogSelectionSizeScans enqueues disk-usage walks for marked directories
@@ -56,7 +56,7 @@ func (a *App) reconcileFindDialogSelectionSizeScans() {
 			a.disk.engine, a.config.DiskUsage.DescendIntoMountPoints, a.disk.ignore,
 		)
 	}, func(need []string) {
-		_ = screen.PostEvent(tcell.NewEventInterrupt(findDialogSelectionScanNeedPayload{Need: need, Gen: gen}))
+		_ = tcellshim.Wake(screen, findDialogSelectionScanNeedPayload{Need: need, Gen: gen})
 	})
 }
 

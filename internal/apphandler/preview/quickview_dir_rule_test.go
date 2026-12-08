@@ -7,6 +7,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -36,7 +37,7 @@ func TestQuickViewDirRuleDeclineFallsBackToOverlay(t *testing.T) {
 	req := h.previewRequest(dirPath, 80, 20, dirPath, false, nil, previewTargetInactive, true)
 	h.runDirPreviewRules(context.Background(), req, previewTargetInactive, gen)
 
-	ev := h.screen.PollEvent()
+	ev := tcelltest.Poll(h.screen)
 	interrupt, ok := ev.(*tcell.EventInterrupt)
 	if !ok {
 		t.Fatalf("event = %T, want *tcell.EventInterrupt", ev)

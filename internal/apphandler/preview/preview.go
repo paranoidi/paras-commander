@@ -18,6 +18,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
@@ -764,7 +765,7 @@ func (h *Handler) quickViewFollowDirectory() {
 func (h *Handler) armQuickViewSlowIndicator(path string) {
 	h.model.QuickViewSlowPath = ""
 	h.quickViewSlow.Arm(panel.LoadingIndicatorDelay, func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(QuickViewSlowPayload{Path: path}))
+		_ = tcellshim.Wake(h.screen, QuickViewSlowPayload{Path: path})
 	})
 }
 
@@ -847,7 +848,7 @@ func (h *Handler) runDirPreviewRules(ctx context.Context, req previewrun.Request
 	if gen != genPtr.Load() {
 		return
 	}
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(DirRuleDeclinedPayload{gen: gen, target: target, path: req.Path}))
+	_ = tcellshim.Wake(h.screen, DirRuleDeclinedPayload{gen: gen, target: target, path: req.Path})
 }
 
 // ApplyDirRuleDeclined falls back to the built-in directory listing after every
@@ -1177,7 +1178,7 @@ func (h *Handler) quickViewDebounceDelay() time.Duration {
 func (h *Handler) scheduleQuickViewDebounceTimer(gen uint64) {
 	delay := h.quickViewDebounceDelay()
 	h.quickViewDebounce.Arm(delay, func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(QuickViewFlushPayload{gen: gen}))
+		_ = tcellshim.Wake(h.screen, QuickViewFlushPayload{gen: gen})
 	})
 }
 

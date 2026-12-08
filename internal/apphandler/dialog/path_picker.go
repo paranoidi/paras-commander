@@ -14,6 +14,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -521,11 +522,11 @@ func (h *Handler) ArmPathPickerValidateTimer() {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(PathPickerValidatePayload{
+		_ = tcellshim.Wake(screen, PathPickerValidatePayload{
 			Gen:     seq,
 			Query:   query,
 			Invalid: invalid,
-		}))
+		})
 	})
 }
 
@@ -652,12 +653,12 @@ func (h *Handler) armTransferDestValidate(query string, flatten bool) {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(TransferDestValidatePayload{
+		_ = tcellshim.Wake(screen, TransferDestValidatePayload{
 			Gen:     seq,
 			Query:   query,
 			Invalid: invalid,
 			Flatten: flatten,
-		}))
+		})
 	})
 }
 

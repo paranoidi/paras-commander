@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/ops"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -46,13 +47,13 @@ func (a *App) promptElevate(ctx context.Context, req ops.PermissionRequest) ops.
 	a.elevate.mu.Lock()
 	a.elevate.wait = &elevateWait{id: id, reply: reply}
 	a.elevate.mu.Unlock()
-	_ = a.screen.PostEvent(tcell.NewEventInterrupt(elevateOpenPayload{req: req}))
+	_ = tcellshim.Wake(a.screen, elevateOpenPayload{req: req})
 	select {
 	case ans := <-reply:
 		return ans
 	case <-ctx.Done():
 		if a.takeElevateWait(id) != nil {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(elevateOpenPayload{dismiss: true}))
+			_ = tcellshim.Wake(a.screen, elevateOpenPayload{dismiss: true})
 		}
 		select {
 		case ans := <-reply:

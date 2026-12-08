@@ -4,11 +4,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/sched"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // carouselPaintDeferMaxMS bounds how long a repaint may be held back waiting for the carousel
@@ -43,7 +43,7 @@ func (a *App) armCarouselPaintDeferTimer(panelID int) {
 	d.epoch++
 	epoch := d.epoch
 	d.deadline.Arm(carouselPaintDeferMaxMS*time.Millisecond, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(carouselPaintReleasePayload{panelID: panelID, epoch: epoch}))
+		_ = tcellshim.Wake(a.screen, carouselPaintReleasePayload{panelID: panelID, epoch: epoch})
 	})
 }
 

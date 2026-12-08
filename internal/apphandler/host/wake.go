@@ -4,6 +4,8 @@ import (
 	"sync/atomic"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Superseder is an interrupt payload that makes an earlier one with the same key worthless (a
@@ -24,7 +26,7 @@ func (w *WakeCoalescer) Post(screen tcell.Screen, payload any) {
 	if w.pending.Swap(true) {
 		return
 	}
-	_ = screen.PostEvent(tcell.NewEventInterrupt(payload))
+	_ = tcellshim.Wake(screen, payload)
 }
 
 // Take reports whether a wake was pending and clears the flag (call from the event loop).

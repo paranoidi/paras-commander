@@ -1162,13 +1162,13 @@ func (h *Handler) armJobsWakeThrottled() {
 		h.wakeMu.Lock()
 		h.wakeTimer = nil
 		h.wakeMu.Unlock()
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(WakePayload{}))
+		_ = tcellshim.Wake(h.screen, WakePayload{})
 	})
 }
 
 func (h *Handler) postJobsWakeImmediate() {
 	h.stopJobsWakeTimer()
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(WakePayload{}))
+	_ = tcellshim.Wake(h.screen, WakePayload{})
 }
 
 func (h *Handler) stopJobsWakeTimer() {

@@ -3,9 +3,8 @@ package app
 import (
 	"time"
 
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -22,7 +21,7 @@ func (a *App) armDirLoadingIndicatorTimer(panelID int) {
 	inst.dirLoadIndicatorEpoch++
 	epoch := inst.dirLoadIndicatorEpoch
 	inst.dirLoadIndicatorTimer = time.AfterFunc(panel.LoadingIndicatorDelay, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(dirLoadingIndicatorPayload{PanelID: panelID, Epoch: epoch}))
+		_ = tcellshim.Wake(a.screen, dirLoadingIndicatorPayload{PanelID: panelID, Epoch: epoch})
 	})
 }
 

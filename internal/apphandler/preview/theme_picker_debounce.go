@@ -1,7 +1,7 @@
 package preview
 
 import (
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func (h *Handler) clearPreviewStylePickerDebounce() {
@@ -11,7 +11,7 @@ func (h *Handler) clearPreviewStylePickerDebounce() {
 
 func (h *Handler) schedulePreviewStylePickerDebounceTimer(gen uint64) {
 	h.previewStylePickerDebounce.Arm(h.debounceDelay(true), func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(StylePickerFlushPayload{gen: gen}))
+		_ = tcellshim.Wake(h.screen, StylePickerFlushPayload{gen: gen})
 	})
 }
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/filenameenc"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/jobbridge"
@@ -15,6 +14,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -906,10 +906,10 @@ func (h *Handler) startAttrOp(title, successMsg string, exec func(ctx context.Co
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpAttr, Err: err,
 			attr: attrOpApply{title: title, successMsg: successMsg},
-		}))
+		})
 	}()
 }
 

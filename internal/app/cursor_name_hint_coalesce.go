@@ -3,7 +3,7 @@ package app
 import (
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -23,7 +23,7 @@ func (a *App) armCursorNameHintNavCoalesceAfterListNav() {
 	}
 	delay := time.Duration(a.config.UI.KeyRepeatDebounceMS) * time.Millisecond
 	a.cursorNameHintNav.Arm(delay, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(cursorNameHintFlushPayload{}))
+		_ = tcellshim.Wake(a.screen, cursorNameHintFlushPayload{})
 	})
 }
 

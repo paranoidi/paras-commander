@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -56,9 +57,9 @@ func (a *App) openHistoryDialog(panelID int) {
 	go func() {
 		zox, installed := zoxide.List()
 		missing := dialogctrl.PathsMissing("", "", append(candidates, zox...))
-		_ = screen.PostEvent(tcell.NewEventInterrupt(historyOpenPayload{
+		_ = tcellshim.Wake(screen, historyOpenPayload{
 			Gen: gen, Zoxide: zox, Installed: installed, Missing: missing,
-		}))
+		})
 	}()
 }
 

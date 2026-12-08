@@ -19,6 +19,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
@@ -92,7 +93,7 @@ type HashedPayload struct{ Root string }
 
 func (h *Handler) post(payload any) {
 	if h.screen != nil {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(payload))
+		_ = tcellshim.Wake(h.screen, payload)
 	}
 }
 

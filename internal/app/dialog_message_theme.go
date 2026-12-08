@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/filterlist"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/textutil"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -166,7 +167,7 @@ func (a *App) armThemeDialogPreview() {
 		return
 	}
 	a.themePreviewDebounce.Arm(time.Duration(ms)*time.Millisecond, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(themePreviewFlushPayload{}))
+		_ = tcellshim.Wake(a.screen, themePreviewFlushPayload{})
 	})
 }
 

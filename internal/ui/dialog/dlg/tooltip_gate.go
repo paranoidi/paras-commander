@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // TooltipWakePayload is the EventInterrupt payload that asks the app for a plain redraw once a
@@ -74,5 +76,5 @@ func (g *tooltipGate) stopLocked() {
 
 // wakeScreen posts the redraw request that the gate's timer fires.
 func wakeScreen(screen tcell.Screen) func() {
-	return func() { _ = screen.PostEvent(tcell.NewEventInterrupt(TooltipWakePayload{})) }
+	return func() { _ = tcellshim.Wake(screen, TooltipWakePayload{}) }
 }

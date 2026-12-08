@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -61,8 +62,8 @@ func (rh *resolveHarness) payload(t *testing.T) SelectionResolvePayload {
 	close(rh.release)
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if rh.screen.HasPendingEvent() {
-			if ie, ok := rh.screen.PollEvent().(*tcell.EventInterrupt); ok {
+		if tcelltest.Pending(rh.screen) {
+			if ie, ok := tcelltest.Poll(rh.screen).(*tcell.EventInterrupt); ok {
 				if p, ok := ie.Data().(SelectionResolvePayload); ok {
 					return p
 				}

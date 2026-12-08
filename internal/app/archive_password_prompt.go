@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -52,13 +53,13 @@ func (a *App) promptArchivePassword(ctx context.Context, archivePath string, ret
 	a.archivePw.mu.Lock()
 	a.archivePw.wait = &archivePasswordWait{id: id, reply: reply}
 	a.archivePw.mu.Unlock()
-	_ = a.screen.PostEvent(tcell.NewEventInterrupt(archivePasswordOpenPayload{path: archivePath, retry: retry}))
+	_ = tcellshim.Wake(a.screen, archivePasswordOpenPayload{path: archivePath, retry: retry})
 	select {
 	case ans := <-reply:
 		return ans.password, ans.ok
 	case <-ctx.Done():
 		if a.takeArchivePasswordWait(id) != nil {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(archivePasswordOpenPayload{dismiss: true}))
+			_ = tcellshim.Wake(a.screen, archivePasswordOpenPayload{dismiss: true})
 		}
 		select {
 		case ans := <-reply:

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -54,7 +54,7 @@ func (a *App) runThroughputChartTicker(columnDur time.Duration, stop <-chan stru
 				}
 			}
 		post:
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(throughputChartTickPayload{}))
+			_ = tcellshim.Wake(a.screen, throughputChartTickPayload{})
 		}
 	}
 }

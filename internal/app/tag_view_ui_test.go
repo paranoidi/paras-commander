@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -141,7 +142,7 @@ func TestBrowseByTagsNeedsATagAndWarnsWhenNothingMatches(t *testing.T) {
 func TestBrowseByTagsOpensThoughTheEventQueueIsFull(t *testing.T) {
 	a, screen := tagViewApp(t)
 	raw := screen.(losslessSim).Screen
-	for raw.PostEvent(tcell.NewEventInterrupt(nil)) == nil {
+	for tcellshim.Wake(raw, nil) == nil {
 	}
 	a.dispatch(keymap.ActionFileIndexBrowseTags)
 	time.Sleep(100 * time.Millisecond) // the names load and post into the full queue

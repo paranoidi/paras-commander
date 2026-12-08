@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -22,8 +23,8 @@ func waitForSelectionSizeScanFP(t *testing.T, app *App, panelID int) {
 	screen := app.screen
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}
@@ -93,8 +94,8 @@ func TestReconcileSelectionSizeScansRemovesVanishedOffListingSelections(t *testi
 	screen := app.screen
 	deadline := time.Now().Add(2 * time.Second)
 	for app.model.Primary.SelectedPaths[gone] && time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}

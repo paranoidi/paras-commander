@@ -4,12 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/foldercolor"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -26,7 +25,7 @@ func (a *App) runFolderColorRefresh(stop <-chan struct{}) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go a.folderColors.WatchIconTheme(ctx, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(folderColorsPayload{}))
+		_ = tcellshim.Wake(a.screen, folderColorsPayload{})
 	})
 	ticker := time.NewTicker(config.FolderColorRefreshInterval)
 	defer ticker.Stop()
@@ -36,7 +35,7 @@ func (a *App) runFolderColorRefresh(stop <-chan struct{}) {
 			return
 		case <-ticker.C:
 			if a.folderColors.Refresh() {
-				_ = a.screen.PostEvent(tcell.NewEventInterrupt(folderColorsPayload{}))
+				_ = tcellshim.Wake(a.screen, folderColorsPayload{})
 			}
 		}
 	}
@@ -103,5 +102,5 @@ func (a *App) applyFolderColor(dirs []string, c *foldercolor.Choice) {
 // reloadFolderColors re-reads the snapshot and wakes the main loop to repaint (err: a failed Apply).
 func (a *App) reloadFolderColors(err error) {
 	a.folderColors.Reload()
-	_ = a.screen.PostEvent(tcell.NewEventInterrupt(folderColorsPayload{err: err}))
+	_ = tcellshim.Wake(a.screen, folderColorsPayload{err: err})
 }

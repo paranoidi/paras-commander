@@ -54,11 +54,11 @@ func drainGroupCountPayloads(screen tcell.Screen, timeout time.Duration) []Group
 	var out []GroupCountPayload
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if !screen.HasPendingEvent() {
+		if !tcelltest.Pending(screen) {
 			time.Sleep(5 * time.Millisecond)
 			continue
 		}
-		ev := screen.PollEvent()
+		ev := tcelltest.Poll(screen)
 		if ie, ok := ev.(*tcell.EventInterrupt); ok {
 			if p, ok := ie.Data().(GroupCountPayload); ok {
 				out = append(out, p)

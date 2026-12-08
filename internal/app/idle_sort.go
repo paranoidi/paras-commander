@@ -3,10 +3,9 @@ package app
 import (
 	"time"
 
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -62,7 +61,7 @@ func (a *App) idleSortArm(s idleSortSpec, panelID int) {
 	// the event loop reads/writes ps.timer, and a Stop() on an already-fired timer is a
 	// harmless no-op. The epoch check in idleSortApplyPayload discards stale payloads instead.
 	ps.timer = time.AfterFunc(delay, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(idleSortPayload{Kind: kind, PanelID: pid, Epoch: epochSnap}))
+		_ = tcellshim.Wake(a.screen, idleSortPayload{Kind: kind, PanelID: pid, Epoch: epochSnap})
 	})
 }
 

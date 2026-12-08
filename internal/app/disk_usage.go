@@ -3,12 +3,11 @@ package app
 import (
 	"time"
 
-	"github.com/gdamore/tcell/v2"
-
 	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -369,7 +368,7 @@ func (a *App) armSpinnerRedrawTimer() {
 		return
 	}
 	a.spinnerRedrawTimer.Arm(menuBarSpinnerTick, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(spinnerTickPayload{}))
+		_ = tcellshim.Wake(a.screen, spinnerTickPayload{})
 	})
 }
 
@@ -386,7 +385,7 @@ func (a *App) scheduleDiskUsageRedrawDebounced() {
 		if a.disk.engine == nil {
 			return
 		}
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(diskUsageRedrawPayload{}))
+		_ = tcellshim.Wake(a.screen, diskUsageRedrawPayload{})
 	})
 }
 

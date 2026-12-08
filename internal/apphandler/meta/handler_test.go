@@ -350,8 +350,8 @@ func TestScheduleRenderFlush_burstWakesCoalesceWithoutRace(t *testing.T) {
 	time.Sleep(25 * time.Millisecond)
 
 	flushes := 0
-	for screen.HasPendingEvent() {
-		ev := screen.PollEvent()
+	for tcelltest.Pending(screen) {
+		ev := tcelltest.Poll(screen)
 		ie, ok := ev.(*tcell.EventInterrupt)
 		if !ok {
 			continue

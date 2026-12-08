@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // PathsMissingPayload wakes PollEvent with the result of a background missing-path scan
@@ -28,7 +30,7 @@ func StartPathsMissingScan(screen tcell.Screen, target string, gen uint64, panel
 	}
 	go func() {
 		missing := PathsMissing(panelPath, home, paths)
-		_ = screen.PostEvent(tcell.NewEventInterrupt(PathsMissingPayload{Target: target, Gen: gen, Missing: missing}))
+		_ = tcellshim.Wake(screen, PathsMissingPayload{Target: target, Gen: gen, Missing: missing})
 	}()
 }
 

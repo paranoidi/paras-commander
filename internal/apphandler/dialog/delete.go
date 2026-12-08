@@ -4,10 +4,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -145,7 +145,7 @@ func (h *Handler) ReconcileDeleteDialogScans() {
 			prunedCopy, byPath, listingDev, listingDevValid,
 			engine, deleteDialogDescendIntoMountPoints, ignore,
 		)
-		_ = screen.PostEvent(tcell.NewEventInterrupt(DeleteDialogScanNeedPayload{Need: need, Gen: gen, Path: path}))
+		_ = tcellshim.Wake(screen, DeleteDialogScanNeedPayload{Need: need, Gen: gen, Path: path})
 	})
 }
 

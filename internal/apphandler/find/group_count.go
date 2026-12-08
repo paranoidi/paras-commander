@@ -7,7 +7,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -137,7 +137,7 @@ func (h *Handler) StartGroupCount(req GroupSelectRequest, marked bool) {
 		if !ok {
 			return
 		}
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(GroupCountPayload{Gen: gen, Counts: counts, Watermark: covered}))
+		_ = tcellshim.Wake(h.screen, GroupCountPayload{Gen: gen, Counts: counts, Watermark: covered})
 	})
 }
 

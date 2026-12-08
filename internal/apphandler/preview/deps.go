@@ -16,6 +16,7 @@ import (
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
 	"github.com/paranoidi/paras-commander/internal/preview/prefetch"
 	"github.com/paranoidi/paras-commander/internal/sched"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
@@ -207,7 +208,7 @@ type RenderWakePayload struct{}
 
 // postRenderWake posts a RenderWakePayload.
 func (h *Handler) postRenderWake() {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(RenderWakePayload{}))
+	_ = tcellshim.Wake(h.screen, RenderWakePayload{})
 }
 
 // PreviewClampPayload asks the main goroutine to clamp a preview's scroll to its content and
@@ -220,11 +221,11 @@ type PreviewClampPayload struct {
 }
 
 func (h *Handler) postPreviewClamp(target previewTarget) {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(PreviewClampPayload{target: target}))
+	_ = tcellshim.Wake(h.screen, PreviewClampPayload{target: target})
 }
 
 func (h *Handler) postPreviewPartialClamp(target previewTarget) {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(PreviewClampPayload{target: target, partial: true}))
+	_ = tcellshim.Wake(h.screen, PreviewClampPayload{target: target, partial: true})
 }
 
 // ApplyPreviewClamp handles PreviewClampPayload on the main goroutine.

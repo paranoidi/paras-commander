@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -742,7 +743,7 @@ func (a *App) armPanelSyncFollowNavCoalesceAfterListNav() {
 	}
 	delay := time.Duration(a.config.UI.KeyRepeatDebounceMS) * time.Millisecond
 	a.syncFollowNav.Arm(delay, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(syncFollowNavFlushPayload{}))
+		_ = tcellshim.Wake(a.screen, syncFollowNavFlushPayload{})
 	})
 }
 

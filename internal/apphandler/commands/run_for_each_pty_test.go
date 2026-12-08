@@ -15,6 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pools"
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -345,12 +346,12 @@ func startWakePump(t *testing.T, h *Handler, screen tcell.Screen) func() {
 	stopPump := func() {
 		once.Do(func() {
 			close(stop)
-			_ = screen.PostEvent(tcell.NewEventInterrupt(nil))
+			_ = tcellshim.Wake(screen, nil)
 		})
 	}
 	go func() {
 		for {
-			ev := screen.PollEvent()
+			ev := tcelltest.Poll(screen)
 			select {
 			case <-stop:
 				return
@@ -466,7 +467,7 @@ func TestMeasureTerminalPanelDims(t *testing.T) {
 			t.Fatal("canceled ctx must report no measurement")
 		}
 		// The wake is still queued; applying it late must not block on the abandoned channel.
-		ev, ok := h.screen.PollEvent().(*tcell.EventInterrupt)
+		ev, ok := tcelltest.Poll(h.screen).(*tcell.EventInterrupt)
 		if !ok {
 			t.Fatal("expected the queued wake interrupt")
 		}

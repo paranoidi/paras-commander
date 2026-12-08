@@ -8,6 +8,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -22,7 +24,7 @@ func navDeferApp(t *testing.T, runLoop bool) (*App, tcell.Screen) {
 	screen := newScreen(t, 80, 20)
 	app := newApp(t, screen, dir)
 	app.render()
-	if err := screen.PostEvent(tcell.NewEventInterrupt(nil)); err != nil {
+	if err := tcellshim.Wake(screen, nil); err != nil {
 		t.Fatalf("PostEvent: %v", err)
 	}
 	app.runLoopActive = runLoop
@@ -50,7 +52,7 @@ func TestJobsViewScrollPaintDeferredWhenEventsQueued(t *testing.T) {
 	if app.navPaintDeferred {
 		t.Fatal("flush left the paint deferred")
 	}
-	if err := screen.PostEvent(tcell.NewEventInterrupt(nil)); err != nil {
+	if err := tcellshim.Wake(screen, nil); err != nil {
 		t.Fatalf("PostEvent: %v", err)
 	}
 	app.lastNavPaintAt = time.Now()
@@ -100,7 +102,7 @@ func TestFlushDeferredNavPaintWaitsForQueueThenPaints(t *testing.T) {
 	if !app.navPaintDeferred {
 		t.Fatal("flush with events queued and a fresh frame painted, want it held")
 	}
-	screen.PollEvent() // drain the queued event
+	tcelltest.Poll(screen) // drain the queued event
 	app.flushDeferredNavPaint()
 	if app.navPaintDeferred {
 		t.Fatal("navPaintDeferred = true after flush with a drained queue")
@@ -199,7 +201,7 @@ func TestMouseRowHoverUsesPartialPaint(t *testing.T) {
 
 func TestMouseRowHoverDeferredWhenEventsQueued(t *testing.T) {
 	app, screen := hoverDeferApp(t, true)
-	if err := screen.PostEvent(tcell.NewEventInterrupt(nil)); err != nil {
+	if err := tcellshim.Wake(screen, nil); err != nil {
 		t.Fatalf("PostEvent: %v", err)
 	}
 	before := ui.HashScreenLogical(screen)

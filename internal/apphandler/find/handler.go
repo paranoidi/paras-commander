@@ -405,7 +405,7 @@ func (h *Handler) scheduleFindRank(ms int) {
 			h.rankTimer = nil
 			h.debouncePending = true
 			h.rankMu.Unlock()
-			_ = h.screen.PostEvent(tcell.NewEventInterrupt(DebounceRankWakePayload{}))
+			_ = tcellshim.Wake(h.screen, DebounceRankWakePayload{})
 		})
 		h.rankMu.Unlock()
 		return
@@ -437,7 +437,7 @@ func (h *Handler) scheduleFindRank(ms int) {
 			h.rankTimer = nil
 			h.throttleWakePending = true
 			h.rankMu.Unlock()
-			_ = h.screen.PostEvent(tcell.NewEventInterrupt(ThrottleRankWakePayload{}))
+			_ = tcellshim.Wake(h.screen, ThrottleRankWakePayload{})
 		})
 	}
 	h.rankMu.Unlock()
@@ -509,7 +509,7 @@ func (h *Handler) armFindNavIdleTimer() {
 	epochSnap := h.findNavEpoch
 	delay := time.Duration(idleMS) * time.Millisecond
 	h.findNavTimer = time.AfterFunc(delay, func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(FindNavIdlePayload{Epoch: epochSnap}))
+		_ = tcellshim.Wake(h.screen, FindNavIdlePayload{Epoch: epochSnap})
 	})
 }
 
@@ -666,7 +666,7 @@ func (h *Handler) scheduleFindMarkedFileSizes(st *dialog.FindDialogState) {
 		}
 		h.sizeMu.Unlock()
 		if h.screen != nil {
-			_ = h.screen.PostEvent(tcell.NewEventInterrupt(RankWakePayload{}))
+			_ = tcellshim.Wake(h.screen, RankWakePayload{})
 		}
 	}()
 }

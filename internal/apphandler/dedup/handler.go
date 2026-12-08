@@ -30,6 +30,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/sched"
 	"github.com/paranoidi/paras-commander/internal/selstrip"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -728,7 +729,7 @@ func (h *Handler) ArmNavHold() {
 	}
 	h.navRepeat = h.nav.Held()
 	h.nav.Arm(time.Duration(ms)*time.Millisecond, func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(NavFlushPayload{}))
+		_ = tcellshim.Wake(h.screen, NavFlushPayload{})
 	})
 }
 

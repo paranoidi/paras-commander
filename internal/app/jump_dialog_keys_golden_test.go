@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -22,8 +23,8 @@ func settleJump(t *testing.T, app *App) {
 	screen := app.screen
 	deadline := time.Now().Add(raceSlowdown * 3 * time.Second)
 	for time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 				app.reconcileAfterEvent()
 			}

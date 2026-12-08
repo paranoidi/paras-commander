@@ -25,7 +25,7 @@ func TestProgressWakeIsThrottledNotDebounced(t *testing.T) {
 	var wakes atomic.Int32
 	go func() {
 		for {
-			ev := screen.PollEvent()
+			ev := tcelltest.Poll(screen)
 			if ev == nil {
 				return
 			}

@@ -6,6 +6,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -81,7 +82,7 @@ func (h *Handler) scheduleCarouselPreviewDebounceTimer(gen uint64) {
 	}
 	delay := h.debounceDelay(heavy)
 	h.carouselPreviewDebounce.Arm(delay, func() {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(CarouselPreviewFlushPayload{gen: gen}))
+		_ = tcellshim.Wake(h.screen, CarouselPreviewFlushPayload{gen: gen})
 	})
 }
 

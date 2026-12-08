@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -169,11 +171,11 @@ func saturateSimulationEventQueue(t *testing.T, screen tcell.Screen) {
 	t.Helper()
 	raw := screen.(losslessSim).Screen
 	for i := 0; i < 10; i++ {
-		if err := raw.PostEvent(tcell.NewEventInterrupt(struct{ n int }{n: i})); err != nil {
+		if err := tcellshim.Wake(raw, struct{ n int }{n: i}); err != nil {
 			t.Fatalf("saturating PostEvent(%d): %v", i, err)
 		}
 	}
-	if err := raw.PostEvent(tcell.NewEventInterrupt(struct{}{})); err != tcell.ErrEventQFull {
+	if err := tcellshim.Wake(raw, struct{}{}); err != tcell.ErrEventQFull {
 		t.Fatalf("queue should be full, PostEvent = %v, want ErrEventQFull", err)
 	}
 }
@@ -197,8 +199,8 @@ func awaitOverflowed(t *testing.T, screen tcell.Screen) {
 }
 
 func drainScreenInterrupts(app *App, screen tcell.Screen) {
-	for screen.HasPendingEvent() {
-		ev := screen.PollEvent()
+	for tcelltest.Pending(screen) {
+		ev := tcelltest.Poll(screen)
 		if ie, ok := ev.(*tcell.EventInterrupt); ok {
 			app.handleInterruptPayload(ie.Data())
 		}
@@ -603,11 +605,11 @@ func TestUnchangedRefreshSkipsRepaint(t *testing.T) {
 	}
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if !screen.HasPendingEvent() {
+		if !tcelltest.Pending(screen) {
 			time.Sleep(time.Millisecond)
 			continue
 		}
-		ie, ok := screen.PollEvent().(*tcell.EventInterrupt)
+		ie, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt)
 		if !ok {
 			continue
 		}

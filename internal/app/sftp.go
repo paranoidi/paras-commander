@@ -10,6 +10,7 @@ import (
 	sftpb "github.com/paranoidi/paras-commander/internal/fsbackend/sftp"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/sshconfig"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -149,12 +150,12 @@ func (a *App) startSFTPConnect(panelID int, loc pathloc.Path) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(a.config.SFTP.DialTimeoutSecs)*time.Second)
 		defer cancel()
 		err := touch(ctx, loc)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(sftpConnectPayload{
+		_ = tcellshim.Wake(a.screen, sftpConnectPayload{
 			panelID: panelID,
 			uri:     loc.String(),
 			err:     err,
 			gen:     gen,
-		}))
+		})
 	}()
 }
 
@@ -193,15 +194,15 @@ func (a *App) promptSFTPHostKey(ctx context.Context, p sftpb.HostKeyPrompt) (sft
 	}
 	a.sftp.hostKeyWait = &sftpHostKeyWait{id: id, prompt: p, reply: reply}
 	a.sftp.mu.Unlock()
-	_ = a.screen.PostEvent(tcell.NewEventInterrupt(sftpHostKeyOpenPayload{prompt: p}))
+	_ = tcellshim.Wake(a.screen, sftpHostKeyOpenPayload{prompt: p})
 	select {
 	case r := <-reply:
 		return r.decision, r.err
 	case <-ctx.Done():
 		if a.takeHostKeyWait(id) != nil {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(sftpHostKeyOpenPayload{
+			_ = tcellshim.Wake(a.screen, sftpHostKeyOpenPayload{
 				prompt: sftpb.HostKeyPrompt{Host: sftpPromptDismissSentinel},
-			}))
+			})
 		}
 		select {
 		case r := <-reply:
@@ -230,15 +231,15 @@ func (a *App) promptSFTPPassword(ctx context.Context, p sftpb.PasswordPrompt) (s
 	}
 	a.sftp.passwordWait = &sftpPasswordWait{id: id, prompt: p, reply: reply}
 	a.sftp.mu.Unlock()
-	_ = a.screen.PostEvent(tcell.NewEventInterrupt(sftpPasswordOpenPayload{prompt: p}))
+	_ = tcellshim.Wake(a.screen, sftpPasswordOpenPayload{prompt: p})
 	select {
 	case r := <-reply:
 		return r.password, r.err
 	case <-ctx.Done():
 		if a.takePasswordWait(id) != nil {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(sftpPasswordOpenPayload{
+			_ = tcellshim.Wake(a.screen, sftpPasswordOpenPayload{
 				prompt: sftpb.PasswordPrompt{Host: sftpPromptDismissSentinel},
-			}))
+			})
 		}
 		select {
 		case r := <-reply:

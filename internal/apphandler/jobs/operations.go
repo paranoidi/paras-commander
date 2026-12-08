@@ -349,7 +349,7 @@ func (h *Handler) stopOpsWork() {
 
 // postOpsWake asks the UI loop to repaint (and so RefreshOpsWindow) after background work.
 func (h *Handler) postOpsWake() {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(OpsWakePayload{}))
+	_ = tcellshim.Wake(h.screen, OpsWakePayload{})
 }
 
 // operationsFocused reports whether the Operations pane has focus.

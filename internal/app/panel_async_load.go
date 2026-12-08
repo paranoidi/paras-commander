@@ -14,6 +14,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -66,7 +67,7 @@ func asyncWakes(a *App) *asyncWakeQueues {
 func postGuaranteedWake(screen tcell.Screen, payload any) {
 	// The screen never drops a posted event, so the queue's posted flag cannot get stuck true with
 	// nothing to drain it. See treeChildResultQueue.
-	_ = screen.PostEvent(tcell.NewEventInterrupt(payload))
+	_ = tcellshim.Wake(screen, payload)
 }
 
 // fetchListingForAsyncLoad is panel.FetchListing behind a package-level seam so tests can

@@ -12,6 +12,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/apphandler/find"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -137,8 +138,8 @@ func findKeyOutcome(app *App, _ bool) string {
 	screen := app.screen
 	deadline := time.Now().Add(raceSlowdown * 3 * time.Second)
 	for p.ListingPending && time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 				app.reconcileAfterEvent()
 			}

@@ -3,10 +3,10 @@ package app
 import (
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/fsvol"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -81,13 +81,13 @@ func (a *App) requestVolumeSpaceRefreshAsync(panelID int) {
 		}
 		avail, total, ok := fsvol.VolumeBytes(path)
 		inst.volumeRefreshInFlight.Store(false)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(volumeSpaceRefreshPayload{
+		_ = tcellshim.Wake(a.screen, volumeSpaceRefreshPayload{
 			PanelID: panelID,
 			Path:    path,
 			Avail:   avail,
 			Total:   total,
 			OK:      ok,
-		}))
+		})
 	}(panelID, path)
 }
 

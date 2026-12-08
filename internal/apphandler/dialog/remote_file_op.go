@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/archive"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/jobs"
@@ -16,6 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -179,9 +179,9 @@ func (h *Handler) startRemoteMkdir(st mkdirApply) {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpMkdir, Err: err, mkdir: st,
-		}))
+		})
 	}()
 }
 
@@ -211,9 +211,9 @@ func (h *Handler) startRemoteRename(st renameApply, newName, panelPath string) {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpRename, Err: err, rename: st,
-		}))
+		})
 	}()
 }
 
@@ -257,9 +257,9 @@ func (h *Handler) startTransferProbe(st transferProbeApply) {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpTransferProbe, transfer: st,
-		}))
+		})
 	}()
 }
 
@@ -287,9 +287,9 @@ func (h *Handler) startDuplicateProbe(st duplicateProbeApply) {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpDuplicateProbe, dup: st,
-		}))
+		})
 	}()
 }
 
@@ -316,12 +316,12 @@ func (h *Handler) startExtractProbe(sources []string, dest string, asDir bool) {
 		if screen == nil {
 			return
 		}
-		_ = screen.PostEvent(tcell.NewEventInterrupt(RemoteFileOpPayload{
+		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpExtractProbe, Err: err,
 			extract: extractProbeApply{
 				sources: sources, dest: dest, plan: plan, skipped: skipped,
 			},
-		}))
+		})
 	}()
 }
 

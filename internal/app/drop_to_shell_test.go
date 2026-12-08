@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/shell"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 )
 
 func TestDropToShellBlocksRemotePanel(t *testing.T) {
@@ -121,7 +122,7 @@ func TestDropToShellOneShotIgnoresInProcessChdir(t *testing.T) {
 	t.Cleanup(func() { dropToShellRunner = prev })
 
 	app.dropToShell()
-	if screen.HasPendingEvent() {
+	if tcelltest.Pending(screen) {
 		applyNextInterruptEvent(t, app, screen)
 	}
 	if got := filepath.Clean(app.model.Primary.PathString()); got != panelDir {

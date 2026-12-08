@@ -10,6 +10,7 @@ import (
 	metactrl "github.com/paranoidi/paras-commander/internal/apphandler/meta"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fschange"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -19,11 +20,11 @@ func waitForMetaFSWake(t *testing.T, app *App) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		if !app.screen.HasPendingEvent() {
+		if !tcelltest.Pending(app.screen) {
 			time.Sleep(time.Millisecond)
 			continue
 		}
-		if in, ok := app.screen.PollEvent().(*tcell.EventInterrupt); ok {
+		if in, ok := tcelltest.Poll(app.screen).(*tcell.EventInterrupt); ok {
 			if _, ok := in.Data().(metaFSWakePayload); ok {
 				return
 			}
@@ -40,7 +41,7 @@ func TestMetaFSSink_applyDoesNotPostSynchronously(t *testing.T) {
 	for range 3 {
 		sink.Apply([]fschange.Change{{Kind: fschange.Removed, Path: filepath.Join(dir, "harbor.txt")}})
 	}
-	if app.screen.HasPendingEvent() {
+	if tcelltest.Pending(app.screen) {
 		t.Fatalf("Apply posted within the %v window; dialog operations call it from the event loop", config.MetaFSChangeDebounce)
 	}
 	waitForMetaFSWake(t, app)
@@ -83,11 +84,11 @@ func TestRefreshIndexViews_doesNotRerunShellColumns(t *testing.T) {
 	cell := func() string { return app.model.MetaResults[ui.PrimaryPanel][0].Results[harbor] }
 	pump := func(until time.Time, done func() bool) (loads int) {
 		for time.Now().Before(until) && !done() {
-			if !app.screen.HasPendingEvent() {
+			if !tcelltest.Pending(app.screen) {
 				time.Sleep(time.Millisecond)
 				continue
 			}
-			in, ok := app.screen.PollEvent().(*tcell.EventInterrupt)
+			in, ok := tcelltest.Poll(app.screen).(*tcell.EventInterrupt)
 			if !ok {
 				continue
 			}

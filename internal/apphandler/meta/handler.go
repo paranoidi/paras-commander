@@ -11,7 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/cmdmacro"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -20,29 +19,30 @@ import (
 	"github.com/paranoidi/paras-commander/internal/metacmds"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func (h *Handler) postResult(panelID int, entryName, path, value string, gen uint64) {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(WakePayload{
+	_ = tcellshim.Wake(h.screen, WakePayload{
 		PanelID:   panelID,
 		EntryName: entryName,
 		Path:      path,
 		Value:     value,
 		Gen:       gen,
-	}))
+	})
 }
 
 func (h *Handler) postExecFailed(panelID int, gen uint64, exitCode int, stderr, confCmd, expandedCmd string) {
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(ExecFailedPayload{
+	_ = tcellshim.Wake(h.screen, ExecFailedPayload{
 		PanelID:     panelID,
 		Gen:         gen,
 		ExitCode:    exitCode,
 		Stderr:      stderr,
 		ConfCmd:     confCmd,
 		ExpandedCmd: expandedCmd,
-	}))
+	})
 }
 
 // HandleWake applies one async command result (or one provider batch) and schedules a paced repaint.
@@ -212,7 +212,7 @@ func (h *Handler) startAsyncLoad(panelID int, activeNames []string) {
 		if h.screen == nil {
 			return
 		}
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(LoadPayload{
+		_ = tcellshim.Wake(h.screen, LoadPayload{
 			PanelID:     panelID,
 			LoadGen:     loadGen,
 			Path:        cur,
@@ -220,7 +220,7 @@ func (h *Handler) startAsyncLoad(panelID int, activeNames []string) {
 			ActiveNames: names,
 			Warns:       res.Warns,
 			LoadErr:     res.LoadErr,
-		}))
+		})
 	}()
 }
 
@@ -786,7 +786,7 @@ func (h *Handler) armRenderFlush(panelID int, delay time.Duration) {
 		if h.screen == nil {
 			return
 		}
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(RenderFlushPayload{PanelID: panelID}))
+		_ = tcellshim.Wake(h.screen, RenderFlushPayload{PanelID: panelID})
 	})
 }
 
@@ -863,7 +863,7 @@ func (h *Handler) dispatch(ctx context.Context, panelID int, cmdDefs []metacmds.
 				if h.screen == nil {
 					return
 				}
-				_ = h.screen.PostEvent(tcell.NewEventInterrupt(PendingRevealPayload{PanelID: panelID, Gen: gen}))
+				_ = tcellshim.Wake(h.screen, PendingRevealPayload{PanelID: panelID, Gen: gen})
 			})
 		}
 	}
@@ -995,7 +995,7 @@ func (h *Handler) runProvider(ctx context.Context, panelID int, gen uint64, p *m
 		if err != nil {
 			if !reported {
 				reported = true
-				_ = h.screen.PostEvent(tcell.NewEventInterrupt(ExecFailedPayload{PanelID: panelID, Gen: gen, Provider: p.Name, Stderr: err.Error()}))
+				_ = tcellshim.Wake(h.screen, ExecFailedPayload{PanelID: panelID, Gen: gen, Provider: p.Name, Stderr: err.Error()})
 			}
 			vals = nil
 		}
@@ -1003,7 +1003,7 @@ func (h *Handler) runProvider(ctx context.Context, panelID int, gen uint64, p *m
 			batch[e.Path] = vals[e.Path]
 		}
 	}
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(WakePayload{PanelID: panelID, EntryName: p.Name, Values: batch, Gen: gen}))
+	_ = tcellshim.Wake(h.screen, WakePayload{PanelID: panelID, EntryName: p.Name, Values: batch, Gen: gen})
 }
 
 // entryCmd returns the shell command to run for entry e under cmdDef.

@@ -6,12 +6,12 @@ import (
 	"slices"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -68,7 +68,7 @@ func (a *App) runPanelRefreshTicker(interval time.Duration, stop <-chan struct{}
 		case <-stop:
 			return
 		case <-ticker.C:
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(panelRefreshTickPayload{}))
+			_ = tcellshim.Wake(a.screen, panelRefreshTickPayload{})
 		}
 	}
 }
@@ -188,7 +188,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 		}
 		maps.Copy(children, fetched)
 		probes := a.probeListingPath(listingLoc)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(panelRefreshApplyPayload{
+		_ = tcellshim.Wake(a.screen, panelRefreshApplyPayload{
 			PanelID:              panelID,
 			Path:                 listingLoc,
 			Entries:              entries,
@@ -200,7 +200,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 			TreeFetched:          fetched,
 			TreeChanged:          treeChanged,
 			Progress:             opts.indexProgress,
-		}))
+		})
 	}(panelID, snap, path, epoch, baseline)
 	return false
 }

@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/bookmarks"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
@@ -59,7 +59,7 @@ func (h *Handler) postBookmarkIO(p BookmarkIOPayload) {
 	if h.screen == nil {
 		return
 	}
-	_ = h.screen.PostEvent(tcell.NewEventInterrupt(p))
+	_ = tcellshim.Wake(h.screen, p)
 }
 
 // ApplyBookmarkIO applies a background bookmark load/append/remove unless a newer

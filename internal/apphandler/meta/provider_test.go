@@ -30,7 +30,7 @@ func pumpWakes(t *testing.T, screen tcell.Screen, h *Handler, panelID int) (wake
 		if pendingCount(h.model.MetaResults[panelID]) == 0 {
 			return wakes, fails
 		}
-		ev := screen.PollEvent()
+		ev := tcelltest.Poll(screen)
 		if in, ok := ev.(*tcell.EventInterrupt); ok {
 			switch d := in.Data().(type) {
 			case WakePayload:

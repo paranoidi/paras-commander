@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/gitignore"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -96,7 +96,7 @@ func (a *App) gitIndexActive(op gitIndexOp) {
 	panelID := a.focusedPanelID()
 	go func() {
 		err := runGitIndex(root, op, paths)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(gitStageResultPayload{panelID, root, op, len(paths), err}))
+		_ = tcellshim.Wake(a.screen, gitStageResultPayload{panelID, root, op, len(paths), err})
 	}()
 }
 
@@ -122,7 +122,7 @@ func (a *App) gitRemoteActive(verb string) {
 		ctx, cancel := context.WithTimeout(context.Background(), gitRemoteTimeout)
 		defer cancel()
 		res := cmdrun.RunTracked(ctx, []string{"git", "-C", root, verb}, []string{"GIT_TERMINAL_PROMPT=0"}, root, 0, nil, nil)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(gitRemoteResultPayload{panelID, root, verb, res}))
+		_ = tcellshim.Wake(a.screen, gitRemoteResultPayload{panelID, root, verb, res})
 	}()
 }
 

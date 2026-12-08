@@ -297,8 +297,8 @@ func stallBookmarkIO(t *testing.T) chan struct{} {
 }
 
 func drainBookmarkIOEvents(screen tcell.Screen) {
-	for screen.HasPendingEvent() {
-		_ = screen.PollEvent()
+	for tcelltest.Pending(screen) {
+		_ = tcelltest.Poll(screen)
 	}
 }
 
@@ -306,11 +306,11 @@ func waitBookmarkIOPayload(t *testing.T, screen tcell.Screen) BookmarkIOPayload 
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if !screen.HasPendingEvent() {
+		if !tcelltest.Pending(screen) {
 			time.Sleep(5 * time.Millisecond)
 			continue
 		}
-		ev := screen.PollEvent()
+		ev := tcelltest.Poll(screen)
 		ie, ok := ev.(*tcell.EventInterrupt)
 		if !ok {
 			continue

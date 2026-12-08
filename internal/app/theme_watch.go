@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -105,7 +105,7 @@ func (a *App) startThemeWatch() {
 		path: func(name string) string { return theme.UserThemePath(dir, name) },
 		stat: stat,
 		changed: func(name string) {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(themeFileChangedPayload{Name: name}))
+			_ = tcellshim.Wake(a.screen, themeFileChangedPayload{Name: name})
 		},
 	}
 	ticker := time.NewTicker(themeWatchInterval)

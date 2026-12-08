@@ -6,6 +6,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
@@ -50,7 +51,7 @@ func (a *App) handleKeyTestExplainKey(event *tcell.EventKey) {
 	}
 	if st.ExitKey != "" {
 		a.keyTestExplainExit.Arm(config.KeyTestExplainExitWindow, func() {
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(keyTestExplainExitPayload{}))
+			_ = tcellshim.Wake(a.screen, keyTestExplainExitPayload{})
 		})
 	}
 }

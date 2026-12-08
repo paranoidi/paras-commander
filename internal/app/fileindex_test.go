@@ -24,6 +24,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -2308,7 +2309,7 @@ func TestFileIndexDriftRevealWakesOnlyForARunningPass(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("no reveal wake for a running pass")
 		}
-		ev := screen.PollEvent()
+		ev := tcelltest.Poll(screen)
 		if r, ok := ev.(*tcell.EventInterrupt); ok {
 			if d, ok := r.Data().(indexDriftRevealPayload); ok {
 				if d.panelID != id || d.seq != seq {

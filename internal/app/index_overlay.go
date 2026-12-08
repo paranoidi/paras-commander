@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fileindex"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -101,7 +101,7 @@ func (a *App) wireIndexOverlay() {
 	forget := a.disk.engine.ForgetSized
 	a.fileIndex.OnChange = func(dirs []string, shown func()) {
 		forget()
-		if a.screen == nil || a.screen.PostEvent(tcell.NewEventInterrupt(indexChangedPayload{dirs: dirs, shown: shown})) != nil {
+		if a.screen == nil || tcellshim.Wake(a.screen, indexChangedPayload{dirs: dirs, shown: shown}) != nil {
 			if shown != nil {
 				shown()
 			}

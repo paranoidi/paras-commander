@@ -3,11 +3,11 @@ package find
 import (
 	"os"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fswalk"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/scan"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -34,7 +34,7 @@ func (h *Handler) onScanEvent(ev scan.Event) {
 	h.pendingEvents = append(h.pendingEvents, ev)
 	h.eventMu.Unlock()
 	if h.wakePending.CompareAndSwap(false, true) {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(WakePayload{}))
+		_ = tcellshim.Wake(h.screen, WakePayload{})
 	}
 }
 
@@ -247,7 +247,7 @@ func (h *Handler) applyScanEvent(st *dialog.FindDialogState, ev scan.Event) (nee
 			}
 		}
 		h.rankMu.Unlock()
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(RankWakePayload{}))
+		_ = tcellshim.Wake(h.screen, RankWakePayload{})
 	}
 	return needRender, needSync
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/metacmds"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -65,8 +66,8 @@ func TestLayout_lastResultFlushesAtOnce(t *testing.T) {
 	screen := h.screen
 	deadline := time.Now().Add(config.MetaLayoutInterval / 2)
 	for time.Now().Before(deadline) {
-		for screen.HasPendingEvent() {
-			if ie, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ie, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				if _, ok := ie.Data().(RenderFlushPayload); ok {
 					return
 				}

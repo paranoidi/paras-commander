@@ -10,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/subshell"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -174,7 +175,7 @@ func (a *App) syncPanelFromSubshellCwd() {
 // postTerminalWake runs on the PTY reader goroutine; coalesced via terminalWakePending.
 func (a *App) postTerminalWake() {
 	if a.terminalWakePending.CompareAndSwap(false, true) {
-		if err := a.screen.PostEvent(tcell.NewEventInterrupt(terminalWakePayload{})); err != nil {
+		if err := tcellshim.Wake(a.screen, terminalWakePayload{}); err != nil {
 			a.terminalWakePending.Store(false)
 		}
 	}

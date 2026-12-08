@@ -12,6 +12,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -391,8 +392,8 @@ func TestInvertSelectionDoesNotActivateIdleDiskSort(t *testing.T) {
 		// reconcileSelectionSizeScans now computes what needs scanning on a debounced
 		// background goroutine and posts the result as an interrupt event; drain it so
 		// StartScanFromListing actually gets called before checking scan completion.
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}

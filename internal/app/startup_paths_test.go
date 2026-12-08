@@ -145,8 +145,8 @@ func TestStartPathsSingleDirtyFileShowsGitDiff(t *testing.T) {
 			return
 		}
 		// Preview completion posts a PreviewClampPayload interrupt; drain so Done is applied.
-		for screen.HasPendingEvent() {
-			ev := screen.PollEvent()
+		for tcelltest.Pending(screen) {
+			ev := tcelltest.Poll(screen)
 			if interruptEv, ok := ev.(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(interruptEv.Data())
 			}

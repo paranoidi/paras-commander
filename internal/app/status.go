@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/ops"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/textutil"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -91,7 +91,7 @@ func (a *App) setTransientMessageBanner(logMsg, bannerMsg string, urgency ui.Mes
 	}
 	go func(g uint64, d time.Duration) {
 		time.Sleep(d)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(statusMessagePayload{gen: g}))
+		_ = tcellshim.Wake(a.screen, statusMessagePayload{gen: g})
 	}(gen, ttl)
 }
 
@@ -113,7 +113,7 @@ func (a *App) appendTransientMessageLines(banner string, lines []string, urgency
 	}
 	go func(g uint64, d time.Duration) {
 		time.Sleep(d)
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(statusMessagePayload{gen: g}))
+		_ = tcellshim.Wake(a.screen, statusMessagePayload{gen: g})
 	}(gen, ttl)
 }
 
@@ -130,7 +130,7 @@ func (a *App) startToastSweep(gen uint64) {
 	go func() {
 		for time.Since(start) < ui.ToastSweepDuration && a.messageExpiryGen.Load() == gen {
 			time.Sleep(toastSweepFrame)
-			_ = a.screen.PostEvent(tcell.NewEventInterrupt(statusMessagePayload{gen: gen, sweepFrame: true}))
+			_ = tcellshim.Wake(a.screen, statusMessagePayload{gen: gen, sweepFrame: true})
 		}
 	}()
 }

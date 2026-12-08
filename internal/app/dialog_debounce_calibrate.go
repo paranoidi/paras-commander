@@ -178,7 +178,7 @@ func (a *App) armDebounceCalibrateReleaseTimer() {
 // which can itself take up to the max delay), the shorter MeasureReleaseIdle once repeats flow.
 func (a *App) armDebounceCalibrateReleaseTimerFor(d time.Duration) {
 	a.debounceCalibrateRelease.Arm(d, func() {
-		_ = a.screen.PostEvent(tcell.NewEventInterrupt(debounceCalibrateReleasePayload{}))
+		_ = tcellshim.Wake(a.screen, debounceCalibrateReleasePayload{})
 	})
 }
 

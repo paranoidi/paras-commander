@@ -1677,8 +1677,8 @@ func TestDeleteDialogWarningPluralDirectories(t *testing.T) {
 	// goroutine; drain its posted result before checking the enqueued fingerprint.
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) && app.dialogCtrl.DeleteDialogScanFP() == "" {
-		for screen.HasPendingEvent() {
-			if ev, ok := screen.PollEvent().(*tcell.EventInterrupt); ok {
+		for tcelltest.Pending(screen) {
+			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}

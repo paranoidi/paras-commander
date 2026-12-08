@@ -15,6 +15,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/gitignore"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/scan"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -101,6 +102,6 @@ func (h *Handler) SetConfig(cfg config.Config) { h.config = cfg }
 
 func (h *Handler) post(payload any) {
 	if h.screen != nil {
-		_ = h.screen.PostEvent(tcell.NewEventInterrupt(payload))
+		_ = tcellshim.Wake(h.screen, payload)
 	}
 }
