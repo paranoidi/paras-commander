@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func plainCells(s string) []AnsiCell {
@@ -85,7 +87,7 @@ func TestDrawReversesOnlySelectedTextCells(t *testing.T) {
 	Draw(scr, Rect{Width: 11, Height: 5}, st, DrawParams{Theme: &theme.Theme{}, Borderless: true, BodyStyle: base})
 	reversed := func(x, y int) bool {
 		_, s, _ := scr.Get(x, y)
-		_, _, attrs := s.Decompose()
+		_, _, attrs := tcellshim.StyleParts(s)
 		return attrs&tcell.AttrReverse != 0
 	}
 	for _, c := range []struct {

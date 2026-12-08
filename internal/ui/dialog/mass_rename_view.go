@@ -11,6 +11,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Widget IDs of the mass rename main screen. The Find / Pattern and Replace inputs are
@@ -221,7 +223,7 @@ func massRenameHead(st FileDialogState, ctx FileDialogViewContext) dlg.Spec {
 // massRenamePreviewList is the before / after preview: a ScrollOnly list of rows pre-fitted to
 // width cells (the compute error alone when there is one).
 func massRenamePreviewList(st FileDialogState, height, width int, styles *theme.Theme) dlg.Item {
-	_, bg, _ := styles.DialogSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	if errMsg := strings.TrimSpace(st.MassRenameComputeError); errMsg != "" {
 		return scrollList(massRenamePreview, 1, height, 0, func(int) dlg.ListRow {
 			text := primitive.TruncateRight(errMsg, width)

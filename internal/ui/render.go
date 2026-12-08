@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -887,7 +889,7 @@ func Render(screen tcell.Screen, model Model, styles *theme.Theme) (out Rendered
 		PrimaryTabs:    primaryTabs,
 		SecondaryTabs:  secondaryTabs,
 	})
-	_, backgroundBG, _ := styles.PanelInactiveSurface.Decompose()
+	_, backgroundBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 	primitive.Fill(screen, primitive.Rect{Width: width, Height: height}, ' ', tcell.StyleDefault.Background(backgroundBG))
 
 	if layout.TooSmall {

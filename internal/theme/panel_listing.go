@@ -3,6 +3,8 @@ package theme
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // PanelListingCursorOpts selects cursor-row styling for file-panel and carousel listings.
@@ -61,7 +63,7 @@ func (t *Theme) PanelListingRangeStyle(rowStyle tcell.Style, unselect bool) tcel
 	if unselect {
 		span = t.PanelRowRangeUnselect
 	}
-	_, bg, _ := span.Decompose()
+	_, bg, _ := tcellshim.StyleParts(span)
 	return rowStyle.Background(bg)
 }
 
@@ -79,8 +81,8 @@ func (t *Theme) PanelListingSelectedStyle(chromeBlocked bool) tcell.Style {
 // are kept so entry-type colors (directory blue bold, symlink cyan) survive under the cursor.
 func (t *Theme) PanelListingCursorStyle(base tcell.Style, opts PanelListingCursorOpts) tcell.Style {
 	cursor := t.panelListingCursorThemeStyle(opts)
-	if fg, _, _ := cursor.Decompose(); fg == tcell.ColorDefault {
-		_, bg, _ := cursor.Decompose()
+	if fg, _, _ := tcellshim.StyleParts(cursor); fg == tcell.ColorDefault {
+		_, bg, _ := tcellshim.StyleParts(cursor)
 		return base.Background(bg)
 	}
 	return cursor
@@ -109,7 +111,7 @@ func (t *Theme) PanelListingCursor(base, style tcell.Style, opts PanelListingCur
 // panel.row.hover background.
 func (t *Theme) PanelListingHover(base, style tcell.Style, selected bool) PanelListingCursorRow {
 	row := t.PanelListingCursor(base, style, PanelListingCursorOpts{Selected: selected})
-	_, bg, _ := t.PanelRowHover.Decompose()
+	_, bg, _ := tcellshim.StyleParts(t.PanelRowHover)
 	row.Line = row.Line.Background(bg)
 	row.Info = row.Info.Background(bg)
 	return row
@@ -122,7 +124,7 @@ func (t *Theme) PanelListingHover(base, style tcell.Style, selected bool) PanelL
 func (t *Theme) PanelListingCursorInfoStyle(base tcell.Style, opts PanelListingCursorOpts) tcell.Style {
 	opts.Selected = false
 	cursor := t.panelListingCursorThemeStyle(opts)
-	if fg, _, _ := cursor.Decompose(); fg == tcell.ColorDefault {
+	if fg, _, _ := tcellshim.StyleParts(cursor); fg == tcell.ColorDefault {
 		return t.PanelListingInfoStyle(cursor, "", tcell.Style{})
 	}
 	return cursor
@@ -168,16 +170,16 @@ func (t *Theme) panelListingCursorThemeStyle(opts PanelListingCursorOpts) tcell.
 // file name on the cursor bar.
 func (t *Theme) PanelListingInfoStyle(rowCell tcell.Style, cursorKey string, cursorInfo tcell.Style) tcell.Style {
 	if cursorKey != "" {
-		fg, _, attrs := cursorInfo.Decompose()
-		_, bg, _ := rowCell.Decompose()
+		fg, _, attrs := tcellshim.StyleParts(cursorInfo)
+		_, bg, _ := tcellshim.StyleParts(rowCell)
 		return tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
 	}
 	info := t.PanelRowInfo
 	if info == (tcell.Style{}) {
 		info = t.PanelRowFile
 	}
-	fg, _, attrs := info.Decompose()
-	_, bg, _ := rowCell.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(info)
+	_, bg, _ := tcellshim.StyleParts(rowCell)
 	return tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
 }
 

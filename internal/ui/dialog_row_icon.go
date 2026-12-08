@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func findEntryLocalfs(e dialog.FindEntry) localfs.Entry {
@@ -50,8 +52,8 @@ func DialogListIconLeadingWidth(showIcons bool) int {
 // default closed-folder icon and color—no other-panel, mount, or disk-usage icon semantics.
 func PaintDialogRowIcon(screen tcell.Screen, x, y int, entry localfs.Entry, styles *theme.Theme) {
 	typeStyle := styles.PanelListingEntryStyle(entry.Type, false)
-	typeFG, _, _ := typeStyle.Decompose()
-	_, surfBg, _ := styles.DialogSurface.Decompose()
+	typeFG, _, _ := tcellshim.StyleParts(typeStyle)
+	_, surfBg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	iconStyle := typeStyle.Foreground(typeFG).Background(surfBg)
 	paintPanelIconStrip(screen, x, y, entry, iconStyle, styles, PanelIconStripContext{})
 }

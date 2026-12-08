@@ -20,6 +20,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/treeflat"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 var archiveToolchain = sync.OnceValue(archive.ProbeToolchain)
@@ -126,7 +128,7 @@ func appendArchiveTreeIcon(cells []previewpanel.AnsiCell, entry archiveEntry, th
 		var err error
 		fg, err = theme.ParseHexColor(st.Color)
 		if err != nil {
-			fg, _, _ = base.Decompose()
+			fg, _, _ = tcellshim.StyleParts(base)
 		}
 	}
 	iconStyle := base.Foreground(fg)

@@ -6,6 +6,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 var menuBarSpinnerRunes = []rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
@@ -86,6 +88,6 @@ func diskUsageFillColumns(usageBytes, maxBytes int64, rowWidth int) (cols int, s
 }
 
 func mergeDiskUsageBackground(rowStyle tcell.Style, usageAccent tcell.Style) tcell.Style {
-	_, accentBG, _ := usageAccent.Decompose()
+	_, accentBG, _ := tcellshim.StyleParts(usageAccent)
 	return rowStyle.Background(accentBG)
 }

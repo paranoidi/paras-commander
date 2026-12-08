@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func searchBarModel(text string) Model {
@@ -69,9 +71,9 @@ func TestRenderFilePreviewSearchBarIconStyle(t *testing.T) {
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true
 	icon, row := iconStyle(styles)
-	wantFG, _, _ := styles.PreviewSearchIcon.Decompose()
-	_, rowBG, _ := row.Decompose()
-	gotFG, gotBG, _ := icon.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PreviewSearchIcon)
+	_, rowBG, _ := tcellshim.StyleParts(row)
+	gotFG, gotBG, _ := tcellshim.StyleParts(icon)
 	if wantFG == tcell.ColorDefault || gotFG != wantFG {
 		t.Fatalf("icon fg = %v, want preview.search_icon fg %v", gotFG, wantFG)
 	}

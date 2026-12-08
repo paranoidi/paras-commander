@@ -10,6 +10,8 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DiskUsageSliver is the thin left-edge glyph drawn in the blank left gutter cell for rows whose
@@ -18,7 +20,7 @@ const DiskUsageSliver = '\u258e'
 
 // DiskUsageSliverStyle paints the sliver: the bar accent's background as foreground over the row style.
 func DiskUsageSliverStyle(rowStyle, usageAccent tcell.Style) tcell.Style {
-	_, accentBG, _ := usageAccent.Decompose()
+	_, accentBG, _ := tcellshim.StyleParts(usageAccent)
 	return rowStyle.Foreground(accentBG)
 }
 
@@ -141,8 +143,8 @@ type MetaAlert struct {
 func MetaCellStyle(info tcell.Style, metaCell int, alerts []MetaAlert, cursorStyleKey string, th *theme.Theme) tcell.Style {
 	for _, a := range alerts {
 		if metaCell >= a.Start && metaCell < a.End {
-			_, bg, _ := info.Decompose()
-			own, _, attrs := a.Style.Decompose()
+			_, bg, _ := tcellshim.StyleParts(info)
+			own, _, attrs := tcellshim.StyleParts(a.Style)
 			fg := th.PanelRowIconForeground(cursorStyleKey, a.Style)
 			st := tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
 			if fg != own {

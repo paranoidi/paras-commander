@@ -6,6 +6,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDialogButtonUsesThemeCaps(t *testing.T) {
@@ -33,8 +35,8 @@ func TestDialogButtonUsesThemeCaps(t *testing.T) {
 		t.Fatalf("row = %q", row)
 	}
 	_, style, _ := screen.Get(0, 0)
-	_, bgBase, _ := th.DialogButtonInactive.Decompose()
-	if fg, bg, _ := style.Decompose(); fg != tcell.ColorRed || bg != bgBase {
+	_, bgBase, _ := tcellshim.StyleParts(th.DialogButtonInactive)
+	if fg, bg, _ := tcellshim.StyleParts(style); fg != tcell.ColorRed || bg != bgBase {
 		t.Fatalf("start cap fg/bg = %v/%v, want red over the button bg %v", fg, bg, bgBase)
 	}
 	if _, style, _ := screen.Get(1, 0); style != th.DialogButtonInactive { // cap space: button face

@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestCommandOutputDialogScrollbar(t *testing.T) {
@@ -70,7 +72,7 @@ func TestCommandOutputDialogRendersAnsiColors(t *testing.T) {
 	if ch != "g" {
 		t.Fatalf("cell = %q, want g", ch)
 	}
-	if fg, _, _ := style.Decompose(); fg == tcell.ColorDefault {
+	if fg, _, _ := tcellshim.StyleParts(style); fg == tcell.ColorDefault {
 		t.Fatalf("expected green fg, got default")
 	}
 	for i := range m.ContentWidth {

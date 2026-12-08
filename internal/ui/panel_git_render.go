@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -50,7 +52,7 @@ func gitStatusDimOnUsageBar(st gitstatus.Status) bool {
 // cell, on the cursor row too. Without a git group, unmodified and ignored cells take the bar
 // style's foreground.
 func gitStatusCellStyle(st gitstatus.Status, rowStyle tcell.Style, styles *theme.Theme, cursorRow, diskUsageOverlay bool, usageAccent tcell.Style, barIconKey string) tcell.Style {
-	rowFG, rowBG, rowAttrs := rowStyle.Decompose()
+	rowFG, rowBG, rowAttrs := tcellshim.StyleParts(rowStyle)
 	var fg tcell.Color
 	var attrs tcell.AttrMask
 	barFG, onBar := styles.DiskUsageBarIconColor(barIconKey, theme.BarIconGit)
@@ -58,9 +60,9 @@ func gitStatusCellStyle(st gitstatus.Status, rowStyle tcell.Style, styles *theme
 	case cursorRow:
 		fg, attrs = rowFG, rowAttrs
 	case diskUsageOverlay && !onBar && gitStatusDimOnUsageBar(st):
-		fg, _, attrs = usageAccent.Decompose()
+		fg, _, attrs = tcellshim.StyleParts(usageAccent)
 	default:
-		fg, _, attrs = styles.PanelGitStyle(st.ThemeKey()).Decompose()
+		fg, _, attrs = tcellshim.StyleParts(styles.PanelGitStyle(st.ThemeKey()))
 	}
 	if onBar {
 		fg = barFG
@@ -106,17 +108,17 @@ func indexRowState(entry localfs.Entry, jobMarks []JobPathMark, driftPending boo
 // [panel.blocked] text colour instead of its state colour. barIconKey (Theme.DiskUsageBarIconKey,
 // "" off the bar) overrides the icon colour on a disk-usage bar cell.
 func paintIndexColumn(screen tcell.Screen, x, y int, state string, rowStyle tcell.Style, styles *theme.Theme, cursorRow, chromeBlocked bool, barIconKey string) {
-	_, rowBG, rowAttrs := rowStyle.Decompose()
+	_, rowBG, rowAttrs := tcellshim.StyleParts(rowStyle)
 	icon := ' '
 	s := tcell.StyleDefault.Background(rowBG).Attributes(rowAttrs)
 	if r := styles.IconFileIndexState(state); state != "" && r != 0 {
 		icon = r
-		fg, _, attrs := styles.PanelFileIndexStyle(state).Decompose()
+		fg, _, attrs := tcellshim.StyleParts(styles.PanelFileIndexStyle(state))
 		if chromeBlocked {
-			fg, _, attrs = styles.PanelBlockedText.Decompose()
+			fg, _, attrs = tcellshim.StyleParts(styles.PanelBlockedText)
 		}
 		if cursorRow {
-			fg, _, _ = rowStyle.Decompose()
+			fg, _, _ = tcellshim.StyleParts(rowStyle)
 			attrs = rowAttrs
 		}
 		if c, ok := styles.DiskUsageBarIconColor(barIconKey, theme.BarIconFileIndex); ok {

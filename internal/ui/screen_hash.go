@@ -2,6 +2,8 @@ package ui
 
 import (
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // FNV-1a 64-bit (same constants as hash/fnv).
@@ -27,7 +29,7 @@ func HashScreenLogical(s tcell.Screen) uint64 {
 				hsh ^= uint64(str[i])
 				hsh *= fnvPrime64
 			}
-			fg, bg, attr := sty.Decompose()
+			fg, bg, attr := tcellshim.StyleParts(sty)
 			hsh ^= uint64(fg)
 			hsh *= fnvPrime64
 			hsh ^= uint64(bg)

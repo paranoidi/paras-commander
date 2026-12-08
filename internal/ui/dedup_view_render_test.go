@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawDedupViewUsesFullListHeight(t *testing.T) {
@@ -85,8 +87,8 @@ func TestDrawDedupViewSelectedRowUsesActiveCursorStyle(t *testing.T) {
 
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	_, activeBG, _ := styles.PanelCursorActive.Decompose()
-	_, jobsBG, _ := styles.JobsRow.Decompose()
+	_, activeBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
+	_, jobsBG, _ := tcellshim.StyleParts(styles.JobsRow)
 	innerRight := rect.X + rect.Width - 2
 	sizeW, countW := dedupListColumnWidths(list)
 	cols := dedupListColumnLayout(contentX, innerRight, sizeW, countW)
@@ -109,9 +111,9 @@ func TestDrawDedupViewSelectedRowUsesActiveCursorStyle(t *testing.T) {
 			var bg tcell.Color
 			if tc.direct {
 				_, style, _ := screen.Get(tc.x, tc.y)
-				_, bg, _ = style.Decompose()
+				_, bg, _ = tcellshim.StyleParts(style)
 			} else {
-				_, bg, _ = cellStyleAt(screen, tc.x, tc.y).Decompose()
+				_, bg, _ = tcellshim.StyleParts(cellStyleAt(screen, tc.x, tc.y))
 			}
 			if tc.wantActive {
 				if bg != activeBG {
@@ -150,8 +152,8 @@ func TestDrawDedupViewRootPathHeaderUsesPanelHeaderBackground(t *testing.T) {
 	}
 	drawDedupView(screen, layout, DedupViewState{}, snap, nil, nil, styles, false, home, SplitHorizontal, nil, ListRowHover{})
 
-	_, wantHeaderBG, _ := styles.PanelActiveHeader.Decompose()
-	_, surfaceBG, _ := styles.PanelActiveSurface.Decompose()
+	_, wantHeaderBG, _ := tcellshim.StyleParts(styles.PanelActiveHeader)
+	_, surfaceBG, _ := tcellshim.StyleParts(styles.PanelActiveSurface)
 	if wantHeaderBG == surfaceBG {
 		t.Fatal("test requires distinct panel.active.header and panel.active.surface backgrounds")
 	}
@@ -167,7 +169,7 @@ func TestDrawDedupViewRootPathHeaderUsesPanelHeaderBackground(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, style, _ := screen.Get(tc.x, headerY)
-			_, bg, _ := style.Decompose()
+			_, bg, _ := tcellshim.StyleParts(style)
 			if bg != wantHeaderBG {
 				t.Fatalf("bg %v, want panel.active.header bg %v (not surface %v)", bg, wantHeaderBG, surfaceBG)
 			}
@@ -213,13 +215,13 @@ func TestDrawDedupViewFullyMarkedGroupUsesRedRowStyle(t *testing.T) {
 
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	wantFG, _, _ := styles.PanelDedupRowAllMarked.Decompose()
-	selectedFG, _, _ := styles.PanelActiveCursorSelected.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelDedupRowAllMarked)
+	selectedFG, _, _ := tcellshim.StyleParts(styles.PanelActiveCursorSelected)
 	if wantFG == selectedFG {
 		t.Fatal("test requires distinct dedup all-marked and active cursor selected foregrounds")
 	}
-	_, panelBG, _ := styles.PanelActiveSurface.Decompose()
-	_, wantCursorBG, _ := styles.PanelDedupRowCursorAllMarked.Decompose()
+	_, panelBG, _ := tcellshim.StyleParts(styles.PanelActiveSurface)
+	_, wantCursorBG, _ := tcellshim.StyleParts(styles.PanelDedupRowCursorAllMarked)
 
 	for _, tc := range []struct {
 		name       string
@@ -233,7 +235,7 @@ func TestDrawDedupViewFullyMarkedGroupUsesRedRowStyle(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			row := list[tc.row]
 			pathTextX := contentX + len([]rune(dedupTreePrefix(styles, row)))
-			fg, bg, _ := cellStyleAt(screen, pathTextX, tc.y).Decompose()
+			fg, bg, _ := tcellshim.StyleParts(cellStyleAt(screen, pathTextX, tc.y))
 			if fg != wantFG {
 				t.Fatalf("fg %v, want dedup all-marked fg %v", fg, wantFG)
 			}
@@ -282,14 +284,14 @@ func TestDrawDedupViewUnfocusedKeptCursorRowUsesInactiveCursor(t *testing.T) {
 	drawDedupView(screen, layout, view, snap, list, copies, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
 	copiesRect, _ := DedupSecondaryRects(layout.Secondary)
-	_, keepBG, _ := styles.PanelDedupRowCursorKeep.Decompose()
-	_, wantBG, _ := styles.PanelListingCursorStyle(styles.PanelActiveSurface, theme.PanelListingCursorOpts{}).Decompose()
+	_, keepBG, _ := tcellshim.StyleParts(styles.PanelDedupRowCursorKeep)
+	_, wantBG, _ := tcellshim.StyleParts(styles.PanelListingCursorStyle(styles.PanelActiveSurface, theme.PanelListingCursorOpts{}))
 	if keepBG == wantBG {
 		t.Fatal("test requires distinct keep-cursor and inactive-cursor backgrounds")
 	}
 	found := false
 	for y := copiesRect.Y; y < copiesRect.Y+copiesRect.Height; y++ {
-		_, bg, _ := cellStyleAt(screen, copiesRect.X+3, y).Decompose()
+		_, bg, _ := tcellshim.StyleParts(cellStyleAt(screen, copiesRect.X+3, y))
 		if bg == keepBG {
 			t.Fatalf("copies row y=%d uses focused keep-cursor bg in an unfocused pane", y)
 		}
@@ -334,8 +336,8 @@ func TestDrawDedupViewHighlightsDuplicateSiblingsOfCursor(t *testing.T) {
 
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	wantHintFG, _, _ := styles.PanelHint.Decompose()
-	wantBaseFG, _, _ := styles.JobsRow.Decompose()
+	wantHintFG, _, _ := tcellshim.StyleParts(styles.PanelHint)
+	wantBaseFG, _, _ := tcellshim.StyleParts(styles.JobsRow)
 	if wantHintFG == wantBaseFG {
 		t.Fatal("test requires distinct panel.hint and jobs.row foregrounds")
 	}
@@ -352,7 +354,7 @@ func TestDrawDedupViewHighlightsDuplicateSiblingsOfCursor(t *testing.T) {
 			row := list[tc.idx]
 			y := firstLineY + tc.idx
 			pathTextX := contentX + len([]rune(dedupTreePrefix(styles, row)))
-			fg, _, _ := cellStyleAt(screen, pathTextX, y).Decompose()
+			fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, pathTextX, y))
 			wantFG := wantBaseFG
 			if tc.wantHint {
 				wantFG = wantHintFG
@@ -400,7 +402,7 @@ func TestDrawDedupViewHighlightsCollapsedFolderContainingCursorSibling(t *testin
 
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	wantHintFG, _, _ := styles.PanelHint.Decompose()
+	wantHintFG, _, _ := tcellshim.StyleParts(styles.PanelHint)
 
 	for _, tc := range []struct {
 		name     string
@@ -414,7 +416,7 @@ func TestDrawDedupViewHighlightsCollapsedFolderContainingCursorSibling(t *testin
 			row := list[tc.idx]
 			y := firstLineY + tc.idx
 			pathTextX := contentX + len([]rune(dedupTreePrefix(styles, row)))
-			fg, _, _ := cellStyleAt(screen, pathTextX, y).Decompose()
+			fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, pathTextX, y))
 			gotHint := fg == wantHintFG
 			if gotHint != tc.wantHint {
 				t.Fatalf("fg %v hint=%v, want hint=%v", fg, gotHint, tc.wantHint)
@@ -444,8 +446,8 @@ func TestDrawDedupViewTitleBarKeepsFrameDashesAfterTitle(t *testing.T) {
 
 	title := dedupViewTitle(snap, false, 0, -1)
 	titleRunes := len([]rune(title))
-	_, frameBG, _ := styles.PanelActiveFrame.Decompose()
-	_, titleBG, _ := styles.PanelActiveTitle.Decompose()
+	_, frameBG, _ := tcellshim.StyleParts(styles.PanelActiveFrame)
+	_, titleBG, _ := tcellshim.StyleParts(styles.PanelActiveTitle)
 
 	for _, tc := range []struct {
 		name     string
@@ -472,7 +474,7 @@ func TestDrawDedupViewTitleBarKeepsFrameDashesAfterTitle(t *testing.T) {
 					t.Fatalf("icon = %q, want title text", ch)
 				}
 			}
-			_, bg, _ := style.Decompose()
+			_, bg, _ := tcellshim.StyleParts(style)
 			if bg != tc.wantBG {
 				t.Fatalf("bg %v, want %v", bg, tc.wantBG)
 			}
@@ -516,9 +518,9 @@ func TestDrawDedupViewDirectoryFolderIconUsesDirectoryBlue(t *testing.T) {
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
 	gutterX := contentX
-	fg, _, _ := cellStyleAt(screen, gutterX, lineY).Decompose()
-	wantFG, _, _ := styles.PanelRowDirectory.Decompose()
-	jobsFG, _, _ := styles.JobsRow.Decompose()
+	fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, gutterX, lineY))
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelRowDirectory)
+	jobsFG, _, _ := tcellshim.StyleParts(styles.JobsRow)
 	if wantFG == jobsFG {
 		t.Fatal("test requires distinct panel.row.directory and jobs.row foregrounds")
 	}
@@ -526,7 +528,7 @@ func TestDrawDedupViewDirectoryFolderIconUsesDirectoryBlue(t *testing.T) {
 		t.Fatalf("closed folder icon fg %v, want directory fg %v (not jobs.row %v)", fg, wantFG, jobsFG)
 	}
 
-	openFG, _, _ := styles.PanelIconFolderOpen.Decompose()
+	openFG, _, _ := tcellshim.StyleParts(styles.PanelIconFolderOpen)
 	if openFG == wantFG {
 		t.Fatal("test requires distinct panel.icon.folder.open and panel.row.directory foregrounds")
 	}
@@ -565,9 +567,9 @@ func TestDrawDedupViewOpenFolderIconUsesDirectoryBlue(t *testing.T) {
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
 	gutterX := contentX
-	fg, _, _ := cellStyleAt(screen, gutterX, lineY).Decompose()
-	wantFG, _, _ := styles.PanelRowDirectory.Decompose()
-	openFG, _, _ := styles.PanelIconFolderOpen.Decompose()
+	fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, gutterX, lineY))
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelRowDirectory)
+	openFG, _, _ := tcellshim.StyleParts(styles.PanelIconFolderOpen)
 	if openFG == wantFG {
 		t.Fatal("test requires distinct panel.icon.folder.open and panel.row.directory foregrounds")
 	}
@@ -760,8 +762,8 @@ func TestDrawDedupViewDirRowShowsSubtreeMarkIndicator(t *testing.T) {
 	if r != string(styles.IconFilelistSelectionSubtree()) {
 		t.Fatalf("rune at (%d,%d) = %q, want subtree indicator", markX, dirRowY, r)
 	}
-	fg, _, _ := style.Decompose()
-	wantFG, _, _ := styles.PanelRowMarkSelectionSubtree.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelRowMarkSelectionSubtree)
 	if fg != wantFG {
 		t.Fatalf("indicator fg %v, want panel.row.mark.selection_subtree %v", fg, wantFG)
 	}
@@ -818,12 +820,12 @@ func TestDrawDedupViewDirRowShowsRedSubtreeMarkWhenGroupFullyMarked(t *testing.T
 	if r != string(styles.IconFilelistSelectionSubtree()) {
 		t.Fatalf("rune at (%d,%d) = %q, want subtree indicator", markX, dirRowY, r)
 	}
-	fg, _, _ := style.Decompose()
-	wantFG, _, _ := styles.PanelDedupRowAllMarked.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelDedupRowAllMarked)
 	if fg != wantFG {
 		t.Fatalf("indicator fg %v, want panel.dedup.row.all_marked %v", fg, wantFG)
 	}
-	yellowFG, _, _ := styles.PanelRowMarkSelectionSubtree.Decompose()
+	yellowFG, _, _ := tcellshim.StyleParts(styles.PanelRowMarkSelectionSubtree)
 	if fg == yellowFG {
 		t.Fatalf("indicator fg should be red (all-marked), not yellow subtree color")
 	}
@@ -860,7 +862,7 @@ func TestDrawDedupViewNestedRowShowsTreeConnectors(t *testing.T) {
 	list, _ := DedupRowsFromSnapshot(snap, view)
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	wantConnectorFG, _, _ := styles.PanelRowTreeConnector.Decompose()
+	wantConnectorFG, _, _ := tcellshim.StyleParts(styles.PanelRowTreeConnector)
 	branch := styles.IconTreeBranch()
 	endIcon := styles.IconTreeEnd()
 
@@ -883,7 +885,7 @@ func TestDrawDedupViewNestedRowShowsTreeConnectors(t *testing.T) {
 	if got != string(wantFirst) {
 		t.Fatalf("connector at (%d,%d) = %q, want %q", connectorX, nestedY, got, string(wantFirst))
 	}
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	if fg != wantConnectorFG {
 		t.Fatalf("connector fg %v, want panel.row.tree.connector %v", fg, wantConnectorFG)
 	}
@@ -1101,8 +1103,8 @@ func TestDrawDedupViewCopiesPaneDirUsesSelectionStyleWhenFullyMarked(t *testing.
 	}
 	drawDedupView(screen, layout, view, snap, list, copies, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	wantSelectedFG, _, _ := styles.PanelRowSelected.Decompose()
-	normalFG, _, _ := styles.PanelRowDirectory.Decompose()
+	wantSelectedFG, _, _ := tcellshim.StyleParts(styles.PanelRowSelected)
+	normalFG, _, _ := tcellshim.StyleParts(styles.PanelRowDirectory)
 	if wantSelectedFG == normalFG {
 		t.Fatal("test requires distinct panel.row.selected and panel.row.directory foregrounds")
 	}
@@ -1116,14 +1118,14 @@ func TestDrawDedupViewCopiesPaneDirUsesSelectionStyleWhenFullyMarked(t *testing.
 		}
 	}
 	meadowNameX := contentX + len([]rune(dedupTreePrefix(styles, meadowRow))) + 1
-	fg, _, _ := cellStyleAt(screen, meadowNameX, dirRowY).Decompose()
+	fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, meadowNameX, dirRowY))
 	if fg != wantSelectedFG {
 		t.Fatalf("fully marked meadow dir fg %v, want selection fg %v", fg, wantSelectedFG)
 	}
 
 	meadowGutterX := contentX + len([]rune(dedupTreeConnectorPrefix(styles, meadowRow)))
-	iconFG, _, _ := cellStyleAt(screen, meadowGutterX, dirRowY).Decompose()
-	wantIconFG, _, _ := styles.PanelRowDirectory.Decompose()
+	iconFG, _, _ := tcellshim.StyleParts(cellStyleAt(screen, meadowGutterX, dirRowY))
+	wantIconFG, _, _ := tcellshim.StyleParts(styles.PanelRowDirectory)
 	if iconFG != wantIconFG {
 		t.Fatalf("fully marked meadow folder icon fg %v, want directory fg %v", iconFG, wantIconFG)
 	}
@@ -1140,7 +1142,7 @@ func TestDrawDedupViewCopiesPaneDirUsesSelectionStyleWhenFullyMarked(t *testing.
 		}
 	}
 	orchardNameX := contentX + len([]rune(dedupTreePrefix(styles, orchardRow))) + 1
-	fg, _, _ = cellStyleAt(screen, orchardNameX, orchardRowY).Decompose()
+	fg, _, _ = tcellshim.StyleParts(cellStyleAt(screen, orchardNameX, orchardRowY))
 	if fg == wantSelectedFG {
 		t.Fatalf("partially marked orchard dir fg %v, should not use selection fg", fg)
 	}
@@ -1195,8 +1197,8 @@ func TestDrawDedupViewFileTreePaneDirUsesSelectionStyleWhenFullyMarked(t *testin
 	}
 	drawDedupView(screen, layout, view, snap, list, nil, styles, false, "", SplitHorizontal, nil, ListRowHover{})
 
-	wantSelectedFG, _, _ := styles.PanelRowSelected.Decompose()
-	normalFG, _, _ := styles.PanelRowDirectory.Decompose()
+	wantSelectedFG, _, _ := tcellshim.StyleParts(styles.PanelRowSelected)
+	normalFG, _, _ := tcellshim.StyleParts(styles.PanelRowDirectory)
 	if wantSelectedFG == normalFG {
 		t.Fatal("test requires distinct panel.row.selected and panel.row.directory foregrounds")
 	}
@@ -1209,13 +1211,13 @@ func TestDrawDedupViewFileTreePaneDirUsesSelectionStyleWhenFullyMarked(t *testin
 		}
 	}
 	meadowNameX := contentX + len([]rune(dedupTreePrefix(styles, meadowRow))) + 1
-	fg, _, _ := cellStyleAt(screen, meadowNameX, dirRowY).Decompose()
+	fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, meadowNameX, dirRowY))
 	if fg != wantSelectedFG {
 		t.Fatalf("fully marked meadow dir fg %v, want selection fg %v", fg, wantSelectedFG)
 	}
 
 	meadowGutterX := contentX + len([]rune(dedupTreeConnectorPrefix(styles, meadowRow)))
-	iconFG, _, _ := cellStyleAt(screen, meadowGutterX, dirRowY).Decompose()
+	iconFG, _, _ := tcellshim.StyleParts(cellStyleAt(screen, meadowGutterX, dirRowY))
 	// meadow is the cursor row: its icon takes the selected-cursor icon color, like the file list.
 	wantIconFG := styles.PanelFileIconFG[styles.PanelListingCursorIconKey(theme.PanelListingCursorOpts{FileListActive: true, Selected: true})]
 	if iconFG != wantIconFG {
@@ -1231,7 +1233,7 @@ func TestDrawDedupViewFileTreePaneDirUsesSelectionStyleWhenFullyMarked(t *testin
 	}
 	orchardRowY := dirRowY + 1
 	orchardNameX := contentX + len([]rune(dedupTreePrefix(styles, orchardRow))) + 1
-	fg, _, _ = cellStyleAt(screen, orchardNameX, orchardRowY).Decompose()
+	fg, _, _ = tcellshim.StyleParts(cellStyleAt(screen, orchardNameX, orchardRowY))
 	if fg == wantSelectedFG {
 		t.Fatalf("partially marked orchard dir fg %v, should not use selection fg", fg)
 	}
@@ -1648,7 +1650,7 @@ func TestDrawDedupViewHintsTwinDirOfCursorDir(t *testing.T) {
 	for x := layout.Primary.X; x < layout.Primary.X+layout.Primary.Width; x++ {
 		if ch, st, _ := screen.Get(x, y); ch == string(styles.IconDedupFullDir()) {
 			found = true
-			if fg, _, _ := st.Decompose(); fg != want {
+			if fg, _, _ := tcellshim.StyleParts(st); fg != want {
 				t.Errorf("cursor full-dir icon fg = %v, want %v", fg, want)
 			}
 		}
@@ -1738,7 +1740,7 @@ func treeRowStateCases(t *testing.T, styles *theme.Theme) []treeRowStateCase {
 // detail column ending before innerRight.
 func assertTreeRowState(t *testing.T, screen tcell.Screen, c treeRowStateCase, iconX, innerRight, y int) {
 	t.Helper()
-	if fg, _, _ := cellStyleAt(screen, iconX, y).Decompose(); fg != c.wantIconFG {
+	if fg, _, _ := tcellshim.StyleParts(cellStyleAt(screen, iconX, y)); fg != c.wantIconFG {
 		t.Errorf("folder icon fg %v, want %v", fg, c.wantIconFG)
 	}
 	x := innerRight - 1
@@ -1747,8 +1749,8 @@ func assertTreeRowState(t *testing.T, screen tcell.Screen, c treeRowStateCase, i
 			break
 		}
 	}
-	fg, bg, _ := cellStyleAt(screen, x, y).Decompose()
-	wantFG, wantBG, _ := c.wantDetail.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(cellStyleAt(screen, x, y))
+	wantFG, wantBG, _ := tcellshim.StyleParts(c.wantDetail)
 	if fg != wantFG || (c.checkBG && bg != wantBG) {
 		t.Errorf("detail column fg/bg %v/%v, want %v/%v (bg checked: %v)", fg, bg, wantFG, wantBG, c.checkBG)
 	}

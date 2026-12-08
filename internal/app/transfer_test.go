@@ -16,6 +16,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestActivateMoveActionSamePanelPathOpensMoveDialog(t *testing.T) {
@@ -272,16 +274,16 @@ func TestTransferDialogDestinationTargetPanelBorderColor(t *testing.T) {
 	width, height := app.screen.Size()
 	layout := app.layoutForTerminalSize(width, height)
 	styles := theme.Default()
-	wantFG, _, _ := styles.PanelTargetFrame.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelTargetFrame)
 
 	_, secStyle, _ := screen.Get(layout.Secondary.X, layout.Secondary.Y)
-	secFG, _, _ := secStyle.Decompose()
+	secFG, _, _ := tcellshim.StyleParts(secStyle)
 	if secFG != wantFG {
 		t.Fatalf("Secondary panel border fg = %v, want target frame fg %v", secFG, wantFG)
 	}
 
 	_, priStyle, _ := screen.Get(layout.Primary.X, layout.Primary.Y)
-	priFG, _, _ := priStyle.Decompose()
+	priFG, _, _ := tcellshim.StyleParts(priStyle)
 	if priFG == wantFG {
 		t.Fatal("Primary panel border should not use the target frame color")
 	}
@@ -308,16 +310,16 @@ func TestMoveDialogDestinationTargetPanelWarningBorderColor(t *testing.T) {
 	width, height := app.screen.Size()
 	layout := app.layoutForTerminalSize(width, height)
 	styles := theme.Default()
-	wantFG, _, _ := styles.PanelTargetWarningFrame.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelTargetWarningFrame)
 
 	_, secStyle, _ := screen.Get(layout.Secondary.X, layout.Secondary.Y)
-	secFG, _, _ := secStyle.Decompose()
+	secFG, _, _ := tcellshim.StyleParts(secStyle)
 	if secFG != wantFG {
 		t.Fatalf("Secondary panel border fg = %v, want warning target frame fg %v", secFG, wantFG)
 	}
 
 	_, priStyle, _ := screen.Get(layout.Primary.X, layout.Primary.Y)
-	priFG, _, _ := priStyle.Decompose()
+	priFG, _, _ := tcellshim.StyleParts(priStyle)
 	if priFG == wantFG {
 		t.Fatal("Primary panel border should not use the warning target frame color")
 	}

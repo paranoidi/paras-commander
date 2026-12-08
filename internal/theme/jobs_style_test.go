@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestJobsProgressStylesInactiveForPausedAndCanceled(t *testing.T) {
@@ -55,7 +57,7 @@ func TestJobsProgressStylesCompleted(t *testing.T) {
 }
 
 func stylesEqual(a, b tcell.Style) bool {
-	aFG, aBG, aAttrs := a.Decompose()
-	bFG, bBG, bAttrs := b.Decompose()
+	aFG, aBG, aAttrs := tcellshim.StyleParts(a)
+	bFG, bBG, bAttrs := tcellshim.StyleParts(b)
 	return aFG == bFG && aBG == bBG && aAttrs == bAttrs
 }

@@ -6,6 +6,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // AnsiCell is one display rune with a resolved style (after SGR interpretation).
@@ -63,7 +65,7 @@ func parseSGRNums(param string) []int {
 }
 
 func (b *sgrBuilder) style(base tcell.Style) tcell.Style {
-	baseFG, baseBG, _ := base.Decompose()
+	baseFG, baseBG, _ := tcellshim.StyleParts(base)
 	fg := baseFG
 	if b.fgSet {
 		fg = b.fg

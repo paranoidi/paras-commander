@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestRenderFilePreviewThemePickerShowsAllLabels(t *testing.T) {
@@ -149,9 +151,9 @@ func TestRenderFilePreviewThemePickerSearchIconUsesPanelSurface(t *testing.T) {
 	layout := CalculateLayout(80, 24, false, PanelWidthSplit{})
 	union := MergeTwinPanelRects(layout.Primary, layout.Secondary, SplitHorizontal)
 	_, picker := SplitFullscreenPreviewRects(union, true, choices)
-	_, wantBG, _ := styles.PanelChrome(true, false).Surface.Decompose()
+	_, wantBG, _ := tcellshim.StyleParts(styles.PanelChrome(true, false).Surface)
 	_, style, _ := screen.Get(picker.X+2, picker.Y+1)
-	if _, bg, _ := style.Decompose(); bg != wantBG {
+	if _, bg, _ := tcellshim.StyleParts(style); bg != wantBG {
 		t.Fatalf("search icon bg = %v, want panel surface %v", bg, wantBG)
 	}
 }

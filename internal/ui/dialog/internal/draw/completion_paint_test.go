@@ -7,6 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestPaintScrollingInputGhostNotErrorWhenInvalid(t *testing.T) {
@@ -21,13 +23,13 @@ func TestPaintScrollingInputGhostNotErrorWhenInvalid(t *testing.T) {
 	col := 2 + cursor + len([]rune(suffix)) - 1
 	_, gotSt, _ := screen.Get(col, 2)
 	want := th.DialogInputActivePlaceholder
-	gotFG, gotBG, gotAttr := gotSt.Decompose()
-	wantFG, wantBG, wantAttr := want.Decompose()
+	gotFG, gotBG, gotAttr := tcellshim.StyleParts(gotSt)
+	wantFG, wantBG, wantAttr := tcellshim.StyleParts(want)
 	if gotFG != wantFG || gotBG != wantBG || gotAttr != wantAttr {
 		t.Fatalf("ghost style fg=%v bg=%v attr=%v want placeholder fg=%v bg=%v attr=%v",
 			gotFG, gotBG, gotAttr, wantFG, wantBG, wantAttr)
 	}
-	errFG, _, _ := th.DialogInputActiveError.Decompose()
+	errFG, _, _ := tcellshim.StyleParts(th.DialogInputActiveError)
 	if gotFG == errFG && gotSt == th.DialogInputActiveError {
 		t.Fatalf("ghost cell uses error style")
 	}
@@ -62,7 +64,7 @@ func TestPaintScrollingInputWideGlyphs(t *testing.T) {
 	if got != "◀大量の画質 " {
 		t.Fatalf("cursor at end: row = %q, want %q", got, "◀大量の画質 ")
 	}
-	if _, _, attrs := sts[6].Decompose(); attrs&tcell.AttrReverse == 0 {
+	if _, _, attrs := tcellshim.StyleParts(sts[6]); attrs&tcell.AttrReverse == 0 {
 		t.Fatalf("caret cell after last glyph is not reversed")
 	}
 }

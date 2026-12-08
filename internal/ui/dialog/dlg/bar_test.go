@@ -7,6 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestBarFilledCols(t *testing.T) {
@@ -75,12 +77,12 @@ func TestDrawBar(t *testing.T) {
 	screen.Show()
 	p := mustPlace(t, spec)
 	bar, _ := p.Item("bar")
-	_, fillBG, _ := styles.DialogProgressFill.Decompose()
-	_, trackBG, _ := styles.DialogProgressTrack.Decompose()
+	_, fillBG, _ := tcellshim.StyleParts(styles.DialogProgressFill)
+	_, trackBG, _ := tcellshim.StyleParts(styles.DialogProgressTrack)
 	filled := BarFilledCols(bar.Rect.Width, 0.25)
 	for col := 0; col < bar.Rect.Width; col++ {
 		_, st, _ := screen.Get(bar.Rect.X+col, bar.Rect.Y)
-		_, bg, _ := st.Decompose()
+		_, bg, _ := tcellshim.StyleParts(st)
 		want := trackBG
 		if col < filled {
 			want = fillBG
@@ -95,9 +97,9 @@ func TestDrawBar(t *testing.T) {
 		t.Errorf("bar line = %q", line)
 	}
 	// Cells outside the bar (the margins) keep the dialog surface.
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	_, marginStyle, _ := screen.Get(bar.Rect.X-1, bar.Rect.Y)
-	if _, bg, _ := marginStyle.Decompose(); bg != surface {
+	if _, bg, _ := tcellshim.StyleParts(marginStyle); bg != surface {
 		t.Errorf("left margin bg %v, want surface %v", bg, surface)
 	}
 }

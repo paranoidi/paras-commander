@@ -12,13 +12,15 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panellist"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestFolderIconForegroundOpenUsesIndicatorColor(t *testing.T) {
 	th := theme.Default()
 	rowStyle := th.PanelListingEntryStyle(localfs.EntryDirectory, false)
 	fg := th.FolderIconForeground(theme.FolderIconOpen, "", rowStyle)
-	wantFG, _, _ := th.PanelIconFolderOpen.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelIconFolderOpen)
 	if fg != wantFG {
 		t.Fatalf("open fg = %v, want panel.icon.folder.open %v", fg, wantFG)
 	}
@@ -28,7 +30,7 @@ func TestFolderIconForegroundMountUsesIndicatorColor(t *testing.T) {
 	th := theme.Default()
 	rowStyle := th.PanelListingEntryStyle(localfs.EntryDirectory, false)
 	fg := th.FolderIconForeground(theme.FolderIconMount, "", rowStyle)
-	wantFG, _, _ := th.PanelIconFolderMount.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelIconFolderMount)
 	if fg != wantFG {
 		t.Fatalf("mount fg = %v, want panel.icon.folder.mount %v", fg, wantFG)
 	}
@@ -38,7 +40,7 @@ func TestFolderIconForegroundScanningUsesDiskscanColor(t *testing.T) {
 	th := theme.Default()
 	rowStyle := th.PanelListingEntryStyle(localfs.EntryDirectory, false)
 	fg := th.FolderIconForeground(theme.FolderIconScanning, "", rowStyle)
-	wantFG, _, _ := th.StatusScanning.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.StatusScanning)
 	if fg != wantFG {
 		t.Fatalf("scanning fg = %v, want status.scanning %v", fg, wantFG)
 	}
@@ -60,8 +62,8 @@ func TestPaintPanelIconStripOpenDirectory(t *testing.T) {
 	if gotRune != openRune {
 		t.Fatalf("icon rune = %U, want open folder %U", gotRune, openRune)
 	}
-	openFG, _, _ := th.PanelIconFolderOpen.Decompose()
-	gotFG, _, _ := style.Decompose()
+	openFG, _, _ := tcellshim.StyleParts(th.PanelIconFolderOpen)
+	gotFG, _, _ := tcellshim.StyleParts(style)
 	if gotFG != openFG {
 		t.Fatalf("icon fg = %v, want %v", gotFG, openFG)
 	}
@@ -103,14 +105,14 @@ func paintBrokenLinkIcon(t *testing.T, th *theme.Theme, entry localfs.Entry, ctx
 	screen := tcelltest.NewScreen(t, 10, 3)
 	paintPanelIconStrip(screen, 0, 1, entry, th.PanelListingEntryStyle(entry.Type, ctx.ChromeBlocked), th, ctx)
 	main, style, _ := screen.Get(0, 1)
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	return main, fg
 }
 
 func TestPaintPanelIconStripBrokenLinkUsesBrokenLinkColor(t *testing.T) {
 	th := theme.Default()
-	wantFG, _, _ := th.PanelIconBrokenLink.Decompose()
-	if rowFG, _, _ := th.PanelRowSymlink.Decompose(); wantFG == rowFG {
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelIconBrokenLink)
+	if rowFG, _, _ := tcellshim.StyleParts(th.PanelRowSymlink); wantFG == rowFG {
 		t.Fatalf("panel.icon.broken_link %v must differ from panel.row.symlink", wantFG)
 	}
 	// An image-named link must not take the image preview tint.
@@ -130,7 +132,7 @@ func TestPaintPanelIconStripBrokenLinkBlockedUsesRowForeground(t *testing.T) {
 	th := theme.Default()
 	entry := localfs.Entry{Name: "harbor", Path: "/tmp/harbor", Type: localfs.EntrySymlink, Mode: fs.ModeSymlink | 0o777, BrokenLink: true}
 	_, gotFG := paintBrokenLinkIcon(t, th, entry, PanelIconStripContext{ChromeBlocked: true})
-	wantFG, _, _ := th.PanelBlockedRowSymlink.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelBlockedRowSymlink)
 	if gotFG != wantFG {
 		t.Fatalf("blocked icon fg = %v, want panel.blocked.row.symlink %v", gotFG, wantFG)
 	}
@@ -145,8 +147,8 @@ func TestPaintPanelIconStripBlockedFileUsesRowForeground(t *testing.T) {
 	paintPanelIconStrip(screen, 0, 1, entry, rowStyle, th, PanelIconStripContext{ChromeBlocked: true})
 
 	_, style, _ := screen.Get(0, 1)
-	gotFG, _, _ := style.Decompose()
-	wantFG, _, _ := th.PanelBlockedRowFile.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(style)
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelBlockedRowFile)
 	if gotFG != wantFG {
 		t.Fatalf("blocked file icon fg = %v, want panel.blocked.row.file %v", gotFG, wantFG)
 	}
@@ -169,8 +171,8 @@ func TestPaintPanelIconStripBlockedOpenDirectoryUsesRowForeground(t *testing.T) 
 	if gotRune != openRune {
 		t.Fatalf("icon rune = %U, want open folder %U", gotRune, openRune)
 	}
-	gotFG, _, _ := style.Decompose()
-	wantFG, _, _ := th.PanelBlockedRowDirectory.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(style)
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelBlockedRowDirectory)
 	if gotFG != wantFG {
 		t.Fatalf("blocked open folder icon fg = %v, want panel.blocked.row.directory %v", gotFG, wantFG)
 	}

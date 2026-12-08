@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DisplayRune is one icon in the listing name column; NameIdx is -1 for decorations. Cut marks
@@ -244,7 +246,7 @@ func SuffixSpanStyle(r rune, suffix RowSuffix, entry localfs.Entry, jobStatus, c
 		}
 		return tcell.StyleDefault.Foreground(th.PanelRowIconForeground(cursorStyleKey, base)), true
 	case r == suffix.JobQueuedIcon && suffix.JobQueuedIcon != 0:
-		fg, _, _ := th.StatusQueued.Decompose()
+		fg, _, _ := tcellshim.StyleParts(th.StatusQueued)
 		base := tcell.StyleDefault.Foreground(fg)
 		return tcell.StyleDefault.Foreground(th.PanelRowIconForeground(cursorStyleKey, base)), true
 	case r == suffix.JobOpIcon && suffix.JobOpIcon != 0:
@@ -329,8 +331,8 @@ func ListingSuffixSpans(p SuffixSpanParams) []primitive.Span {
 		if !ok {
 			continue
 		}
-		_, rowBG, _ := p.NameBGAt(i).Decompose()
-		spanFG, _, _ := spanStyle.Decompose()
+		_, rowBG, _ := tcellshim.StyleParts(p.NameBGAt(i))
+		spanFG, _, _ := tcellshim.StyleParts(spanStyle)
 		if i < p.BarEnd {
 			if c, onBar := th.DiskUsageBarIconColor(p.BarIconKey, theme.BarIconSuffix); onBar {
 				spanFG = c

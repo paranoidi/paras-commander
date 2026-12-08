@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 type partialDiskUsagePainter struct {
@@ -177,10 +179,10 @@ func TestPaintBrowserListNavPanelOnlyViMotionBorderColor(t *testing.T) {
 		t.Fatal("expected list-nav partial paint to succeed")
 	}
 
-	wantFG, _, _ := styles.PanelViMotionFrame.Decompose()
-	notWantFG, _, _ := styles.PanelActiveFrame.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelViMotionFrame)
+	notWantFG, _, _ := tcellshim.StyleParts(styles.PanelActiveFrame)
 	_, priStyle, _ := screen.Get(layout.Primary.X, layout.Primary.Y)
-	priFG, _, _ := priStyle.Decompose()
+	priFG, _, _ := tcellshim.StyleParts(priStyle)
 	if priFG != wantFG {
 		t.Fatalf("active panel border fg = %v, want vi-motion frame fg %v", priFG, wantFG)
 	}
@@ -227,10 +229,10 @@ func TestPaintBrowserListNavPanelOnlyTransferTargetBorderColor(t *testing.T) {
 		t.Fatal("expected list-nav partial paint to succeed")
 	}
 
-	wantFG, _, _ := styles.PanelTargetFrame.Decompose()
-	notWantFG, _, _ := styles.PanelActiveFrame.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelTargetFrame)
+	notWantFG, _, _ := tcellshim.StyleParts(styles.PanelActiveFrame)
 	_, priStyle, _ := screen.Get(layout.Primary.X, layout.Primary.Y)
-	priFG, _, _ := priStyle.Decompose()
+	priFG, _, _ := tcellshim.StyleParts(priStyle)
 	if priFG != wantFG {
 		t.Fatalf("active panel border fg = %v, want transfer-target frame fg %v", priFG, wantFG)
 	}
@@ -238,9 +240,9 @@ func TestPaintBrowserListNavPanelOnlyTransferTargetBorderColor(t *testing.T) {
 		t.Fatal("active panel border should not use the plain active frame color while it is the transfer target")
 	}
 	// The path title ("┌─ /local/home") starts three cells in from the corner.
-	wantTitleFG, _, _ := styles.PanelTargetTitle.Decompose()
+	wantTitleFG, _, _ := tcellshim.StyleParts(styles.PanelTargetTitle)
 	r, titleStyle, _ := screen.Get(layout.Primary.X+3, layout.Primary.Y)
-	if titleFG, _, _ := titleStyle.Decompose(); r != "/" || titleFG != wantTitleFG {
+	if titleFG, _, _ := tcellshim.StyleParts(titleStyle); r != "/" || titleFG != wantTitleFG {
 		t.Fatalf("title cell = %q fg %v, want \"/\" in transfer-target title fg %v", r, titleFG, wantTitleFG)
 	}
 }
@@ -337,7 +339,7 @@ func hashScreenRegion(screen tcell.Screen, rect Rect) uint64 {
 				hsh ^= uint64(str[i])
 				hsh *= 1099511628211
 			}
-			fg, bg, attr := sty.Decompose()
+			fg, bg, attr := tcellshim.StyleParts(sty)
 			hsh ^= uint64(fg)
 			hsh *= 1099511628211
 			hsh ^= uint64(bg)

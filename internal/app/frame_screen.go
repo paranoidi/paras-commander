@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 type frameCell struct {
@@ -78,13 +80,13 @@ func (f *frameScreen) SetContent(x, y int, mainc rune, combc []rune, style tcell
 
 // SetStyle sets the inner screen's default style and takes its background as the base background.
 func (f *frameScreen) SetStyle(style tcell.Style) {
-	_, f.base, _ = style.Decompose()
+	_, f.base, _ = tcellshim.StyleParts(style)
 	f.Screen.SetStyle(style)
 }
 
 // withBase gives a style with the default background the base background.
 func (f *frameScreen) withBase(style tcell.Style) tcell.Style {
-	if _, bg, _ := style.Decompose(); bg == tcell.ColorDefault && f.base != tcell.ColorDefault {
+	if _, bg, _ := tcellshim.StyleParts(style); bg == tcell.ColorDefault && f.base != tcell.ColorDefault {
 		return style.Background(f.base)
 	}
 	return style

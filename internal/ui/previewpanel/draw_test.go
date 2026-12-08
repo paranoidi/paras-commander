@@ -11,6 +11,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func quickViewTitleRowGeom(panelWidth int) (titleX, innerRight, contentCols, y int) {
@@ -50,7 +52,7 @@ func TestDrawPreviewChromaFrameFillsEmptyContentRows(t *testing.T) {
 		t.Fatal("panel too short for empty-row check")
 	}
 	_, style, _ := screen.Get(rect.X+2, emptyRowY)
-	_, bg, _ := style.Decompose()
+	_, bg, _ := tcellshim.StyleParts(style)
 	r, g, b := rgb(bg)
 	if r != 0xf7 || g != 0xf7 || b != 0xf7 {
 		t.Fatalf("empty content row bg = #%02x%02x%02x, want #f7f7f7", r, g, b)
@@ -73,19 +75,19 @@ func TestDrawPreviewChromaFrameUsesBackground(t *testing.T) {
 	})
 
 	_, style, _ := screen.Get(rect.X, rect.Y)
-	_, bg, _ := style.Decompose()
+	_, bg, _ := tcellshim.StyleParts(style)
 	r, g, b := rgb(bg)
 	if r != 0xf7 || g != 0xf7 || b != 0xf7 {
 		t.Fatalf("corner border bg = #%02x%02x%02x, want #f7f7f7", r, g, b)
 	}
 	_, marginStyle, _ := screen.Get(rect.X+1, rect.Y+1)
-	_, marginBG, _ := marginStyle.Decompose()
+	_, marginBG, _ := tcellshim.StyleParts(marginStyle)
 	mr, mg, mb := rgb(marginBG)
 	if mr != 0xf7 || mg != 0xf7 || mb != 0xf7 {
 		t.Fatalf("left margin bg = #%02x%02x%02x, want #f7f7f7", mr, mg, mb)
 	}
 	_, rightMarginStyle, _ := screen.Get(rect.X+panelWidth-2, rect.Y+1)
-	_, rightMarginBG, _ := rightMarginStyle.Decompose()
+	_, rightMarginBG, _ := tcellshim.StyleParts(rightMarginStyle)
 	rr, rg, rb := rgb(rightMarginBG)
 	if rr != 0xf7 || rg != 0xf7 || rb != 0xf7 {
 		t.Fatalf("right margin bg = #%02x%02x%02x, want #f7f7f7", rr, rg, rb)
@@ -188,7 +190,7 @@ func TestDrawEmbeddedPreviewChromaFramePaintsMarginColumns(t *testing.T) {
 
 	for _, col := range []int{rect.X, rect.X + panelWidth - 1} {
 		_, marginStyle, _ := screen.Get(col, rect.Y+1)
-		_, marginBG, _ := marginStyle.Decompose()
+		_, marginBG, _ := tcellshim.StyleParts(marginStyle)
 		r, g, b := rgb(marginBG)
 		if r != 0xf7 || g != 0xf7 || b != 0xf7 {
 			t.Fatalf("embedded margin col %d bg = #%02x%02x%02x, want #f7f7f7", col, r, g, b)
@@ -255,11 +257,11 @@ func TestDrawEmbeddedPreviewTitleRowEdgesUseTitleBackground(t *testing.T) {
 
 	// The title row (rect.Y) edge columns must keep the title background, not the
 	// chroma frame color used for content-row margins.
-	_, wantBG, _ := styles.PanelChrome(true, false).HeaderCarousel.Decompose()
+	_, wantBG, _ := tcellshim.StyleParts(styles.PanelChrome(true, false).HeaderCarousel)
 	wr, wg, wb := rgb(wantBG)
 	for _, col := range []int{rect.X, rect.X + panelWidth - 1} {
 		_, style, _ := screen.Get(col, rect.Y)
-		_, bg, _ := style.Decompose()
+		_, bg, _ := tcellshim.StyleParts(style)
 		r, g, b := rgb(bg)
 		if r != wr || g != wg || b != wb {
 			t.Fatalf("title row edge col %d bg = #%02x%02x%02x, want title bg #%02x%02x%02x", col, r, g, b, wr, wg, wb)
@@ -290,12 +292,12 @@ func TestDrawEmbeddedPreviewMessageUsesThemeMarginsNotChroma(t *testing.T) {
 
 	// A message state has no chroma body, so the content margins must use the panel
 	// surface, never the chroma frame color.
-	_, wantBG, _ := body.Decompose()
+	_, wantBG, _ := tcellshim.StyleParts(body)
 	wr, wg, wb := rgb(wantBG)
 	contentRow := rect.Y + 1
 	for _, col := range []int{rect.X, rect.X + panelWidth - 1} {
 		_, style, _ := screen.Get(col, contentRow)
-		_, bg, _ := style.Decompose()
+		_, bg, _ := tcellshim.StyleParts(style)
 		r, g, b := rgb(bg)
 		if r == 0xf7 && g == 0xf7 && b == 0xf7 {
 			t.Fatalf("message margin col %d uses chroma frame bg #f7f7f7, want theme surface", col)
@@ -735,8 +737,8 @@ func TestDrawImageProtocolIndicatorSixelTmux(t *testing.T) {
 
 	labelX := rect.X + rect.Width - 2 - 1 - len([]rune(" Sixel+Tmux "))
 	_, st, _ := screen.Get(labelX+1, rect.Y+rect.Height-1)
-	fg, _, _ := st.Decompose()
-	wantFg, _, _ := styles.PanelStatusImageSixelTmux.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
+	wantFg, _, _ := tcellshim.StyleParts(styles.PanelStatusImageSixelTmux)
 	if fg != wantFg {
 		t.Fatalf("label style fg = %v, want %v (PanelStatusImageSixelTmux)", fg, wantFg)
 	}
@@ -884,10 +886,10 @@ func TestDrawPreviewMessageColors(t *testing.T) {
 			screen := tcelltest.NewScreen(t, 40, 10)
 			Draw(screen, Rect{Width: 40, Height: 10}, State{Open: true, TitleBase: "pebble.bin", ErrorMsg: "Not a text file"},
 				DrawParams{Theme: styles, Embedded: true, BodyStyle: BodyStyle(styles, false), ChromeBlocked: tc.blocked})
-			want, _, _ := tc.wantFG.Decompose()
+			want, _, _ := tcellshim.StyleParts(tc.wantFG)
 			for x := 0; x < 40; x++ {
 				if r, st, _ := screen.Get(x, 1); r == "N" {
-					if got, _, _ := st.Decompose(); got != want {
+					if got, _, _ := tcellshim.StyleParts(st); got != want {
 						t.Fatalf("message fg = %v, want %v", got, want)
 					}
 					return

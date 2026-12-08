@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestAccentIconStyleUsesAccentForegroundAndBaseBackground(t *testing.T) {
@@ -16,7 +18,7 @@ func TestAccentIconStyleUsesAccentForegroundAndBaseBackground(t *testing.T) {
 		Bold(true)
 
 	out := AccentIconStyle(base, accent)
-	oFg, oBg, attrs := out.Decompose()
+	oFg, oBg, attrs := tcellshim.StyleParts(out)
 	if oFg != tcell.NewRGBColor(7, 8, 9) {
 		t.Fatalf("foreground = %v, want accent fg", oFg)
 	}
@@ -33,7 +35,7 @@ func TestAccentIconStyleBoldFollowsAccentNotBase(t *testing.T) {
 	accent := tcell.StyleDefault.Foreground(tcell.NewRGBColor(2, 2, 2)).Bold(false)
 
 	out := AccentIconStyle(base, accent)
-	_, _, attrs := out.Decompose()
+	_, _, attrs := tcellshim.StyleParts(out)
 	if attrs&tcell.AttrBold != 0 {
 		t.Fatal("accent not bold: result must not be bold")
 	}

@@ -7,6 +7,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestExtractDestinationShortcutsAndFooter(t *testing.T) {
@@ -84,7 +86,7 @@ func TestExtractDestinationShortcutRepaintsTargetFrames(t *testing.T) {
 	app.render()
 
 	layout := app.layoutForTerminalSize(app.screen.Size())
-	targetFG, _, _ := app.styles.PanelTargetFrame.Decompose()
+	targetFG, _, _ := tcellshim.StyleParts(app.styles.PanelTargetFrame)
 	check := func(when string, wantPrimary, wantSecondary bool) {
 		t.Helper()
 		for _, c := range []struct {
@@ -96,7 +98,7 @@ func TestExtractDestinationShortcutRepaintsTargetFrames(t *testing.T) {
 			{"Secondary", layout.Secondary.X, layout.Secondary.Y, wantSecondary},
 		} {
 			_, style, _ := screen.Get(c.x, c.y)
-			if fg, _, _ := style.Decompose(); (fg == targetFG) != c.want {
+			if fg, _, _ := tcellshim.StyleParts(style); (fg == targetFG) != c.want {
 				t.Fatalf("%s: %s target frame = %v, want %v", when, c.name, fg == targetFG, c.want)
 			}
 		}

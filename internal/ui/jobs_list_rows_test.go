@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/oplog"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func sourcesJobs() []JobEntry {
@@ -92,7 +94,7 @@ func TestDrawJobsListPanelHoverRow(t *testing.T) {
 	rect := Rect{X: 0, Y: 0, Width: 90, Height: 9}
 	list := sourcesJobs()
 	st := JobsViewState{} // cursor on row 0 (harbor)
-	_, hoverBG, _ := styles.JobsRowHover.Decompose()
+	_, hoverBG, _ := tcellshim.StyleParts(styles.JobsRowHover)
 
 	screen := newOpsScreen(t)
 	screen.SetSize(90, 10)
@@ -101,13 +103,13 @@ func TestDrawJobsListPanelHoverRow(t *testing.T) {
 	xStatus := rect.X + 2 + jobsListColPrefix
 	for _, x := range []int{rect.X + 1, rect.X + 2 + jobsListColIcon, xStatus} {
 		_, style, _ := screen.Get(x, quarryY)
-		if _, bg, _ := style.Decompose(); bg != hoverBG {
+		if _, bg, _ := tcellshim.StyleParts(style); bg != hoverBG {
 			t.Fatalf("hovered row col %d style = %v, want the hover background", x, style)
 		}
 	}
 	_, status, _ := screen.Get(xStatus, quarryY)
-	wantFG, _, _ := styles.StatusStyle(string(jobs.StatusQueued)).Decompose()
-	if fg, _, _ := status.Decompose(); fg != wantFG {
+	wantFG, _, _ := tcellshim.StyleParts(styles.StatusStyle(string(jobs.StatusQueued)))
+	if fg, _, _ := tcellshim.StyleParts(status); fg != wantFG {
 		t.Fatalf("hovered status fg = %v, want the queued color %v", fg, wantFG)
 	}
 
@@ -173,11 +175,11 @@ func TestDrawJobsListPanelHighlightsActiveSource(t *testing.T) {
 	drawJobsListPanel(screen, rect, st, list, styles, time.Now(), false, 0, ListRowHover{})
 
 	labelX := rect.X + 2 + jobsListColIcon + jobsListSourceIconCell
-	wantFG, _, _ := styles.StatusStyle(string(jobs.StatusRunning)).Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.StatusStyle(string(jobs.StatusRunning)))
 	for i, active := range []bool{false, false, true} {
 		y := 3 + i
 		_, style, _ := screen.Get(labelX, y)
-		fg, _, _ := style.Decompose()
+		fg, _, _ := tcellshim.StyleParts(style)
 		if (fg == wantFG) != active {
 			t.Errorf("source row %d label fg = %v, want status color %v: %v", i, fg, wantFG, active)
 		}
@@ -206,8 +208,8 @@ func TestDrawJobsListPanelProgressGap(t *testing.T) {
 		y := 2 + sub
 		_, gap, _ := screen.Get(gapX, y)
 		_, label, _ := screen.Get(gapX-3, y)
-		_, gapBG, _ := gap.Decompose()
-		_, cursorBG, _ := label.Decompose()
+		_, gapBG, _ := tcellshim.StyleParts(gap)
+		_, cursorBG, _ := tcellshim.StyleParts(label)
 		if gapBG == cursorBG {
 			t.Errorf("row %d: gap before the progress bar has the cursor background %v", y, gapBG)
 		}
@@ -228,10 +230,10 @@ func TestDrawJobsListPanelSourceCountsOffCursor(t *testing.T) {
 	xProg := rect.X + 2 + jobsListColPrefix + jobsListColStatus + jobsListColETA + jobsListColSpeed
 	y := 3
 	_, label, _ := screen.Get(xProg-3, y)
-	_, cursorBG, _ := label.Decompose()
+	_, cursorBG, _ := tcellshim.StyleParts(label)
 	for x := xProg; x < xProg+len("11 done"); x++ {
 		_, cell, _ := screen.Get(x, y)
-		if _, bg, _ := cell.Decompose(); bg == cursorBG {
+		if _, bg, _ := tcellshim.StyleParts(cell); bg == cursorBG {
 			t.Fatalf("counts cell x=%d has the cursor background %v", x, bg)
 		}
 	}

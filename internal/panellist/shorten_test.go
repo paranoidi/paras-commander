@@ -7,6 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 var shortenTestNames = []string{
@@ -140,7 +142,7 @@ func TestListingCutSpansUseCutMarkStyle(t *testing.T) {
 		t.Fatalf("spans = %v", spans)
 	}
 	for _, sp := range spans {
-		if fg, bg, _ := sp.Style.Decompose(); fg != tcell.ColorBlue || bg != tcell.ColorBlack {
+		if fg, bg, _ := tcellshim.StyleParts(sp.Style); fg != tcell.ColorBlue || bg != tcell.ColorBlack {
 			t.Fatalf("span style fg=%v bg=%v", fg, bg)
 		}
 		if r := display[sp.Start].Rune; !unicode.IsLetter(r) && r != '…' {

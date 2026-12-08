@@ -17,6 +17,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -468,7 +470,7 @@ func drawDedupPathColumn(screen tcell.Screen, styles *theme.Theme, p dedupPanePa
 	fitW -= 2 * len(icons) // room for the suffix icons
 	fitW -= marksW
 	pathText := primitive.FitPathForWidth(d.Display, max(fitW, 4))
-	_, rowBG, _ := lineStyle.Decompose()
+	_, rowBG, _ := tcellshim.StyleParts(lineStyle)
 	connectorStyle := styles.PanelRowTreeConnector.Background(rowBG)
 	// ponytail: highlight only when FitPathForWidth didn't truncate; map ranges through the ellipsis if long paths need it.
 	var spans []primitive.Span

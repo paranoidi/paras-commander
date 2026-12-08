@@ -7,6 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const messagesListColTime = 9 // "15:04:05 "
@@ -69,7 +71,7 @@ func drawMessagesView(
 		// Hover covers the whole message under the pointer: its head row and continuation rows.
 		lineStyle := auxListRowStyle(styles, rowBase, selected, chromeBlocked, true, hover, head)
 		paintAuxPanelRowMargins(screen, rect, contentX, contentW, y, lineStyle)
-		_, lineBG, _ := lineStyle.Decompose()
+		_, lineBG, _ := tcellshim.StyleParts(lineStyle)
 
 		timeStyle := rowBase
 		urgStyle := messageUrgencyListStyle(styles, entry.Urg, bg)

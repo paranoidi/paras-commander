@@ -13,6 +13,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func flattenDialogTestSetup(t *testing.T) (app *App, activeDir, inactiveDir string) {
@@ -90,9 +92,9 @@ func TestFlattenDestinationTargetPanelWarningBorderColor(t *testing.T) {
 
 	width, height := app.screen.Size()
 	layout := app.layoutForTerminalSize(width, height)
-	wantFG, _, _ := theme.Default().PanelTargetWarningFrame.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(theme.Default().PanelTargetWarningFrame)
 	_, secStyle, _ := app.screen.Get(layout.Secondary.X, layout.Secondary.Y)
-	if secFG, _, _ := secStyle.Decompose(); secFG != wantFG {
+	if secFG, _, _ := tcellshim.StyleParts(secStyle); secFG != wantFG {
 		t.Fatalf("Secondary panel border fg = %v, want warning target frame fg %v", secFG, wantFG)
 	}
 }

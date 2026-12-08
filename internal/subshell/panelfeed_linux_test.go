@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func feedScreenText(f *PanelFeed) string {
@@ -64,7 +66,7 @@ func TestPanelFeedRendersOutputAndColors(t *testing.T) {
 			crimsonStyle = style
 		}
 	})
-	fg, _, _ := crimsonStyle.Decompose()
+	fg, _, _ := tcellshim.StyleParts(crimsonStyle)
 	if fg != tcell.PaletteColor(1) {
 		t.Fatalf("SGR 31 fg = %v, want palette red", fg)
 	}

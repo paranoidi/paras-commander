@@ -5,6 +5,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // MassRenameDiff aligns old and new with an LCS so scattered edits highlight only changed
@@ -104,7 +106,7 @@ func massRenameBeforePreviewRow(line string, removed, replaced []search.Range, i
 		dispStr = primitive.TruncateRight(line, width)
 	}
 	disp := []rune(dispStr)
-	_, bg, _ := base.Decompose()
+	_, bg, _ := tcellshim.StyleParts(base)
 	removedStyle = removedStyle.Background(bg)
 	replacedStyle = replacedStyle.Background(bg)
 	var spans []primitive.Span
@@ -134,7 +136,7 @@ func massRenamePreviewRowStyled(line string, ranges []search.Range, width int, b
 		dispStr = primitive.TruncateRight(line, width)
 	}
 	disp := []rune(dispStr)
-	_, bg, _ := base.Decompose()
+	_, bg, _ := tcellshim.StyleParts(base)
 	highlightStyle = highlightStyle.Background(bg)
 	var spans []primitive.Span
 	if fullLine && len(orig) > 0 {

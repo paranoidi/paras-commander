@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestPanelListingCursorStyleInheritsBaseWhenFGUnset(t *testing.T) {
@@ -14,13 +16,13 @@ func TestPanelListingCursorStyleInheritsBaseWhenFGUnset(t *testing.T) {
 	base := tcell.StyleDefault.Foreground(tcell.ColorBlue).Bold(true)
 
 	got := th.PanelListingCursorStyle(base, PanelListingCursorOpts{})
-	fg, bg, attrs := got.Decompose()
+	fg, bg, attrs := tcellshim.StyleParts(got)
 	if fg != tcell.ColorBlue || bg != tcell.ColorBlack || attrs&tcell.AttrBold == 0 {
 		t.Fatalf("inactive cursor = fg %v bg %v attrs %v, want base fg blue bold on cursor bg black", fg, bg, attrs)
 	}
 
 	got = th.PanelListingCursorStyle(base, PanelListingCursorOpts{FileListActive: true})
-	fg, bg, _ = got.Decompose()
+	fg, bg, _ = tcellshim.StyleParts(got)
 	if fg != tcell.ColorBlack || bg != tcell.ColorTeal {
 		t.Fatalf("active cursor = fg %v bg %v, want theme cursor style unchanged", fg, bg)
 	}
@@ -33,7 +35,7 @@ func TestPanelListingInfoStyleKeepsRowBackground(t *testing.T) {
 	}
 	row := tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorTeal)
 	got := th.PanelListingInfoStyle(row, "", tcell.Style{})
-	fg, bg, _ := got.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(got)
 	if fg != tcell.ColorGray || bg != tcell.ColorTeal {
 		t.Fatalf("info style = fg %v bg %v, want gray on teal", fg, bg)
 	}

@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // TestDrawMassRenameDialogShowsBangPrefixedNameAsPreviewRow guards against treating
@@ -433,7 +435,7 @@ func TestDrawMassRenameDialogDimsIgnoredExtensionInBeforeColumn(t *testing.T) {
 	styles := theme.Default()
 	DrawFileDialog(screen, Layout{Width: 80, Height: 40}, state, DialogRenderContext{Styles: styles}, nil)
 
-	wantFg, _, _ := styles.DialogOptionDisabledStyle().Decompose()
+	wantFg, _, _ := tcellshim.StyleParts(styles.DialogOptionDisabledStyle())
 	found := false
 	for y := 0; y < 40 && !found; y++ {
 		for x := 0; x+10 <= 80; x++ {
@@ -443,7 +445,7 @@ func TestDrawMassRenameDialogDimsIgnoredExtensionInBeforeColumn(t *testing.T) {
 			found = true
 			for i := 0; i < 10; i++ {
 				_, style, _ := screen.Get(x+i, y)
-				fg, _, _ := style.Decompose()
+				fg, _, _ := tcellshim.StyleParts(style)
 				if dimmed := i >= 6; (fg == wantFg) != dimmed {
 					t.Errorf("cell %d fg=%v, dimmed want %v (disabled fg %v)", i, fg, dimmed, wantFg)
 				}

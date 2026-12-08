@@ -1,6 +1,10 @@
 package theme
 
-import "github.com/gdamore/tcell/v2"
+import (
+	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+)
 
 // FolderIconKind identifies which directory icon-strip icon and color apply to a listing row.
 type FolderIconKind int
@@ -33,13 +37,13 @@ func (t *Theme) FolderIcon(kind FolderIconKind) string {
 // FolderIconForeground picks the directory icon-strip color: cursor PanelFileIconFG override,
 // then kind-specific style, then row foreground (for Default and as final fallback).
 func (t *Theme) FolderIconForeground(kind FolderIconKind, cursorStyleKey string, rowStyle tcell.Style) tcell.Color {
-	rowFG, _, _ := rowStyle.Decompose()
+	rowFG, _, _ := tcellshim.StyleParts(rowStyle)
 	if c, ok := t.CursorIconForeground(cursorStyleKey); ok {
 		return c
 	}
 	switch kind {
 	case FolderIconScanning:
-		dfg, _, _ := t.StatusScanning.Decompose()
+		dfg, _, _ := tcellshim.StyleParts(t.StatusScanning)
 		if dfg != tcell.ColorDefault {
 			return dfg
 		}
@@ -48,7 +52,7 @@ func (t *Theme) FolderIconForeground(kind FolderIconKind, cursorStyleKey string,
 	case FolderIconMount:
 		return t.PanelRowIconForeground(cursorStyleKey, t.PanelIconFolderMount)
 	case FolderIconExcluded:
-		efg, _, _ := t.PanelIconFolderExcluded.Decompose()
+		efg, _, _ := tcellshim.StyleParts(t.PanelIconFolderExcluded)
 		if efg != tcell.ColorDefault {
 			return efg
 		}

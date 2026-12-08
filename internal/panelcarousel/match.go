@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func fuzzySpans(entry localfs.Entry, colWidth int, ranges []search.Range, highlightCursor bool, styles *theme.Theme, showIcons bool, showSize bool, suffix panellist.RowSuffix, scrollbarReserve int, metaW int, nameBGAt func(displayIndex int) tcell.Style) []primitive.Span {
@@ -24,7 +26,7 @@ func fuzzySpans(entry localfs.Entry, colWidth int, ranges []search.Range, highli
 		if dr.NameIdx < 0 || !rangeContains(ranges, dr.NameIdx) {
 			continue
 		}
-		_, background, _ := nameBGAt(displayIndex).Decompose()
+		_, background, _ := tcellshim.StyleParts(nameBGAt(displayIndex))
 		spans = append(spans, primitive.Span{
 			Start: displayIndex,
 			End:   displayIndex + 1,

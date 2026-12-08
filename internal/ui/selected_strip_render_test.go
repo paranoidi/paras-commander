@@ -13,6 +13,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestSelectedStripMarkOnFileRow(t *testing.T) {
@@ -29,7 +31,7 @@ func TestSelectedStripMarkOnFileRow(t *testing.T) {
 	}
 
 	styles := theme.Default()
-	wantFG, _, _ := styles.PanelRowSelected.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelRowSelected)
 
 	const width, height = 60, 8
 	screen := tcelltest.NewScreen(t, width, height)
@@ -59,7 +61,7 @@ func TestSelectedStripMarkOnFileRow(t *testing.T) {
 		t.Fatal("selection mark not found on file strip row")
 	}
 	_, markStyle, _ := screen.Get(markCol, rowY)
-	gotFG, _, _ := markStyle.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(markStyle)
 	if gotFG != wantFG {
 		t.Fatalf("selection mark foreground = %v, want panel.row.selected %v", gotFG, wantFG)
 	}
@@ -114,7 +116,7 @@ func TestSelectedStripMarkOnCursorRow(t *testing.T) {
 		t.Fatal("selection mark not found on cursor row")
 	}
 	_, markStyle, _ := screen.Get(markCol, rowY)
-	gotFG, _, _ := markStyle.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(markStyle)
 	if gotFG != wantFG {
 		t.Fatalf("cursor row selection mark foreground = %v, want panel.active.row.cursor icon %v", gotFG, wantFG)
 	}
@@ -147,10 +149,10 @@ func TestSelectedStripViMotionBorderColor(t *testing.T) {
 		ScrollbarShowInactive: true, PanelFileListActive: false,
 	})
 
-	wantFG, _, _ := styles.PanelViMotionFrame.Decompose()
-	notWantFG, _, _ := styles.PanelActiveFrame.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelViMotionFrame)
+	notWantFG, _, _ := tcellshim.StyleParts(styles.PanelActiveFrame)
 	_, borderStyle, _ := screen.Get(rect.X, rect.Y)
-	gotFG, _, _ := borderStyle.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(borderStyle)
 	if gotFG != wantFG {
 		t.Fatalf("strip border fg = %v, want vi-motion frame fg %v", gotFG, wantFG)
 	}

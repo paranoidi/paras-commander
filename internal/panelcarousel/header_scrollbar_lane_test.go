@@ -11,6 +11,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestCarouselHeaderFillsScrollbarLane(t *testing.T) {
@@ -60,9 +62,9 @@ func TestCarouselHeaderFillsScrollbarLane(t *testing.T) {
 		if i == 1 {
 			wantStyle = styles.PanelActiveHeader
 		}
-		_, wantBG, _ := wantStyle.Decompose()
+		_, wantBG, _ := tcellshim.StyleParts(wantStyle)
 		_, gotStyle, _ := screen.Get(sbX, headerY)
-		_, gotBG, _ := gotStyle.Decompose()
+		_, gotBG, _ := tcellshim.StyleParts(gotStyle)
 		if gotBG != wantBG {
 			t.Fatalf("col %d header scrollbar lane at x=%d bg=%v, want header bg %v", i, sbX, gotBG, wantBG)
 		}

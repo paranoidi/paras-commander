@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawCompareViewPrimaryFocusHighlightsLeftColumn(t *testing.T) {
@@ -55,10 +57,10 @@ func TestDrawCompareViewPrimaryFocusHighlightsLeftColumn(t *testing.T) {
 	leftStyle := cellStyleAt(screen, leftX, lineY)
 	gapStyle := cellStyleAt(screen, leftX+pathW-comparePathGapCol, lineY)
 	rightStyle := cellStyleAt(screen, rightX, lineY)
-	_, activeBG, _ := styles.PanelCursorActive.Decompose()
-	_, leftBG, _ := leftStyle.Decompose()
-	_, gapBG, _ := gapStyle.Decompose()
-	_, rightBG, _ := rightStyle.Decompose()
+	_, activeBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
+	_, leftBG, _ := tcellshim.StyleParts(leftStyle)
+	_, gapBG, _ := tcellshim.StyleParts(gapStyle)
+	_, rightBG, _ := tcellshim.StyleParts(rightStyle)
 
 	if leftBG != activeBG {
 		t.Fatalf("primary focus: left bg %v, want active cursor bg %v; right bg %v", leftBG, activeBG, rightBG)
@@ -111,9 +113,9 @@ func TestDrawCompareViewSecondaryFocusHighlightsRightColumn(t *testing.T) {
 
 	leftStyle := cellStyleAt(screen, leftX, lineY)
 	rightStyle := cellStyleAt(screen, rightX, lineY)
-	_, activeBG, _ := styles.PanelCursorActive.Decompose()
-	_, leftBG, _ := leftStyle.Decompose()
-	_, rightBG, _ := rightStyle.Decompose()
+	_, activeBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
+	_, leftBG, _ := tcellshim.StyleParts(leftStyle)
+	_, rightBG, _ := tcellshim.StyleParts(rightStyle)
 
 	if rightBG != activeBG {
 		t.Fatalf("secondary focus: right bg %v, want active cursor bg %v; left bg %v", rightBG, activeBG, leftBG)
@@ -153,8 +155,8 @@ func TestDrawCompareViewPrimaryFocusOnEmptyLeftCell(t *testing.T) {
 	drawCompareView(screen, layout, view, compareViewData{Snap: snap, Rows: snap.Rows}, styles, false, "", SplitHorizontal)
 
 	_, leftStyle, _ := screen.Get(leftX, lineY)
-	_, leftBG, _ := leftStyle.Decompose()
-	_, activeBG, _ := styles.PanelCursorActive.Decompose()
+	_, leftBG, _ := tcellshim.StyleParts(leftStyle)
+	_, activeBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
 	if leftBG != activeBG {
 		t.Fatalf("primary focus on empty left cell: bg %v, want active cursor bg %v", leftBG, activeBG)
 	}
@@ -187,8 +189,8 @@ func TestDrawCompareViewUnfocusedColumnNotRowSelectedOnSelectedRow(t *testing.T)
 
 	drawCompareView(screen, layout, view, compareViewData{Snap: snap, Rows: snap.Rows}, styles, false, "", SplitHorizontal)
 
-	selectedFG, _, _ := styles.PanelRowSelected.Decompose()
-	rightFG, _, _ := cellStyleAt(screen, rightX, lineY).Decompose()
+	selectedFG, _, _ := tcellshim.StyleParts(styles.PanelRowSelected)
+	rightFG, _, _ := tcellshim.StyleParts(cellStyleAt(screen, rightX, lineY))
 	if rightFG == selectedFG {
 		t.Fatalf("unfocused right column should not use row-selected fg %v on selected row", selectedFG)
 	}
@@ -229,8 +231,8 @@ func TestDrawCompareViewFocusedColumnCursorOnlyOnSelectedRow(t *testing.T) {
 
 	drawCompareView(screen, layout, view, compareViewData{Snap: snap, Rows: snap.Rows}, styles, false, "", SplitHorizontal)
 
-	_, activeBG, _ := styles.PanelCursorActive.Decompose()
-	_, jobsBG, _ := styles.JobsRow.Decompose()
+	_, activeBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
+	_, jobsBG, _ := tcellshim.StyleParts(styles.JobsRow)
 
 	for _, tc := range []struct {
 		name       string
@@ -244,7 +246,7 @@ func TestDrawCompareViewFocusedColumnCursorOnlyOnSelectedRow(t *testing.T) {
 		{"other row right", rightX, firstLineY, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, bg, _ := cellStyleAt(screen, tc.x, tc.y).Decompose()
+			_, bg, _ := tcellshim.StyleParts(cellStyleAt(screen, tc.x, tc.y))
 			if tc.wantActive {
 				if bg != activeBG {
 					t.Fatalf("bg %v, want active cursor bg %v", bg, activeBG)
@@ -481,17 +483,17 @@ func TestDrawCompareViewActiveHashingIconIsGreen(t *testing.T) {
 
 	drawCompareView(screen, layout, view, compareViewData{Snap: snap, Rows: rows}, styles, false, "", SplitHorizontal)
 
-	wantFG, _, _ := styles.CompareHashing.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.CompareHashing)
 	// Pending disk icon is a Nerd Font private-use rune; the simulation screen often
 	// reports it as a space cell — read the status column origin directly.
 	_, activeStyle, _ := screen.Get(statusX, lineY)
-	activeFG, _, _ := activeStyle.Decompose()
+	activeFG, _, _ := tcellshim.StyleParts(activeStyle)
 	if activeFG != wantFG {
 		t.Fatalf("active hashing icon fg = %v, want compare.hashing %v", activeFG, wantFG)
 	}
 
 	_, queuedStyle, _ := screen.Get(statusX, lineY+1)
-	queuedFG, _, _ := queuedStyle.Decompose()
+	queuedFG, _, _ := tcellshim.StyleParts(queuedStyle)
 	if queuedFG == wantFG {
 		t.Fatalf("queued pending icon should not use compare.hashing green")
 	}
@@ -590,8 +592,8 @@ func TestDrawCompareViewCursorRowStatusIconKeepsRowStyle(t *testing.T) {
 		t.Fatalf("no status icon at row %d", y)
 		return tcell.StyleDefault
 	}
-	cursorFG, _, _ := styleAt(rect.Y + 2).Decompose()
-	otherFG, _, _ := styleAt(rect.Y + 3).Decompose()
+	cursorFG, _, _ := tcellshim.StyleParts(styleAt(rect.Y + 2))
+	otherFG, _, _ := tcellshim.StyleParts(styleAt(rect.Y + 3))
 	if cursorFG != otherFG {
 		t.Fatalf("cursor-row status icon fg = %v, want row fg %v", cursorFG, otherFG)
 	}

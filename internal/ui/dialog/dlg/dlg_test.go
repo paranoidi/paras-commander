@@ -398,7 +398,7 @@ func TestDrawLabels(t *testing.T) {
 		t.Errorf("right column label = %q at x=42, want note at the column text x", got)
 	}
 	// Label text uses the dialog text style on the surface background.
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	want := styles.DialogText.Background(surface)
 	if _, st, _ := screen.Get(22, 7); st != want {
 		t.Errorf("label style = %v, want %v", st, want)
@@ -743,7 +743,7 @@ func TestDrawSeparatorAndInputs(t *testing.T) {
 		t.Errorf("input text = %q", got)
 	}
 	// The separator uses the frame's border style; inputs use the dialog input styles.
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	borderStyle := styles.DialogFrame.Background(surface)
 	if _, st, _ := screen.Get(30, 10); st != borderStyle {
 		t.Errorf("separator style = %v, want %v", st, borderStyle)
@@ -814,7 +814,7 @@ func TestDrawMessageErrorLabelStyle(t *testing.T) {
 	Draw(screen, 80, 24, spec, OK, styles)
 	screen.Show()
 	p := mustPlace(t, spec)
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	r := p.Items[0].Rect
 	if _, st, _ := screen.Get(r.X, r.Y); st != styles.MessageErrorText.Background(surface) {
 		t.Errorf("message label style = %v, want MessageErrorText on the surface", st)
@@ -857,7 +857,7 @@ func mnemonicFG(t *testing.T, spec Spec, focus ID, styles *theme.Theme, r rune) 
 	for y := 0; y < 24; y++ {
 		for x := 0; x < 80; x++ {
 			if got, st, _ := screen.Get(x, y); got == string(r) {
-				fg, _, _ := st.Decompose()
+				fg, _, _ := tcellshim.StyleParts(st)
 				return fg
 			}
 		}

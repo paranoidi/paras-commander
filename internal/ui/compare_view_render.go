@@ -14,6 +14,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -186,7 +188,7 @@ func drawCompareView(
 			leftText := primitive.FitPathForWidth(leftPath, leftFitW)
 			primitive.Text(screen, contentX, lineY, leftPathW, leftText, leftStyle)
 			if leftMarksW > 0 {
-				_, leftBG, _ := leftStyle.Decompose()
+				_, leftBG, _ := tcellshim.StyleParts(leftStyle)
 				dlg.DrawRowMarksSuffix(screen, contentX+runewidth.StringWidth(leftText), lineY, leftMarksW, leftMarks, leftBG, styles)
 			}
 		}
@@ -213,7 +215,7 @@ func drawCompareView(
 			rightText := primitive.FitPathForWidth(rightPath, rightFitW)
 			primitive.Text(screen, rightX, lineY, pathW+1, rightText, rightStyle)
 			if rightMarksW > 0 {
-				_, rightBG, _ := rightStyle.Decompose()
+				_, rightBG, _ := tcellshim.StyleParts(rightStyle)
 				dlg.DrawRowMarksSuffix(screen, rightX+runewidth.StringWidth(rightText), lineY, rightMarksW, rightMarks, rightBG, styles)
 			}
 		}

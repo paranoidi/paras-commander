@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Legend texts for the cursor row's icons, shown on the tree's bottom border.
@@ -203,7 +205,7 @@ func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTree
 		fitW -= 2
 	}
 	text := primitive.FitPathForWidth(d.Display, max(fitW, 4))
-	_, rowBG, _ := lineStyle.Decompose()
+	_, rowBG, _ := tcellshim.StyleParts(lineStyle)
 	var spans []primitive.Span
 	if text == d.Display {
 		matchStyle := styles.FuzzyHighlight

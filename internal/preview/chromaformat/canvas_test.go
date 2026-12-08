@@ -6,6 +6,8 @@ import (
 	"github.com/alecthomas/chroma/v2"
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestBackgroundColorsMonokai(t *testing.T) {
@@ -54,7 +56,7 @@ func TestBackgroundColorsEmptyName(t *testing.T) {
 func TestFrameStyleFromChromaAppliesBackground(t *testing.T) {
 	themeFrame := tcell.StyleDefault.Foreground(tcell.ColorBlue)
 	out := chromaformat.FrameStyleFromChroma(themeFrame, "monokai")
-	_, bg, _ := out.Decompose()
+	_, bg, _ := tcellshim.StyleParts(out)
 	r, g, b := rgb(bg)
 	if r != 0x27 || g != 0x28 || b != 0x22 {
 		t.Fatalf("frame bg = #%02x%02x%02x, want monokai canvas", r, g, b)
@@ -81,7 +83,7 @@ func TestCommentColorEmptyName(t *testing.T) {
 func TestTokenFrameStyleAppliesForegroundKeepsBackground(t *testing.T) {
 	themeFrame := tcell.StyleDefault.Foreground(tcell.ColorBlue).Background(tcell.ColorBlack)
 	out := chromaformat.TokenFrameStyle(themeFrame, "monokai", chroma.Comment)
-	fg, bg, _ := out.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(out)
 	r, g, b := rgb(fg)
 	if r != 0x75 || g != 0x71 || b != 0x5e {
 		t.Fatalf("frame fg = #%02x%02x%02x, want monokai comment color", r, g, b)

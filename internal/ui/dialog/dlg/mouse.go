@@ -5,6 +5,8 @@ import (
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Click applies a left press at screen cell (x, y) to spec placed on a screenW x screenH screen,
@@ -104,7 +106,7 @@ func HoveredListRow(spec Spec, screenW, screenH int, focus ID, x, y int) (Rect, 
 // DrawListRowHover repaints the cells of row r (from HoveredListRow; zero width draws nothing)
 // on the jobs.row.hover background, keeping their text and foreground.
 func DrawListRowHover(screen tcell.Screen, r Rect, styles *theme.Theme) {
-	_, bg, _ := styles.JobsRowHover.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.JobsRowHover)
 	for x := r.X; x < r.X+r.Width; x++ {
 		str, st, _ := screen.Get(x, r.Y)
 		screen.Put(x, r.Y, str, st.Background(bg))

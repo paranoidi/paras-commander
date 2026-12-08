@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // panelIconStripCells is the fixed terminal cell width reserved for devicons before the name column.
@@ -63,7 +65,7 @@ func panelIconStripContextFor(display PanelDisplayConfig, ctx PanelContext, stat
 // fileDeviconForeground picks the file-icon color: cursor override, else devicon hex, else row FG.
 // When chromeBlocked is true, devicon hex is skipped so icons match panel.blocked.row.* foreground.
 func fileDeviconForeground(rowStyle tcell.Style, deviconHex string, th *theme.Theme, cursorStyleKey string, chromeBlocked bool) tcell.Color {
-	rowFG, _, _ := rowStyle.Decompose()
+	rowFG, _, _ := tcellshim.StyleParts(rowStyle)
 	if c, ok := th.CursorIconForeground(cursorStyleKey); ok {
 		return c
 	}
@@ -100,7 +102,7 @@ func paintPanelIconStrip(
 		group = theme.BarIconGroupForFolder(kind)
 		if !ok {
 			icon = " "
-			fg, _, _ = rowStyle.Decompose()
+			fg, _, _ = tcellshim.StyleParts(rowStyle)
 		} else {
 			icon = th.FolderIcon(kind)
 			if ctx.ChromeBlocked {

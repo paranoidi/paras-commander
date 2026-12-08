@@ -23,6 +23,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
 	"github.com/paranoidi/paras-commander/internal/preview/chromastyles"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // tableMarkdown builds the goldmark instance with GFM table support once; the
@@ -452,7 +454,7 @@ func (r *renderer) renderCode(code, lang string, firstPrefix, contPrefix []previ
 	// cell's background comes back as the page background no matter what
 	// opts.BaseStyle carries. Force the code-block background on afterward,
 	// keeping the per-token foreground/bold/italic from Highlight.
-	_, codeBG, _ := r.codeBase.Decompose()
+	_, codeBG, _ := tcellshim.StyleParts(r.codeBase)
 	for i := range hl.Cells {
 		hl.Cells[i].St = hl.Cells[i].St.Background(codeBG)
 	}

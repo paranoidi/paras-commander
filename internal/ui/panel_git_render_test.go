@@ -13,6 +13,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestPanelListGitColumnActiveVisibleWhilePending(t *testing.T) {
@@ -49,7 +51,7 @@ func TestGitNotModifiedForegroundUnderDiskMeter(t *testing.T) {
 	noIcon.DiskUsageBarIconFG = maps.Clone(noIcon.DiskUsageBarIconFG)
 	noIcon.DiskUsageBarIconFG["panel.usage.normal"] = maps.Clone(noIcon.DiskUsageBarIconFG["panel.usage.normal"])
 	delete(noIcon.DiskUsageBarIconFG["panel.usage.normal"], theme.BarIconGit)
-	usageFG, _, _ := withIcon.PanelUsageNormal.Decompose()
+	usageFG, _, _ := tcellshim.StyleParts(withIcon.PanelUsageNormal)
 
 	cases := []struct {
 		name   string
@@ -63,7 +65,7 @@ func TestGitNotModifiedForegroundUnderDiskMeter(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			gotFG, gotBG := gitNotModifiedCellUnderMeter(t, tc.styles)
-			_, wantBG, _ := tc.styles.PanelUsageNormal.Decompose()
+			_, wantBG, _ := tcellshim.StyleParts(tc.styles.PanelUsageNormal)
 			if gotFG != tc.wantFG {
 				t.Fatalf("git '-' foreground = %v, want %v", gotFG, tc.wantFG)
 			}
@@ -111,6 +113,6 @@ func gitNotModifiedCellUnderMeter(t *testing.T, styles *theme.Theme) (fg, bg tce
 	if r != '-' {
 		t.Fatalf("git staged cell = %q, want '-'", ch)
 	}
-	fg, bg, _ = style.Decompose()
+	fg, bg, _ = tcellshim.StyleParts(style)
 	return fg, bg
 }

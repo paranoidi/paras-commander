@@ -9,12 +9,14 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestFilePreviewFrameStyleUsesChromaBackground(t *testing.T) {
 	styles := theme.Default()
 	frame := filePreviewFrameStyle(styles, false, false, false, "github")
-	_, bg, _ := frame.Decompose()
+	_, bg, _ := tcellshim.StyleParts(frame)
 	r, g, b := rgb(bg)
 	if r < 0xf0 || g < 0xf0 || b < 0xf0 {
 		t.Fatalf("frame bg = #%02x%02x%02x, want light github canvas", r, g, b)

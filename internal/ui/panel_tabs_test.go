@@ -14,6 +14,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func tabBarOf(active int, paths map[int]string) TabBar {
@@ -266,10 +268,10 @@ func cellAt(screen tcell.Screen, layout Layout, x int) (string, tcell.Style) {
 // spaces stay in the tab's own style.
 func wantCaps(t *testing.T, screen tcell.Screen, layout Layout, x, w int, tab tcell.Style, gapBG tcell.Color, start, end string) {
 	t.Helper()
-	_, tabBG, _ := tab.Decompose()
+	_, tabBG, _ := tcellshim.StyleParts(tab)
 	glyph := func(cell int, want string) {
 		ch, st := cellAt(screen, layout, cell)
-		fg, bg, attrs := st.Decompose()
+		fg, bg, attrs := tcellshim.StyleParts(st)
 		if ch != want || fg != tabBG || bg != gapBG || attrs != tcell.AttrNone {
 			t.Fatalf("cap cell %d = %q fg %v bg %v attrs %v, want %q fg %v on gap bg %v with no attributes", cell, ch, fg, bg, attrs, want, tabBG, gapBG)
 		}
@@ -291,7 +293,7 @@ func TestRenderDrawsTabBarAndPartialPaintUpdatesLabel(t *testing.T) {
 	screen := newTreeTestScreen(t, w, h)
 	model, layout := tabsModel(w)
 	styles := capTheme(slantStart, slantEnd)
-	_, gapBG, _ := styles.PanelInactiveSurface.Decompose()
+	_, gapBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 
 	Render(screen, model, styles)
 	row := screenRowText(screen, layout.PrimaryTabs, layout.PrimaryTabs.Y)
@@ -302,7 +304,7 @@ func TestRenderDrawsTabBarAndPartialPaintUpdatesLabel(t *testing.T) {
 	const activeW, inactiveX, inactiveW = 13, 14, 12
 	wantCaps(t, screen, layout, 0, activeW, styles.PanelTabActive, gapBG, slantStart, slantEnd)
 	wantCaps(t, screen, layout, inactiveX, inactiveW, styles.PanelTabInactive, gapBG, slantStart, slantEnd)
-	if _, st := cellAt(screen, layout, activeW); func() bool { _, bg, _ := st.Decompose(); return bg != gapBG }() {
+	if _, st := cellAt(screen, layout, activeW); func() bool { _, bg, _ := tcellshim.StyleParts(st); return bg != gapBG }() {
 		t.Fatal("the gap between tabs must keep the gap background")
 	}
 	if got := screenRowText(screen, layout.SecondaryTabs, layout.SecondaryTabs.Y); strings.TrimSpace(got) != "" {
@@ -311,9 +313,9 @@ func TestRenderDrawsTabBarAndPartialPaintUpdatesLabel(t *testing.T) {
 
 	// The digit is rune 2 of the active tab: number fg and attributes on the tab's background.
 	r, st := cellAt(screen, layout, 2)
-	wantFG, _, wantAttrs := styles.PanelTabActiveNumber.Decompose()
-	gotFG, gotBG, gotAttrs := st.Decompose()
-	_, tabBG, _ := styles.PanelTabActive.Decompose()
+	wantFG, _, wantAttrs := tcellshim.StyleParts(styles.PanelTabActiveNumber)
+	gotFG, gotBG, gotAttrs := tcellshim.StyleParts(st)
+	_, tabBG, _ := tcellshim.StyleParts(styles.PanelTabActive)
 	if r != "1" || gotFG != wantFG || gotAttrs != wantAttrs || gotBG != tabBG {
 		t.Fatalf("active digit %q = %v, want number fg/attrs on the tab bg", r, st)
 	}
@@ -321,9 +323,9 @@ func TestRenderDrawsTabBarAndPartialPaintUpdatesLabel(t *testing.T) {
 		t.Fatal("the active tab's label must keep the tab style")
 	}
 	r, st = cellAt(screen, layout, inactiveX+2)
-	wantFG, _, wantAttrs = styles.PanelTabInactiveNumber.Decompose()
-	gotFG, gotBG, gotAttrs = st.Decompose()
-	_, tabBG, _ = styles.PanelTabInactive.Decompose()
+	wantFG, _, wantAttrs = tcellshim.StyleParts(styles.PanelTabInactiveNumber)
+	gotFG, gotBG, gotAttrs = tcellshim.StyleParts(st)
+	_, tabBG, _ = tcellshim.StyleParts(styles.PanelTabInactive)
 	if r != "3" || gotFG != wantFG || gotAttrs != wantAttrs || gotBG != tabBG {
 		t.Fatalf("inactive digit %q = %v, want number fg/attrs on the tab bg", r, st)
 	}
@@ -408,12 +410,12 @@ func TestRenderTabCutMarkFollowsCaps(t *testing.T) {
 	}
 	for _, sp := range spans {
 		ch, st := cellAt(screen, layout, sp.X+runewidth.StringWidth(string([]rune(sp.Text)[:sp.Cut])))
-		fg, _, _ := st.Decompose()
+		fg, _, _ := tcellshim.StyleParts(st)
 		tab := styles.PanelTabInactive
 		if sp.Slot == 1 {
 			tab = styles.PanelTabActive
 		}
-		wantFG, _, _ := theme.CutMarkStyle(tab).Decompose()
+		wantFG, _, _ := tcellshim.StyleParts(theme.CutMarkStyle(tab))
 		if ch != "…" || fg != wantFG {
 			t.Fatalf("tab %d cut mark = %q fg %v, want ellipsis fg %v", sp.Slot, ch, fg, wantFG)
 		}
@@ -450,7 +452,7 @@ func TestRenderPillCapsOfCustomTheme(t *testing.T) {
 	screen := newTreeTestScreen(t, w, h)
 	model, layout := tabsModel(w)
 	styles := capTheme("\ue0b6 ", " \ue0b4")
-	_, gapBG, _ := styles.PanelInactiveSurface.Decompose()
+	_, gapBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 	Render(screen, model, styles)
 	if row := screenRowText(screen, layout.PrimaryTabs, layout.PrimaryTabs.Y); !strings.HasPrefix(row, "\ue0b6 1 orchard \ue0b4 \ue0b6 3 willow \ue0b4") {
 		t.Fatalf("tab row = %q", row)
@@ -465,11 +467,11 @@ func TestRenderTabWithDefaultBackgroundBlanksCapGlyphs(t *testing.T) {
 	model, layout := tabsModel(w)
 	styles := capTheme(slantStart, slantEnd)
 	styles.PanelTabInactive = tcell.StyleDefault.Foreground(tcell.ColorWhite) // no background of its own
-	_, gapBG, _ := styles.PanelInactiveSurface.Decompose()
+	_, gapBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 	Render(screen, model, styles)
 	for _, x := range []int{14, 14 + 11} { // the inactive tab's start and end glyph cells
 		ch, st := cellAt(screen, layout, x)
-		if _, bg, _ := st.Decompose(); ch != " " || bg != gapBG {
+		if _, bg, _ := tcellshim.StyleParts(st); ch != " " || bg != gapBG {
 			t.Fatalf("cell %d = %q on %v, want a blank on the gap background %v", x, ch, bg, gapBG)
 		}
 	}
@@ -487,11 +489,11 @@ func TestRenderWideCapsKeepWidthsInStep(t *testing.T) {
 	screen := newTreeTestScreen(t, w, h)
 	model, layout := tabsModel(w)
 	styles := capTheme("＜", "＞")
-	_, gapBG, _ := styles.PanelInactiveSurface.Decompose()
+	_, gapBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 	Render(screen, model, styles)
 	ch, st := cellAt(screen, layout, 0)
-	fg, bg, _ := st.Decompose()
-	_, tabBG, _ := styles.PanelTabActive.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(st)
+	_, tabBG, _ := tcellshim.StyleParts(styles.PanelTabActive)
 	if ch != "＜" || fg != tabBG || bg != gapBG {
 		t.Fatalf("wide start cap = %q fg %v bg %v", ch, fg, bg)
 	}

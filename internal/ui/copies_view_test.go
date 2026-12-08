@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawCopiesListShowsPlainPaths(t *testing.T) {
@@ -32,8 +34,8 @@ func TestDrawCopiesListShowsPlainPaths(t *testing.T) {
 		}
 		// The name match is highlighted where the name starts in the path.
 		_, style, _ := screen.Get(2+len(f.Path)-len("lantern.txt"), y)
-		wantFG, _, _ := styles.FuzzyHighlight.Decompose()
-		if fg, _, _ := style.Decompose(); fg != wantFG {
+		wantFG, _, _ := tcellshim.StyleParts(styles.FuzzyHighlight)
+		if fg, _, _ := tcellshim.StyleParts(style); fg != wantFG {
 			t.Errorf("row %d: the match is not highlighted", i)
 		}
 	}

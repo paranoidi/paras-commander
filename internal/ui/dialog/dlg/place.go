@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // placeLabel positions a label row whose column starts at x (the option marker's cell) and ends
@@ -519,7 +521,7 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 		styles = &chrome
 	}
 	borderStyle := draw.DrawDialogFrame(screen, p.Rect, spec.Title, styles)
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	if spec.TitleQuery != "" {
 		queryStyle := styles.FuzzyInput
 		if spec.TitleQueryNoMatch {
@@ -545,7 +547,7 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 			style := styles.DialogText.Background(surface)
 			switch it.Style {
 			case TextError:
-				errFG, _, _ := styles.DialogInputActiveError.Decompose()
+				errFG, _, _ := tcellshim.StyleParts(styles.DialogInputActiveError)
 				style = style.Foreground(errFG)
 			case TextMessageError:
 				style = styles.MessageErrorText.Background(surface)
@@ -560,7 +562,7 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 				draw.DrawDialogHSeparator(screen, pi.Rect, pi.Rect.Y, borderStyle)
 				break
 			}
-			frameFG, _, _ := styles.DialogFrame.Decompose()
+			frameFG, _, _ := tcellshim.StyleParts(styles.DialogFrame)
 			labelStyle := styles.DialogTitle.Foreground(frameFG).Background(surface)
 			draw.DrawDialogHSeparatorWithCenteredLabel(screen, pi.Rect, pi.Rect.Y, borderStyle, labelStyle, pi.Label)
 		case KindInput:
@@ -715,7 +717,7 @@ func listFocused(spec Spec, focus, id ID) bool {
 // drawList paints the visible rows of a list (pi is its placement) and its scrollbar.
 func drawList(screen tcell.Screen, dialogRect Rect, pi PlacedItem, it Item, focused bool, sbStyle uiscrollbar.Style, borderStyle tcell.Style, styles *theme.Theme) {
 	r := pi.Rect
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	for row := 0; row < r.Height; row++ {
 		y := r.Y + row
 		idx := pi.Offset + row
@@ -774,7 +776,7 @@ func drawMarkerRow(screen tcell.Screen, x, y, w int, marker string, rw ListRow, 
 	if isCursor {
 		match = styles.FuzzyHighlightCursor
 	}
-	_, bg, _ := style.Decompose()
+	_, bg, _ := tcellshim.StyleParts(style)
 	textW := max(w-markerW, 0)
 	text, spans := fitRow(rw, it.Fit, textW, match.Background(bg))
 	primitive.StyledText(screen, x+markerW, y, textW, text, style, spans)
@@ -784,7 +786,7 @@ func drawMarkerRow(screen tcell.Screen, x, y, w int, marker string, rw ListRow, 
 // its fuzzy highlights over its own spans and the trailing marks, in the header, cursor, invalid
 // or plain row style.
 func drawPlainRow(screen tcell.Screen, x, y, w int, rw ListRow, it Item, isCursor bool, styles *theme.Theme) {
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	base := styles.DialogText.Background(surface)
 	match := styles.FuzzyHighlight
 	switch {
@@ -798,7 +800,7 @@ func drawPlainRow(screen tcell.Screen, x, y, w int, rw ListRow, it Item, isCurso
 	case rw.Marked:
 		base = styles.DialogOptionRowStyle(false, true)
 	}
-	_, bg, _ := base.Decompose()
+	_, bg, _ := tcellshim.StyleParts(base)
 	match = match.Background(bg)
 	if it.Inert {
 		base = styles.DialogOptionDisabledStyle()
@@ -821,7 +823,7 @@ func drawPlainRow(screen tcell.Screen, x, y, w int, rw ListRow, it Item, isCurso
 		iw := min(runewidth.RuneWidth([]rune(rw.Icon)[0])+1, tw)
 		iconStyle := base
 		if it.IconOptionFG {
-			fg, _, _ := styles.DialogOptionRowStyle(isCursor, false).Decompose()
+			fg, _, _ := tcellshim.StyleParts(styles.DialogOptionRowStyle(isCursor, false))
 			iconStyle = base.Foreground(fg)
 		}
 		primitive.Text(screen, tx, y, iw, rw.Icon+" ", iconStyle)

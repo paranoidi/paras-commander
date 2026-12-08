@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // drawRows draws item as the driven list of the SFTP-shaped spec (the filter holds focus, so the
@@ -63,14 +65,14 @@ func TestListRowIcon(t *testing.T) {
 	}
 	item.IconOptionFG = true
 	screen, it, styles = drawRows(t, item)
-	fg, _, _ := styles.DialogOptionRowStyle(false, false).Decompose()
+	fg, _, _ := tcellshim.StyleParts(styles.DialogOptionRowStyle(false, false))
 	if _, st, _ := screen.Get(it.Rect.X, it.Rect.Y+1); st != styles.DialogOptionInvalidStyle().Foreground(fg) {
 		t.Errorf("IconOptionFG icon style = %v, want the option foreground on the row background", st)
 	}
 }
 
 func bgOf(styles *theme.Theme) tcell.Color {
-	_, bg, _ := styles.DialogSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	return bg
 }
 
@@ -157,9 +159,9 @@ func TestListUnusedRowsKeepMarksColumn(t *testing.T) {
 	item := listItem(1, 0, 0, 3)
 	item.MarksWidth = 4
 	screen, it, styles := drawRows(t, item)
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	_, st, _ := screen.Get(it.Rect.X+it.Rect.Width-1, it.Rect.Y+2)
-	if _, bg, _ := st.Decompose(); bg != surface {
+	if _, bg, _ := tcellshim.StyleParts(st); bg != surface {
 		t.Errorf("unused row marks cell background = %v, want the surface %v", bg, surface)
 	}
 	if st != tcell.StyleDefault.Background(surface) {

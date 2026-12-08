@@ -15,6 +15,8 @@ import (
 	"github.com/BurntSushi/toml"
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/themes"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const defaultName = "default"
@@ -481,7 +483,7 @@ func (t *Theme) PanelRowIconForeground(cursorStyleKey string, base tcell.Style) 
 	if c, ok := t.CursorIconForeground(cursorStyleKey); ok {
 		return c
 	}
-	fg, _, _ := base.Decompose()
+	fg, _, _ := tcellshim.StyleParts(base)
 	return fg
 }
 
@@ -517,13 +519,13 @@ func (t *Theme) PreviewSearchIconStyle(row tcell.Style) tcell.Style {
 	if t.PreviewSearchIcon == (tcell.Style{}) {
 		return row
 	}
-	fg, _, _ := t.PreviewSearchIcon.Decompose()
+	fg, _, _ := tcellshim.StyleParts(t.PreviewSearchIcon)
 	return row.Foreground(fg)
 }
 
 // TooltipInfoStyle is the tooltip's info icon: the tooltip.info foreground on the tooltip box.
 func (t *Theme) TooltipInfoStyle() tcell.Style {
-	fg, _, _ := t.TooltipInfo.Decompose()
+	fg, _, _ := tcellshim.StyleParts(t.TooltipInfo)
 	return t.TooltipText.Foreground(fg)
 }
 
@@ -573,7 +575,7 @@ func (t *Theme) DialogOptionMarkerStyles(focused, selected bool) (marker, label 
 // background, falling back to the dialog.surface background when the theme omits the key.
 func (t *Theme) DialogTextSelectStyle(fg tcell.Style) tcell.Style {
 	bg := t.DialogTextSelect
-	if _, b, _ := bg.Decompose(); b == tcell.ColorDefault {
+	if _, b, _ := tcellshim.StyleParts(bg); b == tcell.ColorDefault {
 		bg = t.DialogSurface
 	}
 	return mergeForegroundOnSurface(fg, bg)
@@ -631,7 +633,7 @@ func (t *Theme) CompareContentDiffOn(lineStyle tcell.Style) tcell.Style {
 
 // mergeForegroundIfSet keeps lineStyle when src has no foreground (key absent from the theme).
 func mergeForegroundIfSet(src, lineStyle tcell.Style) tcell.Style {
-	if fg, _, _ := src.Decompose(); fg == tcell.ColorDefault {
+	if fg, _, _ := tcellshim.StyleParts(src); fg == tcell.ColorDefault {
 		return lineStyle
 	}
 	return mergeForegroundOnSurface(src, lineStyle)
@@ -647,7 +649,7 @@ func (t *Theme) PanelTabNumberOn(active bool, tab tcell.Style) tcell.Style {
 }
 
 func mergeForegroundOnBar(labelSrc, bar tcell.Style) tcell.Style {
-	fg, _, attrs := labelSrc.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(labelSrc)
 	out := bar.Foreground(fg)
 	if attrs&tcell.AttrBold != 0 {
 		out = out.Bold(true)
@@ -662,8 +664,8 @@ func mergeForegroundOnBar(labelSrc, bar tcell.Style) tcell.Style {
 }
 
 func mergeForegroundOnSurface(src, surface tcell.Style) tcell.Style {
-	fg, _, attrs := src.Decompose()
-	_, bg, _ := surface.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(src)
+	_, bg, _ := tcellshim.StyleParts(surface)
 	s := tcell.StyleDefault.Foreground(fg).Background(bg)
 	if attrs&tcell.AttrBold != 0 {
 		s = s.Bold(true)

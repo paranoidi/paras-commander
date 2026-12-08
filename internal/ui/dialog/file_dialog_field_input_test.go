@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawInputFieldScrollsHorizontallyForLongValue(t *testing.T) {
@@ -86,10 +88,10 @@ func TestDrawInputFieldShowsGhostSuffixForSinglePrefixCandidateNoDropdown(t *tes
 		t.Fatalf("expected ghost suffix %q in row %q", suffix, got)
 	}
 
-	wantPhFG, _, _ := styles.DialogInputActivePlaceholder.Decompose()
+	wantPhFG, _, _ := tcellshim.StyleParts(styles.DialogInputActivePlaceholder)
 	ghostCol := 1 + cursor + len(suffix) - 1
 	_, gotSt, _ := screen.Get(ghostCol, 1)
-	gotFG, _, _ := gotSt.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(gotSt)
 	if gotFG != wantPhFG {
 		t.Fatalf("ghost cell fg = %v, want placeholder fg %v", gotFG, wantPhFG)
 	}

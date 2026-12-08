@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestSideColumnRowsTakeFolderColor(t *testing.T) {
@@ -29,7 +31,7 @@ func TestSideColumnRowsTakeFolderColor(t *testing.T) {
 		if !ok {
 			t.Fatalf("row %d missing", row)
 		}
-		c, _, _ := e.Style.Decompose()
+		c, _, _ := tcellshim.StyleParts(e.Style)
 		return c
 	}
 	if fg(0) != tint {

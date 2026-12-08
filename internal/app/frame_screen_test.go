@@ -10,6 +10,8 @@ import (
 	"github.com/gdamore/tcell/v2/terminfo"
 	_ "github.com/gdamore/tcell/v2/terminfo/extended"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // recordingScreen counts the SetContent calls that reach the inner screen.
@@ -232,7 +234,7 @@ func TestFrameScreenBaseBackground(t *testing.T) {
 	f.Show()
 	bgAt := func(x, y int) tcell.Color {
 		_, st, _ := sim.Get(x, y)
-		_, bg, _ := st.Decompose()
+		_, bg, _ := tcellshim.StyleParts(st)
 		return bg
 	}
 	if got := bgAt(1, 0); got != base {

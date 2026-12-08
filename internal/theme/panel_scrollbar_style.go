@@ -1,6 +1,10 @@
 package theme
 
-import "github.com/gdamore/tcell/v2"
+import (
+	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+)
 
 // PanelScrollbarStyles returns track and thumb styles for a panel list scrollbar.
 // Inactive or blocked panels use muted foreground colors.
@@ -8,12 +12,12 @@ func (t *Theme) PanelScrollbarStyles(fileListActive, chromeBlocked bool) (track,
 	track = t.PanelScrollbarTrack
 	thumb = t.PanelScrollbarThumb
 	if chromeBlocked {
-		fg, bg, _ := t.PanelBlockedText.Decompose()
+		fg, bg, _ := tcellshim.StyleParts(t.PanelBlockedText)
 		return track.Foreground(fg).Background(bg),
 			thumb.Foreground(fg).Background(bg)
 	}
 	if !fileListActive {
-		fg, bg, _ := t.PanelInactiveTitle.Decompose()
+		fg, bg, _ := tcellshim.StyleParts(t.PanelInactiveTitle)
 		return track.Foreground(fg).Background(bg),
 			thumb.Foreground(fg).Background(bg)
 	}

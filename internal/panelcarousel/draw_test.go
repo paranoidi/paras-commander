@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestSubtreeSelectionMarkUsesSelectedForeground(t *testing.T) {
@@ -71,7 +73,7 @@ func TestSubtreeSelectionMarkUsesSelectedForeground(t *testing.T) {
 		t.Fatal("subtree selection mark not found on directory row")
 	}
 	_, markStyle, _ := screen.Get(markCol, rowY)
-	gotFG, _, _ := markStyle.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(markStyle)
 	if gotFG != wantFG {
 		t.Fatalf("subtree mark foreground = %v, want cursor-row icon %v", gotFG, wantFG)
 	}
@@ -80,7 +82,7 @@ func TestSubtreeSelectionMarkUsesSelectedForeground(t *testing.T) {
 func TestCenterScrollbarUsesInactiveFrameBetweenColumns(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	wantInactiveFG, _, _ := styles.PanelInactiveFrame.Decompose()
+	wantInactiveFG, _, _ := tcellshim.StyleParts(styles.PanelInactiveFrame)
 
 	scrollableEntries := func(withSubdir bool) []localfs.Entry {
 		entries := make([]localfs.Entry, 40)
@@ -124,7 +126,7 @@ func TestCenterScrollbarUsesInactiveFrameBetweenColumns(t *testing.T) {
 			ch, style, _ := screen.Get(sbX, listY+row)
 			r, _ := utf8.DecodeRuneInString(ch)
 			if r == '│' {
-				fg, _, _ := style.Decompose()
+				fg, _, _ := tcellshim.StyleParts(style)
 				return fg
 			}
 		}
@@ -242,10 +244,10 @@ func TestCarouselNoScrollbarLaneWhenListFits(t *testing.T) {
 	if r == '│' || r == styles.IconScrollbarThumb() {
 		t.Fatalf("center column right edge at (%d,%d) is scrollbar %q", rightX, rowY, cell)
 	}
-	_, surfaceBG, _ := styles.PanelActiveSurface.Decompose()
-	_, rightBG, _ := style.Decompose()
+	_, surfaceBG, _ := tcellshim.StyleParts(styles.PanelActiveSurface)
+	_, rightBG, _ := tcellshim.StyleParts(style)
 	_, innerStyle, _ := screen.Get(rightX-1, rowY)
-	_, innerBG, _ := innerStyle.Decompose()
+	_, innerBG, _ := tcellshim.StyleParts(innerStyle)
 	if rightBG == surfaceBG && innerBG != surfaceBG {
 		t.Fatalf("center column right edge looks like an empty scrollbar lane")
 	}
@@ -294,17 +296,17 @@ func TestDrawBodyPaintsBoundariesMatchingSplitColumnsWithMeasuredFitWidth(t *tes
 		t.Fatalf("test setup: want parent width 9 (measured under 16-cell cap), got %d", want[0].Width)
 	}
 	headerY := frame.Y + 1
-	_, wantParentBG, _ := parentHeaderStyle.Decompose()
-	_, wantCenterBG, _ := centerHeaderStyle.Decompose()
+	_, wantParentBG, _ := tcellshim.StyleParts(parentHeaderStyle)
+	_, wantCenterBG, _ := tcellshim.StyleParts(centerHeaderStyle)
 
 	_, lastParentStyle, _ := screen.Get(want[0].X+want[0].Width-1, headerY)
-	_, lastParentBG, _ := lastParentStyle.Decompose()
+	_, lastParentBG, _ := tcellshim.StyleParts(lastParentStyle)
 	if lastParentBG != wantParentBG {
 		t.Fatalf("parent column last header cell (X=%d) bg = %v, want %v (carousel header style)",
 			want[0].X+want[0].Width-1, lastParentBG, wantParentBG)
 	}
 	_, firstCenterStyle, _ := screen.Get(want[1].X, headerY)
-	_, firstCenterBG, _ := firstCenterStyle.Decompose()
+	_, firstCenterBG, _ := tcellshim.StyleParts(firstCenterStyle)
 	if firstCenterBG != wantCenterBG {
 		t.Fatalf("center column first header cell (X=%d) bg = %v, want %v (center header style) — "+
 			"DrawBody's SplitColumns call disagrees with the direct SplitColumns call on the same MeasuredFitWidth",
@@ -425,12 +427,12 @@ func TestDiskUsageBarStopsBeforeSizeColumn(t *testing.T) {
 	boundary := col.X + nameColOffset + nameWidth
 
 	// Sole entry sits at cursor (index 0, default Cursor 0).
-	_, barBG, _ := styles.DiskUsageBarStyle(true, true, false).Decompose()
+	_, barBG, _ := tcellshim.StyleParts(styles.DiskUsageBarStyle(true, true, false))
 
 	beforeFound := false
 	for x := col.X; x < boundary; x++ {
 		_, st, _ := screen.Get(x, rowY)
-		if _, bg, _ := st.Decompose(); bg == barBG {
+		if _, bg, _ := tcellshim.StyleParts(st); bg == barBG {
 			beforeFound = true
 			break
 		}
@@ -441,7 +443,7 @@ func TestDiskUsageBarStopsBeforeSizeColumn(t *testing.T) {
 
 	for x := boundary; x < col.X+col.Width; x++ {
 		_, st, _ := screen.Get(x, rowY)
-		if _, bg, _ := st.Decompose(); bg == barBG {
+		if _, bg, _ := tcellshim.StyleParts(st); bg == barBG {
 			t.Fatalf("cell x=%d at/after size column (boundary=%d) carries the disk-usage bar background, want it capped at the name column", x, boundary)
 		}
 	}
@@ -457,7 +459,7 @@ func TestDiskUsageBarIconKeyOnCarouselRows(t *testing.T) {
 	if !ok {
 		t.Fatal("default theme lists no suffix icon color on the normal bar")
 	}
-	newFG, _, _ := styles.PanelRowMarkNew.Decompose()
+	newFG, _, _ := tcellshim.StyleParts(styles.PanelRowMarkNew)
 	if barIcon == newFG {
 		t.Fatal("test needs distinct bar icon and new-file mark colors")
 	}
@@ -511,7 +513,7 @@ func TestDiskUsageBarIconKeyOnCarouselRows(t *testing.T) {
 			line := rowText(screen, col.X, y, col.Width)
 			if i := strings.Index(line, name); i >= 0 {
 				_, st, _ := screen.Get(col.X+utf8.RuneCountInString(line[:i])+len(name)+1, y)
-				fg, _, _ := st.Decompose()
+				fg, _, _ := tcellshim.StyleParts(st)
 				return fg
 			}
 		}
@@ -606,8 +608,8 @@ func TestDrawBodyMetaAlertFollowsCursorIconColor(t *testing.T) {
 	if !ok {
 		t.Fatal("default theme missing panel.active.row.cursor icon")
 	}
-	wantFG, _, _ := styles.PanelMetaWarn.Decompose()
-	infoFG, _, _ := styles.PanelRowInfo.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(styles.PanelMetaWarn)
+	infoFG, _, _ := tcellshim.StyleParts(styles.PanelRowInfo)
 
 	for _, c := range []struct {
 		name     string
@@ -651,7 +653,7 @@ func TestDrawBodyMetaAlertFollowsCursorIconColor(t *testing.T) {
 		}
 		_, before, _ := screen.Get(cols[1].X+len([]rune(row[:i])), cols[1].Y)
 		_, alerted, _ := screen.Get(cols[1].X+len([]rune(row[:i]))+1, cols[1].Y)
-		if fg, _, _ := alerted.Decompose(); fg != c.want {
+		if fg, _, _ := tcellshim.StyleParts(alerted); fg != c.want {
 			t.Errorf("%s: alert cell fg %v, want %v", c.name, fg, c.want)
 		}
 		if !c.blocked && before == alerted {
@@ -686,10 +688,10 @@ func TestChildHeaderBarPaintedWhileChildPending(t *testing.T) {
 			Layout:              DefaultLayout(),
 		})
 		child := SplitColumns(frame, true, DefaultLayout(), [3]int{})[2]
-		_, want, _ := styles.PanelActiveHeaderCarousel.Decompose()
+		_, want, _ := tcellshim.StyleParts(styles.PanelActiveHeaderCarousel)
 		for x := child.X; x < child.X+child.Width; x++ {
 			_, st, _ := screen.Get(x, frame.Y+1)
-			if _, bg, _ := st.Decompose(); bg != want {
+			if _, bg, _ := tcellshim.StyleParts(st); bg != want {
 				t.Fatalf("kind %d: header cell x=%d bg = %v, want %v", kind, x, bg, want)
 			}
 		}

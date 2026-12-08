@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawPanelInfoColumnUsesPanelRowInfoFG(t *testing.T) {
@@ -21,8 +23,8 @@ func TestDrawPanelInfoColumnUsesPanelRowInfoFG(t *testing.T) {
 	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
-	wantInfoFG, _, _ := styles.PanelRowInfo.Decompose()
-	wantFileFG, _, _ := styles.PanelRowFile.Decompose()
+	wantInfoFG, _, _ := tcellshim.StyleParts(styles.PanelRowInfo)
+	wantFileFG, _, _ := tcellshim.StyleParts(styles.PanelRowFile)
 	if wantInfoFG == wantFileFG {
 		t.Fatal("test requires distinct panel.row.info and panel.row.file foregrounds")
 	}
@@ -63,7 +65,7 @@ func TestDrawPanelInfoColumnUsesPanelRowInfoFG(t *testing.T) {
 	if nr != 'h' {
 		t.Fatalf("name cell = %q, want 'h'", nameCh)
 	}
-	nameFG, _, _ := nameStyle.Decompose()
+	nameFG, _, _ := tcellshim.StyleParts(nameStyle)
 	if nameFG != wantFileFG {
 		t.Fatalf("name FG = %v, want panel.row.file %v", nameFG, wantFileFG)
 	}
@@ -73,7 +75,7 @@ func TestDrawPanelInfoColumnUsesPanelRowInfoFG(t *testing.T) {
 	if !strings.ContainsRune("4.9K", sr) {
 		t.Fatalf("size cell = %q, want a size icon", sizeCh)
 	}
-	sizeFG, _, _ := sizeStyle.Decompose()
+	sizeFG, _, _ := tcellshim.StyleParts(sizeStyle)
 	if sizeFG != wantInfoFG {
 		t.Fatalf("size FG = %v, want panel.row.info %v (cell %q)", sizeFG, wantInfoFG, sizeCh)
 	}

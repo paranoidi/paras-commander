@@ -7,6 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDraw_thumbOnBorder(t *testing.T) {
@@ -43,7 +45,7 @@ func TestDraw_thumbOnBorder(t *testing.T) {
 	if gotR != wantThumb {
 		t.Fatalf("thumb cell = %q, want %q", got, string(wantThumb))
 	}
-	if _, bg, _ := thumbStyle.Decompose(); bg != tcell.ColorFuchsia {
+	if _, bg, _ := tcellshim.StyleParts(thumbStyle); bg != tcell.ColorFuchsia {
 		t.Fatalf("thumb bg = %v, want rail bg %v", bg, tcell.ColorFuchsia)
 	}
 	trackRow := listTop
@@ -55,7 +57,7 @@ func TestDraw_thumbOnBorder(t *testing.T) {
 	if gotR != '│' {
 		t.Fatalf("track cell at %d = %q, want │", trackRow, got)
 	}
-	if _, bg, _ := trackStyle.Decompose(); bg != tcell.ColorFuchsia {
+	if _, bg, _ := tcellshim.StyleParts(trackStyle); bg != tcell.ColorFuchsia {
 		t.Fatalf("track bg = %v, want rail bg %v", bg, tcell.ColorFuchsia)
 	}
 }
@@ -133,7 +135,7 @@ func TestDraw_markedRowThumb(t *testing.T) {
 	if r, _ := utf8.DecodeRuneInString(cell); r != th.IconScrollbarMatch() {
 		t.Fatalf("marked row glyph = %q", cell)
 	}
-	if fg, bg, _ := st.Decompose(); fg != tcell.ColorRed || bg != tcell.ColorFuchsia {
+	if fg, bg, _ := tcellshim.StyleParts(st); fg != tcell.ColorRed || bg != tcell.ColorFuchsia {
 		t.Fatalf("marked row fg/bg = %v/%v", fg, bg)
 	}
 }

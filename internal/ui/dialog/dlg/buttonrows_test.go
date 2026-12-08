@@ -7,6 +7,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // stripSpec has a three-row button strip: 3 + 3 + 1 buttons, like the file conflict prompt.
@@ -179,7 +181,7 @@ func TestDrawWarnLabelStyle(t *testing.T) {
 	screen.Show()
 	p := mustPlace(t, spec)
 	pi := p.Items[0]
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	_, got, _ := screen.Get(pi.Rect.X, pi.Rect.Y)
 	if got != styles.MessageWarnText.Background(surface) {
 		t.Errorf("warn label style = %v, want %v", got, styles.MessageWarnText.Background(surface))

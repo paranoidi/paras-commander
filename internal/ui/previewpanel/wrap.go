@@ -6,10 +6,12 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/mattn/go-runewidth"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func styleCacheKey(s tcell.Style) uint64 {
-	fg, bg, attrs := s.Decompose()
+	fg, bg, attrs := tcellshim.StyleParts(s)
 	h := uint64(attrs)
 	h = h*31 + uint64(fg)
 	h = h*31 + uint64(bg)

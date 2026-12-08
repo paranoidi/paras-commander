@@ -8,6 +8,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // buttonCaps is [start, end] of the applied theme ([icons.dialog.button]). Layout measures
@@ -53,7 +55,7 @@ func DialogButtonWidth(label string) int {
 
 // capStyle is base with cap's fg and bg, each when cap sets it.
 func capStyle(base, cap tcell.Style) tcell.Style {
-	fg, bg, _ := cap.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(cap)
 	if fg != tcell.ColorDefault {
 		base = base.Foreground(fg)
 	}

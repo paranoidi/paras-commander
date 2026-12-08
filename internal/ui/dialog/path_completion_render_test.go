@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // fixedWidthCompletionItems returns n items whose names are all the same width, so the
@@ -69,10 +71,10 @@ func TestDrawPathCompletionDropdownScrollbarShownWithSixItems(t *testing.T) {
 	// The column just left of the scrollbar is the right padding cell: painted with the row's
 	// background, not left as whatever was underneath.
 	padCol := scrollbarCol - 1
-	_, wantBg, _ := theme.Default().DialogCompletionItem.Decompose()
+	_, wantBg, _ := tcellshim.StyleParts(theme.Default().DialogCompletionItem)
 	for row := 1; row < PathCompletionRows; row++ { // row 0 is the selected row
 		_, st, _ := screen.Get(padCol, y+row)
-		if _, bg, _ := st.Decompose(); bg != wantBg {
+		if _, bg, _ := tcellshim.StyleParts(st); bg != wantBg {
 			t.Fatalf("row %d: padding cell col %d bg = %v, want %v", row, padCol, bg, wantBg)
 		}
 	}

@@ -14,6 +14,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -93,7 +95,7 @@ func barIconCellStyle(t *testing.T, screen tcell.Screen, name string, offset int
 	t.Helper()
 	nameX, y := barIconNameCell(t, screen, name)
 	_, st, _ := screen.Get(nameX+offset, y)
-	fg, bg, _ = st.Decompose()
+	fg, bg, _ = tcellshim.StyleParts(st)
 	return fg, bg
 }
 
@@ -108,7 +110,7 @@ func barIconGlyphLeftOf(t *testing.T, screen tcell.Screen, name string, nth int)
 			continue
 		}
 		if nth--; nth == 0 {
-			fg, bg, _ = st.Decompose()
+			fg, bg, _ = tcellshim.StyleParts(st)
 			return fg, bg
 		}
 	}
@@ -137,7 +139,7 @@ func barGroupColor(t *testing.T, th *theme.Theme, barKey string, group theme.Bar
 }
 
 func fgOf(st tcell.Style) tcell.Color {
-	fg, _, _ := st.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
 	return fg
 }
 
@@ -145,7 +147,7 @@ func TestDiskUsageBarIconColorStopsAtBarEnd(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
 	barIcon := barGroupColor(t, th, "panel.usage.normal", theme.BarIconFile)
-	_, barBG, _ := th.PanelUsageNormal.Decompose()
+	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 	indexedFG := fgOf(th.PanelFileIndexStyle(localfs.IndexStatusIndexed))
 	if barIcon == indexedFG {
 		t.Fatal("test needs distinct bar icon and index state colors")
@@ -176,7 +178,7 @@ func TestDiskUsageBarIconColorAppliesToSelectedRows(t *testing.T) {
 	state.AddSelection(state.Entries[1].Path)
 	screen := drawBarIconPanel(t, state, sizes, PanelContext{PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true}, nil)
 
-	_, barBG, _ := th.PanelUsageSelected.Decompose()
+	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageSelected)
 	want := barGroupColor(t, th, "panel.usage.selected", theme.BarIconFile)
 	if fg, bg := barIconFileIconStyle(t, screen, barIconLongName); fg != want || bg != barBG {
 		t.Errorf("selected row file icon fg=%v bg=%v, want %v on bar %v", fg, bg, want, barBG)
@@ -255,7 +257,7 @@ func TestDiskUsageBarCursorRowKeepsItsIconColors(t *testing.T) {
 func TestDiskUsageBarIconColorIgnoredWhenChromeBlocked(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
-	_, barBG, _ := th.PanelUsageNormal.Decompose()
+	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 	state, sizes := barIconRows()
 	screen := drawBarIconPanel(t, state, sizes, PanelContext{PanelID: PrimaryPanel, ChromeBlocked: true}, nil)
 	fg, bg := barIconIndexStyle(t, screen, barIconLongName)
@@ -285,7 +287,7 @@ func TestDiskUsageBarIconColorOnTreeRows(t *testing.T) {
 	state.SetListLayout(panel.ListLayoutTree, 10)
 	th := theme.Default()
 	barIcon := barGroupColor(t, th, "panel.usage.normal", theme.BarIconFile)
-	_, barBG, _ := th.PanelUsageNormal.Decompose()
+	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 
 	screen := drawBarIconPanel(t, state, sizes, PanelContext{PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true}, nil)
 	if fg, bg := barIconFileIconStyle(t, screen, barIconLongName); fg != barIcon || bg != barBG {
@@ -300,7 +302,7 @@ func TestDiskUsageBarIconColorOnGitColumn(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
 	barIcon := barGroupColor(t, th, "panel.usage.normal", theme.BarIconGit)
-	_, barBG, _ := th.PanelUsageNormal.Decompose()
+	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 	modifiedFG := fgOf(th.PanelGitStyle(gitstatus.Modified.ThemeKey()))
 	newFG := fgOf(th.PanelGitStyle(gitstatus.New.ThemeKey()))
 	if barIcon == modifiedFG || barIcon == newFG {
@@ -354,8 +356,8 @@ func TestDiskUsageBarFolderIconKeepsRowColor(t *testing.T) {
 		if strings.TrimSpace(s) == "" {
 			continue
 		}
-		fg, _, attrs := st.Decompose()
-		nameFG, _, nameAttrs := mustCellStyle(screen, nameX, y).Decompose()
+		fg, _, attrs := tcellshim.StyleParts(st)
+		nameFG, _, nameAttrs := tcellshim.StyleParts(mustCellStyle(screen, nameX, y))
 		if fg != nameFG || attrs&tcell.AttrBold != nameAttrs&tcell.AttrBold {
 			t.Fatalf("folder icon fg=%v attrs=%v, want the name's fg=%v attrs=%v", fg, attrs, nameFG, nameAttrs)
 		}
@@ -425,7 +427,7 @@ func TestDiskUsageBarFolderGroupRecolorsFolderIcon(t *testing.T) {
 	if got := fgOf(st); got != want {
 		t.Fatalf("folder icon fg=%v, want %v", got, want)
 	}
-	if _, _, attrs := st.Decompose(); attrs&tcell.AttrBold != 0 {
+	if _, _, attrs := tcellshim.StyleParts(st); attrs&tcell.AttrBold != 0 {
 		t.Fatal("bar group color must not inherit the row's bold")
 	}
 	paintPanelIconStrip(screen, 2, 0, entry, tcell.StyleDefault, th, PanelIconStripContext{

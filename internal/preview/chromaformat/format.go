@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/preview/chromastyles"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Options configures Chroma highlighting for a single file body.
@@ -189,7 +191,7 @@ func countLines(s string) int {
 // unset foreground/background from base. Shared with mdformat so both packages
 // derive terminal styles from Chroma style entries the same way.
 func StyleEntryToTcell(base tcell.Style, entry chroma.StyleEntry) tcell.Style {
-	baseFG, baseBG, _ := base.Decompose()
+	baseFG, baseBG, _ := tcellshim.StyleParts(base)
 	fg := baseFG
 	if entry.Colour.IsSet() {
 		fg = tcell.NewRGBColor(int32(entry.Colour.Red()), int32(entry.Colour.Green()), int32(entry.Colour.Blue()))

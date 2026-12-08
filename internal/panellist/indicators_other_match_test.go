@@ -6,6 +6,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestOtherMatchSuffix(t *testing.T) {
@@ -25,7 +27,7 @@ func TestOtherMatchSuffix(t *testing.T) {
 		if !ok {
 			t.Fatal("no style")
 		}
-		c, _, _ := st.Decompose()
+		c, _, _ := tcellshim.StyleParts(st)
 		return c
 	}
 	plain := fg(suffix)
@@ -74,10 +76,10 @@ func TestSuffixMarksTakeBarIconColorOnBarCellsOnly(t *testing.T) {
 				if len(spans) != 1 {
 					t.Fatalf("spans = %d, want 1", len(spans))
 				}
-				c, _, _ := spans[0].Style.Decompose()
+				c, _, _ := tcellshim.StyleParts(spans[0].Style)
 				return c
 			}
-			themed, _, _ := tc.base.Decompose()
+			themed, _, _ := tcellshim.StyleParts(tc.base)
 			if themed == barIcon {
 				t.Fatalf("test needs a mark color that differs from the bar icon color %v", barIcon)
 			}

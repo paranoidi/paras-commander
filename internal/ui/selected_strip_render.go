@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/selstrip"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -178,7 +180,7 @@ func drawSelectedStrip(
 				Style: baseStyle.Foreground(iconFG),
 			}}
 			if connector != "" {
-				_, rowBG, _ := baseStyle.Decompose()
+				_, rowBG, _ := tcellshim.StyleParts(baseStyle)
 				spans = append(spans, primitive.Span{
 					Start: 1, End: 1 + connectorCols, Style: styles.PanelRowTreeConnector.Background(rowBG),
 				})
@@ -204,7 +206,7 @@ func drawSelectedStrip(
 				if stripFocused && idx == data.Strip.Cursor {
 					matchStyle = styles.FuzzyHighlightCursor
 				}
-				_, bg, _ := baseStyle.Decompose()
+				_, bg, _ := tcellshim.StyleParts(baseStyle)
 				ms := matchStyle.Background(bg)
 				for _, r := range mapped {
 					spans = append(spans, primitive.Span{

@@ -9,6 +9,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // CopiesViewState is the Other copies view: the copies of one file as a flat list in the first pane
@@ -160,7 +162,7 @@ func drawCopiesList(screen tcell.Screen, rect Rect, view *CopiesViewState, model
 			if rowSelected && focused {
 				matchStyle = styles.FuzzyHighlightCursor
 			}
-			_, rowBG, _ := lineStyle.Decompose()
+			_, rowBG, _ := tcellshim.StyleParts(lineStyle)
 			for _, r := range view.Pane.Filter.Ranges(idx) {
 				spans = append(spans, primitive.Span{Start: off + r.Start, End: off + r.End, Style: matchStyle.Background(rowBG)})
 			}

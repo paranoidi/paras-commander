@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // iconLegendSample is 23 entries of varied label lengths with distinct icons and colours.
@@ -82,13 +84,13 @@ func TestIconLegendKeysScrollWithCloseFocused(t *testing.T) {
 }
 
 func sameFG(a, b tcell.Style) bool {
-	af, _, _ := a.Decompose()
-	bf, _, _ := b.Decompose()
+	af, _, _ := tcellshim.StyleParts(a)
+	bf, _, _ := tcellshim.StyleParts(b)
 	return af == bf
 }
 
 func sameBG(st tcell.Style, bg tcell.Color) bool {
-	_, got, _ := st.Decompose()
+	_, got, _ := tcellshim.StyleParts(st)
 	return got == bg
 }
 
@@ -126,11 +128,11 @@ func TestIconLegendDrawsIconInOwnColourAndFullLabel(t *testing.T) {
 	}
 	for x := list.Rect.X; x < list.Rect.X+list.Rect.Width; x++ {
 		if str, st, _ := screen.Get(x, y); str == "Ω" {
-			fg, bg, _ := st.Decompose()
+			fg, bg, _ := tcellshim.StyleParts(st)
 			if fg != tcell.NewRGBColor(250, 10, 20) {
 				t.Fatalf("icon fg = %v", fg)
 			}
-			if _, want, _ := th.PanelChrome(true, false).Surface.Decompose(); bg != want {
+			if _, want, _ := tcellshim.StyleParts(th.PanelChrome(true, false).Surface); bg != want {
 				t.Fatalf("icon bg = %v, want the panel surface %v", bg, want)
 			}
 			return

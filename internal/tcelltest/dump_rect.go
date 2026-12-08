@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DumpRect renders the w x h cell rect at (x, y) as golden text: the runes, a style legend, then
@@ -38,7 +40,7 @@ func DumpRect(screen tcell.Screen, x, y, w, h int) string {
 	sb.WriteString(text.String())
 	sb.WriteString("-- legend --\n")
 	for _, st := range order {
-		fg, bg, attrs := st.Decompose()
+		fg, bg, attrs := tcellshim.StyleParts(st)
 		fmt.Fprintf(&sb, "%c fg=%#x bg=%#x attrs=%d ul=%d ulc=%#x\n", letters[st], uint64(fg), uint64(bg), attrs, st.GetUnderlineStyle(), uint64(st.GetUnderlineColor()))
 	}
 	sb.WriteString("-- styles --\n")

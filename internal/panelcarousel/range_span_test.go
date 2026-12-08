@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestResolveColumnEntryRangeSpan(t *testing.T) {
@@ -25,7 +27,7 @@ func TestResolveColumnEntryRangeSpan(t *testing.T) {
 		if !ok {
 			t.Fatalf("row %d: no entry", row)
 		}
-		_, bg, _ := ce.Style.Decompose()
+		_, bg, _ := tcellshim.StyleParts(ce.Style)
 		if got := bg == tcell.ColorOlive; got != want {
 			t.Fatalf("row %d on range background = %v want %v", row, got, want)
 		}

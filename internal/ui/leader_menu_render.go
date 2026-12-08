@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -572,7 +574,7 @@ func DrawLeaderMenu(screen tcell.Screen, layout geom.Layout, state LeaderMenuSta
 		return
 	}
 
-	_, surfBG, _ := styles.LeaderMenuSurface.Decompose()
+	_, surfBG, _ := tcellshim.StyleParts(styles.LeaderMenuSurface)
 	surface := styles.LeaderMenuSurface
 	if surfBG == tcell.ColorDefault {
 		surface = styles.LeaderMenuLabel.Background(tcell.ColorDefault)
@@ -581,23 +583,23 @@ func DrawLeaderMenu(screen tcell.Screen, layout geom.Layout, state LeaderMenuSta
 
 	arrow := styles.IconLeaderMenuArrow()
 	arrowStyle := styles.LeaderMenuArrow
-	if _, ab, _ := arrowStyle.Decompose(); ab == tcell.ColorDefault {
+	if _, ab, _ := tcellshim.StyleParts(arrowStyle); ab == tcell.ColorDefault {
 		arrowStyle = arrowStyle.Background(surfBG)
 	}
 	keyStyle := styles.LeaderMenuKey
-	if _, kb, _ := keyStyle.Decompose(); kb == tcell.ColorDefault {
+	if _, kb, _ := tcellshim.StyleParts(keyStyle); kb == tcell.ColorDefault {
 		keyStyle = keyStyle.Background(surfBG)
 	}
 	labelStyle := styles.LeaderMenuLabel
-	if _, lb, _ := labelStyle.Decompose(); lb == tcell.ColorDefault {
+	if _, lb, _ := tcellshim.StyleParts(labelStyle); lb == tcell.ColorDefault {
 		labelStyle = labelStyle.Background(surfBG)
 	}
 	disabledStyle := styles.LeaderMenuDisabled
-	if _, db, _ := disabledStyle.Decompose(); db == tcell.ColorDefault {
+	if _, db, _ := tcellshim.StyleParts(disabledStyle); db == tcell.ColorDefault {
 		disabledStyle = disabledStyle.Background(surfBG)
 	}
 	groupStyle := styles.LeaderMenuGroup
-	if _, gb, _ := groupStyle.Decompose(); gb == tcell.ColorDefault {
+	if _, gb, _ := tcellshim.StyleParts(groupStyle); gb == tcell.ColorDefault {
 		groupStyle = groupStyle.Background(surfBG)
 	}
 
@@ -658,8 +660,8 @@ func drawLeaderMenuLegend(screen tcell.Screen, rect geom.Rect, itemRows int, leg
 // cell fill take it whole, the key keeps its attributes (bold) and the arrow and a disabled row
 // keep their own foreground, all on the hover background.
 func leaderMenuHoverStyles(hover tcell.Style, disabled bool, key, arrow, label tcell.Style) (k, a, l, fill tcell.Style) {
-	_, hbg, _ := hover.Decompose()
-	_, _, keyAttrs := key.Decompose()
+	_, hbg, _ := tcellshim.StyleParts(hover)
+	_, _, keyAttrs := tcellshim.StyleParts(key)
 	k = hover.Attributes(keyAttrs)
 	a = arrow.Background(hbg)
 	l = hover

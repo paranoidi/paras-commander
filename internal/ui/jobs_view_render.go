@@ -16,6 +16,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // jobsDetailLineBudgetFallback is used when line width is unknown (layout line counts only).
@@ -255,7 +257,7 @@ func jobsListOnRow(st, lineStyle tcell.Style, selected bool) tcell.Style {
 	if selected {
 		return lineStyle
 	}
-	_, lineBG, _ := lineStyle.Decompose()
+	_, lineBG, _ := tcellshim.StyleParts(lineStyle)
 	return st.Background(lineBG)
 }
 
@@ -843,8 +845,8 @@ func drawJobsProgressBar(screen tcell.Screen, x, y, width int, pct float64,
 }
 
 func composeJobsProgressLabelCell(barCell tcell.Style, labelStyle tcell.Style) tcell.Style {
-	_, bg, _ := barCell.Decompose()
-	fg, _, attrs := labelStyle.Decompose()
+	_, bg, _ := tcellshim.StyleParts(barCell)
+	fg, _, attrs := tcellshim.StyleParts(labelStyle)
 	out := tcell.StyleDefault.Foreground(fg).Background(bg)
 	if attrs&tcell.AttrBold != 0 {
 		out = out.Bold(true)

@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestCompareViewFooterEscFirst(t *testing.T) {
@@ -375,16 +377,16 @@ func compareViewColumnCoords(t *testing.T, app *App) (leftX, rightX, lineY int) 
 }
 
 func compareColumnHasCursorBG(screen tcell.Screen, styles *theme.Theme, x, y int) bool {
-	_, activeBG, _ := styles.PanelCursorActive.Decompose()
+	_, activeBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
 	for dx := 0; dx < 8; dx++ {
 		ch, st, _ := screen.Get(x+dx, y)
 		if ch != "" && ch != " " {
-			_, bg, _ := st.Decompose()
+			_, bg, _ := tcellshim.StyleParts(st)
 			return bg == activeBG
 		}
 	}
 	_, st, _ := screen.Get(x, y)
-	_, bg, _ := st.Decompose()
+	_, bg, _ := tcellshim.StyleParts(st)
 	return bg == activeBG
 }
 
@@ -478,14 +480,14 @@ func TestCompareViewHighlightsSelectionInEitherPaneOrder(t *testing.T) {
 				t.Helper()
 				for dx := 0; dx < 12; dx++ {
 					if ch, st, _ := screen.Get(x+dx, y); ch != "" && ch != " " {
-						f, _, _ := st.Decompose()
+						f, _, _ := tcellshim.StyleParts(st)
 						return f
 					}
 				}
 				t.Fatalf("no text at (%d,%d)", x, y)
 				return tcell.ColorDefault
 			}
-			selected, _, _ := app.styles.PanelListingSelectedStyle(false).Decompose()
+			selected, _, _ := tcellshim.StyleParts(app.styles.PanelListingSelectedStyle(false))
 			if got := fg(leftX, lineY+1); got != selected {
 				t.Errorf("selected left path fg = %v, want %v", got, selected)
 			}

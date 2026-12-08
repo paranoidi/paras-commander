@@ -13,6 +13,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // metaAlertRow draws a panel whose copies column numbers state.Entries from 1 and returns the
@@ -61,8 +63,8 @@ func metaAlertState(names ...string) panel.State {
 
 func assertMetaFG(t *testing.T, label string, st, wantStyle tcell.Style) {
 	t.Helper()
-	got, _, gotAttrs := st.Decompose()
-	want, _, wantAttrs := wantStyle.Decompose()
+	got, _, gotAttrs := tcellshim.StyleParts(st)
+	want, _, wantAttrs := tcellshim.StyleParts(wantStyle)
 	if got != want || gotAttrs != wantAttrs {
 		t.Fatalf("%s: fg %v attrs %v, want fg %v attrs %v", label, got, gotAttrs, want, wantAttrs)
 	}
@@ -91,8 +93,8 @@ func TestMetaAlertUsesCursorIconColorOnActiveCursor(t *testing.T) {
 	state := metaAlertState("harbor", "meadow", "thistle")
 	state.Cursor = 2
 	st := metaAlertRow(t, state, 2, '3', PanelContext{FileListActive: true, CursorRowActive: true})
-	fg, bg, _ := st.Decompose()
-	_, wantBG, _ := styles.PanelCursorActive.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(st)
+	_, wantBG, _ := tcellshim.StyleParts(styles.PanelCursorActive)
 	if fg != wantFG || bg != wantBG {
 		t.Fatalf("fg %v bg %v, want fg %v bg %v", fg, bg, wantFG, wantBG)
 	}
@@ -105,8 +107,8 @@ func TestMetaAlertKeepsColorOnInactiveCursor(t *testing.T) {
 	state.Cursor = 1
 	st := metaAlertRow(t, state, 1, '2', PanelContext{})
 	assertMetaFG(t, "inactive cursor", st, styles.PanelMetaWarn)
-	_, bg, _ := st.Decompose()
-	_, wantBG, _ := styles.PanelCursorInactive.Decompose()
+	_, bg, _ := tcellshim.StyleParts(st)
+	_, wantBG, _ := tcellshim.StyleParts(styles.PanelCursorInactive)
 	if bg != wantBG {
 		t.Fatalf("bg %v, want the cursor bar's %v", bg, wantBG)
 	}

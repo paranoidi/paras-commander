@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func listRows(n int) []ListRow {
@@ -451,7 +453,7 @@ func TestDrawListPlain(t *testing.T) {
 		t.Errorf("cursor row = %q, want oar 8", got)
 	}
 	// The driving input's focus lights the cursor row; the match is highlighted on top of it.
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	if _, st, _ := screen.Get(it.Rect.X+4, it.Rect.Y+4); st != styles.DialogOptionRowStyle(true, false) {
 		t.Errorf("cursor row style = %v, want the focused option row", st)
 	}

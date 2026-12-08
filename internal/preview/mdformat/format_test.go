@@ -8,6 +8,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/preview/mdformat"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 var testBase = tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack)
@@ -47,17 +49,17 @@ func runeIndexOf(s string, target rune) int {
 }
 
 func isBold(st tcell.Style) bool {
-	_, _, attr := st.Decompose()
+	_, _, attr := tcellshim.StyleParts(st)
 	return attr&tcell.AttrBold != 0
 }
 
 func isItalic(st tcell.Style) bool {
-	_, _, attr := st.Decompose()
+	_, _, attr := tcellshim.StyleParts(st)
 	return attr&tcell.AttrItalic != 0
 }
 
 func isUnderline(st tcell.Style) bool {
-	_, _, attr := st.Decompose()
+	_, _, attr := tcellshim.StyleParts(st)
 	return attr&tcell.AttrUnderline != 0
 }
 
@@ -149,10 +151,10 @@ func TestRenderFencedCodeHighlightsLanguageAndIndents(t *testing.T) {
 		t.Fatalf("expected fenced code indented by 2 spaces, got %v", lines)
 	}
 	foundKeyword := false
-	baseFG, _, _ := testBase.Decompose()
+	baseFG, _, _ := tcellshim.StyleParts(testBase)
 	for _, c := range res.Cells {
 		if c.R == 'f' {
-			fg, _, _ := c.St.Decompose()
+			fg, _, _ := tcellshim.StyleParts(c.St)
 			if fg != baseFG {
 				foundKeyword = true
 				break

@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/lineedit"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DrawCenteredDialogTitle overwrites the top border row between corners with '─'
@@ -609,8 +611,8 @@ func CenteredDialogRect(layout Layout, width, height int) Rect {
 // Returns borderStyle (for horizontal rules inside the dialog).
 func DrawDialogFrame(screen tcell.Screen, rect Rect, title string, styles *theme.Theme) tcell.Style {
 	titleStyle := styles.DialogTitle
-	if titleFg, _, _ := titleStyle.Decompose(); titleFg == tcell.ColorDefault {
-		frameFg, _, _ := styles.DialogFrame.Decompose()
+	if titleFg, _, _ := tcellshim.StyleParts(titleStyle); titleFg == tcell.ColorDefault {
+		frameFg, _, _ := tcellshim.StyleParts(styles.DialogFrame)
 		titleStyle = titleStyle.Foreground(frameFg)
 	}
 	return DrawDialogFrameStyled(screen, rect, title, styles.DialogSurface, styles.DialogFrame, titleStyle, primitive.SharpBorder)
@@ -623,7 +625,7 @@ func DrawDialogFrame(screen tcell.Screen, rect Rect, title string, styles *theme
 // convention must resolve that themselves, as DrawDialogFrame does.
 func DrawDialogFrameStyled(screen tcell.Screen, rect Rect, title string, surface, frame, titleBase tcell.Style, glyphs primitive.BorderGlyphs) tcell.Style {
 	primitive.Fill(screen, primitive.Rect{X: rect.X, Y: rect.Y, Width: rect.Width, Height: rect.Height}, ' ', surface)
-	_, dbg, _ := surface.Decompose()
+	_, dbg, _ := tcellshim.StyleParts(surface)
 	borderStyle := frame.Background(dbg)
 	primitive.Box(screen, primitive.Rect{X: rect.X, Y: rect.Y, Width: rect.Width, Height: rect.Height}, borderStyle, glyphs)
 

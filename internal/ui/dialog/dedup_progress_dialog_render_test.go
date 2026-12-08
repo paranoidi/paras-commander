@@ -14,6 +14,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawDedupProgressDialogHashBarAndLabel(t *testing.T) {
@@ -56,14 +58,14 @@ func TestDrawDedupProgressDialogHashBarAndLabel(t *testing.T) {
 			t.Fatalf("col %d = %q, bar must not use block icons", col, ch)
 		}
 	}
-	_, wantFillBG, _ := styles.DialogProgressFill.Decompose()
-	_, gotBG, _ := cellStyleAt(screen, textX, barY).Decompose()
+	_, wantFillBG, _ := tcellshim.StyleParts(styles.DialogProgressFill)
+	_, gotBG, _ := tcellshim.StyleParts(cellStyleAt(screen, textX, barY))
 	if gotBG != wantFillBG {
 		t.Fatalf("first col bg %v, want fill %v", gotBG, wantFillBG)
 	}
-	_, wantTrackBG, _ := styles.DialogProgressTrack.Decompose()
+	_, wantTrackBG, _ := tcellshim.StyleParts(styles.DialogProgressTrack)
 	lastCh, lastStyle, _ := screen.Get(textX+textW-1, barY)
-	_, lastBG, _ := lastStyle.Decompose()
+	_, lastBG, _ := tcellshim.StyleParts(lastStyle)
 	if lastCh != " " || lastBG != wantTrackBG {
 		t.Fatalf("last bar col = %q bg %v, want blank track cell bg %v", lastCh, lastBG, wantTrackBG)
 	}
@@ -76,8 +78,8 @@ func TestDrawDedupProgressDialogHashBarAndLabel(t *testing.T) {
 		t.Fatalf("count row y=%d, want barY+2=%d", countY, barY+2)
 	}
 	// No CurrentFile: the per-file bar row between bar and count stays dialog surface.
-	_, wantSurface, _ := styles.DialogSurface.Decompose()
-	_, fileRowBG, _ := cellStyleAt(screen, textX+textW/2, barY+1).Decompose()
+	_, wantSurface, _ := tcellshim.StyleParts(styles.DialogSurface)
+	_, fileRowBG, _ := tcellshim.StyleParts(cellStyleAt(screen, textX+textW/2, barY+1))
 	if fileRowBG != wantSurface {
 		t.Fatalf("per-file row bg %v, want dialog surface %v", fileRowBG, wantSurface)
 	}
@@ -85,8 +87,8 @@ func TestDrawDedupProgressDialogHashBarAndLabel(t *testing.T) {
 	if countLine != "1/4" {
 		t.Fatalf("count line = %q, want 1/4", countLine)
 	}
-	_, wantSurfaceBG, _ := styles.DialogSurface.Decompose()
-	_, countBG, _ := cellStyleAt(screen, textX+textW/2, countY).Decompose()
+	_, wantSurfaceBG, _ := tcellshim.StyleParts(styles.DialogSurface)
+	_, countBG, _ := tcellshim.StyleParts(cellStyleAt(screen, textX+textW/2, countY))
 	if countBG != wantSurfaceBG {
 		t.Fatalf("count row bg %v, want dialog surface %v", countBG, wantSurfaceBG)
 	}
@@ -117,8 +119,8 @@ func TestDrawDedupProgressDialogWalkingStatus(t *testing.T) {
 		t.Fatalf("status line = %q, want file count 42 files", line)
 	}
 
-	_, wantBG, _ := styles.DialogSurface.Decompose()
-	_, gotBG, _ := cellStyleAt(screen, textX, statusY).Decompose()
+	_, wantBG, _ := tcellshim.StyleParts(styles.DialogSurface)
+	_, gotBG, _ := tcellshim.StyleParts(cellStyleAt(screen, textX, statusY))
 	if gotBG != wantBG {
 		t.Fatalf("status bg %v, want dialog surface %v", gotBG, wantBG)
 	}
@@ -144,8 +146,8 @@ func cellStyleAt(screen tcell.Screen, x, y int) tcell.Style {
 func TestDrawDedupHashProgressBarFullWidth(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
-	_, wantFillBG, _ := styles.DialogProgressFill.Decompose()
-	_, wantTrackBG, _ := styles.DialogProgressTrack.Decompose()
+	_, wantFillBG, _ := tcellshim.StyleParts(styles.DialogProgressFill)
+	_, wantTrackBG, _ := tcellshim.StyleParts(styles.DialogProgressTrack)
 
 	measure := func(t *testing.T, current string) (screen tcell.Screen, rect draw.Rect, barY, fillCols, trackCols int, lastChar rune) {
 		t.Helper()
@@ -176,7 +178,7 @@ func TestDrawDedupHashProgressBarFullWidth(t *testing.T) {
 		for col := textX; col < textX+textW; col++ {
 			ch, style, _ := screen.Get(col, barY)
 			r, _ := utf8.DecodeRuneInString(ch)
-			_, bg, _ := style.Decompose()
+			_, bg, _ := tcellshim.StyleParts(style)
 			switch bg {
 			case wantFillBG:
 				fillCols++
@@ -250,13 +252,13 @@ func TestDedupProgressTrackLabelBackgroundMatch(t *testing.T) {
 		t.Fatal("hash progress bar row not found")
 	}
 
-	_, wantTrackBG, _ := styles.DialogProgressTrack.Decompose()
+	_, wantTrackBG, _ := tcellshim.StyleParts(styles.DialogProgressTrack)
 	filled := dlg.BarFilledCols(textW, dedupFrac(snap.HashedBytes, snap.HashBytesTotal))
 	var trackBarBG, trackTextBG tcell.Color
 	for col := textX + filled; col < textX+textW; col++ {
 		ch, st, _ := screen.Get(col, barY)
 		r, _ := utf8.DecodeRuneInString(ch)
-		_, bg, _ := st.Decompose()
+		_, bg, _ := tcellshim.StyleParts(st)
 		if r == ' ' && trackBarBG == tcell.ColorDefault {
 			trackBarBG = bg
 		}
@@ -332,14 +334,14 @@ func TestDrawDedupProgressDialogPerFileBar(t *testing.T) {
 	if strings.Contains(fileLine, "media/archive") {
 		t.Fatalf("per-file line = %q, must not contain the directory path", fileLine)
 	}
-	_, wantFillBG, _ := styles.DialogProgressFill.Decompose()
-	_, gotBG, _ := cellStyleAt(screen, textX, barY+1).Decompose()
+	_, wantFillBG, _ := tcellshim.StyleParts(styles.DialogProgressFill)
+	_, gotBG, _ := tcellshim.StyleParts(cellStyleAt(screen, textX, barY+1))
 	if gotBG != wantFillBG {
 		t.Fatalf("per-file first col bg %v, want fill %v", gotBG, wantFillBG)
 	}
-	_, wantTrackBG, _ := styles.DialogProgressTrack.Decompose()
+	_, wantTrackBG, _ := tcellshim.StyleParts(styles.DialogProgressTrack)
 	lastCh, lastStyle, _ := screen.Get(textX+textW-1, barY+1)
-	_, lastBG, _ := lastStyle.Decompose()
+	_, lastBG, _ := tcellshim.StyleParts(lastStyle)
 	if lastCh != " " || lastBG != wantTrackBG {
 		t.Fatalf("per-file last bar col = %q bg %v, want blank track cell bg %v", lastCh, lastBG, wantTrackBG)
 	}

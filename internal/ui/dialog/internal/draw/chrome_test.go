@@ -8,6 +8,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawDialogFrameCentersTitleInTopBorder(t *testing.T) {
@@ -202,7 +204,7 @@ func TestDrawScrollingDialogInputGhostSuffixUsesPlaceholderStyle(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 40, 10)
 
 	th := theme.Default()
-	wantPhFG, _, _ := th.DialogInputActivePlaceholder.Decompose()
+	wantPhFG, _, _ := tcellshim.StyleParts(th.DialogInputActivePlaceholder)
 	value := "/a"
 	suffix := "bc"
 	cursor := len([]rune(value))
@@ -211,7 +213,7 @@ func TestDrawScrollingDialogInputGhostSuffixUsesPlaceholderStyle(t *testing.T) {
 	// Last ghost rune (caret cell uses reversed committed style, not placeholder).
 	ghostCol := 2 + cursor + len([]rune(suffix)) - 1
 	gotStr, gotSt, _ := screen.Get(ghostCol, 2)
-	gotFG, _, _ := gotSt.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(gotSt)
 	if gotFG != wantPhFG {
 		t.Fatalf("ghost cell fg = %v want placeholder %v", gotFG, wantPhFG)
 	}
@@ -228,8 +230,8 @@ func TestOverflowMarkersNeverUseErrorStyle(t *testing.T) {
 	DrawScrollingDialogInput(screen, 2, 2, 10, ScrollingInputState{Value: value, Cursor: 5}, true, true, th)
 
 	_, st, _ := screen.Get(2+9, 2)
-	errFG, _, _ := th.DialogInputActiveError.Decompose()
-	gotFG, _, _ := st.Decompose()
+	errFG, _, _ := tcellshim.StyleParts(th.DialogInputActiveError)
+	gotFG, _, _ := tcellshim.StyleParts(st)
 	if gotFG == errFG {
 		t.Fatal("right overflow marker must not use error foreground")
 	}
@@ -273,7 +275,7 @@ func TestPaintScrollingInputContentCaretVisibleAfterScrollFlip(t *testing.T) {
 	caretFound := false
 	for i := 0; i < width; i++ {
 		_, st, _ := screen.Get(x+i, y)
-		_, _, attr := st.Decompose()
+		_, _, attr := tcellshim.StyleParts(st)
 		if attr&tcell.AttrReverse != 0 {
 			caretFound = true
 			break
@@ -289,7 +291,7 @@ func TestPaintScrollingInputContentValueAsPlaceholderStyleAndCaretVisible(t *tes
 
 	th := theme.Default()
 	_, wantStyle := th.DialogInputPair(true)
-	wantFG, _, _ := wantStyle.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(wantStyle)
 
 	value := "ABCDEFGHIJKLMNOPQRST" // 20 runes
 	const x, y, width = 2, 2, 10
@@ -302,7 +304,7 @@ func TestPaintScrollingInputContentValueAsPlaceholderStyleAndCaretVisible(t *tes
 	for i := 0; i < lay.TextCols; i++ {
 		idx := gotScroll + i
 		_, st, _ := screen.Get(x+lay.LeftPad+i, y)
-		fg, _, attr := st.Decompose()
+		fg, _, attr := tcellshim.StyleParts(st)
 		if idx == gotCursor {
 			if attr&tcell.AttrReverse != 0 {
 				caretFound = true
@@ -398,8 +400,8 @@ func TestDrawDialogFrameTitleTextUsesFrameForegroundAndSurfaceBackground(t *test
 	screen := tcelltest.NewScreen(t, 60, 20)
 
 	th := theme.Default()
-	bfg, _, _ := th.DialogFrame.Decompose()
-	_, dbg, _ := th.DialogSurface.Decompose()
+	bfg, _, _ := tcellshim.StyleParts(th.DialogFrame)
+	_, dbg, _ := tcellshim.StyleParts(th.DialogSurface)
 	wantSt := th.DialogTitle.Foreground(bfg).Background(dbg)
 
 	rect := Rect{X: 5, Y: 2, Width: 40, Height: 6}
@@ -436,7 +438,7 @@ func TestDrawDialogFrameTitleForegroundFromDialogTitleWhenSet(t *testing.T) {
 		DrawDialogFrame(screen, rect, "Hi", th)
 		x := rect.X + 1 + (rect.Width-2-4)/2 + 1
 		_, st, _ := screen.Get(x, rect.Y)
-		fg, _, _ := st.Decompose()
+		fg, _, _ := tcellshim.StyleParts(st)
 		return fg
 	}
 	th.DialogTitle = th.DialogTitle.Foreground(tcell.ColorDefault)

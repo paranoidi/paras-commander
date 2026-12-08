@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Icon legend dialog widget IDs.
@@ -40,7 +42,7 @@ type IconLegendDialogState struct {
 // icon in its own style, then the label) above a Close button, as tall as the entries unless the
 // screen is shorter. ok is false when the dialog does not fit the layout.
 func IconLegendDialogView(state IconLegendDialogState, layout Layout, styles *theme.Theme) (spec dlg.Spec, ok bool) {
-	_, bg, _ := styles.DialogOnPanelChrome().DialogSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.DialogOnPanelChrome().DialogSurface)
 	w := 0
 	for _, it := range state.Items {
 		w = max(w, runewidth.StringWidth(it.Icon+" "+it.Label))

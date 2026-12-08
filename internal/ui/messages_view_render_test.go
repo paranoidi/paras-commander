@@ -6,6 +6,8 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawMessagesViewAlignsMessageHeaderWithContent(t *testing.T) {
@@ -51,12 +53,12 @@ func TestDrawMessagesViewInfoUsesReadableForeground(t *testing.T) {
 	contentX := layout.Primary.X + 2
 	msgCol := contentX + messagesListColTime + 1 // first content rune after 'C'
 	_, st, _ := screen.Get(msgCol, layout.Primary.Y+3)
-	fg, _, _ := st.Decompose()
-	bannerFG, _, _ := styles.MessageInfo.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
+	bannerFG, _, _ := tcellshim.StyleParts(styles.MessageInfo)
 	if fg == bannerFG {
 		t.Fatalf("info message fg = banner fg %v (black on panel bg)", fg)
 	}
-	_, bannerBG, _ := styles.MessageInfo.Decompose()
+	_, bannerBG, _ := tcellshim.StyleParts(styles.MessageInfo)
 	if fg != bannerBG {
 		t.Fatalf("info message fg = %v, want banner bg %v", fg, bannerBG)
 	}
@@ -79,18 +81,18 @@ func TestDrawMessagesViewHoverCoversWholeMessage(t *testing.T) {
 	}
 	drawMessagesView(screen, layout, MessagesViewState{Selected: 0}, entries, styles, false, SplitHorizontal, ListRowHover{Active: true, Row: 1})
 
-	_, hoverBG, _ := styles.JobsRowHover.Decompose()
+	_, hoverBG, _ := tcellshim.StyleParts(styles.JobsRowHover)
 	msgCol := layout.Primary.X + 2 + messagesListColTime + 2 // past the urgency icon
 	top := layout.Primary.Y + 2
 	for row, hovered := range []bool{false, true, true, false} {
 		_, st, _ := screen.Get(msgCol, top+row)
-		if _, bg, _ := st.Decompose(); (bg == hoverBG) != hovered {
+		if _, bg, _ := tcellshim.StyleParts(st); (bg == hoverBG) != hovered {
 			t.Fatalf("row %d bg = %v, hovered %v", row, bg, hovered)
 		}
 	}
 	_, st, _ := screen.Get(msgCol, top+1)
-	fg, _, _ := st.Decompose()
-	wantFG, _, _ := messageUrgencyListStyle(styles, MessageUrgencyError, hoverBG).Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
+	wantFG, _, _ := tcellshim.StyleParts(messageUrgencyListStyle(styles, MessageUrgencyError, hoverBG))
 	if fg != wantFG {
 		t.Fatalf("hovered error message fg = %v, want its urgency color %v", fg, wantFG)
 	}

@@ -6,14 +6,16 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestMessageUrgencyListStyleUsesInfoTextOnPanel(t *testing.T) {
 	styles := theme.Default()
-	_, panelBG, _ := styles.PanelActiveSurface.Decompose()
+	_, panelBG, _ := tcellshim.StyleParts(styles.PanelActiveSurface)
 	st := messageUrgencyListStyle(styles, MessageUrgencyInfo, panelBG)
-	fg, bg, _ := st.Decompose()
-	wantFG, _, _ := styles.MessageInfoText.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(st)
+	wantFG, _, _ := tcellshim.StyleParts(styles.MessageInfoText)
 	if fg != wantFG {
 		t.Fatalf("info list fg = %v, want message.info_text fg %v", fg, wantFG)
 	}

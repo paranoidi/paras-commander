@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
 	"github.com/paranoidi/paras-commander/internal/preview/chromastyles"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestHighlightCustomLoadedStyle(t *testing.T) {
@@ -36,11 +38,11 @@ func TestHighlightCustomLoadedStyle(t *testing.T) {
 	if len(res.Cells) == 0 {
 		t.Fatal("expected highlighted cells")
 	}
-	baseFG, _, _ := base.Decompose()
+	baseFG, _, _ := tcellshim.StyleParts(base)
 	foundKeyword := false
 	for _, c := range res.Cells {
 		if c.R == 'p' {
-			fg, _, _ := c.St.Decompose()
+			fg, _, _ := tcellshim.StyleParts(c.St)
 			if fg != baseFG {
 				foundKeyword = true
 				break
@@ -64,11 +66,11 @@ func TestHighlightGoKeywordColored(t *testing.T) {
 	if len(res.Cells) == 0 {
 		t.Fatal("expected highlighted cells")
 	}
-	baseFG, _, _ := base.Decompose()
+	baseFG, _, _ := tcellshim.StyleParts(base)
 	foundKeyword := false
 	for _, c := range res.Cells {
 		if c.R == 'p' {
-			fg, _, _ := c.St.Decompose()
+			fg, _, _ := tcellshim.StyleParts(c.St)
 			if fg != baseFG {
 				foundKeyword = true
 				break

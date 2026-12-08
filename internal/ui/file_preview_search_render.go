@@ -6,6 +6,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const filePreviewSearchLabel = "search: "
@@ -34,7 +36,7 @@ func drawFilePreviewSearchBar(screen tcell.Screen, rect Rect, field dialog.FileD
 			labelStyle = styles.PreviewSearchIconStyle(rowStyle)
 		}
 	} else if !noMatch {
-		_, rowBG, _ := rowStyle.Decompose()
+		_, rowBG, _ := tcellshim.StyleParts(rowStyle)
 		labelStyle = styles.DialogText.Background(rowBG)
 	}
 	labelW = min(labelW, rect.Width)

@@ -6,6 +6,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawFindDialogSelectionSizeOnSeparator(t *testing.T) {
@@ -34,13 +36,13 @@ func TestDrawFindDialogSelectionSizeOnSeparator(t *testing.T) {
 	innerLeft := rect.X + 1
 
 	wantStyle := styles.DialogStatusSelectionSizeStyle()
-	_, wantBG, _ := wantStyle.Decompose()
+	_, wantBG, _ := tcellshim.StyleParts(wantStyle)
 	found := false
 	for x := innerLeft; x < rect.X+rect.Width-1; x++ {
 		ch, st, _ := screen.Get(x, sepY)
 		if ch == "2" {
 			found = true
-			_, bg, _ := st.Decompose()
+			_, bg, _ := tcellshim.StyleParts(st)
 			if bg != wantBG {
 				t.Fatalf("label bg = %v, want dialog.surface bg %v", bg, wantBG)
 			}

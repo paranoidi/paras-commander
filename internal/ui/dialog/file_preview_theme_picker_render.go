@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DrawFilePreviewThemePicker paints the right-side theme list in F3 file view.
@@ -31,7 +33,7 @@ func DrawFilePreviewThemePicker(screen tcell.Screen, rect geom.Rect, state FileP
 	}
 	primitive.TextOverlay(screen, titleX, rect.Y, titleWidth, " Style ", titleStyle)
 
-	_, surfaceBG, _ := chrome.Surface.Decompose()
+	_, surfaceBG, _ := tcellshim.StyleParts(chrome.Surface)
 	primaryCol := rect.X + 2
 	inputWidth := filePreviewThemePickerQueryWidth(rect)
 
@@ -71,7 +73,7 @@ func DrawFilePreviewThemePicker(screen tcell.Screen, rect geom.Rect, state FileP
 			baseStyle = styles.DialogOptionRowStyle(true, false).Background(surfaceBG)
 			matchStyle = styles.FuzzyHighlightCursor.Background(surfaceBG)
 		} else {
-			_, bg, _ := baseStyle.Decompose()
+			_, bg, _ := tcellshim.StyleParts(baseStyle)
 			matchStyle = matchStyle.Background(bg)
 		}
 		marker := styles.IconDialogRadio(entIdx >= 0 && entIdx == selectedEntIdx) + " "

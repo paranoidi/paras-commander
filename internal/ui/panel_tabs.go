@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // TabBar is what a panel's tab bar needs: the active slot (1-based, 0 before the app publishes
@@ -274,7 +276,7 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 		}
 		numbersLit := model.tabKeysInsertPath(id)
 		// The gaps keep the screen background (as Render fills it), so each tab stands out.
-		_, gapBG, _ := styles.PanelInactiveSurface.Decompose()
+		_, gapBG, _ := tcellshim.StyleParts(styles.PanelInactiveSurface)
 		gapStyle := tcell.StyleDefault.Background(gapBG)
 		primitive.Fill(screen, primitive.Rect{X: rect.X, Y: rect.Y, Width: rect.Width, Height: 1}, ' ', gapStyle)
 		for _, sp := range tabs {
@@ -295,7 +297,7 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 			// Cap glyphs take the tab's background as foreground on the gap; spaces stay in the
 			// tab's style. A tab with no background of its own cannot do that (a default
 			// foreground would show a stray wedge), so its glyph cells are blanked afterwards.
-			_, tabBG, _ := st.Decompose()
+			_, tabBG, _ := tcellshim.StyleParts(st)
 			runes := []rune(sp.Text)
 			var blanks []int // cells of glyph runes to blank
 			cell := 0

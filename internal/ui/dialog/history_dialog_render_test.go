@@ -11,6 +11,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDrawHistoryDialogSmoke(t *testing.T) {
@@ -118,11 +120,11 @@ func TestDrawHistoryDialogCursorRowSourceIconVisible(t *testing.T) {
 			if cell != styles.IconDialogHistory() {
 				continue
 			}
-			fg, bg, _ := st.Decompose()
+			fg, bg, _ := tcellshim.StyleParts(st)
 			if fg == bg {
 				t.Fatalf("cursor-row icon at (%d,%d) fg == bg %v", x, y, fg)
 			}
-			if want, _, _ := styles.DialogOptionRowStyle(true, false).Decompose(); fg != want {
+			if want, _, _ := tcellshim.StyleParts(styles.DialogOptionRowStyle(true, false)); fg != want {
 				t.Fatalf("cursor-row icon fg = %v, want %v", fg, want)
 			}
 			return

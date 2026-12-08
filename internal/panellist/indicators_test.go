@@ -6,6 +6,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestSuffixSpanStyleFilelistUsesCursorIconOnCursorRow(t *testing.T) {
@@ -18,7 +20,7 @@ func TestSuffixSpanStyleFilelistUsesCursorIconOnCursorRow(t *testing.T) {
 	if !ok {
 		t.Fatal("expected new-file suffix style")
 	}
-	fg, _, _ := st.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
 	want := th.PanelFileIconFG["panel.active.row.cursor"]
 	if fg != want {
 		t.Fatalf("new suffix fg = %v, want cursor icon %v", fg, want)
@@ -27,7 +29,7 @@ func TestSuffixSpanStyleFilelistUsesCursorIconOnCursorRow(t *testing.T) {
 	if !ok {
 		t.Fatal("expected subtree suffix style")
 	}
-	fgSub, _, _ := stSub.Decompose()
+	fgSub, _, _ := tcellshim.StyleParts(stSub)
 	if fgSub != want {
 		t.Fatalf("subtree suffix fg = %v, want cursor icon %v", fgSub, want)
 	}
@@ -40,8 +42,8 @@ func TestSuffixSpanStyleNewFilePreviousUsesPreviousIndicatorColor(t *testing.T) 
 	if !ok {
 		t.Fatal("expected style")
 	}
-	fg, _, _ := st.Decompose()
-	wantFG, _, _ := th.PanelRowMarkNewPrevious.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelRowMarkNewPrevious)
 	if fg != wantFG {
 		t.Fatalf("fg = %v, want panel.row.mark.new.previous %v", fg, wantFG)
 	}
@@ -54,8 +56,8 @@ func TestSuffixSpanStyleFilelistFallsBackOffCursorRow(t *testing.T) {
 	if !ok {
 		t.Fatal("expected style")
 	}
-	fg, _, _ := st.Decompose()
-	wantFG, _, _ := th.PanelRowMarkNew.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelRowMarkNew)
 	if fg != wantFG {
 		t.Fatalf("fg = %v, want panel.row.mark.new %v", fg, wantFG)
 	}
@@ -68,8 +70,8 @@ func TestSuffixSpanStyleNoPermission(t *testing.T) {
 	if !ok {
 		t.Fatal("expected no-permission suffix style")
 	}
-	fgPerm, _, _ := stPerm.Decompose()
-	wantPermFG, _, _ := th.PanelRowMarkNoPermission.Decompose()
+	fgPerm, _, _ := tcellshim.StyleParts(stPerm)
+	wantPermFG, _, _ := tcellshim.StyleParts(th.PanelRowMarkNoPermission)
 	if fgPerm != wantPermFG {
 		t.Fatalf("fg = %v, want panel.row.mark.no_permission %v", fgPerm, wantPermFG)
 	}
@@ -118,8 +120,8 @@ func TestSuffixSpanStylePinned(t *testing.T) {
 	if !ok {
 		t.Fatal("expected pinned suffix style")
 	}
-	fg, _, _ := st.Decompose()
-	wantFG, _, _ := th.PanelRowMarkPinned.Decompose()
+	fg, _, _ := tcellshim.StyleParts(st)
+	wantFG, _, _ := tcellshim.StyleParts(th.PanelRowMarkPinned)
 	if fg != wantFG {
 		t.Fatalf("fg = %v, want panel.row.mark.pinned %v", fg, wantFG)
 	}
@@ -155,7 +157,7 @@ func TestListingSuffixSpansCursorIconOnCursorRow(t *testing.T) {
 	if len(spans) != 1 {
 		t.Fatalf("spans len = %d, want 1 new-file icon", len(spans))
 	}
-	fg, _, _ := spans[0].Style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(spans[0].Style)
 	if fg != tcell.PaletteColor(0) {
 		t.Fatalf("span fg = %v, want cursor icon color", fg)
 	}

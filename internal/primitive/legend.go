@@ -4,6 +4,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // LegendItem is one "icon label" entry of an icon legend. Style's foreground and attributes color
@@ -24,7 +26,7 @@ func (it LegendItem) Width() int {
 
 // IconStyle is the icon's style on a surface with background bg.
 func (it LegendItem) IconStyle(bg tcell.Color) tcell.Style {
-	fg, _, attrs := it.Style.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(it.Style)
 	return tcell.StyleDefault.Foreground(fg).Background(bg).Attributes(attrs)
 }
 

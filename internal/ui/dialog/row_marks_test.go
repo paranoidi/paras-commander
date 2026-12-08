@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestRowMarksWidth(t *testing.T) {
@@ -80,15 +82,15 @@ func TestDrawRowMarksSuffixPaintsJobBeforePin(t *testing.T) {
 		t.Fatalf("cell 5 = %q, want pin icon %q", r, wantPinIcon)
 	}
 
-	jobFG, _, _ := styles.PanelJobMarkStyle(m.JobStatus, m.JobWrite).Decompose()
+	jobFG, _, _ := tcellshim.StyleParts(styles.PanelJobMarkStyle(m.JobStatus, m.JobWrite))
 	_, jobStyle, _ := screen.Get(3, 1)
-	if fg, _, _ := jobStyle.Decompose(); fg != jobFG {
+	if fg, _, _ := tcellshim.StyleParts(jobStyle); fg != jobFG {
 		t.Fatalf("job icon fg = %v, want %v", fg, jobFG)
 	}
 
-	pinFG, _, _ := styles.PanelRowMarkPinned.Decompose()
+	pinFG, _, _ := tcellshim.StyleParts(styles.PanelRowMarkPinned)
 	_, pinStyle, _ := screen.Get(5, 1)
-	if fg, _, _ := pinStyle.Decompose(); fg != pinFG {
+	if fg, _, _ := tcellshim.StyleParts(pinStyle); fg != pinFG {
 		t.Fatalf("pin icon fg = %v, want %v", fg, pinFG)
 	}
 }
@@ -112,7 +114,7 @@ func TestDrawRowMarksSuffixTruncatesToMaxWidth(t *testing.T) {
 func TestDrawRowMarksSuffixMissingColorFollowsCursor(t *testing.T) {
 	styles := theme.Default()
 	styles.UseNerdfontIcons = true
-	invalidFG, _, _ := styles.DialogOptionInvalidStyle().Decompose()
+	invalidFG, _, _ := tcellshim.StyleParts(styles.DialogOptionInvalidStyle())
 	for _, cursor := range []bool{false, true} {
 		screen := tcelltest.NewScreen(t, 20, 3)
 		m := RowMarks{Missing: true, Cursor: cursor}
@@ -123,11 +125,11 @@ func TestDrawRowMarksSuffixMissingColorFollowsCursor(t *testing.T) {
 			t.Fatalf("cursor=%v: cell 3 = %q, want missing icon", cursor, r)
 		}
 		_, st, _ := screen.Get(3, 1)
-		fg, _, _ := st.Decompose()
+		fg, _, _ := tcellshim.StyleParts(st)
 		if want := styles.DialogMissingIconForeground(cursor); fg != want {
 			t.Fatalf("cursor=%v: fg = %v, want %v", cursor, fg, want)
 		}
-		if activeFG, _, _ := styles.DialogOptionRowStyle(true, false).Decompose(); cursor && fg != activeFG {
+		if activeFG, _, _ := tcellshim.StyleParts(styles.DialogOptionRowStyle(true, false)); cursor && fg != activeFG {
 			t.Fatalf("cursor fg = %v, want dialog.option.active %v", fg, activeFG)
 		}
 		if !cursor && fg != invalidFG {

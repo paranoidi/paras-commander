@@ -10,6 +10,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Invariants every dlg dialog keeps, checked on the opened dialog of each key-script fixture (once
@@ -127,12 +129,12 @@ func checkDialogInvariants(t *testing.T, app *App) {
 func coveredByCompletion(app *App, screen tcell.Screen, r dlg.Rect) bool {
 	var dropdown []tcell.Color
 	for _, st := range []tcell.Style{app.styles.DialogCompletionItem, app.styles.DialogCompletionItemSelected} {
-		_, bg, _ := st.Decompose()
+		_, bg, _ := tcellshim.StyleParts(st)
 		dropdown = append(dropdown, bg)
 	}
 	for x := r.X; x < r.X+r.Width; x++ {
 		_, st, _ := screen.Get(x, r.Y)
-		if _, bg, _ := st.Decompose(); slices.Contains(dropdown, bg) {
+		if _, bg, _ := tcellshim.StyleParts(st); slices.Contains(dropdown, bg) {
 			return true
 		}
 	}

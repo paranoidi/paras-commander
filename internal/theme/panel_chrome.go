@@ -1,6 +1,10 @@
 package theme
 
-import "github.com/gdamore/tcell/v2"
+import (
+	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
+)
 
 const (
 	IconKeyPanelTabStart = "panel.tab.start"
@@ -74,7 +78,7 @@ func (t Theme) DialogOnPanelChrome() Theme {
 	t.DialogSurface = chrome.Surface
 	t.DialogFrame = chrome.Frame
 	// The panel title's own colour would differ from the frame's; the dialog title keeps the frame colour.
-	frameFg, _, _ := chrome.Frame.Decompose()
+	frameFg, _, _ := tcellshim.StyleParts(chrome.Frame)
 	t.DialogTitle = chrome.Title.Foreground(frameFg)
 	t.DialogText = t.PanelRowFile
 	return t

@@ -12,6 +12,8 @@ import (
 	"github.com/BurntSushi/toml"
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/themes"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDefaultMatchesEmbeddedTheme(t *testing.T) {
@@ -74,8 +76,8 @@ func assertIconStrEqual(t *testing.T, label, got, want string) {
 
 func assertStyleEqual(t *testing.T, label string, got, want tcell.Style) {
 	t.Helper()
-	gotFG, gotBG, gotAttrs := got.Decompose()
-	wantFG, wantBG, wantAttrs := want.Decompose()
+	gotFG, gotBG, gotAttrs := tcellshim.StyleParts(got)
+	wantFG, wantBG, wantAttrs := tcellshim.StyleParts(want)
 	if gotFG != wantFG || gotBG != wantBG || gotAttrs != wantAttrs {
 		t.Fatalf("%s = fg %v bg %v attrs %v, want fg %v bg %v attrs %v",
 			label, gotFG, gotBG, gotAttrs, wantFG, wantBG, wantAttrs)
@@ -93,7 +95,7 @@ func TestParsePaletteANSIIndex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse() error = %v", err)
 	}
-	fg, _, _ := styles.MenuBarActive.Decompose()
+	fg, _, _ := tcellshim.StyleParts(styles.MenuBarActive)
 	if fg != tcell.PaletteColor(88) {
 		t.Fatalf("palette foreground = %v, want ANSI index 88", fg)
 	}
@@ -110,7 +112,7 @@ func TestParseResolvesPaletteHexAndAttributes(t *testing.T) {
 		t.Fatalf("parse() error = %v", err)
 	}
 
-	foreground, background, attrs := styles.MenuBarActive.Decompose()
+	foreground, background, attrs := tcellshim.StyleParts(styles.MenuBarActive)
 	if foreground != tcell.NewRGBColor(1, 2, 3) {
 		t.Fatalf("foreground = %v, want palette white", foreground)
 	}
@@ -133,7 +135,7 @@ func TestParseAllowsDialogTitleBoldOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, _, attrs := th.DialogTitle.Decompose()
+	_, _, attrs := tcellshim.StyleParts(th.DialogTitle)
 	if attrs&tcell.AttrBold == 0 {
 		t.Fatal("dialog.title: want bold from minimal style entry")
 	}
@@ -361,17 +363,17 @@ func TestDialogProgressLabelOnBarUsesTrackBackground(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, wantTrackBG, _ := th.DialogProgressTrack.Decompose()
-	_, wantFillBG, _ := th.DialogProgressFill.Decompose()
+	_, wantTrackBG, _ := tcellshim.StyleParts(th.DialogProgressTrack)
+	_, wantFillBG, _ := tcellshim.StyleParts(th.DialogProgressFill)
 
 	trackLabel := th.DialogProgressLabelOnBar(false)
-	_, trackBG, _ := trackLabel.Decompose()
+	_, trackBG, _ := tcellshim.StyleParts(trackLabel)
 	if trackBG != wantTrackBG {
 		t.Fatalf("DialogProgressLabelOnBar(track) bg = %v, want track bg %v", trackBG, wantTrackBG)
 	}
 
 	fillLabel := th.DialogProgressLabelOnBar(true)
-	_, fillBG, _ := fillLabel.Decompose()
+	_, fillBG, _ := tcellshim.StyleParts(fillLabel)
 	if fillBG != wantFillBG {
 		t.Fatalf("DialogProgressLabelOnBar(fill) bg = %v, want fill bg %v", fillBG, wantFillBG)
 	}
@@ -396,13 +398,13 @@ func TestDialogStatusSelectionSizeStyleUsesSurfaceBackground(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, surfaceBG, _ := th.DialogSurface.Decompose()
+	_, surfaceBG, _ := tcellshim.StyleParts(th.DialogSurface)
 	got := th.DialogStatusSelectionSizeStyle()
-	fg, bg, attrs := got.Decompose()
+	fg, bg, attrs := tcellshim.StyleParts(got)
 	if bg != surfaceBG {
 		t.Fatalf("DialogStatusSelectionSizeStyle bg = %v, want surface bg %v", bg, surfaceBG)
 	}
-	wantFG, _, _ := th.DialogStatusSelectionSize.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.DialogStatusSelectionSize)
 	if fg != wantFG {
 		t.Fatalf("DialogStatusSelectionSizeStyle fg = %v, want %v", fg, wantFG)
 	}
@@ -420,13 +422,13 @@ func TestDialogOptionRowStyleUsesSurfaceBackground(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, surfaceBG, _ := th.DialogSurface.Decompose()
+	_, surfaceBG, _ := tcellshim.StyleParts(th.DialogSurface)
 	got := th.DialogOptionRowStyle(true, false)
-	fg, bg, attrs := got.Decompose()
+	fg, bg, attrs := tcellshim.StyleParts(got)
 	if bg != surfaceBG {
 		t.Fatalf("DialogOptionRowStyle bg = %v, want surface bg %v", bg, surfaceBG)
 	}
-	wantFG, _, _ := th.DialogOptionActive.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.DialogOptionActive)
 	if fg != wantFG {
 		t.Fatalf("DialogOptionRowStyle fg = %v, want %v from option.active", fg, wantFG)
 	}
@@ -444,13 +446,13 @@ func TestDialogOptionRowStyleActiveSelected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, surfaceBG, _ := th.DialogSurface.Decompose()
+	_, surfaceBG, _ := tcellshim.StyleParts(th.DialogSurface)
 	got := th.DialogOptionRowStyle(true, true)
-	fg, bg, attrs := got.Decompose()
+	fg, bg, attrs := tcellshim.StyleParts(got)
 	if bg != surfaceBG {
 		t.Fatalf("DialogOptionRowStyle bg = %v, want surface bg %v", bg, surfaceBG)
 	}
-	wantFG, _, _ := th.DialogOptionActiveSelected.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(th.DialogOptionActiveSelected)
 	if fg != wantFG {
 		t.Fatalf("DialogOptionRowStyle fg = %v, want %v from option.active.selected", fg, wantFG)
 	}
@@ -493,7 +495,7 @@ func TestParseDialogSectionFlatKeys(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	fg, _, attrs := th.DialogInputActive.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(th.DialogInputActive)
 	if fg != tcell.NewRGBColor(0x01, 0x02, 0x03) {
 		t.Fatalf("DialogInputActive fg = %v, want palette white", fg)
 	}
@@ -532,7 +534,7 @@ func TestParseRoleDefaultTerminalColor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse() error = %v", err)
 	}
-	fg, bg, _ := styles.MenuBarActive.Decompose()
+	fg, bg, _ := tcellshim.StyleParts(styles.MenuBarActive)
 	if fg != tcell.ColorDefault || bg != tcell.ColorDefault {
 		t.Fatalf("menu fg=%v bg=%v, want ColorDefault for both", fg, bg)
 	}
@@ -550,7 +552,7 @@ func TestParseResolvesPartialDefaultColorKeyword(t *testing.T) {
 		t.Fatalf("parse() error = %v", err)
 	}
 
-	foreground, background, _ := styles.MenuBarActive.Decompose()
+	foreground, background, _ := tcellshim.StyleParts(styles.MenuBarActive)
 	if foreground != tcell.ColorDefault {
 		t.Fatalf("foreground = %v, want ColorDefault", foreground)
 	}
@@ -608,7 +610,7 @@ func TestThemeChoicesDiskOverridesBuiltInName(t *testing.T) {
 	for _, ch := range choices {
 		if ch.Name == "default" {
 			seen++
-			_, bg, _ = ch.Theme.MenuBarActive.Decompose()
+			_, bg, _ = tcellshim.StyleParts(ch.Theme.MenuBarActive)
 		}
 	}
 	if seen != 1 {
@@ -658,7 +660,7 @@ func TestResolvePrefersDiskThemeOverBuiltInWithSameName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	_, bg, _ := got.MenuBarActive.Decompose()
+	_, bg, _ := tcellshim.StyleParts(got.MenuBarActive)
 	if want := tcell.NewRGBColor(0x11, 0x22, 0x33); bg != want {
 		t.Fatalf("disk theme bg = %v, want %v (#112233 from user themes dir)", bg, want)
 	}
@@ -680,7 +682,7 @@ func TestResolveSkipsBrokenSiblingTomlFiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	_, bg, _ := got.MenuBarActive.Decompose()
+	_, bg, _ := tcellshim.StyleParts(got.MenuBarActive)
 	if want := tcell.NewRGBColor(0x11, 0x11, 0x11); bg != want {
 		t.Fatalf("bg = %v, want disk override %v", bg, want)
 	}
@@ -710,8 +712,8 @@ func testTheme(t *testing.T, name string, skip map[string]bool, overrides map[st
 
 func TestDialogTextSelectStyleUsesSurfaceWhenUnset(t *testing.T) {
 	th := Theme{DialogSurface: tcell.StyleDefault.Background(tcell.ColorYellow)}
-	_, surfaceBG, _ := th.DialogSurface.Decompose()
-	fg, bg, attrs := th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(tcell.ColorRed).Bold(true)).Decompose()
+	_, surfaceBG, _ := tcellshim.StyleParts(th.DialogSurface)
+	fg, bg, attrs := tcellshim.StyleParts(th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(tcell.ColorRed).Bold(true)))
 	if bg != surfaceBG || fg != tcell.ColorRed || attrs&tcell.AttrBold == 0 {
 		t.Fatalf("fallback style fg=%v bg=%v attrs=%v", fg, bg, attrs)
 	}
@@ -725,30 +727,30 @@ func TestDialogTextSelectStyleUsesSurfaceWhenUnset(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	_, surfaceBG, _ = th.DialogSurface.Decompose()
-	_, want, _ := th.DialogTextSelect.Decompose()
-	if _, bg, _ = th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(tcell.ColorRed)).Decompose(); bg != want || bg == surfaceBG {
+	_, surfaceBG, _ = tcellshim.StyleParts(th.DialogSurface)
+	_, want, _ := tcellshim.StyleParts(th.DialogTextSelect)
+	if _, bg, _ = tcellshim.StyleParts(th.DialogTextSelectStyle(tcell.StyleDefault.Foreground(tcell.ColorRed))); bg != want || bg == surfaceBG {
 		t.Fatalf("bg = %v, want %v", bg, want)
 	}
 }
 
 func TestEmptyTextAndStyle(t *testing.T) {
 	var bare Theme
-	if fg, _, _ := bare.PanelEmptyStyle().Decompose(); fg != tcell.PaletteColor(8) {
+	if fg, _, _ := tcellshim.StyleParts(bare.PanelEmptyStyle()); fg != tcell.PaletteColor(8) {
 		t.Fatalf("fallback fg = %v", fg)
 	}
 	set := Theme{Icons: map[string]string{IconKeyEmpty: "nothing"}, PanelEmpty: tcell.StyleDefault.Foreground(tcell.ColorRed)}
 	if got := set.EmptyText(); got != "nothing" {
 		t.Fatalf("EmptyText = %q", got)
 	}
-	if fg, _, _ := set.PanelEmptyStyle().Decompose(); fg != tcell.ColorRed {
+	if fg, _, _ := tcellshim.StyleParts(set.PanelEmptyStyle()); fg != tcell.ColorRed {
 		t.Fatalf("fg = %v", fg)
 	}
 	def := Default()
 	if def.EmptyText() != "[empty]" {
 		t.Fatalf("default EmptyText = %q", def.EmptyText())
 	}
-	if fg, _, _ := def.PanelEmptyStyle().Decompose(); fg != tcell.PaletteColor(8) {
+	if fg, _, _ := tcellshim.StyleParts(def.PanelEmptyStyle()); fg != tcell.PaletteColor(8) {
 		t.Fatalf("default fg = %v", fg)
 	}
 }
@@ -772,7 +774,7 @@ func TestPreviewSearchIconStyle(t *testing.T) {
 		t.Errorf("PreviewSearchIconStyle without the key = %v, want the row style", got)
 	}
 	th := Theme{PreviewSearchIcon: tcell.StyleDefault.Foreground(tcell.ColorTeal).Background(tcell.ColorRed)}
-	fg, bg, _ := th.PreviewSearchIconStyle(row).Decompose()
+	fg, bg, _ := tcellshim.StyleParts(th.PreviewSearchIconStyle(row))
 	if fg != tcell.ColorTeal || bg != tcell.ColorBlue {
 		t.Errorf("PreviewSearchIconStyle = (%v, %v), want teal on the row's blue (key bg ignored)", fg, bg)
 	}

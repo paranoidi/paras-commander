@@ -11,6 +11,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // TestDrawPanelRowQuickViewIndicatorSurvivesScrollbar guards against the indicator icon and the
@@ -110,8 +112,8 @@ func TestDrawPanelRowQuickViewIndicatorIcon(t *testing.T) {
 
 			cursorState, _, _ := panelRowStyle(state.Entries[0], 0, state,
 				PanelContext{ChromeBlocked: false, CursorRowActive: true}, styles)
-			_, wantBG, _ := cursorState.Decompose()
-			gotFG, _, _ := gotStyle.Decompose()
+			_, wantBG, _ := tcellshim.StyleParts(cursorState)
+			gotFG, _, _ := tcellshim.StyleParts(gotStyle)
 			if gotFG != wantBG {
 				t.Fatalf("icon foreground = %v, want cursor row background %v", gotFG, wantBG)
 			}

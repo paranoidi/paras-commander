@@ -3,6 +3,8 @@ package uiscrollbar
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // DrawParams configures vertical scrollbar painting on a list column edge.
@@ -33,10 +35,10 @@ func Draw(p DrawParams) {
 	// The indicator always sits on the rail/border column, so its background must match the
 	// rail's, not the theme's (unset) scrollbar background — otherwise it shows the terminal
 	// default against a themed rail (file list, carousel, dialog, preview all share this rail).
-	_, railBG, _ := p.FrameStyle.Decompose()
+	_, railBG, _ := tcellshim.StyleParts(p.FrameStyle)
 	track = track.Background(railBG)
 	thumb = thumb.Background(railBG)
-	markFG, _, _ := p.MarkStyle.Decompose()
+	markFG, _, _ := tcellshim.StyleParts(p.MarkStyle)
 	mark := func(s tcell.Style) tcell.Style { return s.Foreground(markFG).Background(railBG) }
 	switch style {
 	case StyleThumb:

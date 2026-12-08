@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func themeSampleScreenText(screen tcell.Screen, w, h int) []string {
@@ -57,12 +59,12 @@ func TestThemeDialogAppPageRender(t *testing.T) {
 	}
 
 	// The samples carry the previewed theme's own styles.
-	_, selBG, _ := styles.MenuDropdownSelected.Decompose()
+	_, selBG, _ := tcellshim.StyleParts(styles.MenuDropdownSelected)
 	found := false
 	for y, line := range lines {
 		if x := strings.Index(line, "Entry 1"); x >= 0 {
 			_, st, _ := screen.Get(len([]rune(line[:x])), y)
-			_, bg, _ := st.Decompose()
+			_, bg, _ := tcellshim.StyleParts(st)
 			found = bg == selBG
 		}
 	}
@@ -70,12 +72,12 @@ func TestThemeDialogAppPageRender(t *testing.T) {
 		t.Error("Entry 1 is not drawn in menu.dropdown.selected")
 	}
 	for _, status := range themeSampleJobStatuses {
-		wantFG, _, _ := styles.StatusStyle(string(status)).Decompose()
+		wantFG, _, _ := tcellshim.StyleParts(styles.StatusStyle(string(status)))
 		var gotFG tcell.Color
 		for y, line := range lines {
 			if x := strings.Index(line, string(status)); x >= 0 && gotFG == 0 && strings.Contains(line, "copy") {
 				_, st, _ := screen.Get(len([]rune(line[:x])), y)
-				gotFG, _, _ = st.Decompose()
+				gotFG, _, _ = tcellshim.StyleParts(st)
 			}
 		}
 		if gotFG != wantFG {
@@ -116,14 +118,14 @@ func TestThemeDialogRangePageRender(t *testing.T) {
 		Choices: []dialog.ThemeChoice{{Name: "default", Label: "Default"}},
 	}
 	dialog.DrawThemeDialog(screen, Layout{Width: w, Height: h}, state, styles, themeAppSamples(Model{}))
-	_, rangeBG, _ := styles.PanelRowRange.Decompose()
-	_, unselectBG, _ := styles.PanelRowRangeUnselect.Decompose()
+	_, rangeBG, _ := tcellshim.StyleParts(styles.PanelRowRange)
+	_, unselectBG, _ := tcellshim.StyleParts(styles.PanelRowRangeUnselect)
 	// notes.md is in the active panel's range select, then in the inactive panel's unselect drag.
 	var got []tcell.Color
 	for y, line := range themeSampleScreenText(screen, w, h) {
 		if x := strings.Index(line, "notes.md"); x >= 0 {
 			_, st, _ := screen.Get(len([]rune(line[:x])), y)
-			_, bg, _ := st.Decompose()
+			_, bg, _ := tcellshim.StyleParts(st)
 			got = append(got, bg)
 		}
 	}

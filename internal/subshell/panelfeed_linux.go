@@ -14,6 +14,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	terminal "github.com/micro-editor/terminal"
 	"golang.org/x/sys/unix"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // PanelFeed renders the subshell into an in-memory VT10x emulator so the app can
@@ -149,7 +151,7 @@ func (f *PanelFeed) AppCursor() bool {
 func (f *PanelFeed) Draw(defaultStyle tcell.Style, setCell func(x, y int, r rune, style tcell.Style)) (cursorX, cursorY int, cursorVisible bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	defFG, defBG, _ := defaultStyle.Decompose()
+	defFG, defBG, _ := tcellshim.StyleParts(defaultStyle)
 	f.state.Lock()
 	defer f.state.Unlock()
 	for y := 0; y < f.rows; y++ {

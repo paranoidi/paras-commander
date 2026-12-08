@@ -11,6 +11,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestPanelIndexStripPaintsStateIcons(t *testing.T) {
@@ -48,8 +50,8 @@ func TestPanelIndexStripPaintsStateIcons(t *testing.T) {
 		if want := styles.IconFileIndexState(st); r != want {
 			t.Errorf("%s row icon = %q, want %q", st, r, want)
 		}
-		wantFG, _, _ := styles.PanelFileIndexStyle(st).Decompose()
-		if gotFG, _, _ := style.Decompose(); gotFG != wantFG {
+		wantFG, _, _ := tcellshim.StyleParts(styles.PanelFileIndexStyle(st))
+		if gotFG, _, _ := tcellshim.StyleParts(style); gotFG != wantFG {
 			t.Errorf("%s row icon fg = %v, want %v", st, gotFG, wantFG)
 		}
 	}

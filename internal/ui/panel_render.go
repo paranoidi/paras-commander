@@ -20,6 +20,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // When meta is active the column order is: name | meta | file columns (panel.Columns order).
@@ -362,7 +364,7 @@ func drawPanelQuickViewIndicator(screen tcell.Screen, rect Rect, state panel.Sta
 		x = rect.X + rect.Width - 1
 	}
 	style, _, _ := panelRowStyle(entry, state.Cursor, state, ctx, styles)
-	_, rowBG, _ := style.Decompose()
+	_, rowBG, _ := tcellshim.StyleParts(style)
 	screen.SetContent(x, rect.Y+2+row, icon, nil, borderStyle.Foreground(rowBG))
 }
 
@@ -595,7 +597,7 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 	}
 	if treeGutterWidth > 0 {
 		gutterX := listContentStart - treeGutterWidth
-		_, rowBG, _ := style.Decompose()
+		_, rowBG, _ := tcellshim.StyleParts(style)
 		connectorStyle := panelStyle.Styles.PanelRowTreeConnector.Background(rowBG)
 		connW := len([]rune(treeConnector))
 		primitive.Text(screen, gutterX, y, connW, treeConnector, connectorStyle)
@@ -1313,7 +1315,7 @@ func matchSpans(entry localfs.Entry, rowWidth int, ranges []search.Range, highli
 		if dr.NameIdx < 0 || !rangeContains(ranges, dr.NameIdx) {
 			continue
 		}
-		_, background, _ := nameBGAt(displayIndex).Decompose()
+		_, background, _ := tcellshim.StyleParts(nameBGAt(displayIndex))
 		ms := matchStyle.Background(background)
 		spans = append(spans, primitive.Span{
 			Start: displayIndex,

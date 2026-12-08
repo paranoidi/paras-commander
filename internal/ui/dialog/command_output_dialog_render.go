@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Command output dialog widget IDs. The finished state has the conventional dlg.OK button; while
@@ -115,7 +117,7 @@ func CommandOutputDialogView(layout Layout, state CommandOutputDialogState, ctx 
 	if state.Follow {
 		scroll = len(state.Lines) // clamped to the last page
 	}
-	_, bg, _ := styles.DialogSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	lineStyle := styles.DialogText.Background(bg)
 	spec = dlg.Spec{
 		Title: title, Width: prefW, MaxHeight: prefH, Unclamped: true, Margin: true, ScrollbarStyle: ctx.ScrollbarStyle,

@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 type fixedSizeDiskPainter struct {
@@ -40,8 +42,8 @@ func TestSubtreeSelectionMarkUsesDiskUsageBarBackground(t *testing.T) {
 	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
-	_, wantUsageBG, _ := styles.PanelUsageNormal.Decompose()
-	_, rowDirBG, _ := styles.PanelRowDirectory.Decompose()
+	_, wantUsageBG, _ := tcellshim.StyleParts(styles.PanelUsageNormal)
+	_, rowDirBG, _ := tcellshim.StyleParts(styles.PanelRowDirectory)
 
 	root := "/vol"
 	parentPath := root + "/parent"
@@ -80,7 +82,7 @@ func TestSubtreeSelectionMarkUsesDiskUsageBarBackground(t *testing.T) {
 		t.Fatal("subtree selection mark not found on directory row")
 	}
 	_, markStyle, _ := screen.Get(markCol, rowY)
-	_, gotBG, _ := markStyle.Decompose()
+	_, gotBG, _ := tcellshim.StyleParts(markStyle)
 	if gotBG != wantUsageBG {
 		t.Fatalf("subtree mark background = %v, want panel.usage.normal %v (row.directory bg is %v)", gotBG, wantUsageBG, rowDirBG)
 	}

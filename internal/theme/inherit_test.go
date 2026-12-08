@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // schemaIconKeys is every [icons] key the package reads: the IconKey* constants plus the key
@@ -120,10 +122,10 @@ dropdown = { fg = "ink" }
 		t.Fatalf("parse: %v", err)
 	}
 	def := Default()
-	if _, _, attrs := styleOf(t, &got, "footer.key").Decompose(); attrs&tcell.AttrBold != 0 {
+	if _, _, attrs := tcellshim.StyleParts(styleOf(t, &got, "footer.key")); attrs&tcell.AttrBold != 0 {
 		t.Fatal("footer.key kept the default's bold: a style replaces the inherited one whole")
 	}
-	if _, bg, _ := styleOf(t, &got, "menu.dropdown").Decompose(); bg != tcell.ColorDefault {
+	if _, bg, _ := tcellshim.StyleParts(styleOf(t, &got, "menu.dropdown")); bg != tcell.ColorDefault {
 		t.Fatalf("menu.dropdown bg = %v, want none (whole replacement)", bg)
 	}
 	// menu.dropdown is both a leaf and a parent: its children stay inherited.
@@ -139,7 +141,7 @@ dropdown.base = { fg = "ink" }
 		t.Fatalf("parse: %v", err)
 	}
 	def := Default()
-	if _, bg, _ := styleOf(t, &got, "menu.dropdown").Decompose(); bg != tcell.ColorDefault {
+	if _, bg, _ := tcellshim.StyleParts(styleOf(t, &got, "menu.dropdown")); bg != tcell.ColorDefault {
 		t.Fatalf("menu.dropdown bg = %v, want none: .base replaces the style whole", bg)
 	}
 	assertStyleEqual(t, "menu.dropdown.accent", styleOf(t, &got, "menu.dropdown.accent"), styleOf(t, def, "menu.dropdown.accent"))

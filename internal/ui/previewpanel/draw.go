@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Rect is a screen rectangle for preview painting.
@@ -130,10 +132,10 @@ func BodyStyle(styles *theme.Theme, chromeBlocked bool) tcell.Style {
 
 func auxPanelContentBG(styles *theme.Theme, chromeBlocked bool) tcell.Color {
 	if chromeBlocked {
-		_, bg, _ := styles.PanelBlockedSurface.Decompose()
+		_, bg, _ := tcellshim.StyleParts(styles.PanelBlockedSurface)
 		return bg
 	}
-	_, bg, _ := styles.PanelActiveSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.PanelActiveSurface)
 	return bg
 }
 
@@ -144,9 +146,9 @@ func Draw(screen tcell.Screen, rect Rect, st State, p DrawParams) {
 	if p.Embedded {
 		embeddedChrome = p.Theme.PanelChrome(true, p.ChromeBlocked)
 	}
-	_, bg, _ := p.Theme.PanelActiveSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(p.Theme.PanelActiveSurface)
 	if p.ChromeBlocked {
-		_, bg, _ = p.Theme.PanelBlockedSurface.Decompose()
+		_, bg, _ = tcellshim.StyleParts(p.Theme.PanelBlockedSurface)
 	}
 	borderStyle := p.FrameStyle
 	if borderStyle == (tcell.Style{}) {
@@ -200,7 +202,7 @@ func Draw(screen tcell.Screen, rect Rect, st State, p DrawParams) {
 		}
 		primitive.TextOverlay(screen, start, rect.Y, rect.X+rect.Width-start, name, headerStyle)
 		if statusSuffix != "" {
-			statusFg, _, _ := p.Theme.PanelGitStyle(st.GitStatusThemeKey).Decompose()
+			statusFg, _, _ := tcellshim.StyleParts(p.Theme.PanelGitStyle(st.GitStatusThemeKey))
 			suffixStyle := headerStyle.Foreground(statusFg)
 			suffixX := start + runewidth.StringWidth(name)
 			primitive.TextOverlay(screen, suffixX, rect.Y, rect.X+rect.Width-suffixX, statusSuffix, suffixStyle)
@@ -249,8 +251,8 @@ func Draw(screen tcell.Screen, rect Rect, st State, p DrawParams) {
 	// Compute margin column positions and style once.
 	// Non-embedded: margins at X+1 and X+Width-2 (inside the box border).
 	// Embedded: margins at X and X+Width-1 (outer edges; title row is skipped since contentTop=Y+1).
-	_, borderBG, _ := borderStyle.Decompose()
-	_, surfaceBG, _ := chrome.Surface.Decompose()
+	_, borderBG, _ := tcellshim.StyleParts(borderStyle)
+	_, surfaceBG, _ := tcellshim.StyleParts(chrome.Surface)
 	padStyle := ContentPadStyle(borderStyle, chrome.Surface, body)
 	marginStyle := chrome.Surface
 	if borderBG != surfaceBG {
@@ -441,12 +443,12 @@ func paintCapabilityUncertainIndicator(screen tcell.Screen, rect Rect, uncertain
 // borderStyle's background (the Chroma background when the preview is syntax-tinted), or
 // bodyStyle unchanged when border and surface backgrounds already match.
 func ContentPadStyle(borderStyle, surfaceStyle, bodyStyle tcell.Style) tcell.Style {
-	_, borderBG, _ := borderStyle.Decompose()
-	_, surfaceBG, _ := surfaceStyle.Decompose()
+	_, borderBG, _ := tcellshim.StyleParts(borderStyle)
+	_, surfaceBG, _ := tcellshim.StyleParts(surfaceStyle)
 	if borderBG == surfaceBG {
 		return bodyStyle
 	}
-	fg, _, _ := bodyStyle.Decompose()
+	fg, _, _ := tcellshim.StyleParts(bodyStyle)
 	return bodyStyle.Foreground(fg).Background(borderBG)
 }
 

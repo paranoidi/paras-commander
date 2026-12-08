@@ -4,6 +4,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // RowMarks carries the pin / in-progress-job state for one dialog or view list row's
@@ -58,12 +60,12 @@ func DrawRowMarksSuffix(screen tcell.Screen, x, y, maxWidth int, m RowMarks, bg 
 	primitive.Text(screen, x, y, maxWidth, "", tcell.StyleDefault.Background(bg))
 	used := 0
 	if m.HasJob && used+2 <= maxWidth {
-		fg, _, _ := styles.PanelJobMarkStyle(m.JobStatus, m.JobWrite).Decompose()
+		fg, _, _ := tcellshim.StyleParts(styles.PanelJobMarkStyle(m.JobStatus, m.JobWrite))
 		primitive.Text(screen, x+used, y, 2, " "+string(styles.IconFilelistJob()), tcell.StyleDefault.Foreground(fg).Background(bg))
 		used += 2
 	}
 	if m.Pinned && used+2 <= maxWidth {
-		fg, _, _ := styles.PanelRowMarkPinned.Decompose()
+		fg, _, _ := tcellshim.StyleParts(styles.PanelRowMarkPinned)
 		primitive.Text(screen, x+used, y, 2, " "+string(styles.IconPinRune()), tcell.StyleDefault.Foreground(fg).Background(bg))
 		used += 2
 	}
@@ -73,7 +75,7 @@ func DrawRowMarksSuffix(screen tcell.Screen, x, y, maxWidth int, m RowMarks, bg 
 		used += 2
 	}
 	if m.RangeAnchor && used+2 <= maxWidth {
-		fg, _, _ := styles.PanelRowMarkRangeAnchor.Decompose()
+		fg, _, _ := tcellshim.StyleParts(styles.PanelRowMarkRangeAnchor)
 		primitive.Text(screen, x+used, y, 2, " "+string(styles.IconFilelistRangeAnchor()), tcell.StyleDefault.Foreground(fg).Background(bg))
 		used += 2
 	}

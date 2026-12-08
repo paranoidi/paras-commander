@@ -10,6 +10,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestFolderColorTintsNameAndIconButNotCursorRow(t *testing.T) {
@@ -40,7 +42,7 @@ func TestFolderColorTintsNameAndIconButNotCursorRow(t *testing.T) {
 	tinted := func(y int) (n int) {
 		for x := 1; x < width-1; x++ {
 			if _, st, _ := screen.Get(x, y); st != tcell.StyleDefault {
-				if fg, _, _ := st.Decompose(); fg == tint {
+				if fg, _, _ := tcellshim.StyleParts(st); fg == tint {
 					n++
 				}
 			}

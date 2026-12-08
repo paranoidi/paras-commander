@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 
 	"github.com/paranoidi/paras-commander/internal/cmdmacro"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestCommandsEnsureSelectionVisibleTwoLineRows(t *testing.T) {
@@ -93,11 +95,11 @@ func TestDrawCommandsListHoverCoversEntryRows(t *testing.T) {
 	}
 	drawCommandsView(screen, layout, CommandsViewState{Selected: 2}, entries, styles, false, "", ListRowHover{Active: true, Row: 1})
 
-	_, hoverBG, _ := styles.JobsRowHover.Decompose()
+	_, hoverBG, _ := tcellshim.StyleParts(styles.JobsRowHover)
 	// Newest first: orchard (cursor), lantern and its macro line (hovered), meadow.
 	for i, hovered := range []bool{false, true, true, false} {
 		_, st, _ := screen.Get(layout.Primary.X+5, 1+i)
-		if _, bg, _ := st.Decompose(); (bg == hoverBG) != hovered {
+		if _, bg, _ := tcellshim.StyleParts(st); (bg == hoverBG) != hovered {
 			t.Fatalf("row %d %q bg = %v, hovered %v", i, dedupBottomRowText(screen, 1+i, 40), bg, hovered)
 		}
 	}

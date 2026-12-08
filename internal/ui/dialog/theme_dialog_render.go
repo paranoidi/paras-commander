@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/internal/draw"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Rows of the app preview page's samples (ThemeAppSamples): the menu bar and its pulldown, one row
@@ -190,7 +192,7 @@ func DrawThemeDialog(screen tcell.Screen, layout Layout, state ThemeDialogState,
 // (with its tees on the frame) and the samples of preview page index page in the theme being previewed.
 func drawThemePreview(screen tcell.Screen, p dlg.Placement, pane draw.Rect, page int, app ThemeAppSamples, styles *theme.Theme) {
 	rect := p.Rect
-	_, dbg, _ := styles.DialogSurface.Decompose()
+	_, dbg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	borderStyle := styles.DialogFrame.Background(dbg)
 	sepCol := pane.X + 1 // the rule sits one cell into the pane
 	previewLeft := sepCol + 1
@@ -214,7 +216,7 @@ func drawThemePreview(screen tcell.Screen, p dlg.Placement, pane draw.Rect, page
 	}
 	if page >= 0 && page < len(themePreviewPages) {
 		if themePreviewPages[page].appBG {
-			_, appBG, _ := styles.PanelActiveSurface.Decompose() // ui.auxPanelContentBG
+			_, appBG, _ := tcellshim.StyleParts(styles.PanelActiveSurface) // ui.auxPanelContentBG
 			fillStyle := tcell.StyleDefault.Background(appBG)
 			for y := ctx.y; y < outerSepY; y++ {
 				for x := previewLeft; x < rightBorderCol; x++ {
@@ -262,7 +264,7 @@ var themeSampleCompletionItems = []pathpick.Candidate{
 // paintThemeInputPage paints sample inputs (a tooltip under the first active one), checkboxes and buttons.
 func paintThemeInputPage(c *themePreviewCtx) {
 	screen, styles, previewLeft, previewWidth := c.screen, c.styles, c.left, c.width
-	_, dbg, _ := styles.DialogSurface.Decompose()
+	_, dbg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	labelStyle := styles.DialogText.Background(dbg)
 	demoPath := "/home/user/demo.txt"
 	cursorEnd := utf8.RuneCountInString(demoPath)

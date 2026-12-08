@@ -26,6 +26,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func testBrowserMenuDefinitions(tb testing.TB) []menu.Definition {
@@ -368,9 +370,9 @@ func TestRenderDrawsFilePulldownMenu(t *testing.T) {
 	}
 
 	_, shortcutStyle, _ := screen.Get(9, 2)
-	shortcutForeground, shortcutBackground, _ := shortcutStyle.Decompose()
-	wantForeground, _, _ := styles.MenuDropdownAccent.Decompose()
-	_, wantBackground, _ := styles.MenuDropdownSelected.Decompose()
+	shortcutForeground, shortcutBackground, _ := tcellshim.StyleParts(shortcutStyle)
+	wantForeground, _, _ := tcellshim.StyleParts(styles.MenuDropdownAccent)
+	_, wantBackground, _ := tcellshim.StyleParts(styles.MenuDropdownSelected)
 	if shortcutForeground != wantForeground || shortcutBackground != wantBackground {
 		t.Fatalf("selected shortcut fg/bg = %v/%v, want %v/%v", shortcutForeground, shortcutBackground, wantForeground, wantBackground)
 	}
@@ -467,8 +469,8 @@ func TestRenderLeaderMenuOpenDimsActivePanelCursorRow(t *testing.T) {
 		t.Fatalf("left panel border = %v, want active panel border (leader menu must not blank panel focus)", leftBorder)
 	}
 	_, rowStyle, _ := screen.Get(1, 3)
-	_, rowBG, _ := rowStyle.Decompose()
-	_, wantBG, _ := styles.PanelCursorInactive.Decompose()
+	_, rowBG, _ := tcellshim.StyleParts(rowStyle)
+	_, wantBG, _ := tcellshim.StyleParts(styles.PanelCursorInactive)
 	if rowBG != wantBG {
 		t.Fatalf("left list cursor row background = %v, want %v (active panel's cursor row must look inactive while leader menu is open)", rowBG, wantBG)
 	}
@@ -653,8 +655,8 @@ func TestRenderFullscreenFilePreviewRowZeroIsFilenameAndSpinner(t *testing.T) {
 		t.Fatalf("cell (%d,0) = %q, want spinner %q", spinnerX, gotR, string(spinnerIcon))
 	}
 	_, wantStyle, _ := screen.Get(0, 0)
-	_, wantBG, _ := wantStyle.Decompose()
-	_, gotBG, _ := gotStyle.Decompose()
+	_, wantBG, _ := tcellshim.StyleParts(wantStyle)
+	_, gotBG, _ := tcellshim.StyleParts(gotStyle)
 	if gotBG != wantBG {
 		t.Fatalf("spinner bg = %v, want row-0 bg %v", gotBG, wantBG)
 	}
@@ -662,7 +664,7 @@ func TestRenderFullscreenFilePreviewRowZeroIsFilenameAndSpinner(t *testing.T) {
 	if !ok {
 		t.Fatal("expected monokai LiteralNumber color")
 	}
-	gotFG, _, _ := gotStyle.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(gotStyle)
 	if gotFG != wantFG {
 		t.Fatalf("spinner fg = %v, want monokai LiteralNumber %v", gotFG, wantFG)
 	}
@@ -1328,8 +1330,8 @@ func TestRenderHighlightsFilterMatches(t *testing.T) {
 	Render(screen, model, styles)
 
 	_, highlightedStyle, _ := screen.Get(2, 3)
-	highlightForeground, _, _ := highlightedStyle.Decompose()
-	wantForeground, _, _ := styles.FuzzyHighlightCursor.Decompose()
+	highlightForeground, _, _ := tcellshim.StyleParts(highlightedStyle)
+	wantForeground, _, _ := tcellshim.StyleParts(styles.FuzzyHighlightCursor)
 	if highlightForeground != wantForeground {
 		t.Fatalf("highlight foreground = %v, want %v", highlightForeground, wantForeground)
 	}

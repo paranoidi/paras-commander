@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func testLeaderMenuApp(t *testing.T) *App {
@@ -522,7 +524,7 @@ func TestBuiltinLeaderMenuOmitsDirectKeysWhenWidthConstrained(t *testing.T) {
 
 func leaderMenuScreenHasDirectKeySuffix(t *testing.T, screen tcell.Screen) bool {
 	t.Helper()
-	wantArrowFG, _, _ := theme.Default().LeaderMenuArrow.Decompose()
+	wantArrowFG, _, _ := tcellshim.StyleParts(theme.Default().LeaderMenuArrow)
 	w, h := screen.Size()
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
@@ -530,7 +532,7 @@ func leaderMenuScreenHasDirectKeySuffix(t *testing.T, screen tcell.Screen) bool 
 			if mainc == "" || mainc == " " {
 				continue
 			}
-			fg, _, _ := style.Decompose()
+			fg, _, _ := tcellshim.StyleParts(style)
 			if fg != wantArrowFG {
 				continue
 			}

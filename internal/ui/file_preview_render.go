@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // fullscreenPreviewRects derives the fullscreen preview panel and (when open) theme-picker
@@ -45,7 +47,7 @@ func drawFullscreenPreviewSpinner(screen tcell.Screen, layout Layout, model Mode
 	chromaStyleName := filePreviewChromaStyleName(model.FullscreenFilePreviewDraw)
 	frame := filePreviewFrameStyle(styles, true, chromeBlocked, false, chromaStyleName)
 	header := previewpanel.ContentPadStyle(frame, styles.PanelChrome(true, chromeBlocked).Surface, FilePreviewBodyStyle(styles, chromeBlocked))
-	fg, _, attrs := styles.StatusScanning.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(styles.StatusScanning)
 	style := chromaformat.TokenFrameStyle(header.Foreground(fg).Attributes(attrs), chromaStyleName, chroma.LiteralNumber)
 	screen.SetContent(x, previewRect.Y, MenuBarSpinnerIcon(model.SpinPhase), nil, style)
 	return true

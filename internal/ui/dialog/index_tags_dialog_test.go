@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func indexTagsState(names ...string) IndexTagsDialogState {
@@ -125,7 +127,7 @@ func renderIndexTagBrowse(t *testing.T, st IndexTagBrowseDialogState, w, h int) 
 
 func TestIndexTagsJumpTextOnTopBorder(t *testing.T) {
 	styles := theme.Default()
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	for _, tc := range []struct {
 		name, query string
 		want        tcell.Style

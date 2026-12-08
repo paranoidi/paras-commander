@@ -4,6 +4,8 @@ import (
 	"math"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // An RGB cut mark moves its foreground toward white (dark colours) or black (light colours) by
@@ -24,7 +26,7 @@ const (
 // foreground toggles bold instead. A bold ANSI colour already renders bright on most terminals
 // (bold-is-bright), so its mark is the normal-intensity twin without bold.
 func CutMarkStyle(st tcell.Style) tcell.Style {
-	fg, _, attrs := st.Decompose()
+	fg, _, attrs := tcellshim.StyleParts(st)
 	switch {
 	case !fg.Valid():
 		return st.Bold(attrs&tcell.AttrBold == 0)
@@ -45,7 +47,7 @@ func CutMarkStyle(st tcell.Style) tcell.Style {
 		shade := func(c int32) int32 { return c + int32(float64(toward-c)*amount) }
 		return tcell.NewRGBColor(shade(r), shade(g), shade(b))
 	}
-	_, bg, _ := st.Decompose()
+	_, bg, _ := tcellshim.StyleParts(st)
 	if br, _, _ := bg.RGB(); !bg.Valid() || br < 0 {
 		return st.Foreground(mark(first, cutMarkShade))
 	}

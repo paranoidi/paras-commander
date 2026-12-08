@@ -712,7 +712,7 @@ func TestMouseHoverInvertsTitleSegment(t *testing.T) {
 		t.Fatalf("hover = %+v", h)
 	}
 	_, style, _ := app.screen.Get(x, y)
-	if _, _, attrs := style.Decompose(); attrs&tcell.AttrReverse == 0 {
+	if _, _, attrs := tcellshim.StyleParts(style); attrs&tcell.AttrReverse == 0 {
 		t.Fatal("hovered segment not inverted")
 	}
 	if _, rendered := app.handleMouse(mouseEv(x, y, tcell.ButtonNone)); rendered {
@@ -730,7 +730,7 @@ func TestMouseHoverInvertsTitleSegment(t *testing.T) {
 		t.Fatalf("leaving the title must clear the hover and render (hover %+v)", app.model.PanelTitleHover)
 	}
 	_, style, _ = app.screen.Get(x, y)
-	if _, _, attrs := style.Decompose(); attrs&tcell.AttrReverse != 0 {
+	if _, _, attrs := tcellshim.StyleParts(style); attrs&tcell.AttrReverse != 0 {
 		t.Fatal("segment still inverted after the pointer left")
 	}
 }
@@ -817,7 +817,7 @@ func TestMouseClickTitlePanelDirectoryRefreshes(t *testing.T) {
 		t.Fatal("no separator after the parent segment")
 	}
 	app.handleMouse(mouseEv(x, y, tcell.ButtonNone))
-	if _, style, _ := app.screen.Get(x, y); func() bool { _, _, attrs := style.Decompose(); return attrs&tcell.AttrReverse == 0 }() {
+	if _, style, _ := app.screen.Get(x, y); func() bool { _, _, attrs := tcellshim.StyleParts(style); return attrs&tcell.AttrReverse == 0 }() {
 		t.Fatal("hovered panel directory not inverted")
 	}
 	writeFile(t, filepath.Join(dir, "zz-sparrow.txt"))

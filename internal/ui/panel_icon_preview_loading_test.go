@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestPaintPanelIconStripPreviewLoadingUsesScanningColor(t *testing.T) {
@@ -23,8 +25,8 @@ func TestPaintPanelIconStripPreviewLoadingUsesScanningColor(t *testing.T) {
 	if gotRune != wantIcon {
 		t.Fatalf("icon rune = %q, want preview_loading %q", string(gotRune), string(wantIcon))
 	}
-	gotFG, _, _ := style.Decompose()
-	wantFG, _, _ := th.StatusScanning.Decompose()
+	gotFG, _, _ := tcellshim.StyleParts(style)
+	wantFG, _, _ := tcellshim.StyleParts(th.StatusScanning)
 	if gotFG != wantFG {
 		t.Fatalf("icon fg = %v, want scanning magenta %v", gotFG, wantFG)
 	}

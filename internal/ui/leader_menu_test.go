@@ -9,6 +9,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/geom"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestLeaderMenuVisibleItemsThreeColumnsGrowRows(t *testing.T) {
@@ -144,10 +146,10 @@ func TestDrawLeaderMenuRendersConfiguredCase(t *testing.T) {
 	}
 	DrawLeaderMenu(screen, layout, state, theme.Default())
 
-	wantKeyFG, _, _ := theme.Default().LeaderMenuKey.Decompose()
+	wantKeyFG, _, _ := tcellshim.StyleParts(theme.Default().LeaderMenuKey)
 	x := leaderMenuMacroX(layout, state.Items, 1)
 	mainc, style, _ := screen.Get(x, 46)
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	if mainc != "f" || fg != wantKeyFG {
 		t.Fatalf("first key at (%d,46) = %q fg=%v, want f", x, mainc, fg)
 	}
@@ -163,10 +165,10 @@ func TestDrawLeaderMenuRendersGroupTitleCyan(t *testing.T) {
 	}
 	DrawLeaderMenu(screen, layout, state, theme.Default())
 
-	wantFG, _, _ := theme.Default().LeaderMenuGroup.Decompose()
+	wantFG, _, _ := tcellshim.StyleParts(theme.Default().LeaderMenuGroup)
 	x := leaderMenuMacroX(layout, state.Items, 0)
 	_, style, _ := screen.Get(x, 46)
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	if fg != wantFG {
 		t.Fatalf("group fg = %v, want %v", fg, wantFG)
 	}
@@ -194,12 +196,12 @@ func TestDrawLeaderMenuOmitsDirectKeyWhenWidthConstrained(t *testing.T) {
 	styles := theme.Default()
 	DrawLeaderMenu(screen, layout, state, styles)
 
-	wantArrowFG, _, _ := styles.LeaderMenuArrow.Decompose()
+	wantArrowFG, _, _ := tcellshim.StyleParts(styles.LeaderMenuArrow)
 	x := leaderMenuMacroX(layout, items, 1)
 	y := 48
 	suffixCol := x + 4 + len("Find files")
 	mainc, style, _ := screen.Get(suffixCol+1, y)
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	if mainc == "C" && fg == wantArrowFG {
 		t.Fatalf("direct key suffix at (%d,%d) should be omitted when width is constrained", suffixCol+1, y)
 	}
@@ -226,12 +228,12 @@ func TestDrawLeaderMenuOmitsDirectKeyWhenEntriesHidden(t *testing.T) {
 	styles := theme.Default()
 	DrawLeaderMenu(screen, layout, state, styles)
 
-	wantArrowFG, _, _ := styles.LeaderMenuArrow.Decompose()
+	wantArrowFG, _, _ := tcellshim.StyleParts(styles.LeaderMenuArrow)
 	x := leaderMenuMacroX(layout, items, 1)
 	y := 2 // group header on row 1, first action on row 2
 	suffixCol := x + 4 + len("Find files")
 	mainc, style, _ := screen.Get(suffixCol+1, y)
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	if mainc == "C" && fg == wantArrowFG {
 		t.Fatalf("direct key suffix at (%d,%d) should be omitted when entries are hidden", suffixCol+1, y)
 	}
@@ -251,24 +253,24 @@ func TestDrawLeaderMenuRendersDirectKeySuffix(t *testing.T) {
 	styles := theme.Default()
 	DrawLeaderMenu(screen, layout, state, styles)
 
-	wantLabelFG, _, _ := styles.LeaderMenuLabel.Decompose()
-	wantArrowFG, _, _ := styles.LeaderMenuArrow.Decompose()
+	wantLabelFG, _, _ := tcellshim.StyleParts(styles.LeaderMenuLabel)
+	wantArrowFG, _, _ := tcellshim.StyleParts(styles.LeaderMenuArrow)
 	x := leaderMenuMacroX(layout, state.Items, 1)
 	y := 47           // group header on row above action
 	labelCol := x + 4 // key, space, arrow, space
 	mainc, style, _ := screen.Get(labelCol, y)
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	if mainc != "F" || fg != wantLabelFG {
 		t.Fatalf("label start at (%d,%d) = %q fg=%v, want F with label fg", labelCol, y, mainc, fg)
 	}
 	suffixCol := labelCol + len("Find files")
 	mainc, style, _ = screen.Get(suffixCol, y)
-	fg, _, _ = style.Decompose()
+	fg, _, _ = tcellshim.StyleParts(style)
 	if mainc != " " || fg != wantArrowFG {
 		t.Fatalf("suffix space at (%d,%d) = %q fg=%v, want space with arrow fg", suffixCol, y, mainc, fg)
 	}
 	mainc, style, _ = screen.Get(suffixCol+1, y)
-	fg, _, _ = style.Decompose()
+	fg, _, _ = tcellshim.StyleParts(style)
 	if mainc != "C" || fg != wantArrowFG {
 		t.Fatalf("suffix key at (%d,%d) = %q fg=%v, want C with arrow fg", suffixCol+1, y, mainc, fg)
 	}
@@ -485,7 +487,7 @@ func TestDrawLeaderMenuLegendDrawsAndWraps(t *testing.T) {
 		t.Fatalf("legend starts at %d, want centered at %d", strings.Index(row, "="), want)
 	}
 	_, st, _ := screen.Get(strings.Index(row, "="), rect.Y+rect.Height-2)
-	if fg, _, _ := st.Decompose(); fg != tcell.ColorGreen {
+	if fg, _, _ := tcellshim.StyleParts(st); fg != tcell.ColorGreen {
 		t.Fatalf("icon fg = %v, want green", fg)
 	}
 
@@ -536,12 +538,12 @@ func TestDrawLeaderMenuHoverPaintsCell(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
 	DrawLeaderMenu(screen, layout, state, styles)
-	_, hoverBG, _ := styles.LeaderMenuHover.Decompose()
+	_, hoverBG, _ := tcellshim.StyleParts(styles.LeaderMenuHover)
 	rect, visible, _, _ := leaderMenuPlacement(layout, state)
 	for _, cell := range leaderMenuCells(rect, visible, false) {
 		for x := cell.X; x < cell.X+cell.Width; x++ {
 			_, st, _ := screen.Get(x, cell.Y)
-			_, bg, _ := st.Decompose()
+			_, bg, _ := tcellshim.StyleParts(st)
 			if hovered := cell.Action == 1; hovered != (bg == hoverBG) {
 				t.Fatalf("action %d cell x=%d bg=%v hover bg=%v", cell.Action, x, bg, hoverBG)
 			}

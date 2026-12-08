@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestAnsiStyledCellsBoldRed(t *testing.T) {
@@ -12,7 +14,7 @@ func TestAnsiStyledCellsBoldRed(t *testing.T) {
 	if len(cells) != 1 || cells[0].R != 'X' {
 		t.Fatalf("cells = %#v", cells)
 	}
-	fg, _, _ := cells[0].St.Decompose()
+	fg, _, _ := tcellshim.StyleParts(cells[0].St)
 	if fg != ansi16(1, false) {
 		t.Fatalf("fg = %v want ansi16 red", fg)
 	}
@@ -25,7 +27,7 @@ func TestAnsi256Color(t *testing.T) {
 	if len(cells) != 1 || cells[0].R != 'Z' {
 		t.Fatalf("cells = %#v", cells)
 	}
-	fg, _, _ := cells[0].St.Decompose()
+	fg, _, _ := tcellshim.StyleParts(cells[0].St)
 	if fg != tcell.PaletteColor(colorIndex) {
 		t.Fatalf("fg = %v want palette %d", fg, colorIndex)
 	}

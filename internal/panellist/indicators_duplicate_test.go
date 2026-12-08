@@ -6,6 +6,8 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestDuplicateSuffix(t *testing.T) {
@@ -25,7 +27,7 @@ func TestDuplicateSuffix(t *testing.T) {
 		if !ok {
 			t.Fatal("no style")
 		}
-		c, _, _ := st.Decompose()
+		c, _, _ := tcellshim.StyleParts(st)
 		return c
 	}
 	if fg(suffix) == fg(RowSuffix{Duplicate: true, DuplicateCursor: true}) {

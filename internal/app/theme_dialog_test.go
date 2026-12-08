@@ -15,6 +15,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestThemeDialogAppliesThemeImmediately(t *testing.T) {
@@ -365,7 +367,7 @@ func TestThemeDialogAutoReloadToggleReloadsPreviewFromDisk(t *testing.T) {
 	})
 
 	app.openThemeDialog()
-	_, bg1, _ := app.styles.MenuBarInactive.Decompose()
+	_, bg1, _ := tcellshim.StyleParts(app.styles.MenuBarInactive)
 	if want := tcell.NewRGBColor(0x11, 0x11, 0x11); bg1 != want {
 		t.Fatalf("initial preview bg = %v, want %v", bg1, want)
 	}
@@ -377,7 +379,7 @@ func TestThemeDialogAutoReloadToggleReloadsPreviewFromDisk(t *testing.T) {
 	if quit {
 		t.Fatal("handleKey(F5) quit = true, want false")
 	}
-	_, bg2, _ := app.styles.MenuBarInactive.Decompose()
+	_, bg2, _ := tcellshim.StyleParts(app.styles.MenuBarInactive)
 	if want := tcell.NewRGBColor(0x22, 0x22, 0x22); bg2 != want {
 		t.Fatalf("after F5 bg = %v, want updated disk theme %v", bg2, want)
 	}
@@ -425,8 +427,8 @@ func TestThemeDialogAutoReloadToggleReloadsMenuDropdownAccentFromDisk(t *testing
 	})
 
 	app.openThemeDialog()
-	wantFG1, _, _ := styles.MenuDropdownAccent.Decompose()
-	fg1, _, _ := app.styles.MenuDropdownAccent.Decompose()
+	wantFG1, _, _ := tcellshim.StyleParts(styles.MenuDropdownAccent)
+	fg1, _, _ := tcellshim.StyleParts(app.styles.MenuDropdownAccent)
 	if fg1 != wantFG1 {
 		t.Fatalf("initial preview menu.dropdown.accent fg = %v, want %v", fg1, wantFG1)
 	}
@@ -441,8 +443,8 @@ func TestThemeDialogAutoReloadToggleReloadsMenuDropdownAccentFromDisk(t *testing
 	if err != nil {
 		t.Fatalf("Resolve after F5: %v", err)
 	}
-	wantFG2, _, _ := reloaded.MenuDropdownAccent.Decompose()
-	fg2, _, _ := app.styles.MenuDropdownAccent.Decompose()
+	wantFG2, _, _ := tcellshim.StyleParts(reloaded.MenuDropdownAccent)
+	fg2, _, _ := tcellshim.StyleParts(app.styles.MenuDropdownAccent)
 	if fg2 != wantFG2 {
 		t.Fatalf("after F5 menu.dropdown.accent fg = %v, want %v", fg2, wantFG2)
 	}

@@ -7,6 +7,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestPanelRowStyleRangeSpan(t *testing.T) {
@@ -22,7 +24,7 @@ func TestPanelRowStyleRangeSpan(t *testing.T) {
 	ctx := PanelContext{RangeSpan: state.PendingRange()}
 	bg := func(i int) tcell.Color {
 		st, _, _ := panelRowStyle(state.Entries[i], i, state, ctx, &styles)
-		_, b, _ := st.Decompose()
+		_, b, _ := tcellshim.StyleParts(st)
 		return b
 	}
 	for _, i := range []int{1, 2} {
@@ -36,7 +38,7 @@ func TestPanelRowStyleRangeSpan(t *testing.T) {
 		}
 	}
 	st, _, _ := panelRowStyle(state.Entries[2], 2, state, ctx, &styles)
-	if fg, _, _ := st.Decompose(); fg != tcell.ColorYellow {
+	if fg, _, _ := tcellshim.StyleParts(st); fg != tcell.ColorYellow {
 		t.Fatalf("selected row in the span lost its foreground: %v", fg)
 	}
 	styles.PanelRowRangeUnselect = tcell.StyleDefault.Background(tcell.ColorMaroon)

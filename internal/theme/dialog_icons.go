@@ -2,6 +2,8 @@ package theme
 
 import (
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -118,7 +120,7 @@ func (t *Theme) DialogMissingIconForeground(cursor bool) tcell.Color {
 	if cursor {
 		style = t.DialogOptionRowStyle(true, false)
 	}
-	fg, _, _ := style.Decompose()
+	fg, _, _ := tcellshim.StyleParts(style)
 	return fg
 }
 

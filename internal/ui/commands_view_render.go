@@ -14,6 +14,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const commandsListColMarker = 3
@@ -146,7 +148,7 @@ func drawCommandsListPanel(screen tcell.Screen, rect Rect, state CommandsViewSta
 		entry := entries[idx]
 		selected := idx == state.Selected
 		lineStyle := auxListRowStyle(styles, rowBase, selected, chromeBlocked, active, hover, idx)
-		_, lineBG, _ := lineStyle.Decompose()
+		_, lineBG, _ := tcellshim.StyleParts(lineStyle)
 		matchStyle := styles.FuzzyHighlight
 		if selected && active {
 			matchStyle = styles.FuzzyHighlightCursor
@@ -333,7 +335,7 @@ func CommandPanelLines(text string, width int, base tcell.Style, styles *theme.T
 	}
 	t := strings.ReplaceAll(text, "\r\n", "\n")
 	if strings.TrimSpace(t) == "" {
-		_, bg, _ := base.Decompose()
+		_, bg, _ := tcellshim.StyleParts(base)
 		return [][]AnsiCell{nil, AnsiStyledCells(styles.EmptyText(), styles.PanelEmptyStyle().Background(bg))}
 	}
 	return WrapAnsiCells(AnsiStyledCells(t, base), width)

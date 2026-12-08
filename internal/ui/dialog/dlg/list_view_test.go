@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // scrollSpec is a ScrollOnly list of 30 rows (6 visible, scrolled to offset) above OK / Cancel,
@@ -151,7 +153,7 @@ func TestDrawRowSpansAndHeader(t *testing.T) {
 	Draw(screen, 80, 24, spec, "hosts", styles)
 	screen.Show()
 	it, _ := mustPlace(t, spec).Item("hosts")
-	_, surface, _ := styles.DialogSurface.Decompose()
+	_, surface, _ := tcellshim.StyleParts(styles.DialogSurface)
 	style := func(x, row int) tcell.Style {
 		_, st, _ := screen.Get(it.Rect.X+x, it.Rect.Y+row)
 		return st

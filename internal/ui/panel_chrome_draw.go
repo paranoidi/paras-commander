@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // AuxPanelChromeLayout is the shared chrome layout for jobs/commands/messages auxiliary panels.
@@ -57,10 +59,10 @@ func drawAuxPanelChrome(screen tcell.Screen, rect Rect, title, endLabel string, 
 
 func auxPanelContentBG(styles *theme.Theme, blocked bool) tcell.Color {
 	if blocked {
-		_, bg, _ := styles.PanelBlockedSurface.Decompose()
+		_, bg, _ := tcellshim.StyleParts(styles.PanelBlockedSurface)
 		return bg
 	}
-	_, bg, _ := styles.PanelActiveSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.PanelActiveSurface)
 	return bg
 }
 

@@ -12,6 +12,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 const (
@@ -425,7 +427,7 @@ func drawPulldownMenu(screen tcell.Screen, layout Layout, state menu.State, menu
 		}
 		style, accent := styles.MenuDropdown, styles.MenuDropdownAccent
 		if item.Disabled {
-			fg, _, _ := styles.MenuDropdownDisabled.Decompose()
+			fg, _, _ := tcellshim.StyleParts(styles.MenuDropdownDisabled)
 			style = style.Foreground(fg)
 			accent = style
 		}

@@ -7,6 +7,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 func TestTruncateRightUsesOverflowMarker(t *testing.T) {
@@ -68,7 +70,7 @@ func TestStyledTextHighlightsByRuneIndex(t *testing.T) {
 	if main != "中" {
 		t.Fatalf("cell 0 = %q, want 中", main)
 	}
-	_, _, attrs := st.Decompose()
+	_, _, attrs := tcellshim.StyleParts(st)
 	if attrs&tcell.AttrBold == 0 {
 		t.Fatal("first CJK rune span was not applied to its cells")
 	}

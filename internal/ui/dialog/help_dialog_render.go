@@ -8,6 +8,8 @@ import (
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/uiscrollbar"
+
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
 
 // Widget IDs of the help dialog. An empty state Focus is the filter. The entry list has no focus
@@ -52,7 +54,7 @@ func HelpDialogView(state HelpViewState, layout Layout, styles *theme.Theme) (sp
 // flags, enough for the viewport (HelpViewState.EnsureListScroll).
 func helpListItem(st HelpViewState, height, width int, styles *theme.Theme) dlg.Item {
 	visual := BuildHelpVisualRows(st.Entries, st.Ranked)
-	_, bg, _ := styles.DialogSurface.Decompose()
+	_, bg, _ := tcellshim.StyleParts(styles.DialogSurface)
 	keyStyle := styles.DialogHelpKey.Background(bg)
 	keyCol := min(28, width-3)
 	rows := make([]dlg.ListRow, len(visual))
