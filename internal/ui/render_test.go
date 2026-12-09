@@ -958,6 +958,24 @@ func TestDrawFooterShiftHintPrefixUsesShiftLabelStyle(t *testing.T) {
 	}
 }
 
+func TestDrawFooterShortensDeleteKeyLabel(t *testing.T) {
+	screen := tcelltest.NewScreen(t, 120, 12)
+	rect := Rect{X: 0, Y: 0, Width: 120, Height: 1}
+	keys := []menu.FunctionKey{{KeyLabel: "Delete", Hint: "Delete"}}
+	drawFooter(screen, rect, theme.Default(), keys, FooterHover{})
+	got := ""
+	for col := range len("Del Delete") {
+		str, _, _ := screen.Get(col, 0)
+		got += str
+	}
+	if got != "Del Delete" {
+		t.Fatalf("footer = %q, want %q", got, "Del Delete")
+	}
+	if spans := footerHintSpans(rect, keys); len(spans) != 1 || spans[0].Width != len("Del Delete") {
+		t.Fatalf("spans = %+v, want one of width %d", spans, len("Del Delete"))
+	}
+}
+
 func footerHoverTestScreen(t *testing.T) tcell.Screen {
 	t.Helper()
 	screen := tcelltest.NewScreen(t, 80, 12)

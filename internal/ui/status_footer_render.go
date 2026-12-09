@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
@@ -11,8 +12,15 @@ import (
 )
 
 type footerHintLayout struct {
+	key        string // the drawn key label: KeyLabel shortened by footerKeyText
 	primary    string
 	showPrefix bool
+}
+
+// footerKeyText is a key label as the footer draws it: "Delete" becomes "Del" to save width.
+// The entry keeps its full KeyLabel, which a click replays.
+func footerKeyText(label string) string {
+	return strings.ReplaceAll(label, "Delete", "Del")
 }
 
 // footerHintSpan is one drawn footer entry: the key label, then a space and the hint.
@@ -98,14 +106,14 @@ func drawFooter(screen tcell.Screen, rect Rect, styles *theme.Theme, fkeys []men
 				keyStyle, labelStyle, shiftStyle = styles.FooterHover, styles.FooterHover, styles.FooterHoverActive
 			}
 		}
-		keyRunes := utf8.RuneCountInString(item.KeyLabel)
+		keyRunes := utf8.RuneCountInString(layout.key)
 		prefix := ""
 		if layout.showPrefix {
 			prefix = item.HintShiftPrefix
 		}
 		prefixRunes := utf8.RuneCountInString(prefix)
 		primaryRunes := utf8.RuneCountInString(layout.primary)
-		primitive.TextOverlay(screen, x, rect.Y, keyRunes, item.KeyLabel, keyStyle)
+		primitive.TextOverlay(screen, x, rect.Y, keyRunes, layout.key, keyStyle)
 		x += keyRunes
 		if prefixRunes+primaryRunes == 0 {
 			continue
@@ -175,13 +183,14 @@ func footerHintLayoutForItem(item menu.FunctionKey, showPrefix bool, maxPrimaryR
 		primary = primitive.TruncateRight(primary, maxPrimaryRunes)
 	}
 	return footerHintLayout{
+		key:        footerKeyText(item.KeyLabel),
 		primary:    primary,
 		showPrefix: showPrefix && item.HintShiftPrefix != "",
 	}
 }
 
 func footerItemWidth(item menu.FunctionKey, layout footerHintLayout) int {
-	keyRunes := utf8.RuneCountInString(item.KeyLabel)
+	keyRunes := utf8.RuneCountInString(layout.key)
 	hintRunes := utf8.RuneCountInString(layout.primary)
 	if layout.showPrefix {
 		hintRunes += utf8.RuneCountInString(item.HintShiftPrefix)
