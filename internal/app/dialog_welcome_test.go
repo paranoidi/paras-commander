@@ -45,16 +45,20 @@ func TestWelcomeOpensAtStartupOnlyWhenEnabled(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		show    bool
+		dev     bool
 		chooser string
 		want    bool
 	}{
-		{"enabled", true, "", true},
-		{"disabled", false, "", false},
-		{"chooser mode", true, filepath.Join(t.TempDir(), "picked.txt"), false},
+		{"enabled", true, false, "", true},
+		{"disabled", false, false, "", false},
+		{"dev mode", false, true, "", true},
+		{"chooser mode", true, false, filepath.Join(t.TempDir(), "picked.txt"), false},
+		{"dev chooser mode", false, true, filepath.Join(t.TempDir(), "picked.txt"), false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			app := newApp(t, newScreen(t, 100, 30), t.TempDir())
 			app.config.UI.ShowWelcome = tc.show
+			app.devMode = tc.dev
 			app.chooserFile = tc.chooser
 			if app.model.WelcomeDialog.Open {
 				t.Fatal("test apps must not open the welcome screen on their own")
@@ -173,6 +177,25 @@ func TestWelcomeShowAtStartupCheckboxPersists(t *testing.T) {
 	}
 }
 
+func TestWelcomePreferFunctionKeysCheckboxAppliesAndPersists(t *testing.T) {
+	app, paths := newWelcomeApp(t)
+	t.Cleanup(func() { keymap.SetPreferFunctionKeys(true) })
+	welcomeKey(app, tcell.KeyRune, 'p', tcell.ModAlt)
+	if app.model.WelcomeDialog.PreferFunctionKeys || app.config.UI.PreferFunctionKeys || keymap.PreferFunctionKeys() {
+		t.Fatal("prefer function keys still on after the toggle")
+	}
+	if app.model.WelcomeHelpKey == "F1" || app.model.WelcomeMenuKey == "F9" {
+		t.Fatalf("hint line = %q / %q, want the non-F keys", app.model.WelcomeHelpKey, app.model.WelcomeMenuKey)
+	}
+	reloaded, err := config.LoadFromPaths(paths)
+	if err != nil {
+		t.Fatalf("LoadFromPaths: %v", err)
+	}
+	if reloaded.UI.PreferFunctionKeys {
+		t.Fatal("prefer_function_keys = true after the toggle, want persisted false")
+	}
+}
+
 func TestWelcomeCloseAndReopenReadsConfig(t *testing.T) {
 	app, _ := newWelcomeApp(t)
 	app.config.UI.DebounceCalibrated = true
@@ -231,16 +254,16 @@ func welcomeDrawn(t *testing.T, app *App) bool {
 }
 
 // TestWelcomeDownFromLastStepFocusesCheckbox pins that Down on the last step moves on to the
-// "Show this screen at startup" checkbox and Up comes back to the steps.
+// first checkbox and Up comes back to the steps.
 func TestWelcomeDownFromLastStepFocusesCheckbox(t *testing.T) {
 	app, _ := newWelcomeApp(t)
 	st := &app.model.WelcomeDialog
 	welcomeKey(app, tcell.KeyDown, 0, tcell.ModNone) // first step -> last step
-	if st.Cursor != dialog.WelcomeStepCount-1 || st.Focus == dialog.WelcomeShow {
+	if st.Cursor != dialog.WelcomeStepCount-1 || st.Focus == dialog.WelcomeFKeys {
 		t.Fatalf("after one Down: cursor %d focus %q", st.Cursor, st.Focus)
 	}
 	welcomeKey(app, tcell.KeyDown, 0, tcell.ModNone)
-	if st.Focus != dialog.WelcomeShow {
+	if st.Focus != dialog.WelcomeFKeys {
 		t.Fatalf("Down on the last step: focus %q, want the checkbox", st.Focus)
 	}
 	welcomeKey(app, tcell.KeyUp, 0, tcell.ModNone)

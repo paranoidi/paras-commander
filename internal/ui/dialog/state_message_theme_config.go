@@ -66,9 +66,10 @@ type ConfigDialogState struct {
 	PanelScrollbarInactive bool
 	Mouse                  bool               // [ui].mouse
 	PanelEntryCounts       bool               // [ui].panel_entry_counts
+	PreferFunctionKeys     bool               // [ui].prefer_function_keys
 	Split                  [3]FileDialogField // [carousel].split tokens: parent / center / child
 	// Focus is the focused widget of ConfigDialogView ("" = the first checkbox): ConfigNerdfont,
-	// ConfigZoom, ConfigHorizontalSplit, ConfigEntryCounts, ConfigMouse, a ConfigScrollModeID / ConfigScrollbarID / ConfigListingID
+	// ConfigZoom, ConfigHorizontalSplit, ConfigEntryCounts, ConfigMouse, ConfigPreferFKeys, a ConfigScrollModeID / ConfigScrollbarID / ConfigListingID
 	// radio, a ConfigSplitID input, dlg.OK or dlg.Cancel.
 	Focus dlg.ID
 

@@ -120,11 +120,23 @@ func (a *App) openConfigDialog() {
 		PanelScrollbarInactive: a.config.UI.Scroll.ScrollbarInactive,
 		Mouse:                  a.config.UI.Mouse,
 		PanelEntryCounts:       a.config.UI.PanelEntryCounts,
+		PreferFunctionKeys:     a.config.UI.PreferFunctionKeys,
 	}
 	def := config.DefaultCarouselSplit()
 	for i := range a.model.ConfigDialog.Split {
 		v := a.config.Carousel.Split[i]
 		a.model.ConfigDialog.Split[i] = dialog.FileDialogField{Value: v, Prefill: def[i], Cursor: utf8.RuneCountInString(v)}
+	}
+}
+
+// setPreferFunctionKeys applies [ui].prefer_function_keys to every key hint now (the footer reads
+// the flag on each render; the browser's pulldown labels are resolved once, so they are rebuilt).
+// The caller persists it.
+func (a *App) setPreferFunctionKeys(on bool) {
+	a.config.UI.PreferFunctionKeys = on
+	keymap.SetPreferFunctionKeys(on)
+	if a.model.ViewMode == ui.ViewBrowser {
+		a.model.MenuDefinitions = a.browserMenuDefinitions()
 	}
 }
 
@@ -167,6 +179,7 @@ func (a *App) applyConfigDialog() {
 	a.config.UI.PanelEntryCounts = a.model.ConfigDialog.PanelEntryCounts
 	a.model.PanelEntryCounts = a.config.UI.PanelEntryCounts
 	a.applyMouseConfig()
+	a.setPreferFunctionKeys(a.model.ConfigDialog.PreferFunctionKeys)
 	a.config.Carousel.Split = split
 	a.model.CarouselLayout = carouselLayoutFromConfig(a.config.Carousel)
 	a.model.UseNerdfontIcons = val
@@ -176,9 +189,10 @@ func (a *App) applyConfigDialog() {
 	msg := "Configuration saved"
 	patch := map[string]any{
 		"ui": map[string]any{
-			"use_nerdfont_icons": val,
-			"mouse":              a.config.UI.Mouse,
-			"panel_entry_counts": a.config.UI.PanelEntryCounts,
+			"use_nerdfont_icons":   val,
+			"mouse":                a.config.UI.Mouse,
+			"panel_entry_counts":   a.config.UI.PanelEntryCounts,
+			"prefer_function_keys": a.config.UI.PreferFunctionKeys,
 			"zoom": map[string]any{
 				"active_panel": zoom,
 				"orientation":  paneSplit,

@@ -27,8 +27,10 @@ focus=mode2 nerd=false zoom=false stacked=true counts=false mouse=true mode=cent
 == Down ==
 focus=mouse nerd=false zoom=false stacked=true counts=false mouse=true mode=center bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
-focus=split0 nerd=false zoom=false stacked=true counts=false mouse=true mode=center bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=prefer-fkeys nerd=false zoom=false stacked=true counts=false mouse=true mode=center bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
-focus=ok nerd=false zoom=false stacked=true counts=false mouse=true mode=center bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=false zoom=false stacked=true counts=false mouse=true mode=center bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Space ==
+focus=split0 nerd=false zoom=false stacked=true counts=false mouse=true mode=center bar=thumb split=[<22 |*|62] cursors=[4|1|2] msg=""
+== Alt+o ==
 CLOSED: quit=false nerd=false zoom=false orientation=stacked counts=false mouse=true mode=center bar=thumb split=[<22 * 62] editor-calls=0 file-exists=true message="Configuration saved"

@@ -16,6 +16,7 @@ const (
 	ConfigHorizontalSplit = dlg.ID("hsplit")
 	ConfigMouse           = dlg.ID("mouse")
 	ConfigEntryCounts     = dlg.ID("entry-counts")
+	ConfigPreferFKeys     = dlg.ID("prefer-fkeys")
 
 	ConfigConfirmYes = dlg.ID("yes")
 	ConfigConfirmNo  = dlg.ID("no")
@@ -52,6 +53,10 @@ const (
 
 	configDialogHorizontalSplitLabel = "Start in horizontal split mode"
 )
+
+// PreferFunctionKeysLabel is the [ui].prefer_function_keys checkbox label of the Configuration and
+// Welcome dialogs.
+const PreferFunctionKeysLabel = "Prefer function keys in hints"
 
 // ConfigDialogView is the Configuration modal's widget spec: view checkboxes, the scroll-mode /
 // scrollbar-style radio block, the mouse checkbox, the three carousel split inputs and OK / Cancel.
@@ -97,7 +102,11 @@ func ConfigDialogView(st ConfigDialogState) dlg.Spec {
 	}
 	scroll = append(scroll, sep)
 
-	mouse := []dlg.Item{check(ConfigMouse, "Mouse support", 's', st.Mouse), sep}
+	mouse := []dlg.Item{
+		check(ConfigMouse, "Mouse support", 's', st.Mouse),
+		check(ConfigPreferFKeys, PreferFunctionKeysLabel, 'p', st.PreferFunctionKeys),
+		sep,
+	}
 
 	var inputs []dlg.Item
 	for i := range st.Split {
@@ -140,6 +149,8 @@ func (st *ConfigDialogState) Apply(ev dlg.Event) {
 		st.Mouse = !st.Mouse
 	case ConfigEntryCounts:
 		st.PanelEntryCounts = !st.PanelEntryCounts
+	case ConfigPreferFKeys:
+		st.PreferFunctionKeys = !st.PreferFunctionKeys
 	default:
 		if i, ok := dlg.IDIndex(ev.ID, configScrollModePrefix); ok && i < len(panel.ScrollModeDialogRadios()) {
 			st.ScrollMode = panel.ScrollModeDialogRadios()[i].Mode

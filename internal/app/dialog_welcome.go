@@ -12,22 +12,28 @@ import (
 // checkbox taken from the config, and the hints for help and the menu from the loaded keymap.
 func (a *App) openWelcomeDialog() {
 	a.clearTransientMessage()
-	a.model.WelcomeHelpKey = a.keys.Global.MenuBindingLabel(keymap.ActionAppShowHelp)
-	a.model.WelcomeMenuKey = a.keys.Global.MenuBindingLabel(keymap.ActionAppOpenMenu)
+	a.refreshWelcomeKeyHint()
 	a.model.WelcomeDialog = dialog.WelcomeDialogState{
-		Open:          true,
-		ShowAtStartup: a.config.UI.ShowWelcome,
-		DebounceDone:  a.config.UI.DebounceCalibrated,
-		KeyboardDone:  a.config.UI.KeyboardTested,
+		Open:               true,
+		ShowAtStartup:      a.config.UI.ShowWelcome,
+		PreferFunctionKeys: a.config.UI.PreferFunctionKeys,
+		DebounceDone:       a.config.UI.DebounceCalibrated,
+		KeyboardDone:       a.config.UI.KeyboardTested,
 	}
 }
 
-// openWelcomeAtStartup opens the welcome screen when [ui].show_welcome is on, except in
-// file-picker (chooser) mode, which must reach the file list at once.
+// openWelcomeAtStartup opens the welcome screen when [ui].show_welcome is on or pc runs in dev
+// mode, except in file-picker (chooser) mode, which must reach the file list at once.
 func (a *App) openWelcomeAtStartup() {
-	if a.config.UI.ShowWelcome && a.chooserFile == "" {
+	if (a.config.UI.ShowWelcome || a.devMode) && a.chooserFile == "" {
 		a.openWelcomeDialog()
 	}
+}
+
+// refreshWelcomeKeyHint resolves the help and menu keys of the welcome screen's key hint line.
+func (a *App) refreshWelcomeKeyHint() {
+	a.model.WelcomeHelpKey = a.keys.Global.MenuBindingLabel(keymap.ActionAppShowHelp)
+	a.model.WelcomeMenuKey = a.keys.Global.MenuBindingLabel(keymap.ActionAppOpenMenu)
 }
 
 func (a *App) closeWelcomeDialog() {
@@ -55,10 +61,10 @@ func (a *App) handleWelcomeDialogKey(event *tcell.EventKey) {
 		a.applyWelcomeEvent(ev)
 		return
 	}
-	// A dlg list keeps Down on its last row; here Down from the last step goes on to the checkbox.
+	// A dlg list keeps Down on its last row; here Down from the last step goes on to the checkboxes.
 	onSteps := st.Focus == dialog.WelcomeSteps || st.Focus == ""
 	if onSteps && event.Key() == tcell.KeyDown && event.Modifiers() == tcell.ModNone && st.Cursor == dialog.WelcomeStepCount-1 {
-		st.Focus = dialog.WelcomeShow
+		st.Focus = dialog.WelcomeFKeys
 		return
 	}
 	if ev, ok := dlg.HandleKey(spec, &st.Focus, event); ok {
@@ -78,6 +84,11 @@ func (a *App) applyWelcomeEvent(ev dlg.Event) {
 		st.ShowAtStartup = !st.ShowAtStartup
 		a.config.UI.ShowWelcome = st.ShowAtStartup
 		a.persistSetupFlag("show_welcome", st.ShowAtStartup)
+	case ev.ID == dialog.WelcomeFKeys:
+		st.PreferFunctionKeys = !st.PreferFunctionKeys
+		a.setPreferFunctionKeys(st.PreferFunctionKeys)
+		a.persistSetupFlag("prefer_function_keys", st.PreferFunctionKeys)
+		a.refreshWelcomeKeyHint() // the "Press F1 ..." line names the keys the hints now show
 	case ev.ID == dlg.Cancel:
 		a.closeWelcomeDialog()
 	}

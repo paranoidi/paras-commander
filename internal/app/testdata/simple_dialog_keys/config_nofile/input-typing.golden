@@ -15,14 +15,14 @@ focus=mode2 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge b
 == Down ==
 focus=mouse nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
-focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=prefer-fkeys nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
-focus=ok nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == x ==
-focus=ok nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22x|*|62] cursors=[4|1|2] msg=""
 == y ==
-focus=ok nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22xy|*|62] cursors=[5|1|2] msg=""
 == z ==
-focus=zoom nerd=true zoom=false stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22xyz|*|62] cursors=[6|1|2] msg=""
 == Backspace ==
-focus=zoom nerd=true zoom=false stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22xy|*|62] cursors=[5|1|2] msg=""

@@ -14,6 +14,7 @@ import (
 const (
 	WelcomeSteps = dlg.ID("welcome-steps")
 	WelcomeShow  = dlg.ID("welcome-show")
+	WelcomeFKeys = dlg.ID("welcome-fkeys")
 )
 
 // Welcome step rows, in the order the list shows them.
@@ -38,7 +39,7 @@ var welcomeSteps = [WelcomeStepCount]struct{ name, desc string }{
 }
 
 // WelcomeDialogState is the startup welcome screen: setup steps that open other dialogs on top of
-// it, and the show-at-startup checkbox. Done flags mirror the [ui] config keys.
+// it, the prefer-function-keys checkbox and the show-at-startup checkbox. Done flags mirror the [ui] config keys.
 type WelcomeDialogState struct {
 	Open bool
 	// Focus is the focused widget ("" = the steps list, the first widget).
@@ -46,8 +47,10 @@ type WelcomeDialogState struct {
 	// Cursor is the highlighted step row.
 	Cursor        int
 	ShowAtStartup bool
-	DebounceDone  bool
-	KeyboardDone  bool
+	// PreferFunctionKeys mirrors [ui].prefer_function_keys.
+	PreferFunctionKeys bool
+	DebounceDone       bool
+	KeyboardDone       bool
 }
 
 // StepDone reports whether setup step i is done.
@@ -91,6 +94,7 @@ func WelcomeDialogView(state WelcomeDialogState, helpKey, menuKey string, styles
 		dlg.Item{Kind: dlg.KindLabel},
 		dlg.Item{ID: WelcomeSteps, Kind: dlg.KindList, Rows: rows, Cursor: state.Cursor, Height: len(rows), MinHeight: len(rows)},
 		dlg.Item{Kind: dlg.KindLabel},
+		dlg.Item{ID: WelcomeFKeys, Kind: dlg.KindCheckbox, Label: PreferFunctionKeysLabel, Mnemonic: 'p', On: state.PreferFunctionKeys},
 		dlg.Item{ID: WelcomeShow, Kind: dlg.KindCheckbox, Label: "Show this screen at startup", Mnemonic: 's', On: state.ShowAtStartup},
 	)
 	return dlg.Spec{

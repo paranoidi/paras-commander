@@ -21,10 +21,10 @@ focus=bar2 nerd=false zoom=false stacked=true counts=true mouse=true mode=center
 == m ==
 focus=bar2 nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
 == p ==
-focus=bar2 nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=prefer-fkeys nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
 == b ==
-focus=bar2 nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=prefer-fkeys nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
 == x ==
-focus=bar2 nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=prefer-fkeys nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
-focus=mouse nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=split0 nerd=false zoom=false stacked=true counts=true mouse=true mode=center bar=bar split=[<22|*|62] cursors=[3|1|2] msg=""
