@@ -450,6 +450,9 @@ const (
 	// DefaultViMotion is the built-in [ui].vi_motion value: the vi-motion toggle key switches the
 	// mode on and off. When false the key does nothing (in the browser and in every view).
 	DefaultViMotion = true
+	// DefaultPreferFunctionKeys is the built-in [ui].prefer_function_keys value: footer and menu key
+	// hints show the F-key of an action. When false they show its other binding where it has one.
+	DefaultPreferFunctionKeys = true
 
 	// DefaultTooltips is the built-in [ui].tooltips value: dialogs show the focused widget's
 	// tooltip (the find dialog's advanced fields explain their syntax).

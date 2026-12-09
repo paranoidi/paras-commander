@@ -18,8 +18,17 @@ type FunctionKey struct {
 	// HintShiftPrefix names; a footer click on that word replays it. Empty when the suffix is
 	// informational only (the compare filter label), so a click on it presses the entry's key.
 	ShiftKeyLabel string
-	// ActionID is the keymap action bound to this key, used to resolve its vi-motion leader letter.
+	// ActionID is the keymap action bound to this key, used to resolve its vi-motion leader letter
+	// and, with [ui].prefer_function_keys off, the key that replaces an F-key KeyLabel.
 	ActionID string
+	// AltActionID is ActionID's stand-in for entries that must not take a vi-motion letter (the
+	// preview's Help and Quit): it only names the action whose other key replaces the F-key label.
+	AltActionID string
+	// ShiftActionID and ShiftHint name the action behind HintShiftPrefix and its full footer word
+	// ("Rename" for the "Ren" of MovRen). With [ui].prefer_function_keys off the pair becomes an
+	// entry of its own when its key is not the Shift variant of the main one.
+	ShiftActionID string
+	ShiftHint     string
 }
 
 // Event is the key press this entry stands for; a footer click replays it. Entries built from a
@@ -52,6 +61,13 @@ var FooterEscClose = FunctionKey{Key: tcell.KeyEsc, KeyLabel: "Esc", Hint: "Clos
 // config.toml, whichever the open dialog edits).
 const EditConfigHint = "Edit config"
 
+// FunctionKeyQuit and FunctionKeyMenu are the F10 Quit and F9 Menu entries of every footer that
+// lists them outside the browser table.
+var (
+	FunctionKeyQuit = FunctionKey{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", ActionID: keymap.ActionAppQuit}
+	FunctionKeyMenu = FunctionKey{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu}
+)
+
 // FunctionKeyLeaderMenuToggleChords toggles direct keybind hints in the Esc function menu.
 var FunctionKeyLeaderMenuToggleChords = FunctionKey{Key: tcell.KeyF3, KeyLabel: "F3", Hint: "Toggle chords"}
 
@@ -59,15 +75,15 @@ var FunctionKeyLeaderMenuToggleChords = FunctionKey{Key: tcell.KeyF3, KeyLabel: 
 // and used to route quick-filter function-key presses to menu items.
 var FunctionKeys = []FunctionKey{
 	{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp},
-	{Key: tcell.KeyF2, KeyLabel: "F2", HintShiftPrefix: "Edit", ShiftKeyLabel: "S-F2", Hint: "UserCmd", ActionID: keymap.ActionAppUserMenu},
-	{Key: tcell.KeyF3, KeyLabel: "F3", HintShiftPrefix: "Quick", ShiftKeyLabel: "S-F3", Hint: "View", ActionID: keymap.ActionFileView},
+	{Key: tcell.KeyF2, KeyLabel: "F2", HintShiftPrefix: "Edit", ShiftKeyLabel: "S-F2", ShiftActionID: keymap.ActionAppUserMenuEdit, ShiftHint: "Edit menu", Hint: "UserCmd", ActionID: keymap.ActionAppUserMenu},
+	{Key: tcell.KeyF3, KeyLabel: "F3", HintShiftPrefix: "Quick", ShiftKeyLabel: "S-F3", ShiftActionID: keymap.ActionFileQuickView, ShiftHint: "Quick view", Hint: "View", ActionID: keymap.ActionFileView},
 	{Key: tcell.KeyF4, KeyLabel: "F4", Hint: "Edit", ActionID: keymap.ActionFileEdit},
-	{Key: tcell.KeyF5, KeyLabel: "F5", HintShiftPrefix: "Duplicate", ShiftKeyLabel: "S-F5", Hint: "Copy", ActionID: keymap.ActionCopy},
-	{Key: tcell.KeyF6, KeyLabel: "F6", HintShiftPrefix: "Ren", ShiftKeyLabel: "S-F6", Hint: "Mov", ActionID: keymap.ActionMove},
-	{Key: tcell.KeyF7, KeyLabel: "F7", HintShiftPrefix: "Open", ShiftKeyLabel: "S-F7", Hint: "Mkdir", ActionID: keymap.ActionFileMkdir},
+	{Key: tcell.KeyF5, KeyLabel: "F5", HintShiftPrefix: "Duplicate", ShiftKeyLabel: "S-F5", ShiftActionID: keymap.ActionFileDuplicate, ShiftHint: "Duplicate", Hint: "Copy", ActionID: keymap.ActionCopy},
+	{Key: tcell.KeyF6, KeyLabel: "F6", HintShiftPrefix: "Ren", ShiftKeyLabel: "S-F6", ShiftActionID: keymap.ActionFileRename, ShiftHint: "Rename", Hint: "Mov", ActionID: keymap.ActionMove},
+	{Key: tcell.KeyF7, KeyLabel: "F7", HintShiftPrefix: "Open", ShiftKeyLabel: "S-F7", ShiftActionID: keymap.ActionFileMkdirOpenInOther, ShiftHint: "Mkdir+open", Hint: "Mkdir", ActionID: keymap.ActionFileMkdir},
 	{Key: tcell.KeyF8, KeyLabel: "F8", Hint: "Delete", ActionID: keymap.ActionFileDelete},
-	{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu},
-	{Key: tcell.KeyF10, KeyLabel: "F10", HintShiftPrefix: "Now", ShiftKeyLabel: "S-F10", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+	FunctionKeyMenu,
+	{Key: tcell.KeyF10, KeyLabel: "F10", HintShiftPrefix: "Now", ShiftKeyLabel: "S-F10", ShiftActionID: keymap.ActionAppQuitImmediate, ShiftHint: "Quit now", Hint: "Quit", ActionID: keymap.ActionAppQuit},
 }
 
 // FunctionKeysJobs is the footer legend while the jobs view is active.
@@ -84,8 +100,8 @@ var FunctionKeysJobs = []FunctionKey{
 	{Key: tcell.KeyCtrlZ, KeyLabel: "C-z", Hint: "Undo", ActionID: keymap.ActionJobsUndo},
 	{Key: tcell.KeyF4, KeyLabel: "F4", Hint: "Results", ActionID: keymap.ActionJobsShowResults},
 	{Key: tcell.KeyF8, KeyLabel: "F8", Hint: "Clear", ActionID: keymap.ActionJobsClearFinished},
-	{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu},
-	{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+	FunctionKeyMenu,
+	FunctionKeyQuit,
 }
 
 // FunctionKeysJobsDetailView is the footer legend while the jobs Details panel has focus.
@@ -95,8 +111,8 @@ var FunctionKeysJobsDetailView = []FunctionKey{
 	{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp},
 	{KeyLabel: "+", Hint: "Tick faster"},
 	{KeyLabel: "-", Hint: "Tick slower"},
-	{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu},
-	{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+	FunctionKeyMenu,
+	FunctionKeyQuit,
 }
 
 // JobActions says which state-dependent jobs-view actions apply to the selected job (and, for
@@ -160,9 +176,9 @@ func FunctionKeysJobsView(avail JobActions) []FunctionKey {
 var FunctionKeysCommands = []FunctionKey{
 	FooterEscClose,
 	{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp},
-	{Key: tcell.KeyF8, KeyLabel: "F8", HintShiftPrefix: "Kill", ShiftKeyLabel: "S-F8", Hint: "Term", ActionID: keymap.ActionCommandsTerminate},
-	{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu},
-	{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+	{Key: tcell.KeyF8, KeyLabel: "F8", HintShiftPrefix: "Kill", ShiftKeyLabel: "S-F8", ShiftActionID: keymap.ActionCommandsKill, ShiftHint: "Kill", Hint: "Term", ActionID: keymap.ActionCommandsTerminate},
+	FunctionKeyMenu,
+	FunctionKeyQuit,
 }
 
 // FunctionKeysCommandsView returns hints for the Commands screen footer.
@@ -173,8 +189,8 @@ var FunctionKeysMessages = []FunctionKey{
 	FooterEscClose,
 	{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp},
 	{Key: tcell.KeyF8, KeyLabel: "F8", Hint: "Clear", ActionID: keymap.ActionMessagesClear},
-	{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu},
-	{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+	FunctionKeyMenu,
+	FunctionKeyQuit,
 }
 
 // FunctionKeysMessagesView returns hints for the Messages screen footer.
@@ -185,7 +201,7 @@ func FunctionKeysFilePreviewStylePicker() []FunctionKey {
 	return []FunctionKey{
 		FooterEscClose,
 		{Key: tcell.KeyEnter, KeyLabel: "Enter", Hint: "Save"},
-		{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+		FunctionKeyQuit,
 	}
 }
 
@@ -206,7 +222,7 @@ func FunctionKeysFilePreviewView(toggleRawHint string, launchedAsFileViewer bool
 		out = append(out, FooterEscClose)
 	}
 	out = append(out,
-		FunctionKey{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help"},
+		FunctionKey{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", AltActionID: keymap.ActionAppShowHelp},
 		FunctionKey{Key: tcell.KeyRune, KeyLabel: "/", Hint: "Search"},
 		FunctionKey{Key: tcell.KeyF4, KeyLabel: "F4", Hint: "Edit", ActionID: keymap.ActionFileEdit},
 		FunctionKey{Key: tcell.KeyF5, KeyLabel: "F5", Hint: "Reload", ActionID: keymap.ActionPreviewReload},
@@ -217,7 +233,7 @@ func FunctionKeysFilePreviewView(toggleRawHint string, launchedAsFileViewer bool
 	return append(out,
 		FunctionKey{Key: tcell.KeyF8, KeyLabel: "F8", Hint: "Delete this", ActionID: keymap.ActionFileDelete},
 		FunctionKey{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Style", ActionID: keymap.ActionPreviewThemePicker},
-		FunctionKey{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+		FunctionKey{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", AltActionID: keymap.ActionAppQuit},
 	)
 }
 

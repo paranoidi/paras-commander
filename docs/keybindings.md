@@ -53,6 +53,12 @@ Bindings are grouped by context. While a view or dialog has focus, its table is 
 
 `[jobs]` and `[dialog.input]` here are unrelated to the same-named tables in `config.toml`. Shortcut tables in `config.toml` are rejected.
 
+## Function keys or other keys
+
+The footer and the menus show an action's function key by default (`F5` for Copy). Many terminals and laptops make function keys awkward to press; set `prefer_function_keys = false` under [`[ui]`](config.md#ui) in `config.toml` and every hint shows the action's other key instead (`C-c` for Copy, `?` for Help). A footer entry such as Move with a Shift word (`MovRen`) splits into two entries (`C-m Mov`, `C-r Rename`) when the Shift word's key is not the Shift variant of the first key. An action with no other key keeps its function key, and Help always lists every key. Dialogs keep their own function keys where the dialog has no other key for the action.
+
+The browser, Jobs, Commands, Messages, Compare and the fullscreen preview all have a non-function key for each footer action, so nothing in them needs a function key. The new ones are Quit `C-M-q`, Quit without confirmation `C-M-x`, Menu `M-m`, Edit user menu `C-M-u` and Create directory + open `C-M-n` everywhere; Jobs, Commands and Messages clear or terminate with `C-d` (Commands kill is `C-k`); Jobs filter is `C-v`, its reset `C-M-v` and its results `M-e`; Compare category `C-v`, reset `C-M-v`, merge `C-c`, rename `C-t` and mass rename `C-r`; the preview reloads with `R`, toggles raw with `r` and opens the style picker with `t`. Every one of them can be rebound like any other chord.
+
 ## Validation
 
 Problems abort startup with a message naming the problem:

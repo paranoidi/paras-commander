@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/gdamore/tcell/v3"
 )
@@ -144,19 +145,47 @@ func (m *Map) BindingsForAction(actionID string) []string {
 	return sortMenuBindingKeys(actionID, out)
 }
 
+// preferFKeys is [ui].prefer_function_keys. ponytail: process-wide like the spec caches above;
+// becomes a Map field if two maps ever need different preferences.
+var preferFKeys atomic.Bool
+
+func init() { preferFKeys.Store(true) }
+
+// SetPreferFunctionKeys sets whether key hints show an action's F-key (true) or its first other
+// binding (false). An action bound only to F-keys shows its F-key either way.
+func SetPreferFunctionKeys(on bool) { preferFKeys.Store(on) }
+
+// PreferFunctionKeys reports the setting SetPreferFunctionKeys stored.
+func PreferFunctionKeys() bool { return preferFKeys.Load() }
+
+// IsFunctionKey reports whether key (keybindings.toml spelling, any modifiers) is F1 to F12.
+func IsFunctionKey(key string) bool {
+	ch, err := ParseKey(key)
+	return err == nil && ch.Key >= tcell.KeyF1 && ch.Key <= tcell.KeyF12
+}
+
 func menuBindingLabelPick(actionID string, spec ActionSpec, hasSpec bool, keys []string) string {
 	keys = sortMenuBindingKeys(actionID, keys)
 	if len(keys) == 0 {
 		return ""
 	}
+	pick := keys[0]
 	if hasSpec && spec.PreferredKey != "" {
 		for _, k := range keys {
 			if k == spec.PreferredKey {
+				pick = k
+				break
+			}
+		}
+	}
+	if !preferFKeys.Load() && IsFunctionKey(pick) {
+		for _, k := range keys {
+			if !IsFunctionKey(k) {
 				return k
 			}
 		}
 	}
-	return keys[0]
+	return pick
 }
 
 // sortMenuBindingKeys orders chord labels deterministically for menus and footers.

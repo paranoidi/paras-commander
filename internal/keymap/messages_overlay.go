@@ -8,7 +8,7 @@ import "strings"
 func DefaultMessagesOverlayKeys() map[string][]string {
 	return map[string][]string{
 		ActionMessagesClose: {"left"},
-		ActionMessagesClear: {"F8"},
+		ActionMessagesClear: {"F8", "C-d"},
 		ActionMessagesCopy:  {"\""}, // the global copy menu has nothing to copy here
 	}
 }

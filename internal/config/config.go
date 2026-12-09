@@ -479,6 +479,10 @@ type UIConfig struct {
 	// ViMotion enables vi-motion mode (hjkl, leader letters). When false the toggle key does
 	// nothing and the mode is forced off. Default DefaultViMotion.
 	ViMotion bool `toml:"vi_motion"`
+	// PreferFunctionKeys shows an action's F-key in the footer and in menus; when false the hint is
+	// its first non-F binding instead (an action with none keeps the F-key). Default
+	// DefaultPreferFunctionKeys.
+	PreferFunctionKeys bool `toml:"prefer_function_keys"`
 	// LeaderMenuShowDirectKeys shows the preferred global keybind after each action name in the Esc function menu.
 	LeaderMenuShowDirectKeys bool `toml:"leader_menu_show_direct_keys"`
 	// NarrowPanelsNameOnly: when true, narrow panels hide trailing listing columns and show only names
@@ -778,6 +782,7 @@ func Default() Config {
 			UseNerdfontIcons:            true,
 			Mouse:                       DefaultMouse,
 			ViMotion:                    DefaultViMotion,
+			PreferFunctionKeys:          DefaultPreferFunctionKeys,
 			ShowWelcome:                 DefaultShowWelcome,
 			LeaderMenuShowDirectKeys:    DefaultLeaderMenuShowDirectKeys,
 			NarrowPanelsNameOnly:        DefaultNarrowPanelsNameOnly,

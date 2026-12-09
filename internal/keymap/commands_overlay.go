@@ -8,8 +8,8 @@ import "strings"
 func DefaultCommandsOverlayKeys() map[string][]string {
 	return map[string][]string{
 		ActionCommandsClose:     {"left"},
-		ActionCommandsTerminate: {"F8"},
-		ActionCommandsKill:      {"S-F8"},
+		ActionCommandsTerminate: {"F8", "C-d"},
+		ActionCommandsKill:      {"S-F8", "C-k"},
 	}
 }
 

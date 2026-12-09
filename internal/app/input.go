@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"strings"
 	"time"
 
@@ -177,16 +178,16 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 	}
 	if a.model.MessageDialog.Open {
 		return footerWithEscClose([]menu.FunctionKey{
-			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+			menu.FunctionKeyQuit,
 		})
 	}
 	if a.model.DedupProgressDialog.Open || a.model.DedupReturnDialog.Open {
 		return footerWithEscClose([]menu.FunctionKey{
-			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+			menu.FunctionKeyQuit,
 		})
 	}
 	if a.model.ThemeDialog.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(themeDialogOverlayFooterKeys(a.keys.ThemeDialog, a.model.ThemeDialog), rest...)
 		return footerWithEscClose(rest)
 	}
@@ -194,47 +195,47 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 		if a.model.LeaderMenu.Kind == ui.LeaderMenuUser {
 			return footerWithEscClose(append(
 				editConfigFooterKeys(a.keys.UserMenu),
-				menu.FunctionKey{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+				menu.FunctionKeyQuit,
 			))
 		}
 		if a.model.LeaderMenu.Kind == ui.LeaderMenuCopy {
 			return footerWithEscClose([]menu.FunctionKey{
-				{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+				menu.FunctionKeyQuit,
 			})
 		}
 		if a.model.LeaderMenu.Kind == ui.LeaderMenuPreview {
 			return footerWithEscClose([]menu.FunctionKey{
 				menu.FunctionKeyLeaderMenuToggleChords,
-				{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+				menu.FunctionKeyQuit,
 			})
 		}
 		return footerWithEscClose([]menu.FunctionKey{
 			menu.FunctionKeyLeaderMenuToggleChords,
-			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+			menu.FunctionKeyQuit,
 		})
 	}
 	if a.model.FindDialog.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(findDialogOverlayFooterKeys(a.keys.FindDialog), rest...)
 		return footerWithEscClose(rest)
 	}
 	if a.model.IndexFindDialog.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(findDialogOverlayFooterKeys(a.keys.FindDialog), rest...)
 		return footerWithEscClose(rest)
 	}
 	if a.model.JumpDialog.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(openInPanelFooterKeys(a.keys.JumpDialog), rest...)
 		return footerWithEscClose(rest)
 	}
 	if a.model.HistoryDialog.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(historyDialogOverlayFooterKeys(a.keys.HistoryDialog, a.model.HistoryDialog.BothPanels), rest...)
 		return footerWithEscClose(rest)
 	}
 	if a.model.PinDialog.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(pinDialogOverlayFooterKeys(a.keys.PinDialog), rest...)
 		return footerWithEscClose(rest)
 	}
@@ -243,7 +244,7 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 	}
 	if a.model.CommandOutputDialog.Open {
 		return footerWithEscClose([]menu.FunctionKey{
-			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+			menu.FunctionKeyQuit,
 		})
 	}
 	if a.keyTestCapturing() {
@@ -255,18 +256,18 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 	if a.model.Menu.Open {
 		// Menu open: Esc closes menu / pulldown; F9 and F10 as before.
 		return footerWithEscClose([]menu.FunctionKey{
-			{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu"},
-			{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"},
+			menu.FunctionKeyMenu,
+			menu.FunctionKeyQuit,
 		})
 	}
 	if a.model.IconLegendDialog.Open {
-		return footerWithEscClose([]menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}})
+		return footerWithEscClose([]menu.FunctionKey{menu.FunctionKeyQuit})
 	}
 	if a.model.HelpView.KeyPrompt {
 		return nil // every key is the one being looked up
 	}
 	if a.model.HelpView.Open {
-		rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(helpDialogOverlayFooterKeys(a.keys.HelpDialog, a.model.HelpView.TextEdit), rest...)
 		if a.model.HelpView.KeyFilter != "" {
 			esc := menu.FooterEscClose
@@ -291,6 +292,47 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 		return viMotionFooterKeys(menu.FunctionKeys, a.keys.LeaderKey)
 	}
 	return menu.FunctionKeys
+}
+
+// preferAltFooterKeys is the footer with [ui].prefer_function_keys off: every entry still labeled
+// with an F-key shows the other key of its action instead (vi-motion letters and dialog-local
+// entries carry no F-key or no action and are left alone). A Shift word (HintShiftPrefix) stays
+// merged while its key is the Shift variant of the entry's key, otherwise it becomes an entry of
+// its own. A footer click replays the new KeyLabel, so Key and Mod are cleared.
+func (a *App) preferAltFooterKeys(keys []menu.FunctionKey) []menu.FunctionKey {
+	if keymap.PreferFunctionKeys() {
+		return keys
+	}
+	overlay := a.viewOverlayKeys()
+	label := func(id string) string { return keymap.MenuBindingLabelPreferOverlay(a.keys.Global, overlay, id) }
+	out := make([]menu.FunctionKey, 0, len(keys)+2)
+	for _, fk := range keys {
+		id := cmp.Or(fk.ActionID, fk.AltActionID)
+		if id == "" || !keymap.IsFunctionKey(fk.KeyLabel) {
+			out = append(out, fk)
+			continue
+		}
+		if lbl := label(id); lbl != "" && lbl != fk.KeyLabel {
+			fk.KeyLabel, fk.Key, fk.Mod = lbl, tcell.KeyNUL, 0
+		}
+		if fk.ShiftActionID == "" || fk.HintShiftPrefix == "" {
+			out = append(out, fk)
+			continue
+		}
+		twin := label(fk.ShiftActionID)
+		switch twin {
+		case "S-" + fk.KeyLabel:
+			fk.ShiftKeyLabel = twin
+			out = append(out, fk)
+		case "":
+			fk.HintShiftPrefix, fk.ShiftKeyLabel = "", ""
+			out = append(out, fk)
+		default:
+			fk.HintShiftPrefix, fk.ShiftKeyLabel = "", ""
+			out = append(out, fk, menu.FunctionKey{KeyLabel: twin, Hint: fk.ShiftHint, ActionID: fk.ShiftActionID})
+		}
+	}
+	return out
 }
 
 // viMotionFooterKeys swaps each entry's KeyLabel for its vi-motion direct-fire letter (looked up
@@ -368,7 +410,7 @@ func (a *App) patternDialogFooterKeys() []menu.FunctionKey {
 
 // pathPickerColumnsFooterKeys builds footer hints for the PathPicker / ColumnsDialog overlay branch.
 func (a *App) pathPickerColumnsFooterKeys() []menu.FunctionKey {
-	rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+	rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 	if a.model.ColumnsDialog.Open {
 		rest = append(a.columnsDialogFooterKeys(), rest...)
 	}
@@ -389,7 +431,7 @@ func (a *App) pathPickerColumnsFooterKeys() []menu.FunctionKey {
 // primaryModalFooterKeys builds footer hints for the primary-modal branch (sort/config/
 // group-select/file-dialog/SFTP-connect/path-picker/history/find/meta/user-menu/compare-merge dialogs).
 func (a *App) primaryModalFooterKeys() []menu.FunctionKey {
-	rest := []menu.FunctionKey{{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit"}}
+	rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 	if a.model.ConfigDialog.Open && !a.model.ConfigDialog.EditStubConfirm && !a.model.ConfigDialog.ResetDefaultsConfirm {
 		rest = append(editConfigFooterKeys(a.keys.ConfigDialog), rest...)
 		if a.configFileExists() {
@@ -492,8 +534,8 @@ func (a *App) primaryModalFooterKeys() []menu.FunctionKey {
 // close and F1 Help after it.
 func (a *App) auxiliaryViewFooter(hints []menu.FunctionKey) []menu.FunctionKey {
 	hints = append(hints,
-		menu.FunctionKey{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu},
-		menu.FunctionKey{Key: tcell.KeyF10, KeyLabel: "F10", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+		menu.FunctionKeyMenu,
+		menu.FunctionKeyQuit,
 	)
 	out := footerWithEscClose(hints)
 	f1 := menu.FunctionKey{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp}
@@ -675,14 +717,7 @@ func pinDialogOverlayFooterKeys(keys *keymap.Map) []menu.FunctionKey {
 		out = append(out, menu.FunctionKey{KeyLabel: lbl, Hint: "View"})
 	}
 	out = append(out, openInPanelFooterKeys(keys)...)
-	if lbl := keys.MenuBindingLabel(keymap.ActionPinRemove); lbl != "" {
-		fk := menu.FunctionKey{KeyLabel: lbl, Hint: "Remove"}
-		if all := keys.MenuBindingLabel(keymap.ActionPinRemoveAll); all != "" {
-			fk.HintShiftPrefix, fk.ShiftKeyLabel = "All", all
-		}
-		out = append(out, fk)
-	}
-	return out
+	return appendShiftTwinFooterKey(out, keys, keymap.ActionPinRemove, keymap.ActionPinRemoveAll, "Remove", "All", "Remove all")
 }
 
 // clearAllNavCoalesces drops every held-nav debounce (panel sync, previews, name hint, dedup).

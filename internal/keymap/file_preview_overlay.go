@@ -7,9 +7,9 @@ import "strings"
 func DefaultFilePreviewOverlayKeys() map[string][]string {
 	return map[string][]string{
 		ActionPreviewMenu:         {":"},
-		ActionPreviewThemePicker:  {"F9"},
-		ActionPreviewToggleRaw:    {"F6"},
-		ActionPreviewReload:       {"F5"},
+		ActionPreviewThemePicker:  {"F9", "t"},
+		ActionPreviewToggleRaw:    {"F6", "r"},
+		ActionPreviewReload:       {"F5", "R"},
 		ActionPreviewSearchStart:  {"/"},
 		ActionPreviewSearchNext:   {"n"},
 		ActionPreviewSearchPrev:   {"N"},

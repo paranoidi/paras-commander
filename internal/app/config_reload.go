@@ -98,6 +98,7 @@ func (a *App) applyLiveConfig() {
 // applyConfigToModel sets the model fields that mirror configuration values. Startup and every
 // configuration reload use it.
 func applyConfigToModel(m *ui.Model, cfg config.Config) {
+	keymap.SetPreferFunctionKeys(cfg.UI.PreferFunctionKeys)
 	m.SelectedPanelMaxRows = cfg.UI.SelectedPanelMaxRows
 	m.SelectedPanelActivePercent = cfg.UI.SelectedPanelActivePercent
 	m.HideMenuBar = !cfg.UI.ShowMenuBar

@@ -358,7 +358,7 @@ func (a *App) render() {
 	a.model.StatusCommands = a.statusCommandSegments()
 	a.refreshMenuBarJobsStrip()
 	a.model.MenuBarActivitySpinner = a.menuBarSpinnerVisible()
-	a.model.FooterKeys = a.activeFooterKeys()
+	a.model.FooterKeys = a.preferAltFooterKeys(a.activeFooterKeys())
 	a.model.JobsTransferRateLimitBPS = a.jobState.TransferRateLimit()
 	a.model.JobsFilterCaseInsensitive = a.config.Filter.CaseInsensitive
 	if a.model.ViewMode == ui.ViewJobs {
