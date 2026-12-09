@@ -677,7 +677,7 @@ func TestSplitJobsViewMessagesBottomInBandRightColumn(t *testing.T) {
 	}
 }
 
-func TestSplitJobsViewOutputCarvedFromOperationsTop(t *testing.T) {
+func TestSplitJobsViewOutputReplacesOperations(t *testing.T) {
 	primary := Rect{X: 0, Y: 1, Width: 50, Height: 40}
 	secondary := Rect{X: 50, Y: 1, Width: 50, Height: 40}
 	for _, bottom := range []bool{false, true} {
@@ -686,39 +686,14 @@ func TestSplitJobsViewOutputCarvedFromOperationsTop(t *testing.T) {
 			t.Fatalf("bottom=%v: showOutput=false gave Output %+v", bottom, base.Output)
 		}
 		r := SplitJobsView(primary, secondary, bottom, false, 10, 80, true)
-		ops := base.Operations
-		if r.Output != (Rect{X: ops.X, Y: ops.Y, Width: ops.Width, Height: ops.Height / 2}) {
-			t.Fatalf("bottom=%v: Output = %+v, want top half of %+v", bottom, r.Output, ops)
+		if r.Output != base.Operations {
+			t.Fatalf("bottom=%v: Output = %+v, want Operations frame %+v", bottom, r.Output, base.Operations)
 		}
-		if r.Operations != (Rect{X: ops.X, Y: ops.Y + ops.Height/2, Width: ops.Width, Height: ops.Height - ops.Height/2}) {
-			t.Fatalf("bottom=%v: Operations = %+v, want rest of %+v", bottom, r.Operations, ops)
+		if r.Operations.Height != 0 {
+			t.Fatalf("bottom=%v: Operations = %+v, want hidden", bottom, r.Operations)
 		}
 		if r.Messages != base.Messages || r.Detail != base.Detail {
 			t.Fatalf("bottom=%v: Output moved Messages/Detail", bottom)
-		}
-	}
-}
-
-func TestSplitJobsViewOutputDroppedWithoutRoom(t *testing.T) {
-	// Operations is 2*jobsSubpanelMinFrameH-1 rows: the half-sized Output would be too short.
-	for _, bottom := range []bool{false, true} {
-		primary := Rect{X: 0, Y: 0, Width: 50, Height: 30}
-		secondary := Rect{X: 50, Y: 0, Width: 50, Height: 30}
-		// Shrink the screen until Operations is one row short of fitting two minimum frames.
-		var base JobsViewRects
-		for h := 30; h > 0; h-- {
-			primary.Height, secondary.Height = h, h
-			base = SplitJobsView(primary, secondary, bottom, false, 6, 0, false)
-			if base.Operations.Height < 2*jobsSubpanelMinFrameH {
-				break
-			}
-		}
-		if base.Operations.Height != 2*jobsSubpanelMinFrameH-1 {
-			t.Fatalf("bottom=%v: setup Operations height = %d", bottom, base.Operations.Height)
-		}
-		r := SplitJobsView(primary, secondary, bottom, false, 6, 0, true)
-		if r.Output.Height != 0 || r.Operations != base.Operations {
-			t.Fatalf("bottom=%v: Output %+v Operations %+v, want Output dropped and Operations %+v", bottom, r.Output, r.Operations, base.Operations)
 		}
 	}
 }

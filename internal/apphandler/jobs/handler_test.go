@@ -1397,8 +1397,8 @@ func TestJobsOutputPaneScrollAndMaximize(t *testing.T) {
 	if fp < 0 {
 		t.Fatalf("no Output pane in order %v", order)
 	}
-	if fp != slices.Index(order, ui.JobsPaneOperations)-1 {
-		t.Fatalf("Output not just before Operations: %v", order)
+	if slices.Contains(order, ui.JobsPaneOperations) {
+		t.Fatalf("Operations shown beside Output: %v", order)
 	}
 	model.JobsView.FocusPane = fp
 	contentH := ui.JobsPanelContentRows(rects[ui.JobsPaneOutput])

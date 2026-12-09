@@ -10,7 +10,7 @@ left the jobs view; those jobs stay listed in the view until cleared.
 
 Open the jobs view with `M-j` (**Display -> Jobs**, Esc menu
 `j`). It has a Queue panel with Type, Status, ETA, Speed and Progress, plus
-Details and Operations panels for the selected job (plus an Output panel while an archive is extracting). When a job is
+Details and Operations panels for the selected job (an extraction shows an Output panel in place of Operations). When a job is
 waiting for an answer, opening the view selects it and focuses the conflict
 panel. Running and queued jobs are listed first in run order (so the queue
 move keys match the screen), followed by finished jobs with the most recent
@@ -217,7 +217,7 @@ A job with such items finishes as **failed** with `N item(s) failed`. Each
 such item is a red row in the Operations panel, followed by its reason, and
 the Details panel counts them. Press `F3` and keep only **Failed** to list just
 those. Tab cycles Queue, blocker
-(when shown), Details, Messages (when shown), Output (when shown), Operations.
+(when shown), Details, Messages (when shown), then Operations, or Output in its place.
 
 When the selected job has warnings (non-fatal issues such as a symlink that
 had to be dereferenced, or fileindex scan problems), a **Messages (N)** panel
@@ -230,8 +230,8 @@ with every message word-wrapped; `Esc`, `Enter` or `Left` restore it.
 While an [archive extraction](archives.md#extract) runs, and after it, an
 **Output** panel shows the extraction tool's own terminal output: the command
 line, then what the tool prints (for example the file names `tar` lists). It
-takes the upper half of the Operations panel when both halves keep at least
-four rows, otherwise it is hidden. The panel shows the newest lines and follows
+replaces the Operations panel for that job; the Details panel still counts the
+archives done, failed and skipped. The panel shows the newest lines and follows
 new output; while it is focused, the arrow, `PgUp`/`PgDn` and `Home`/`End` keys
 scroll back through up to 512 KiB of the most recent output (`End` returns to
 the newest line). Long lines are cut at the panel's edge, colors and cursor

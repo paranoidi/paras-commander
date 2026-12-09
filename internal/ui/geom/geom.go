@@ -505,16 +505,10 @@ type JobsViewRects struct {
 	List, Conflict, Detail, Messages, Output, Operations Rect
 }
 
-// carveJobsOutput gives the top half of r.Operations to r.Output when both frames then keep at
-// least jobsSubpanelMinFrameH rows; otherwise Output stays empty and Operations unchanged.
+// carveJobsOutput hands the Operations frame to Output: a job with tool output shows it in
+// Operations' place, and Operations is not drawn.
 func carveJobsOutput(r JobsViewRects) JobsViewRects {
-	ops := r.Operations
-	h := ops.Height / 2
-	if h < jobsSubpanelMinFrameH || ops.Height-h < jobsSubpanelMinFrameH {
-		return r
-	}
-	r.Output = Rect{X: ops.X, Y: ops.Y, Width: ops.Width, Height: h}
-	r.Operations = Rect{X: ops.X, Y: ops.Y + h, Width: ops.Width, Height: ops.Height - h}
+	r.Output, r.Operations = r.Operations, Rect{X: r.Operations.X, Y: r.Operations.Y, Width: r.Operations.Width}
 	return r
 }
 
@@ -537,9 +531,8 @@ func jobsMessagesFrameH(messageCount int) int {
 // frame). When the band cannot fit, the side layout is used. A positive messageCount adds a
 // Messages frame under Details (at most jobsMessagesMaxFrameH rows, in the band's right column
 // in the bottom layout); in the side layout it is dropped when Operations could not keep its
-// minimum frame. With showOutput the top half of the Operations frame (after Messages) becomes
-// the Output frame in either layout, provided both halves keep at least jobsSubpanelMinFrameH
-// rows; otherwise Output has no height.
+// minimum frame. With showOutput the Operations frame (after Messages) becomes the Output frame in
+// either layout and Operations has no height.
 func SplitJobsView(primary, secondary Rect, opsBottom, showConflict bool, detailLineCount, messageCount int, showOutput bool) JobsViewRects {
 	r := splitJobsViewFrames(primary, secondary, opsBottom, showConflict, detailLineCount, messageCount)
 	if showOutput {
