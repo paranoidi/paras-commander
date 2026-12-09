@@ -773,6 +773,9 @@ func executeJobByType(tc transferExecCtx) (doneFiles int, doneBytes int64, err e
 		plan.Conflict = tc.resolver
 		plan.OnItem = job.RecordOperation
 		plan.OnSourceStart = job.StartSource
+		if job.Output != nil {
+			plan.Output = job.Output
+		}
 		if extractPlanErr != nil {
 			err = extractPlanErr
 		} else {

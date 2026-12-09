@@ -2389,10 +2389,10 @@ func DefaultActionSpecs() []ActionSpec {
 		{
 			ID:          ActionJobsMaximizePane,
 			Views:       HelpJobs,
-			Title:       "Maximize Operations or Messages pane",
+			Title:       "Maximize Operations, Messages or Output pane",
 			Section:     "Jobs",
 			DefaultKeys: nil, // overlay: DefaultJobsOverlayKeys
-			Keywords:    []string{"fullscreen", "wrap", "operations", "messages", "warnings", "zoom"},
+			Keywords:    []string{"fullscreen", "wrap", "operations", "messages", "warnings", "output", "zoom"},
 		},
 		{
 			ID:          ActionJobsClearFinished,

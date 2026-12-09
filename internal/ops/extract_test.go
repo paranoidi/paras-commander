@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/paranoidi/paras-commander/internal/archive"
+	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 )
 
@@ -480,5 +481,105 @@ func TestExecuteExtractPasswordCanceledSkipsArchive(t *testing.T) {
 	done, err := ExecuteExtract(context.Background(), plan, nil)
 	if err != nil || done != 0 || reason != ReasonNoPassword {
 		t.Fatalf("done=%d err=%v reason=%q", done, err, reason)
+	}
+}
+
+func TestExecuteExtractOutputCapturesToolRun(t *testing.T) {
+	if _, err := exec.LookPath("tar"); err != nil {
+		t.Skip("tar not in PATH")
+	}
+	srcDir, destDir := t.TempDir(), t.TempDir()
+	member := "lantern.txt"
+	if err := os.WriteFile(filepath.Join(srcDir, member), []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	archivePath := filepath.Join(srcDir, "orchard.tar")
+	if err := exec.Command("tar", "-cf", archivePath, "-C", srcDir, member).Run(); err != nil {
+		t.Fatal(err)
+	}
+	tc := archive.ProbeToolchain()
+	plan, _, err := PlanExtract([]string{archivePath}, destDir, tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out cmdrun.CappedWriter
+	out.SetMaxIfZero(cmdrun.MaxStreamBytes)
+	plan.Output = &out
+	if done, err := ExecuteExtract(context.Background(), plan, nil); err != nil || done != 1 {
+		t.Fatalf("done=%d err=%v", done, err)
+	}
+	got := string(out.Bytes())
+	if !strings.HasPrefix(got, "$ ") || !strings.Contains(got, "tar ") || !strings.Contains(got, archivePath) {
+		t.Fatalf("output lacks the command header: %q", got)
+	}
+	if !strings.Contains(got, "\n"+member+"\n") {
+		t.Fatalf("output lacks the -v member line %q: %q", member, got)
+	}
+}
+
+func TestExecuteExtractOutputStreamFormatTeesStderrOnly(t *testing.T) {
+	tc := requireGzipToolchain(t)
+	srcDir, destDir := t.TempDir(), t.TempDir()
+	archivePath := filepath.Join(srcDir, "meadow.gz")
+	writeGzipFile(t, archivePath, "decompressed-harbor")
+	plan := ExtractPlan{Items: []ExtractItem{{Path: archivePath, Format: archive.FormatGz}}, Destination: destDir, Toolchain: tc}
+	var out cmdrun.CappedWriter
+	out.SetMaxIfZero(cmdrun.MaxStreamBytes)
+	plan.Output = &out
+	if _, err := ExecuteExtract(context.Background(), plan, nil); err != nil {
+		t.Fatal(err)
+	}
+	got := string(out.Bytes())
+	if !strings.HasPrefix(got, "$ ") || !strings.Contains(got, archivePath) {
+		t.Fatalf("output lacks the command header: %q", got)
+	}
+	if strings.Contains(got, "decompressed-harbor") {
+		t.Fatalf("decompressed stdout leaked into Output: %q", got)
+	}
+}
+
+func TestExecuteExtractOutputHeaderNeverShowsPassword(t *testing.T) {
+	tc := archive.ProbeToolchain()
+	if !archive.FormatZip.Available(tc) {
+		t.Skip("unzip not available")
+	}
+	if _, err := exec.LookPath("zip"); err != nil {
+		t.Skip("zip not in PATH")
+	}
+	srcDir, destDir := t.TempDir(), t.TempDir()
+	member := "lantern.txt"
+	if err := os.WriteFile(filepath.Join(srcDir, member), []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	archivePath := filepath.Join(srcDir, "orchard.zip")
+	cmd := exec.Command("zip", "-q", "-P", "willow", archivePath, member)
+	cmd.Dir = srcDir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Skipf("cannot create encrypted archive: %v: %s", err, out)
+	}
+	plan, _, err := PlanExtract([]string{archivePath}, destDir, tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out cmdrun.CappedWriter
+	out.SetMaxIfZero(cmdrun.MaxStreamBytes)
+	plan.Output = &out
+	plan.Password = func(_ context.Context, _ string, retry bool) (string, bool) {
+		if !retry {
+			return "meadow", true // wrong
+		}
+		return "willow", true
+	}
+	if done, err := ExecuteExtract(context.Background(), plan, nil); err != nil || done != 1 {
+		t.Fatalf("done=%d err=%v", done, err)
+	}
+	got := string(out.Bytes())
+	if n := strings.Count(got, "$ "); n != 3 { // no password, the wrong one, the right one
+		t.Fatalf("got %d command headers, want 3: %q", n, got)
+	}
+	for _, secret := range []string{"willow", "meadow", " -P "} {
+		if strings.Contains(got, secret) {
+			t.Fatalf("output shows %q: %q", secret, got)
+		}
 	}
 }

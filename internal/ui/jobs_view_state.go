@@ -70,6 +70,7 @@ func JobEntriesFromJobs(jobList []*jobs.Job, includeThroughputStrip bool, queueE
 			Undo:            j.UndoLabel(),
 			FailedItems:     j.FailedItems,
 			Ops:             j.Ops,
+			Output:          j.Output,
 			OpsStats:        j.Ops.Stats(),
 			SourceStats:     sourceStats,
 			SourcePhases:    sourcePhases,

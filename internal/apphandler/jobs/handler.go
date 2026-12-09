@@ -66,6 +66,7 @@ func (h *Handler) focusJobsViewOnFirstPendingBlocker() {
 		h.model.JobsView.DetailScroll = 0
 		h.model.JobsView.MessagesScroll, h.model.JobsView.MessagesSelected = 0, 0
 		h.model.JobsView.OpsScroll = 0
+		h.model.JobsView.OutputScroll = 0
 	}
 	h.ensureJobsViewSelectionVisible()
 }
@@ -92,6 +93,7 @@ func (h *Handler) ReconcileJobsViewExit() {
 	}
 	if h.jobsViewVisited {
 		h.jobsViewVisited = false
+		h.stopOutputWatch()
 		h.state.MarkFinishedSeen()
 		if h.refreshDestListing || h.refreshSourceListing {
 			h.postJobsWakeImmediate()
@@ -269,7 +271,7 @@ func (h *Handler) TryDispatch(actionID string) bool {
 		if h.model.ViewMode != ui.ViewJobs {
 			return true
 		}
-		if h.operationsFocused() || h.messagesFocused() {
+		if h.operationsFocused() || h.messagesFocused() || h.outputFocused() {
 			h.model.JobsView.Maximized = true
 			return true
 		}
@@ -511,7 +513,7 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 }
 
 // handleJobsPaneScrollKey handles Up/Down/PgUp/PgDn/Home/End for whichever pane currently has
-// focus (list, Details or Operations). The conflict pane is handled by handleJobsConflictPaneKey.
+// focus (list, Details, Messages, Output or Operations). The conflict pane is handled by handleJobsConflictPaneKey.
 func (h *Handler) handleJobsPaneScrollKey(event *tcell.EventKey, fp int) {
 	order, rects := h.jobsPaneLayout()
 	if fp < 0 || fp >= len(order) {
@@ -544,6 +546,8 @@ func (h *Handler) handleJobsPaneScrollKey(event *tcell.EventKey, fp int) {
 		scrollPane(event.Key(), &h.model.JobsView.DetailScroll, max(0, h.jobsDetailLineCountForSelection()-contentH))
 	case ui.JobsPaneMessages:
 		h.moveMessagesCursor(event.Key(), len(h.selectedJobEntry().Warnings), contentH)
+	case ui.JobsPaneOutput:
+		h.scrollOutput(event.Key(), contentH)
 	case ui.JobsPaneOperations:
 		h.scrollOperations(event.Key(), contentH)
 	}
@@ -670,6 +674,7 @@ func (h *Handler) setSelection(rows []ui.JobsListRow, r ui.JobsListRow) {
 	if beforeSel != st.Selected {
 		st.DetailScroll = 0
 		st.MessagesScroll, st.MessagesSelected = 0, 0
+		st.OutputScroll = 0
 		st.ConflictButtonFocus = 0
 	}
 	if beforeSel != st.Selected || beforeSub != st.SelectedSub {
@@ -704,15 +709,15 @@ func (h *Handler) clampJobsFocusPane() {
 	if h.model.JobsView.FocusPane > maxPane {
 		h.model.JobsView.FocusPane = maxPane
 	}
-	if h.model.JobsView.Maximized && !h.operationsFocused() && !h.messagesFocused() {
+	if h.model.JobsView.Maximized && !h.operationsFocused() && !h.messagesFocused() && !h.outputFocused() {
 		h.model.JobsView.Maximized = false
 	}
 }
 
-// handleJobsMaximizedKey handles keys while the Operations or Messages pane is maximized: Esc,
+// handleJobsMaximizedKey handles keys while the Operations, Messages or Output pane is maximized: Esc,
 // Enter and Left restore the layout, printable runes type into the Operations fuzzy filter,
-// Up/Down/PgUp/PgDn/Home/End scroll Operations by row or move the Messages cursor, the rest is
-// swallowed.
+// Up/Down/PgUp/PgDn/Home/End scroll Operations or Output by row or move the Messages cursor, the
+// rest is swallowed.
 func (h *Handler) handleJobsMaximizedKey(event *tcell.EventKey) {
 	if event.Key() == tcell.KeyLeft && event.Modifiers() != tcell.ModNone {
 		return // modified arrows are other commands (history, expand), not "restore"
@@ -739,6 +744,10 @@ func (h *Handler) handleJobsMaximizedKey(event *tcell.EventKey) {
 		h.moveMessagesCursor(event.Key(), len(warnings), 0)
 		st := &h.model.JobsView
 		st.MessagesScroll = ui.JobsMessagesWrappedScroll(warnings, rect, st.MessagesScroll, st.MessagesSelected)
+		return
+	}
+	if h.outputFocused() {
+		h.scrollOutput(event.Key(), ui.JobsPanelContentRows(rect))
 		return
 	}
 	h.scrollOperations(event.Key(), ui.JobsPanelContentRows(rect))
@@ -803,15 +812,16 @@ func (h *Handler) jobsPaneLayout() ([]ui.JobsPane, map[ui.JobsPane]ui.Rect) {
 	width, height := h.screen.Size()
 	layout := h.host.LayoutForTerminalSize(width, height)
 	if layout.TooSmall {
-		return ui.JobsPaneOrder(false, false, false), nil
+		return ui.JobsPaneOrder(false, false, false, false), nil
 	}
 	r := h.jobsViewRects(layout)
 	rects := map[ui.JobsPane]ui.Rect{
 		ui.JobsPaneDetail:     r.Detail,
 		ui.JobsPaneMessages:   r.Messages,
+		ui.JobsPaneOutput:     r.Output,
 		ui.JobsPaneOperations: r.Operations,
 	}
-	return ui.JobsPaneOrder(ui.JobEntryShowsConflictPanel(h.selectedJobEntry()), r.Messages.Height > 0, r.Operations.Height > 0), rects
+	return ui.JobsPaneOrder(ui.JobEntryShowsConflictPanel(h.selectedJobEntry()), r.Messages.Height > 0, r.Output.Height > 0, r.Operations.Height > 0), rects
 }
 
 // jobsViewRects returns the jobs view pane frames for the selected job (ui.JobsViewLayout).

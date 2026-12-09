@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"runtime"
@@ -1579,5 +1580,22 @@ func TestRetryJobRequeuesCanceledJob(t *testing.T) {
 	all := s.AllJobs()
 	if len(all) != 1 || all[0].Status != StatusQueued {
 		t.Fatalf("AllJobs after retry = %+v, want one queued job", all)
+	}
+}
+
+func TestExtractJobGetsOutputBufferKeptByRetryClone(t *testing.T) {
+	s := NewState()
+	extract := &Job{ID: "unpack", Type: TypeExtract, Status: StatusQueued, Sources: pathloc.PathsForTest("/x.tar"), TotalFiles: 1}
+	s.AddJob(extract)
+	if extract.Output == nil || extract.Output.Max != cmdrun.MaxStreamBytes {
+		t.Fatalf("extract Output = %+v, want a MaxStreamBytes buffer", extract.Output)
+	}
+	if clone := extract.RetryClone(); clone.Output != extract.Output {
+		t.Fatal("RetryClone did not carry the same Output pointer")
+	}
+	del := &Job{ID: "sweep", Type: TypeDelete, Status: StatusQueued, Sources: pathloc.PathsForTest("/y"), TotalFiles: 1}
+	s.AddJob(del)
+	if del.Output != nil {
+		t.Fatal("a delete job got an Output buffer")
 	}
 }

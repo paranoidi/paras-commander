@@ -69,6 +69,8 @@ type Handler struct {
 
 	// ops is the Operations window's background fetch and fuzzy-scan bookkeeping (operations.go).
 	ops opsState
+	// output repaints the jobs view while the selected job's Output grows (output.go).
+	output outputWatch
 }
 
 // SetConfig replaces the handler's configuration snapshot (configuration reload). Called on the

@@ -448,6 +448,9 @@ label = { fg = "fg" }
 text = { fg = "fg" }
 plot = { fg = "success" }
 
+[jobs.output]                # jobs view Output pane body (archive tool terminal output)
+text = { fg = "fg" }
+
 [jobs.operations]            # Operations pane result icons
 success = { fg = "success_strong", bold = true }
 failed = { fg = "error", bold = true }

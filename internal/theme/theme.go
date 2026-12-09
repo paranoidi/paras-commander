@@ -397,6 +397,8 @@ type Theme struct {
 	JobsDetailLabel tcell.Style
 	JobsDetailText  tcell.Style
 	JobsDetailPlot  tcell.Style
+	// JobsOutputText styles the jobs view Output pane body (an archive tool's terminal output).
+	JobsOutputText tcell.Style
 	// JobsProgressInactive* style paused/canceled job progress (grey fill, not green).
 	JobsProgressInactiveTrack        tcell.Style
 	JobsProgressInactiveFill         tcell.Style
@@ -1374,6 +1376,7 @@ var styleKeys = append([]string{
 	"jobs.detail.label",
 	"jobs.detail.text",
 	"jobs.detail.plot",
+	"jobs.output.text",
 	"jobs.progress.inactive.track",
 	"jobs.progress.inactive.fill",
 	"jobs.progress.inactive.label.on_fill",
@@ -2152,6 +2155,7 @@ func build(src source) (Theme, error) {
 		JobsDetailLabel: styles["jobs.detail.label"],
 		JobsDetailText:  styles["jobs.detail.text"],
 		JobsDetailPlot:  styles["jobs.detail.plot"],
+		JobsOutputText:  styles["jobs.output.text"],
 
 		JobsProgressInactiveTrack:        styles["jobs.progress.inactive.track"],
 		JobsProgressInactiveFill:         styles["jobs.progress.inactive.fill"],

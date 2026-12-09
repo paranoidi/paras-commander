@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/oplog"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -312,6 +313,9 @@ func (s *State) AddJob(job *Job) {
 		} else {
 			job.sourcePhases = newSourceProgress(len(job.Sources))
 		}
+	}
+	if job.Type == TypeExtract && job.Output == nil {
+		job.Output = &cmdrun.CappedWriter{Max: cmdrun.MaxStreamBytes}
 	}
 	s.queue.Enqueue(job)
 	status := job.Status

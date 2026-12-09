@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/oplog"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -295,6 +296,11 @@ type Job struct {
 	// transfer through ops.Options.OnItemDone / OnItemError (jobbridge), closed when the job
 	// leaves the state.
 	Ops *oplog.Log
+	// Output is the live terminal output (stdout and stderr interleaved) of the archive tool a
+	// TypeExtract job runs, a tail-keeping buffer the jobs view Output pane draws. Created by
+	// State.AddJob, shared by value copies of the job and kept across a retry, which appends to
+	// it. Nil for other job types.
+	Output *cmdrun.CappedWriter
 	// sourcePhases is the executor's progress through a multi-source job's sources (StartSource,
 	// SourcePhases); created with Ops by State.AddJob and kept across a retry.
 	sourcePhases *sourceProgress
@@ -468,6 +474,7 @@ func (j *Job) RetryClone() *Job {
 		DereferenceSymlinks:   j.DereferenceSymlinks,
 		FlattenIntoDest:       j.FlattenIntoDest,
 		Ops:                   j.Ops,
+		Output:                j.Output,
 		sourcePhases:          j.sourcePhases,
 	}
 	return clone

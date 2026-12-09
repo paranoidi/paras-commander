@@ -10,7 +10,7 @@ left the jobs view; those jobs stay listed in the view until cleared.
 
 Open the jobs view with `M-j` (**Display -> Jobs**, Esc menu
 `j`). It has a Queue panel with Type, Status, ETA, Speed and Progress, plus
-Details and Operations panels for the selected job. When a job is
+Details and Operations panels for the selected job (plus an Output panel while an archive is extracting). When a job is
 waiting for an answer, opening the view selects it and focuses the conflict
 panel. Running and queued jobs are listed first in run order (so the queue
 move keys match the screen), followed by finished jobs with the most recent
@@ -58,7 +58,7 @@ total `(estimated)` until the exact size is counted (see
 | `+` / `-` / `C-u` | Raise, lower or clear the transfer rate limit (Queue panel focused) |
 | `Tab` | Cycle the panels |
 | `C-Space` | Move the Operations panel between the right column and full width at the bottom |
-| `Enter` | Maximize the focused Operations or Messages panel with wrapped lines; `Esc`, `Enter` or `Left` restore it |
+| `Enter` | Maximize the focused Operations, Messages or Output panel (Messages wrapped); `Esc`, `Enter` or `Left` restore it |
 | `Left` | Back to the file view |
 
 The footer lists only the actions that apply to the selected job: Pause on a
@@ -217,7 +217,7 @@ A job with such items finishes as **failed** with `N item(s) failed`. Each
 such item is a red row in the Operations panel, followed by its reason, and
 the Details panel counts them. Press `F3` and keep only **Failed** to list just
 those. Tab cycles Queue, blocker
-(when shown), Details, Messages (when shown), Operations.
+(when shown), Details, Messages (when shown), Output (when shown), Operations.
 
 When the selected job has warnings (non-fatal issues such as a symlink that
 had to be dereferenced, or fileindex scan problems), a **Messages (N)** panel
@@ -226,6 +226,18 @@ has a cursor line that moves with the arrow, `PgUp`/`PgDn` and `Home`/`End`
 keys while focused. **Jobs -> Copy message** copies the
 selected message's full text to the clipboard. `Enter` maximizes the panel
 with every message word-wrapped; `Esc`, `Enter` or `Left` restore it.
+
+While an [archive extraction](archives.md#extract) runs, and after it, an
+**Output** panel shows the extraction tool's own terminal output: the command
+line, then what the tool prints (for example the file names `tar` lists). It
+takes the upper half of the Operations panel when both halves keep at least
+four rows, otherwise it is hidden. The panel shows the newest lines and follows
+new output; while it is focused, the arrow, `PgUp`/`PgDn` and `Home`/`End` keys
+scroll back through up to 512 KiB of the most recent output (`End` returns to
+the newest line). Long lines are cut at the panel's edge, colors and cursor
+movement codes are not shown, and a progress line the tool rewrites in place
+shows only its latest state. `Enter` maximizes the panel; `Esc`, `Enter` or
+`Left` restore it. Retrying a failed extraction adds to the same output.
 
 With the Details panel focused, `+` and `-` shorten or lengthen the transfer
 graph's column time (the tickrate, and so how fast the Speed column reacts)

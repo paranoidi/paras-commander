@@ -78,13 +78,16 @@ type JobsViewState struct {
 	Selected       int
 	SelectedSub    int
 	Expanded       map[string]bool
-	FocusPane      int // index into JobsPaneOrder: list, blocker (if shown), Details, Messages (if shown), Operations (if shown)
+	FocusPane      int // index into JobsPaneOrder: list, blocker (if shown), Details, Messages (if shown), Output (if shown), Operations (if shown)
 	ListScroll     int
 	DetailScroll   int
 	MessagesScroll int
 	// MessagesSelected is the Messages pane cursor (index into the job's Warnings); MessagesScroll follows it.
 	MessagesSelected int
 	OpsScroll        int
+	// OutputScroll is how many lines the Output pane is scrolled up from the newest one (0
+	// follows new output).
+	OutputScroll int
 	// OpsResultHidden is the set of results the Operations pane hides (zero shows all; see
 	// OpsResultShown). OpsFilter holds the Operations fuzzy query; only its Query, Cursor and
 	// Editing are used (the jobs handler matches the operation log itself). OpsScroll is how
@@ -94,7 +97,8 @@ type JobsViewState struct {
 	OpsFilter       quickfilter.Filter
 	// ConflictButtonFocus is the focused button index in the blocker panel (JobsBlockerMaxButtonIndex).
 	ConflictButtonFocus int
-	// Maximized draws the focused Operations pane fullscreen with wrapped lines.
+	// Maximized draws the focused Operations, Messages or Output pane fullscreen (Messages
+	// wrapped).
 	Maximized bool
 }
 
@@ -112,17 +116,17 @@ func JobsMaximizedRect(layout Layout) Rect {
 // JobsViewLayout returns the jobs view pane frames for sel, with Operations across the bottom
 // when opsBottom is set. Every jobs view draw, hit test and scroll bound takes its frames here.
 func JobsViewLayout(layout Layout, opsBottom bool, sel JobEntry, now time.Time, throughputChartEnabled bool) JobsViewRects {
-	return SplitJobsView(layout.Primary, layout.Secondary, opsBottom, JobEntryShowsConflictPanel(sel), JobDetailLineCount(sel, now, throughputChartEnabled), len(sel.Warnings))
+	return SplitJobsView(layout.Primary, layout.Secondary, opsBottom, JobEntryShowsConflictPanel(sel), JobDetailLineCount(sel, now, throughputChartEnabled), len(sel.Warnings), JobEntryShowsOutput(sel))
 }
 
 // jobsMaximizedPane returns the pane drawn full screen over the whole jobs view: the focused
-// Operations or Messages pane while maximized. ok is false when the normal split is drawn.
+// Operations, Messages or Output pane while maximized. ok is false when the normal split is drawn.
 func jobsMaximizedPane(state JobsViewState, sel JobEntry, rects JobsViewRects) (pane JobsPane, ok bool) {
 	if !state.Maximized {
 		return JobsPaneList, false
 	}
-	pane = focusedJobsPane(state, JobsPaneOrder(JobEntryShowsConflictPanel(sel), rects.Messages.Height > 0, rects.Operations.Height > 0))
-	return pane, pane == JobsPaneOperations || pane == JobsPaneMessages
+	pane = focusedJobsPane(state, JobsPaneOrder(JobEntryShowsConflictPanel(sel), rects.Messages.Height > 0, rects.Output.Height > 0, rects.Operations.Height > 0))
+	return pane, pane == JobsPaneOperations || pane == JobsPaneMessages || pane == JobsPaneOutput
 }
 
 // jobsViewRender carries the jobs view model fields drawJobsView reads.
@@ -154,22 +158,28 @@ func drawJobsView(screen tcell.Screen, layout Layout, v jobsViewRender, styles *
 	}
 	rects := JobsViewLayout(layout, v.OpsBottom, sel, now, v.ThroughputChartEnabled)
 	if pane, ok := jobsMaximizedPane(state, sel, rects); ok {
-		if pane == JobsPaneMessages {
+		switch pane {
+		case JobsPaneMessages:
 			drawJobsMessagesPanel(screen, JobsMaximizedRect(layout), state.MessagesScroll, state.MessagesSelected, sel.Warnings, styles, chromeBlocked, true, true)
-		} else {
+		case JobsPaneOutput:
+			drawJobsOutputPanel(screen, JobsMaximizedRect(layout), state.OutputScroll, sel.Output, styles, chromeBlocked, true)
+		default:
 			drawJobsOperationsPanel(screen, JobsMaximizedRect(layout), state, win, sourceLabel, styles, chromeBlocked, true, true, v.OpsNewestLast)
 		}
 		return
 	}
 	drawJobsListPanel(screen, rects.List, state, jobs, styles, now, chromeBlocked, v.RateLimitBPS, v.ListHover)
 	showConflict := JobEntryShowsConflictPanel(sel)
-	focused := focusedJobsPane(state, JobsPaneOrder(showConflict, rects.Messages.Height > 0, rects.Operations.Height > 0))
+	focused := focusedJobsPane(state, JobsPaneOrder(showConflict, rects.Messages.Height > 0, rects.Output.Height > 0, rects.Operations.Height > 0))
 	if rects.Conflict.Height > 0 {
 		drawJobsConflictPanel(screen, rects.Conflict, state, sel, styles, chromeBlocked, focused == JobsPaneConflict, v.UserHomeDir)
 	}
 	drawJobsDetailPanel(screen, rects.Detail, state, jobs, styles, now, chromeBlocked, focused == JobsPaneDetail, v.UserHomeDir, v.ThroughputChartEnabled)
 	if rects.Messages.Height > 0 {
 		drawJobsMessagesPanel(screen, rects.Messages, state.MessagesScroll, state.MessagesSelected, sel.Warnings, styles, chromeBlocked, focused == JobsPaneMessages, false)
+	}
+	if rects.Output.Height > 0 {
+		drawJobsOutputPanel(screen, rects.Output, state.OutputScroll, sel.Output, styles, chromeBlocked, focused == JobsPaneOutput)
 	}
 	if rects.Operations.Height > 0 {
 		drawJobsOperationsPanel(screen, rects.Operations, state, win, sourceLabel, styles, chromeBlocked, focused == JobsPaneOperations, false, v.OpsNewestLast)

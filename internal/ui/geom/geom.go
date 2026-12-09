@@ -499,9 +499,23 @@ func BoundingRect(a, b Rect) Rect {
 	return Rect{X: x, Y: y, Width: max(a.X+a.Width, b.X+b.Width) - x, Height: max(a.Y+a.Height, b.Y+b.Height) - y}
 }
 
-// JobsViewRects are the jobs view pane frames. A zero-height Conflict or Operations is not drawn.
+// JobsViewRects are the jobs view pane frames. A zero-height Conflict, Messages, Output or
+// Operations is not drawn.
 type JobsViewRects struct {
-	List, Conflict, Detail, Messages, Operations Rect
+	List, Conflict, Detail, Messages, Output, Operations Rect
+}
+
+// carveJobsOutput gives the top half of r.Operations to r.Output when both frames then keep at
+// least jobsSubpanelMinFrameH rows; otherwise Output stays empty and Operations unchanged.
+func carveJobsOutput(r JobsViewRects) JobsViewRects {
+	ops := r.Operations
+	h := ops.Height / 2
+	if h < jobsSubpanelMinFrameH || ops.Height-h < jobsSubpanelMinFrameH {
+		return r
+	}
+	r.Output = Rect{X: ops.X, Y: ops.Y, Width: ops.Width, Height: h}
+	r.Operations = Rect{X: ops.X, Y: ops.Y + h, Width: ops.Width, Height: ops.Height - h}
+	return r
 }
 
 // jobsMessagesMaxFrameH caps the Messages frame so Operations keeps its space; the pane scrolls.
@@ -523,8 +537,18 @@ func jobsMessagesFrameH(messageCount int) int {
 // frame). When the band cannot fit, the side layout is used. A positive messageCount adds a
 // Messages frame under Details (at most jobsMessagesMaxFrameH rows, in the band's right column
 // in the bottom layout); in the side layout it is dropped when Operations could not keep its
-// minimum frame.
-func SplitJobsView(primary, secondary Rect, opsBottom, showConflict bool, detailLineCount, messageCount int) JobsViewRects {
+// minimum frame. With showOutput the top half of the Operations frame (after Messages) becomes
+// the Output frame in either layout, provided both halves keep at least jobsSubpanelMinFrameH
+// rows; otherwise Output has no height.
+func SplitJobsView(primary, secondary Rect, opsBottom, showConflict bool, detailLineCount, messageCount int, showOutput bool) JobsViewRects {
+	r := splitJobsViewFrames(primary, secondary, opsBottom, showConflict, detailLineCount, messageCount)
+	if showOutput {
+		r = carveJobsOutput(r)
+	}
+	return r
+}
+
+func splitJobsViewFrames(primary, secondary Rect, opsBottom, showConflict bool, detailLineCount, messageCount int) JobsViewRects {
 	if opsBottom {
 		if r, ok := splitJobsViewOpsBottom(primary, secondary, showConflict, detailLineCount, messageCount); ok {
 			return r

@@ -227,3 +227,22 @@ func TestCappedWriterWrittenGrowsPastCap(t *testing.T) {
 		t.Fatalf("Data len = %d, want 4", len(w.Data))
 	}
 }
+
+func TestRunWithStdinTeesBothStreamsToOut(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs sh")
+	}
+	var out CappedWriter
+	out.SetMaxIfZero(MaxStreamBytes)
+	res := RunWithStdin(context.Background(), []string{"sh", "-c", "echo to-out; echo to-err >&2"}, "", 0, nil, &out)
+	if res.ExitCode != 0 || res.LaunchErr != nil {
+		t.Fatalf("res = %+v", res)
+	}
+	got := string(out.Bytes())
+	if !strings.Contains(got, "to-out\n") || !strings.Contains(got, "to-err\n") {
+		t.Fatalf("tee output = %q, want both streams", got)
+	}
+	if string(res.Stdout) != "to-out\n" || string(res.Stderr) != "to-err\n" {
+		t.Fatalf("result streams = %q / %q, want them kept apart", res.Stdout, res.Stderr)
+	}
+}

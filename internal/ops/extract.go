@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -68,6 +69,12 @@ type ExtractPlan struct {
 	OnItem ItemFunc
 	// OnSourceStart, when set, reports each archive's ExtractItem.Source as it begins.
 	OnSourceStart func(i int32)
+	// Output, when set, receives a "$ <command>" header line before each archive tool run (the
+	// command without any password) followed by the tool's terminal output, stdout and stderr
+	// interleaved. A stream format's stdout is the decompressed data, so only its stderr is
+	// written. Writes may come from two goroutines at once: it must be safe for concurrent use.
+	// nil discards.
+	Output io.Writer
 }
 
 // ArchivePasswordFunc asks the user for archivePath's password. It blocks until answered; a
@@ -338,7 +345,7 @@ func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run 
 		defer func() { _ = os.RemoveAll(stage) }()
 		destDir, extractCtx = stage, fschange.WithoutSink(ctx)
 	}
-	if err := extractOne(extractCtx, local, destDir, plan.AsDirectory, plan.Toolchain, plan.Conflict, ask, run); err != nil {
+	if err := extractOne(extractCtx, local, destDir, plan.AsDirectory, plan.Toolchain, plan.Conflict, ask, plan.Output, run); err != nil {
 		return 0, err
 	}
 	if destLoc.IsLocal() {
@@ -382,7 +389,7 @@ func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run 
 	return kept, nil
 }
 
-func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir bool, tc archive.Toolchain, resolver ConflictResolver, askPassword func(ctx context.Context, retry bool) (string, bool), run *extractRun) error {
+func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir bool, tc archive.Toolchain, resolver ConflictResolver, askPassword func(ctx context.Context, retry bool) (string, bool), output io.Writer, run *extractRun) error {
 	target := destDir
 	if asDir && !item.Format.NeedsStdoutSink() {
 		target = filepath.Join(destDir, archive.OutputBasename(item.Path, item.Format))
@@ -392,7 +399,7 @@ func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir boo
 		if err != nil {
 			return err
 		}
-		return extractViaStdout(ctx, argv, item, destDir, resolver)
+		return extractViaStdout(ctx, argv, item, destDir, resolver, output)
 	}
 	// The archive tool picks the names it writes: report what changed at destDir's top level
 	// (snapshotted before target is created, so a new subdirectory counts).
@@ -406,7 +413,12 @@ func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir boo
 		if err != nil {
 			return cmdrun.RunResult{LaunchErr: err, ExitCode: -1}
 		}
-		return cmdrun.RunWithStdin(ctx, argv, filepath.Dir(item.Path), cmdrun.MaxStreamBytes, stdin)
+		if output != nil {
+			// The header never shows pw: PasswordArgv puts it in argv for unzip.
+			shown, _ := archive.BuildArgv(item.Format, item.Path, target, tc)
+			writeOutputHeader(output, shown)
+		}
+		return cmdrun.RunWithStdin(ctx, argv, filepath.Dir(item.Path), cmdrun.MaxStreamBytes, stdin, output)
 	}
 	res := runTool(run.pw)
 	for retry := false; askPassword != nil && res.LaunchErr == nil && passwordFailed(item.Format, res); retry = true {
@@ -498,7 +510,12 @@ func decideStreamOverwrite(ctx context.Context, src, dst string, resolver Confli
 	return res.Action, nil
 }
 
-func extractViaStdout(ctx context.Context, argv []string, item ExtractItem, destDir string, resolver ConflictResolver) error {
+// writeOutputHeader writes the "$ command" line that precedes a tool run's output.
+func writeOutputHeader(w io.Writer, argv []string) {
+	_, _ = io.WriteString(w, "$ "+cmdrun.FormatArgvDisplay(argv)+"\n")
+}
+
+func extractViaStdout(ctx context.Context, argv []string, item ExtractItem, destDir string, resolver ConflictResolver, output io.Writer) error {
 	outPath := filepath.Join(destDir, archive.OutputBasename(item.Path, item.Format))
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return err
@@ -539,6 +556,10 @@ func extractViaStdout(ctx context.Context, argv []string, item ExtractItem, dest
 	cmd.Stdout = f
 	var stderrBuf strings.Builder
 	cmd.Stderr = &stderrBuf
+	if output != nil {
+		writeOutputHeader(output, argv)
+		cmd.Stderr = io.MultiWriter(&stderrBuf, output) // stdout is the decompressed data
+	}
 
 	if err := cmd.Run(); err != nil {
 		if os.Remove(outPath) == nil {

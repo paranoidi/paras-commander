@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -61,16 +62,18 @@ func (r RunResult) Ran() bool {
 // cancellation. onStart may be nil. extraEnv (KEY=VALUE) is appended to the inherited environment.
 // live may be nil; when set it receives the output as it is produced.
 func RunTracked(ctx context.Context, argv, extraEnv []string, dir string, maxStreamBytes int, onStart func(*os.Process), live *Live) RunResult {
-	return runTracked(ctx, argv, extraEnv, dir, maxStreamBytes, onStart, live, nil)
+	return runTracked(ctx, argv, extraEnv, dir, maxStreamBytes, onStart, live, nil, nil)
 }
 
 // RunWithStdin behaves like Run but feeds stdin to the subprocess (which is otherwise detached
-// from any input), e.g. a password an archive tool reads when it has no terminal.
-func RunWithStdin(ctx context.Context, argv []string, dir string, maxStreamBytes int, stdin []byte) RunResult {
-	return runTracked(ctx, argv, nil, dir, maxStreamBytes, nil, nil, stdin)
+// from any input), e.g. a password an archive tool reads when it has no terminal. tee, when
+// non-nil, also receives stdout and stderr interleaved as they are produced; the two streams are
+// copied on separate goroutines, so tee must be safe for concurrent writes (*CappedWriter is).
+func RunWithStdin(ctx context.Context, argv []string, dir string, maxStreamBytes int, stdin []byte, tee io.Writer) RunResult {
+	return runTracked(ctx, argv, nil, dir, maxStreamBytes, nil, nil, stdin, tee)
 }
 
-func runTracked(ctx context.Context, argv, extraEnv []string, dir string, maxStreamBytes int, onStart func(*os.Process), live *Live, stdin []byte) RunResult {
+func runTracked(ctx context.Context, argv, extraEnv []string, dir string, maxStreamBytes int, onStart func(*os.Process), live *Live, stdin []byte, tee io.Writer) RunResult {
 	if len(argv) == 0 {
 		return RunResult{LaunchErr: errors.New("empty argv"), ExitCode: -1}
 	}
@@ -102,8 +105,11 @@ func runTracked(ctx context.Context, argv, extraEnv []string, dir string, maxStr
 	stdoutBuf, stderrBuf := &live.Stdout, &live.Stderr
 	stdoutBuf.SetMaxIfZero(maxStreamBytes)
 	stderrBuf.SetMaxIfZero(maxStreamBytes)
-	cmd.Stdout = stdoutBuf
-	cmd.Stderr = stderrBuf
+	cmd.Stdout, cmd.Stderr = stdoutBuf, stderrBuf
+	if tee != nil {
+		cmd.Stdout = io.MultiWriter(stdoutBuf, tee)
+		cmd.Stderr = io.MultiWriter(stderrBuf, tee)
+	}
 
 	if err := cmd.Start(); err != nil {
 		return RunResult{LaunchErr: err, ExitCode: -1}
@@ -224,6 +230,14 @@ func (w *CappedWriter) Written() int {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.written
+}
+
+// Snapshot returns a consistent copy of the retained tail (without the truncation marker Bytes
+// appends), whether the cap was exceeded, and the total bytes ever written.
+func (w *CappedWriter) Snapshot() (data []byte, trimmed bool, written int) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]byte(nil), w.Data...), w.Trimmed, w.written
 }
 
 func (w *CappedWriter) Write(p []byte) (int, error) {

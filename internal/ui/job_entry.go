@@ -3,6 +3,7 @@ package ui
 import (
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/oplog"
 )
@@ -48,6 +49,9 @@ type JobEntry struct {
 	// OpsStats is its counters at list sync (the Details Files line).
 	Ops      *oplog.Log
 	OpsStats oplog.Stats
+	// Output is jobs.Job.Output, the same pointer (never a byte copy): the Output pane parses it
+	// when its Written count changes.
+	Output *cmdrun.CappedWriter
 	// SourceStats and SourcePhases are the log's per-source counters and the executor's
 	// per-source progress at list sync (Queue source sub-rows; nil for a single-source job).
 	SourceStats  []oplog.Stats

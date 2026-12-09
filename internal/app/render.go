@@ -363,6 +363,7 @@ func (a *App) render() {
 	a.model.JobsFilterCaseInsensitive = a.config.Filter.CaseInsensitive
 	if a.model.ViewMode == ui.ViewJobs {
 		a.jobsCtrl.RefreshOpsWindow()
+		a.jobsCtrl.RefreshOutput()
 	}
 	a.model.DiskUsageDescendIntoMountPoints = a.config.DiskUsage.DescendIntoMountPoints
 	a.model.DiskUsageGoduIgnore = a.disk.ignore

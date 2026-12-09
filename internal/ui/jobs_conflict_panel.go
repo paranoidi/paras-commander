@@ -53,12 +53,13 @@ const (
 	JobsPaneConflict
 	JobsPaneDetail
 	JobsPaneMessages
+	JobsPaneOutput
 	JobsPaneOperations
 )
 
 // JobsPaneOrder is the Tab focus order of the shown panels: list, blocker (when shown), Details
-// (always), Messages (when shown), Operations (when shown).
-func JobsPaneOrder(showConflict, showMessages, showOperations bool) []JobsPane {
+// (always), Messages (when shown), Output (when shown), Operations (when shown).
+func JobsPaneOrder(showConflict, showMessages, showOutput, showOperations bool) []JobsPane {
 	order := []JobsPane{JobsPaneList}
 	if showConflict {
 		order = append(order, JobsPaneConflict)
@@ -66,6 +67,9 @@ func JobsPaneOrder(showConflict, showMessages, showOperations bool) []JobsPane {
 	order = append(order, JobsPaneDetail)
 	if showMessages {
 		order = append(order, JobsPaneMessages)
+	}
+	if showOutput {
+		order = append(order, JobsPaneOutput)
 	}
 	if showOperations {
 		order = append(order, JobsPaneOperations)

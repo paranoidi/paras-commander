@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/paranoidi/paras-commander/internal/cmdrun"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -1376,5 +1377,93 @@ func TestJobsViewEnterMaximizesMessagesPane(t *testing.T) {
 	key(tcell.KeyEsc)
 	if model.JobsView.Maximized || model.ViewMode != ui.ViewJobs {
 		t.Fatal("Esc did not restore the Messages pane")
+	}
+}
+
+func TestJobsOutputPaneScrollAndMaximize(t *testing.T) {
+	t.Parallel()
+	h, model, _ := newMaximizeTestHandler(t)
+	var out cmdrun.CappedWriter
+	out.SetMaxIfZero(cmdrun.MaxStreamBytes)
+	model.JobsList[0].Output = &out
+	if order, _ := h.jobsPaneLayout(); slices.Contains(order, ui.JobsPaneOutput) {
+		t.Fatalf("empty Output pane in order %v", order)
+	}
+	for i := 0; i < 60; i++ {
+		_, _ = fmt.Fprintf(&out, "thistle %d\n", i)
+	}
+	order, rects := h.jobsPaneLayout()
+	fp := slices.Index(order, ui.JobsPaneOutput)
+	if fp < 0 {
+		t.Fatalf("no Output pane in order %v", order)
+	}
+	if fp != slices.Index(order, ui.JobsPaneOperations)-1 {
+		t.Fatalf("Output not just before Operations: %v", order)
+	}
+	model.JobsView.FocusPane = fp
+	contentH := ui.JobsPanelContentRows(rects[ui.JobsPaneOutput])
+	maxScroll := 60 - contentH
+	key := func(k tcell.Key) { h.HandleJobsViewKey(tcell.NewEventKey(k, "", tcell.ModNone)) }
+	key(tcell.KeyDown)
+	if model.JobsView.OutputScroll != 0 {
+		t.Fatalf("Down at the newest line scrolled to %d", model.JobsView.OutputScroll)
+	}
+	key(tcell.KeyUp)
+	if model.JobsView.OutputScroll != 1 {
+		t.Fatalf("Up scrolled to %d, want 1", model.JobsView.OutputScroll)
+	}
+	key(tcell.KeyHome)
+	if model.JobsView.OutputScroll != maxScroll {
+		t.Fatalf("Home scrolled to %d, want %d", model.JobsView.OutputScroll, maxScroll)
+	}
+	key(tcell.KeyUp)
+	if model.JobsView.OutputScroll != maxScroll {
+		t.Fatalf("Up past the oldest line scrolled to %d", model.JobsView.OutputScroll)
+	}
+	key(tcell.KeyEnd)
+	if model.JobsView.OutputScroll != 0 {
+		t.Fatalf("End scrolled to %d, want 0", model.JobsView.OutputScroll)
+	}
+
+	h.TryDispatch(keymap.ActionJobsMaximizePane)
+	if !model.JobsView.Maximized {
+		t.Fatal("maximize did not take the Output pane")
+	}
+	key(tcell.KeyHome)
+	if got := model.JobsView.OutputScroll; got <= 0 || got >= maxScroll {
+		t.Fatalf("maximized Home scrolled to %d, want less than the split pane's %d (a taller pane shows more lines)", got, maxScroll)
+	}
+	key(tcell.KeyEsc)
+	if model.JobsView.Maximized {
+		t.Fatal("Esc did not restore the layout")
+	}
+}
+
+func TestRefreshOutputPollsOnlyWhileJobRuns(t *testing.T) {
+	t.Parallel()
+	h, model, _ := newMaximizeTestHandler(t)
+	var out cmdrun.CappedWriter
+	out.SetMaxIfZero(cmdrun.MaxStreamBytes)
+	_, _ = out.Write([]byte("willow\n"))
+	model.JobsList[0].Output = &out
+	model.JobsList[0].Status = string(jobs.StatusRunning)
+	h.RefreshOutput()
+	if !h.output.d.Armed() {
+		t.Fatal("no repaint poll for a running job with output")
+	}
+	if got := h.output.seen.Load(); got != int64(out.Written()) {
+		t.Fatalf("seen = %d, want %d", got, out.Written())
+	}
+	model.JobsList[0].Status = string(jobs.StatusCompleted)
+	h.RefreshOutput()
+	if h.output.d.Armed() {
+		t.Fatal("repaint poll kept running for a finished job")
+	}
+	model.JobsList[0].Status = string(jobs.StatusRunning)
+	h.RefreshOutput()
+	model.ViewMode = ui.ViewBrowser
+	h.RefreshOutput()
+	if h.output.d.Armed() || h.output.w.Load() != nil {
+		t.Fatal("repaint poll survived leaving the jobs view")
 	}
 }
