@@ -196,7 +196,7 @@ func TestBrowserDefinitionsFillsMenuKeyLabels(t *testing.T) {
 		"Toggle hidden": "M-.",
 		"Refresh":       "C-y",
 		"Disk usage":    "M-d",
-		"History...":    "M-h",
+		"History...":    "C-h",
 	})
 	assertMenuItemKeyLabels(t, file, map[string]string{
 		"View":             "F3",

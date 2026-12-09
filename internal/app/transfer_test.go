@@ -778,8 +778,8 @@ func TestPathPickerHostFooterShowsPathsOnCopyAndSymlinkDialogs(t *testing.T) {
 	if keys[2].Hint != "Bookmarks" || keys[2].KeyLabel != "C-b" {
 		t.Fatalf("bookmarks footer = %+v, want C-b Bookmarks", keys[2])
 	}
-	if keys[3].Hint != "History" || keys[3].KeyLabel != "M-h" {
-		t.Fatalf("history footer = %+v, want M-h History", keys[3])
+	if keys[3].Hint != "History" || keys[3].KeyLabel != "C-h" {
+		t.Fatalf("history footer = %+v, want C-h History", keys[3])
 	}
 	if keys[4].Hint != "Pinned" || keys[4].KeyLabel != "M-n" {
 		t.Fatalf("pinned footer = %+v, want M-n Pinned", keys[4])
@@ -862,7 +862,7 @@ func TestPathPickerHostBookmarkOpenOpensPickerFromCopyAndSymlinkDialogs(t *testi
 		t.Fatal("path picker should close")
 	}
 
-	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt))
+	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl))
 	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
 		t.Fatalf("history path picker = open %v purpose %v, want ApplyTransferDestination",
 			app.model.PathPicker.Open, app.model.PathPicker.Purpose)

@@ -253,15 +253,6 @@ func TestActionFromKeyMapsAltPToTerminalFocus(t *testing.T) {
 	}
 }
 
-func TestActionFromKeyMapsAltHToHistoryDialog(t *testing.T) {
-	km := defaultKeymap(t)
-	event := tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt)
-	got := lookupActionForView(event, &keymap.Bundle{Global: km}, ui.ViewBrowser)
-	if got != keymap.ActionPanelHistoryDialog {
-		t.Fatalf("actionFromKeyEvent() = %v, want ActionPanelHistoryDialog", got)
-	}
-}
-
 func TestActionFromKeyMapsCtrlHToHistoryDialog(t *testing.T) {
 	km := defaultKeymap(t)
 	event := tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl)

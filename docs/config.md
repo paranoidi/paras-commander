@@ -340,7 +340,7 @@ Application log file.
 
 ## `[history]`
 
-Directory History dialog (M-h).
+Directory History dialog (C-h).
 
 | Key | Type | Default | Description |
 |---|---|---|---|

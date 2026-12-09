@@ -193,7 +193,7 @@ func TestDefaultLookupMatchesSimulationKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyDown, "", tcell.ModAlt), ActionPanelTreeNextSiblingDir, true},
 		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModAlt), ActionNavForward, true},
 		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt), ActionNavBackward, true},
-		{tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt), ActionPanelHistoryDialog, true},
+		{tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt), "", false},
 		{tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl), ActionPanelHistoryDialog, true},
 		{tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModCtrl), ActionPanelFindDialog, true},
 		{tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModCtrl), ActionFileSymlink, true},
@@ -704,8 +704,8 @@ func TestMenuBindingLabelUsesDefaultsAndPreferredKey(t *testing.T) {
 	if got := m.MenuBindingLabel(ActionPanelToggleZoomActivePanel); got != "M-z" {
 		t.Fatalf("toggle zoom active panel = %q, want M-z", got)
 	}
-	if got := m.MenuBindingLabel(ActionPanelHistoryDialog); got != "M-h" {
-		t.Fatalf("history = %q, want preferred M-h", got)
+	if got := m.MenuBindingLabel(ActionPanelHistoryDialog); got != "C-h" {
+		t.Fatalf("history = %q, want C-h", got)
 	}
 	var nilMap *Map
 	if got := nilMap.MenuBindingLabel(ActionPanelRefresh); got != "C-y" {
