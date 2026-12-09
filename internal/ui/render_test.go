@@ -976,6 +976,25 @@ func TestDrawFooterShortensDeleteKeyLabel(t *testing.T) {
 	}
 }
 
+func TestFooterDropsLowPriorityFirst(t *testing.T) {
+	keys := []menu.FunctionKey{
+		{KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp},
+		{KeyLabel: "F5", Hint: "Copy", HintShiftPrefix: "Duplicate", ShiftKeyLabel: "S-F5", ShiftActionID: keymap.ActionFileDuplicate, ActionID: keymap.ActionCopy},
+		{KeyLabel: "F6", Hint: "Mov", HintShiftPrefix: "Ren", ShiftKeyLabel: "S-F6", ActionID: keymap.ActionMove},
+	}
+	full := len("F1 Help") + len("F5 DuplicateCopy") + len("F6 RenMov")
+	if spans := footerHintSpans(Rect{Width: full}, keys); len(spans) != 3 || !spans[1].layout.showPrefix {
+		t.Fatalf("at full width: %+v, want all three entries with Shift words", spans)
+	}
+	spans := footerHintSpans(Rect{Width: full - 1}, keys)
+	if len(spans) != 2 || spans[0].Item.Hint != "Copy" {
+		t.Fatalf("one column short: %+v, want Help dropped", spans)
+	}
+	if spans[0].layout.showPrefix || !spans[1].layout.showPrefix {
+		t.Fatalf("one column short: Duplicate shown %v, Ren shown %v; want only Ren", spans[0].layout.showPrefix, spans[1].layout.showPrefix)
+	}
+}
+
 func footerHoverTestScreen(t *testing.T) tcell.Screen {
 	t.Helper()
 	screen := tcelltest.NewScreen(t, 80, 12)

@@ -31,13 +31,18 @@ type footerHintSpan struct {
 }
 
 // footerHintSpans lays out the entries of fkeys that have a hint across rect, spreading the spare
-// width evenly into the gaps between them.
+// width evenly into the gaps between them. When they do not fit at full width, the low-priority
+// entries and Shift words (menu.FunctionKey.LowPriority) go first, before the fitting below
+// drops the other Shift words and truncates hints.
 func footerHintSpans(rect Rect, fkeys []menu.FunctionKey) []footerHintSpan {
 	visible := make([]menu.FunctionKey, 0, len(fkeys))
 	for _, item := range fkeys {
 		if item.FullHint() != "" {
 			visible = append(visible, item)
 		}
+	}
+	if _, sum := footerMeasureLayouts(visible, true, -1); sum > rect.Width {
+		visible = footerDropLowPriority(visible)
 	}
 	n := len(visible)
 	if n == 0 || rect.Width <= 0 {
@@ -61,6 +66,21 @@ func footerHintSpans(rect Rect, fkeys []menu.FunctionKey) []footerHintSpan {
 		}
 	}
 	return spans
+}
+
+// footerDropLowPriority is visible without its low-priority entries and Shift words.
+func footerDropLowPriority(visible []menu.FunctionKey) []menu.FunctionKey {
+	out := make([]menu.FunctionKey, 0, len(visible))
+	for _, item := range visible {
+		if item.LowPriority() {
+			continue
+		}
+		if item.ShiftLowPriority() {
+			item.HintShiftPrefix, item.ShiftKeyLabel = "", ""
+		}
+		out = append(out, item)
+	}
+	return out
 }
 
 // shiftStart is the column where the span's Shift-alternative word starts; ok is false when the

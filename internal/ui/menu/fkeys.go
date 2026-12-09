@@ -50,6 +50,25 @@ func (fk FunctionKey) ShiftEvent() (*tcell.EventKey, bool) {
 	return keymap.EventForKey(fk.ShiftKeyLabel)
 }
 
+// footerLowPriority lists the actions whose footer entries, and Shift words, are dropped first
+// when the footer does not fit at full width.
+var footerLowPriority = map[string]bool{
+	keymap.ActionAppShowHelp:   true,
+	keymap.ActionFileDuplicate: true,
+}
+
+// LowPriority reports whether the entry's action is in footerLowPriority.
+func (fk FunctionKey) LowPriority() bool {
+	id := fk.ActionID
+	if id == "" {
+		id = fk.AltActionID
+	}
+	return footerLowPriority[id]
+}
+
+// ShiftLowPriority reports whether the action behind the Shift word is in footerLowPriority.
+func (fk FunctionKey) ShiftLowPriority() bool { return footerLowPriority[fk.ShiftActionID] }
+
 // FullHint returns the combined footer hint text for width layout.
 func (fk FunctionKey) FullHint() string {
 	return fk.HintShiftPrefix + fk.Hint
