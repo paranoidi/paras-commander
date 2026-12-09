@@ -298,7 +298,7 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 // with an F-key shows the other key of its action instead (vi-motion letters and dialog-local
 // entries carry no F-key or no action and are left alone). A Shift word (HintShiftPrefix) stays
 // merged while its key is the Shift variant of the entry's key, otherwise it becomes an entry of
-// its own. A footer click replays the new KeyLabel, so Key and Mod are cleared.
+// its own (or is dropped when ShiftHint is empty). A footer click replays the new KeyLabel, so Key and Mod are cleared.
 func (a *App) preferAltFooterKeys(keys []menu.FunctionKey) []menu.FunctionKey {
 	if keymap.PreferFunctionKeys() {
 		return keys
@@ -320,11 +320,11 @@ func (a *App) preferAltFooterKeys(keys []menu.FunctionKey) []menu.FunctionKey {
 			continue
 		}
 		twin := label(fk.ShiftActionID)
-		switch twin {
-		case "S-" + fk.KeyLabel:
+		switch {
+		case twin == "S-"+fk.KeyLabel:
 			fk.ShiftKeyLabel = twin
 			out = append(out, fk)
-		case "":
+		case twin == "" || fk.ShiftHint == "":
 			fk.HintShiftPrefix, fk.ShiftKeyLabel = "", ""
 			out = append(out, fk)
 		default:

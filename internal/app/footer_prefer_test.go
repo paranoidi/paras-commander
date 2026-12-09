@@ -54,6 +54,13 @@ func TestPreferFunctionKeysOffRelabelsBrowserFooter(t *testing.T) {
 		if fk.Hint == "Mov" && (fk.HintShiftPrefix != "" || fk.Key != 0) {
 			t.Errorf("Mov kept its Shift word or F-key event: %+v", fk)
 		}
+		switch fk.ActionID {
+		case keymap.ActionAppUserMenuEdit, keymap.ActionFileMkdirOpenInOther, keymap.ActionAppQuitImmediate:
+			t.Errorf("low-value Shift twin got its own entry: %+v", fk)
+		}
+		if fk.HintShiftPrefix != "" && fk.ShiftKeyLabel != "S-"+fk.KeyLabel {
+			t.Errorf("stale Shift word: %+v", fk)
+		}
 		if fk.Hint == "Rename" && fk.ActionID != keymap.ActionFileRename {
 			t.Errorf("Rename ActionID = %q", fk.ActionID)
 		}

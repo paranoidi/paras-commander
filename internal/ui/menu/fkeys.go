@@ -26,7 +26,8 @@ type FunctionKey struct {
 	AltActionID string
 	// ShiftActionID and ShiftHint name the action behind HintShiftPrefix and its full footer word
 	// ("Rename" for the "Ren" of MovRen). With [ui].prefer_function_keys off the pair becomes an
-	// entry of its own when its key is not the Shift variant of the main one.
+	// entry of its own when its key is not the Shift variant of the main one; an empty ShiftHint
+	// drops the word instead (a low-value twin that would only widen the footer).
 	ShiftActionID string
 	ShiftHint     string
 }
@@ -75,15 +76,15 @@ var FunctionKeyLeaderMenuToggleChords = FunctionKey{Key: tcell.KeyF3, KeyLabel: 
 // and used to route quick-filter function-key presses to menu items.
 var FunctionKeys = []FunctionKey{
 	{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp},
-	{Key: tcell.KeyF2, KeyLabel: "F2", HintShiftPrefix: "Edit", ShiftKeyLabel: "S-F2", ShiftActionID: keymap.ActionAppUserMenuEdit, ShiftHint: "Edit menu", Hint: "UserCmd", ActionID: keymap.ActionAppUserMenu},
+	{Key: tcell.KeyF2, KeyLabel: "F2", HintShiftPrefix: "Edit", ShiftKeyLabel: "S-F2", ShiftActionID: keymap.ActionAppUserMenuEdit, Hint: "UserCmd", ActionID: keymap.ActionAppUserMenu},
 	{Key: tcell.KeyF3, KeyLabel: "F3", HintShiftPrefix: "Quick", ShiftKeyLabel: "S-F3", ShiftActionID: keymap.ActionFileQuickView, ShiftHint: "Quick view", Hint: "View", ActionID: keymap.ActionFileView},
 	{Key: tcell.KeyF4, KeyLabel: "F4", Hint: "Edit", ActionID: keymap.ActionFileEdit},
 	{Key: tcell.KeyF5, KeyLabel: "F5", HintShiftPrefix: "Duplicate", ShiftKeyLabel: "S-F5", ShiftActionID: keymap.ActionFileDuplicate, ShiftHint: "Duplicate", Hint: "Copy", ActionID: keymap.ActionCopy},
 	{Key: tcell.KeyF6, KeyLabel: "F6", HintShiftPrefix: "Ren", ShiftKeyLabel: "S-F6", ShiftActionID: keymap.ActionFileRename, ShiftHint: "Rename", Hint: "Mov", ActionID: keymap.ActionMove},
-	{Key: tcell.KeyF7, KeyLabel: "F7", HintShiftPrefix: "Open", ShiftKeyLabel: "S-F7", ShiftActionID: keymap.ActionFileMkdirOpenInOther, ShiftHint: "Mkdir+open", Hint: "Mkdir", ActionID: keymap.ActionFileMkdir},
+	{Key: tcell.KeyF7, KeyLabel: "F7", HintShiftPrefix: "Open", ShiftKeyLabel: "S-F7", ShiftActionID: keymap.ActionFileMkdirOpenInOther, Hint: "Mkdir", ActionID: keymap.ActionFileMkdir},
 	{Key: tcell.KeyF8, KeyLabel: "F8", Hint: "Delete", ActionID: keymap.ActionFileDelete},
 	FunctionKeyMenu,
-	{Key: tcell.KeyF10, KeyLabel: "F10", HintShiftPrefix: "Now", ShiftKeyLabel: "S-F10", ShiftActionID: keymap.ActionAppQuitImmediate, ShiftHint: "Quit now", Hint: "Quit", ActionID: keymap.ActionAppQuit},
+	{Key: tcell.KeyF10, KeyLabel: "F10", HintShiftPrefix: "Now", ShiftKeyLabel: "S-F10", ShiftActionID: keymap.ActionAppQuitImmediate, Hint: "Quit", ActionID: keymap.ActionAppQuit},
 }
 
 // FunctionKeysJobs is the footer legend while the jobs view is active.
