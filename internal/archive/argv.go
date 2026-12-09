@@ -32,7 +32,7 @@ func BuildArgv(f Format, archivePath, destDir string, tc Toolchain) ([]string, e
 	case FormatZip, FormatJar:
 		return []string{tool, "-n", archivePath, "-d", destDir}, nil
 	case FormatSevenZ:
-		return []string{tool, "x", archivePath, "-o" + destDir, "-aos"}, nil
+		return []string{tool, "x", archivePath, "-o" + destDir, "-aos", "-bb1"}, nil
 	case FormatRar:
 		return []string{tool, "x", "-o-", archivePath, destDir + string(filepath.Separator)}, nil
 	case FormatGz:

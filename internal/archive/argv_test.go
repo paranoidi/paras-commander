@@ -122,6 +122,9 @@ func TestBuildArgvNoninteractiveNoOverwrite(t *testing.T) {
 	if !argvHasExact(sevenArgv, "-aos") {
 		t.Fatalf("7z argv = %v, want -aos (skip existing)", sevenArgv)
 	}
+	if !argvHasExact(sevenArgv, "-bb1") {
+		t.Fatalf("7z argv = %v, want -bb1 (per-file output lines)", sevenArgv)
+	}
 
 	rarArgv, err := BuildArgv(FormatRar, "/src/harbor.rar", dest, tc)
 	if err != nil {
