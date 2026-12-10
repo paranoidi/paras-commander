@@ -43,4 +43,4 @@ The left end of the menu bar can show the output of small shell commands such as
 
 ## Footer
 
-The bottom row lists the function keys for the current view (`F1 Help`, `F3 View`, ...). Shift variants are shown alongside. When the terminal is too narrow for all of it, Help and Duplicate are dropped first, then the other Shift variants, and then the remaining hints are shortened. In vi-motion mode the footer shows the leader letters instead; `` ` `` (or `§`) toggles the mode in the browser and in every view ([Menus](menus.md#vi-motion-mode)).
+The bottom row lists the function keys for the current view (`F1 Help`, `F3 View`, ...). Shift variants are shown alongside. When the terminal is too narrow for all of it, Help, Menu, Quick view and Duplicate are dropped first, then the other Shift variants, and then the remaining hints are shortened. In vi-motion mode the footer shows the leader letters instead; `` ` `` (or `§`) toggles the mode in the browser and in every view ([Menus](menus.md#vi-motion-mode)).

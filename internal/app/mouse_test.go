@@ -332,7 +332,9 @@ func TestMouseMenuWheelAndOutsideClick(t *testing.T) {
 }
 
 func TestMouseFooterClickPressesKey(t *testing.T) {
-	app := tallMouseTestApp(t)
+	// Wide enough for the full footer: Menu is low priority and goes first on a narrower one.
+	app := newApp(t, newScreen(t, 140, 30), t.TempDir())
+	app.config.UI.Mouse = true
 	x, y := screenTextCell(t, app, "F9 Menu")
 	click(app, x+4, y, tcell.Button1)
 	if !app.model.Menu.Open {

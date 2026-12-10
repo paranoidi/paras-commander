@@ -919,15 +919,18 @@ func TestDrawFooterShowsViewEditAndOmitsUnusedFKeys(t *testing.T) {
 
 	str0, st0, _ := screen.Get(0, 0)
 	if str0 != "F" || st0 != styles.FooterKey {
-		t.Fatalf("footer must start flush-left with F1 key at col 0, got %q style %v", str0, st0)
+		t.Fatalf("footer must start flush-left with a key at col 0, got %q style %v", str0, st0)
 	}
 
 	line := tcelltest.TextAt(screen, 0, 0, 80)
 	if !strings.Contains(line, "View") || !strings.Contains(line, "Edit") {
 		t.Fatalf("footer = %q, want F3 View and F4 Edit placeholders", line)
 	}
-	if strings.Contains(line, "Quick") || strings.Contains(line, "UserCmdEdit") {
-		t.Fatalf("footer = %q, shift suffixes should be dropped before ellipsis truncation at this width", line)
+	if strings.Contains(line, "Quick") || strings.Contains(line, "Help") || strings.Contains(line, "Menu") {
+		t.Fatalf("footer = %q, low-priority entries and Shift words should be dropped at this width", line)
+	}
+	if !strings.Contains(line, "UserCmdEdit") {
+		t.Fatalf("footer = %q, other Shift words should survive once the low-priority ones are gone", line)
 	}
 	if strings.Contains(line, "F11") || strings.Contains(line, "F12") {
 		t.Fatalf("footer should not list empty F11/F12 slots, got %q", line)
@@ -1119,8 +1122,8 @@ func TestDrawFooterUsesFullRowForFunctionKeys(t *testing.T) {
 	drawFooter(screen, Rect{X: 0, Y: 0, Width: 80, Height: 1}, styles, menu.FunctionKeys, FooterHover{})
 	lastS, _, _ := screen.Get(79, 0)
 	lastR, _ := utf8.DecodeRuneInString(lastS)
-	if lastR != 't' {
-		t.Fatalf("key band should reach col 79 (last Quit rune); got %q", lastR)
+	if lastR != 'w' {
+		t.Fatalf("key band should reach col 79 (last QuitNow rune); got %q", lastR)
 	}
 }
 

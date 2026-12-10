@@ -55,6 +55,8 @@ func (fk FunctionKey) ShiftEvent() (*tcell.EventKey, bool) {
 var footerLowPriority = map[string]bool{
 	keymap.ActionAppShowHelp:   true,
 	keymap.ActionFileDuplicate: true,
+	keymap.ActionFileQuickView: true,
+	keymap.ActionAppOpenMenu:   true,
 }
 
 // LowPriority reports whether the entry's action is in footerLowPriority.
