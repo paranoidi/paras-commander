@@ -178,12 +178,12 @@ func TestBookmarkDialogDeleteFooterSkippedForGnomeMark(t *testing.T) {
 	}
 }
 
-func TestHistoryDialogCtrlHUsesActivePanel(t *testing.T) {
+func TestHistoryDialogAltHUsesActivePanel(t *testing.T) {
 	dir := t.TempDir()
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, dir)
 	app.model.ActivePanel = ui.SecondaryPanel
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if !app.model.HistoryDialog.Open {
@@ -346,7 +346,7 @@ func TestHistoryDialogBothEmptyInfoNoDialog(t *testing.T) {
 	app.panelByID(ui.PrimaryPanel).History = nil
 	app.panelByID(ui.SecondaryPanel).History = nil
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if app.model.HistoryDialog.Open {

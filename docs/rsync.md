@@ -4,7 +4,7 @@ Rsync syncs the selected entries to a destination with the installed `rsync`, as
 
 | | |
 |---|---|
-| Key | unbound by default (assign one in `keybindings.toml`) |
+| Key | `C-M-s` |
 | Menu | File -> Rsync... (`R`) |
 | Leader | Esc, `S` |
 

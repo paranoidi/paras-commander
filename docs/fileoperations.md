@@ -141,7 +141,7 @@ rebindable in `keybindings.toml`.
 | Flatten | `C-z` | File -> Flatten |
 | Unflatten | `C-M-z` | File -> Unflatten |
 | Extract archive | `C-x` | File -> Extract |
-| Rsync | unbound | File -> Rsync..., Esc menu `S` |
+| Rsync | `C-M-s` | File -> Rsync..., Esc menu `S` |
 
 Rsync has its own page: [Rsync](rsync.md). Symlinks, hard links, chmod and chown are local-only. All dialogs accept
 `M-o` (OK) and `Esc` (Cancel).

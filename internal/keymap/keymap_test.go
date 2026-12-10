@@ -193,8 +193,8 @@ func TestDefaultLookupMatchesSimulationKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyDown, "", tcell.ModAlt), ActionPanelTreeNextSiblingDir, true},
 		{tcell.NewEventKey(tcell.KeyRight, "", tcell.ModAlt), ActionNavForward, true},
 		{tcell.NewEventKey(tcell.KeyLeft, "", tcell.ModAlt), ActionNavBackward, true},
-		{tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt), "", false},
-		{tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl), ActionPanelHistoryDialog, true},
+		{tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt), ActionPanelHistoryDialog, true},
+		{tcell.NewEventKey(tcell.KeyCtrlH, "", tcell.ModCtrl), "", false},
 		{tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModCtrl), ActionPanelFindDialog, true},
 		{tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModCtrl), ActionFileSymlink, true},
 		{tcell.NewEventKey(tcell.KeyCtrlF, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelFindDuplicates, true},
@@ -243,8 +243,10 @@ func TestDefaultLookupMatchesSimulationKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyCtrlI, "", tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenActivePathInOtherNewTab, true},
 		{tcell.NewEventKey(tcell.KeyDown, "", tcell.ModShift), ActionPanelOpenActivePathInOther, true},
 		{tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt), ActionPanelSortDialog, true},
-		{tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt), ActionPanelOpenSelectedRoot, true},
-		{tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenSelectedRoot, true},
+		{tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModAlt), ActionPanelOpenSelectedRoot, true},
+		{tcell.NewEventKey(tcell.KeyRune, "g", tcell.ModAlt|tcell.ModCtrl), ActionPanelOpenSelectedRoot, true},
+		{tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt), ActionFileRsync, true},
+		{tcell.NewEventKey(tcell.KeyRune, "s", tcell.ModAlt|tcell.ModCtrl), ActionFileRsync, true},
 		{tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModAlt|tcell.ModShift), ActionPanelMetaEdit, true},
 		{tcell.NewEventKey(tcell.KeyRune, ";", tcell.ModAlt), ActionPanelMetaEdit, true},
 		{tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModAlt), ActionPanelColumns, true},
@@ -704,8 +706,8 @@ func TestMenuBindingLabelUsesDefaultsAndPreferredKey(t *testing.T) {
 	if got := m.MenuBindingLabel(ActionPanelToggleZoomActivePanel); got != "M-z" {
 		t.Fatalf("toggle zoom active panel = %q, want M-z", got)
 	}
-	if got := m.MenuBindingLabel(ActionPanelHistoryDialog); got != "C-h" {
-		t.Fatalf("history = %q, want C-h", got)
+	if got := m.MenuBindingLabel(ActionPanelHistoryDialog); got != "M-h" {
+		t.Fatalf("history = %q, want M-h", got)
 	}
 	var nilMap *Map
 	if got := nilMap.MenuBindingLabel(ActionPanelRefresh); got != "C-y" {

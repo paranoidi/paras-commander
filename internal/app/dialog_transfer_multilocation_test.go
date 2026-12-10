@@ -337,7 +337,7 @@ func TestOpenSelectedRootNavigatesToCommonRoot(t *testing.T) {
 	p.AddSelection(filepath.Join(alpha, "river.txt"))
 	p.AddSelection(filepath.Join(bravo, "stone.txt"))
 
-	ev := tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt)
+	ev := tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModAlt)
 	if quit, _ := app.handleKey(ev); quit {
 		t.Fatal("unexpected quit")
 	}
@@ -364,7 +364,7 @@ func TestOpenSelectedRootSingleDirNavigatesToParent(t *testing.T) {
 		t.Fatalf("load bravo: %v", err)
 	}
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if got := app.focusedPanel().PathString(); got != alpha {
@@ -375,7 +375,7 @@ func TestOpenSelectedRootSingleDirNavigatesToParent(t *testing.T) {
 func TestOpenSelectedRootWithoutSelectionsKeepsLocation(t *testing.T) {
 	app, _, alpha, _ := setupMultiDirSelection(t)
 
-	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModAlt)); quit {
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModAlt)); quit {
 		t.Fatal("unexpected quit")
 	}
 	if got := app.focusedPanel().PathString(); got != alpha {

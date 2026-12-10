@@ -341,7 +341,7 @@ Application log file.
 
 ## `[history]`
 
-Directory History dialog (C-h).
+Directory History dialog (M-h).
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -592,7 +592,7 @@ Each `[[command]]` table (a built-in's `name` replaces that built-in):
 
 Built-in defaults are written to `keybindings.toml` via `pc --config-stub`. F-keys and selection symbols (`+`, `-`, `*`) are kept alongside leader-menu letter chords (`C-`, `M-`, `C-M-` tiers matching Esc function-menu keys).
 
-**`[leader_key]`** — letter keys for the Esc function menu. Keys must be a single character: a letter, `?`, comma, or period. Upper- and lower-case letters are distinct (`m` vs `M`). Empty value omits the row; keys must be unique within each rendered menu (case-sensitive) — the browser menu, each auxiliary view's menu, and the Selected strip's menu are separate scopes, so one letter may mean different actions in different menus. Open the menu with **`:`** in the file browser (press **`:`** again to close); press a shown letter (or a memorized letter for a hidden row) to run the action. The key that opens the menu is rebindable under `[main]`. **C-s** forces the Selected strip open even when every selection is in the current directory (it closes again when focus leaves it), and shows a warning when nothing is selected. With the Selected strip focused (**C-s**), **`:`** opens a Selected menu (view, edit, unselect, parent directories `p`, open common root `r`, clear, copy/move/delete/flatten/run-for-each on the whole selection, help, quit); in vi-motion mode its letters fire directly and the footer shows them. In the find dialog **`:`** opens a Find menu (view, open in panel, pin, select/unselect, quit), so `:` can no longer be typed in the find query.
+**`[leader_key]`** — letter keys for the Esc function menu. Keys must be a single character: a letter, `?`, comma, or period. Upper- and lower-case letters are distinct (`m` vs `M`). Empty value omits the row; keys must be unique within each rendered menu (case-sensitive) — the browser menu, each auxiliary view's menu, and the Selected strip's menu are separate scopes, so one letter may mean different actions in different menus. Open the menu with **`:`** in the file browser (press **`:`** again to close); press a shown letter (or a memorized letter for a hidden row) to run the action. The key that opens the menu is rebindable under `[main]`. **C-s** forces the Selected strip open even when every selection is in the current directory (it closes again when focus leaves it), and shows a warning when nothing is selected. With the Selected strip focused (**C-s**), **`:`** opens a Selected menu (view, edit, unselect, parent directories `p`, open common root `g`, clear, copy/move/delete/flatten/run-for-each on the whole selection, help, quit); in vi-motion mode its letters fire directly and the footer shows them. In the find dialog **`:`** opens a Find menu (view, open in panel, pin, select/unselect, quit), so `:` can no longer be typed in the find query.
 
 **`[copy_menu]`** — letter keys for the `"` copy menu. Defaults: file URL `c`, directory URL `d`, file name `f`, file name without extension `n`, file contents `o` (the file's text verbatim; enabled in the F3 fullscreen preview of a text file and on a local text file under the file list cursor, dimmed on directories, images, audio/video, archives and remote files; refuses binary files and files over the preview read cap), the "Relative to git root" submenu `g` (dimmed when the directory is not in a git work tree). The submenu defaults are `c` (each path relative to the git root) and `d` (each path's parent directory relative to the git root, deduplicated). Empty value omits the row. Keys must be letters and unique within each scope (the top-level menu and the git submenu are separate scopes, so `c` and `d` may appear in both). `"` is a single global binding — it also opens from the F3 fullscreen preview, the Compare panels view, and the Find Duplicates view (copying the previewed/highlighted file's info instead of the panel selection), resolved via the same `[main]` entry rather than a separate per-view binding.
 
@@ -610,6 +610,8 @@ Notable dual bindings:
 | Copy | `F5` | `C-c` |
 | Delete | `F8` | `C-d` |
 | Refresh | `C-n` | — |
-| Open bookmarks | `C-b` | legacy `C-g`, `C-e` retained |
+| Open bookmarks | `M-b` | `C-g`, `C-e` |
+| Add bookmark | `C-b` | — |
+| Directory history | `M-h` | — |
 
 Relocated non-leader actions (when a letter chord was needed): carousel `M-v`, disk-usage scan `M-d`, disk-usage clear `M-C-d` (also aborts in-flight scans), directory size under cursor `M-space`, SFTP `M-r`, external browser `M-x`. Quick-view preview page down stays `C-j` (the jobs view uses `M-j`). See [Keybindings](keybindings.md) for chord syntax and how to generate the default keybindings.

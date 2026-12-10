@@ -36,7 +36,7 @@ When selected paths lie outside the current directory, a Selected strip lists th
 | Key | Action |
 |---|---|
 | `C-s` | Focus the strip (shows it even when everything is local) |
-| `C-M-s` | Change to the common root of the selection |
+| `C-M-g` | Change to the common root of the selection |
 | `Enter` (in strip) | Go to the directory containing the highlighted path |
 | `Insert` / `Delete` (in strip) | Unselect the row |
 | typing (in strip) | Fuzzy filter the strip |

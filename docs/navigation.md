@@ -11,7 +11,7 @@ Besides typing paths and pressing Enter, Paras Commander has several ways to get
 | | |
 |---|---|
 | Back / forward | `M-←` / `M-→` |
-| History dialog | `C-h`; Left/Right -> History...; Esc, `h` |
+| History dialog | `M-h`; Left/Right -> History...; Esc, `h` |
 | Both panels | `F5` inside the dialog |
 
 Each panel tab remembers every directory it visited (most recent first, up to 200); a new [tab](tabs.md) starts with a copy of the history of the tab it was opened from. Back and forward move through that list without adding entries. A directory that no longer exists is skipped and a warning toast says so. Returning to a directory restores the previously highlighted entry.
@@ -34,11 +34,11 @@ Sync turns itself off when you use "open directory in other panel" (`M-o`), "ope
 
 ## Bookmarks and the path picker
 
-`C-b` (also `C-g`, `C-e`; Esc then `B`) opens the bookmarks list. `C-M-b` (Esc then `b`) adds the current directory under a name you type (empty names are rejected).
+`M-b` (also `C-g`, `C-e`; Esc then `B`) opens the bookmarks list. `C-b` (Esc then `b`) adds the current directory under a name you type (empty names are rejected).
 
 Bookmarks are compatible with [fzf-marks](https://github.com/urbainvaes/fzf-marks): marks are read from `[bookmarks].file`, else `$FZF_MARKS_FILE`, else `~/.fzf-marks`, as `name : path` lines, and new marks are appended there. GTK 3 bookmarks (`~/.config/gtk-3.0/bookmarks`) are listed after them, read-only. The Source column shows which one each row came from. `F8` deletes a mark (fzf-marks only). Enter opens in the active panel; `S-←` / `S-→` open in a panel and keep the dialog open.
 
-The same list serves as a **path picker** in path fields (copy and move destinations, flatten, extract, symlink): while such a field is focused, the footer offers All, Bookmarks, History and Pinned. `*` or `|` opens the combined list (bookmarks, the [tabs](tabs.md) of both panels when they have more than one, history and pins; a path that is also a bookmark is listed once, as the bookmark); `C-b`, `C-h` and `M-n` open the single-source ones. Typing a path in these fields has its own [autocomplete](path-completion.md).
+The same list serves as a **path picker** in path fields (copy and move destinations, flatten, extract, symlink): while such a field is focused, the footer offers All, Bookmarks, History and Pinned. `*` or `|` opens the combined list (bookmarks, the [tabs](tabs.md) of both panels when they have more than one, history and pins; a path that is also a bookmark is listed once, as the bookmark); `M-b`, `M-h` and `M-n` open the single-source ones (in the Rsync dialog `M-h` is the Checksum compare checkbox, so use `*` there for history). Typing a path in these fields has its own [autocomplete](path-completion.md).
 
 ## Jump to directory
 
