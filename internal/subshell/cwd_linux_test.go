@@ -270,9 +270,9 @@ func TestChdirMutesInjectedCommandHookless(t *testing.T) {
 	}
 }
 
-// Regression: hasPrecmdHook must mirror Start's exact hook-install gate (init != "" &&
-// opts.Command == ""), not just precmdInit(shell) != "". A shell named "bash" run in
-// Command (stub) mode never gets the hook written, so Chdir must not block for the full
+// Regression: hasPrecmdHook must mirror Start's exact hook gate (opts.Command == "" and a
+// known shell), not just hookLaunch succeeding. A shell named "bash" run in Command (stub)
+// mode never gets the hook loaded, so Chdir must not block for the full
 // sync timeout waiting on a cwdGen bump that will never come.
 func TestChdirHookGateSkipsCommandMode(t *testing.T) {
 	sub, err := Start(StartOptions{Shell: "bash", Command: stubShell})
@@ -345,7 +345,7 @@ func TestChdirKeepsPendingInputFish(t *testing.T) { testChdirKeepsPendingInput(t
 func TestChdirKeepsPendingInputZsh(t *testing.T)  { testChdirKeepsPendingInput(t, "zsh") }
 
 // fish keeps an unclosed quote's Enter in the buffer: the pending line spans two lines, and the
-// stash must bring both back (it is rebuilt line by line; see precmdInit).
+// stash must bring both back (it is rebuilt line by line; see precmdHook).
 func TestChdirKeepsMultilinePendingInputFish(t *testing.T) {
 	base := t.TempDir()
 	target := filepath.Join(base, "copper meadow")

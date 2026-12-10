@@ -28,7 +28,7 @@ func chdirCommand(dir string, ack int) []byte {
 	return []byte(line + "\n")
 }
 
-// Private key sequences bound by [precmdInit] to stash/restore the line editor's pending
+// Private key sequences bound by [precmdHook] to stash/restore the line editor's pending
 // input, so [Subshell.Chdir] never appends its cd to a half-typed command (and runs both).
 // Real terminals never send these CSIs.
 const (

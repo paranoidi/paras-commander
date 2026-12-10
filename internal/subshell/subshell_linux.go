@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,7 +41,7 @@ type Subshell struct {
 	chdirSeq      int
 	chdirAck      int
 	cwdGenAtAck   int
-	hasPrecmdHook bool // true once Start actually wrote a prompt hook (see precmdInit)
+	hasPrecmdHook bool // true once Start launched the shell with a prompt hook (see hookLaunch)
 	feed          *PanelFeed
 	wait          sync.WaitGroup
 	// exitCode is cmd.ProcessState.ExitCode(), captured once cmd.Wait() returns. -1 until
@@ -69,23 +70,50 @@ func Start(opts StartOptions) (*Subshell, error) {
 		shell = "/bin/sh"
 	}
 
+	// ignoreboth keeps the injected leading-space cd lines out of bash history (MC does the
+	// same). ponytail: zsh needs setopt HIST_IGNORE_SPACE from the user; fish skips natively.
+	env := append(os.Environ(), "HISTCONTROL=ignoreboth")
+
 	var cmd *exec.Cmd
-	switch {
-	case opts.Command != "":
+	var hookDir string // temp dir holding the hook's rc files (bash, zsh); removed once read
+	hooked := false
+	if opts.Command != "" {
 		cmd = exec.Command(shell, "-c", opts.Command)
-	default:
+	} else {
 		cmd = exec.Command(shell, "-i")
+		if hookNeedsDir(shell) {
+			dir, err := os.MkdirTemp("", "pc-subshell-")
+			if err != nil {
+				return nil, fmt.Errorf("subshell: hook dir: %w", err)
+			}
+			hookDir = dir
+		}
+		if l, ok := hookLaunch(shell, hookDir, env); ok {
+			for name, content := range l.files {
+				if err := os.WriteFile(filepath.Join(hookDir, name), []byte(content), 0o600); err != nil {
+					_ = os.RemoveAll(hookDir)
+					return nil, fmt.Errorf("subshell: write hook: %w", err)
+				}
+			}
+			cmd = exec.Command(shell, l.args...)
+			env = append(env, l.env...)
+			hooked = true
+		}
+	}
+	removeHookDir := func() {
+		if hookDir != "" {
+			_ = os.RemoveAll(hookDir)
+		}
 	}
 	if opts.Dir != "" {
 		cmd.Dir = opts.Dir
 	}
-	// ignoreboth keeps the injected leading-space cd/precmd lines out of bash history (MC does
-	// the same). ponytail: zsh needs setopt HIST_IGNORE_SPACE from the user; fish skips natively.
-	cmd.Env = append(os.Environ(), "HISTCONTROL=ignoreboth")
+	cmd.Env = env
 
 	// The shell's prompt hook reports $PWD on child fd 3 (MC's subshell_pipe mechanism).
 	pipeR, pipeW, err := os.Pipe()
 	if err != nil {
+		removeHookDir()
 		return nil, fmt.Errorf("subshell: cwd pipe: %w", err)
 	}
 	cmd.ExtraFiles = []*os.File{pipeW}
@@ -94,6 +122,7 @@ func Start(opts StartOptions) (*Subshell, error) {
 	_ = pipeW.Close() // child holds its dup; parent must not keep the write end open
 	if err != nil {
 		_ = pipeR.Close()
+		removeHookDir()
 		return nil, fmt.Errorf("subshell: start pty: %w", err)
 	}
 	if term.IsTerminal(int(os.Stdout.Fd())) {
@@ -101,16 +130,20 @@ func Start(opts StartOptions) (*Subshell, error) {
 	}
 
 	s := newSubshell(cmd, ptmx)
+	s.hasPrecmdHook = hooked
 	s.cwdCond = sync.NewCond(&s.mu)
 	s.wait.Go(func() {
-		// Ends on EOF when the child (sole write-end holder) exits.
+		// Ends on EOF when the child (sole write-end holder) exits. The hook files are
+		// removed at the first prompt report (the shell has read its rc by then) or here.
 		defer func() { _ = pipeR.Close() }()
+		defer removeHookDir()
 		scanner := bufio.NewScanner(pipeR)
 		for scanner.Scan() {
 			line := strings.TrimSpace(scanner.Text())
 			if line == "" {
 				continue
 			}
+			removeHookDir() // idempotent
 			s.mu.Lock()
 			if ack, ok := strings.CutPrefix(line, chdirAckPrefix); ok {
 				if n, err := strconv.Atoi(ack); err == nil {
@@ -126,15 +159,6 @@ func Start(opts StartOptions) (*Subshell, error) {
 		}
 	})
 
-	if init := precmdInit(shell); init != "" && opts.Command == "" {
-		if _, err := ptmx.WriteString(init); err == nil {
-			// Absorb the init line's echo so the first toggle shows a clean prompt, then
-			// request a fresh one. ponytail: quiet-window heuristic; MC feeds until prompt.
-			absorbPTYUntilQuiet(ptmx, 100*time.Millisecond, time.Second)
-			_, _ = ptmx.WriteString("\n")
-			s.hasPrecmdHook = true
-		}
-	}
 	return s, nil
 }
 

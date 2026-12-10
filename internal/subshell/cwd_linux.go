@@ -15,10 +15,9 @@ const (
 	// a fresh cycle before giving up and unmuting anyway.
 	subshellChdirSyncTimeout = 2 * time.Second
 	// subshellChdirQuietFallback is the fixed settle window used for shells with no
-	// prompt hook (no per-prompt signal to wait on). ponytail: same tradeoff already
-	// accepted by absorbPTYUntilQuiet at Start, now paid per hookless Chdir call too;
-	// upgrade to a real barrier (MC's kill -STOP $$ + WUNTRACED) only if this is ever
-	// observed to actually flicker.
+	// prompt hook (no per-prompt signal to wait on). ponytail: a settle-window
+	// heuristic paid per hookless Chdir call; upgrade to a real barrier (MC's kill -STOP $$
+	// + WUNTRACED) only if this is ever observed to actually flicker.
 	subshellChdirQuietFallback = 150 * time.Millisecond
 	// subshellChdirSettleAfterSignal is an extra discard window kept after the cwdGen
 	// signal fires: some shells (fish) can flush the injected line's own echo slightly
