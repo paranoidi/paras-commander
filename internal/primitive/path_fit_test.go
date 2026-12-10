@@ -113,3 +113,20 @@ func TestFitPathForWidthAbsolutePath(t *testing.T) {
 		t.Fatalf("want absolute prefix: %q", narrow)
 	}
 }
+
+func TestFitPathForWidthKeepsURLHost(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		in   string
+		max  int
+		want string
+	}{
+		{"sftp://harbor/lantern.txt", 40, "sftp://harbor/lantern.txt"},
+		{"sftp://harbor/", 40, "sftp://harbor/"},
+		{"sftp://harbor/meadow/orchard/lantern.txt", 30, "sftp://harbor/m/o…/lantern.txt"},
+	} {
+		if got := FitPathForWidth(tc.in, tc.max); got != tc.want {
+			t.Errorf("FitPathForWidth(%q, %d) = %q, want %q", tc.in, tc.max, got, tc.want)
+		}
+	}
+}

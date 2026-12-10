@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 )
@@ -309,5 +310,70 @@ func TestJobsMessagesWrappedScrollKeepsSelectionVisible(t *testing.T) {
 	}
 	if got := JobsMessagesWrappedScroll(warns, rect, 3, 1); got != 1 {
 		t.Fatalf("selection above scroll: got %d, want 1", got)
+	}
+}
+
+func TestDetailStaticLinesSharedParentShowsFromAndItems(t *testing.T) {
+	t.Parallel()
+	j := JobEntry{ID: "1", Type: "copy", Status: "running", Destination: "/srv/meadow",
+		Sources: []string{"/srv/orchard/lantern.txt", "/srv/orchard/quarry.bin", "/srv/orchard/willow"}}
+	lines := detailStaticLines(j, time.Now(), 80, "", false)
+	if !slices.Contains(lines, "From:        /srv/orchard/") || !slices.Contains(lines, "Items:       lantern.txt, quarry.bin, willow") {
+		t.Fatalf("lines = %q, want From and Items rows", lines)
+	}
+	for _, l := range lines {
+		if strings.HasPrefix(l, "Sources:") {
+			t.Fatalf("unexpected Sources row %q", l)
+		}
+	}
+	if n := jobsDetailLabelRunes("Items:       lantern.txt"); n != len("Items:       ") {
+		t.Fatalf("label runes = %d", n)
+	}
+}
+
+func TestDetailStaticLinesItemsOverflowShowsMore(t *testing.T) {
+	t.Parallel()
+	j := JobEntry{ID: "1", Type: "copy", Status: "running",
+		Sources: []string{"/srv/orchard/lantern.txt", "/srv/orchard/quarry.bin", "/srv/orchard/willow", "/srv/orchard/ember"}}
+	lines := detailStaticLines(j, time.Now(), 34, "", false) // budget 21
+	if !slices.Contains(lines, "Items:       lantern.txt (+3 more)") {
+		t.Fatalf("lines = %q", lines)
+	}
+	lines = detailStaticLines(j, time.Now(), 47, "", false)
+	if !slices.Contains(lines, "Items:       lantern.txt, quarry.bin (+2 more)") {
+		t.Fatalf("lines = %q", lines)
+	}
+	lines = detailStaticLines(j, time.Now(), 25, "", false) // budget 12: first name truncated
+	for _, l := range lines {
+		if strings.HasPrefix(l, "Items:") && (!strings.HasSuffix(l, " (+3 more)") || utf8.RuneCountInString(l) > 25) {
+			t.Fatalf("Items row %q does not fit", l)
+		}
+	}
+}
+
+func TestDetailStaticLinesSharedAncestor(t *testing.T) {
+	t.Parallel()
+	j := JobEntry{ID: "1", Type: "copy", Status: "running", Sources: []string{"/srv/orchard/lantern.txt", "/srv/meadow/", "/srv/orchard"}}
+	lines := detailStaticLines(j, time.Now(), 80, "", false)
+	if !slices.Contains(lines, "From:        /srv/") || !slices.Contains(lines, "Items:       orchard/lantern.txt, meadow, orchard") {
+		t.Fatalf("lines = %q, want From /srv/ and relative Items", lines)
+	}
+}
+
+func TestDetailStaticLinesNoSharedDirKeepsSources(t *testing.T) {
+	t.Parallel()
+	j := JobEntry{ID: "1", Type: "copy", Status: "running", Sources: []string{"sftp://harbor/lantern.txt", "sftp://meadow/quarry.bin"}}
+	lines := detailStaticLines(j, time.Now(), 80, "", false)
+	if !slices.Contains(lines, "Sources:     sftp://harbor/lantern.txt (+1 more)") {
+		t.Fatalf("lines = %q, want Sources row", lines)
+	}
+}
+
+func TestDetailStaticLinesSingleSourceSplits(t *testing.T) {
+	t.Parallel()
+	j := JobEntry{ID: "1", Type: "copy", Status: "running", Sources: []string{"/srv/orchard/lantern"}}
+	lines := detailStaticLines(j, time.Now(), 80, "", false)
+	if !slices.Contains(lines, "From:        /srv/orchard/") || !slices.Contains(lines, "Items:       lantern") {
+		t.Fatalf("lines = %q, want From and Items rows", lines)
 	}
 }

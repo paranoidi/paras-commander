@@ -16,6 +16,11 @@ panel. Running and queued jobs are listed first in run order (so the queue
 move keys match the screen), followed by finished jobs with the most recent
 first. Keys are rebindable under `[jobs]` in `keybindings.toml`.
 
+The Details panel shows the directory a job's sources share on a `From:` line
+and each source relative to it on an `Items:` line (`(+N more)` when they do
+not all fit). Sources on different remote hosts share no directory and show
+on a single `Sources:` line instead.
+
 Operations spans the full width at the bottom of the screen, so long paths
 fit; the Queue and Details share the rows above it, as tall as Details needs
 (at least 15 rows).

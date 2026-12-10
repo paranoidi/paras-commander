@@ -700,7 +700,6 @@ func detailLinesIcons(j JobEntry, now time.Time, pathMax int, userHomeDir string
 	}
 	prefixDestination := "Destination: "
 	prefixError := "Error:       "
-	prefixSources := "Sources:     "
 	prefixCurrent := "Current:     "
 	prefixVerifying := "Verifying:   "
 	lines := []string{fmt.Sprintf("Type:        %s", j.Type)}
@@ -732,21 +731,7 @@ func detailLinesIcons(j JobEntry, now time.Time, pathMax int, userHomeDir string
 	if parts := jobFilesLineParts(j); parts != nil {
 		lines = append(lines, jobFilesPartsText(parts))
 	}
-	src := "—"
-	if len(j.Sources) > 0 {
-		srcBody := j.Sources[0]
-		suffix := ""
-		if len(j.Sources) > 1 {
-			suffix = fmt.Sprintf(" (+%d more)", len(j.Sources)-1)
-		}
-		budget := jobsDetailPathBudget(pathMax, prefixSources) - utf8.RuneCountInString(suffix)
-		if budget < 1 {
-			budget = 1
-		}
-		displaySrc := primitive.PathWithHomeTilde(srcBody, userHomeDir)
-		src = primitive.FitPathForWidth(displaySrc, budget) + suffix
-	}
-	lines = append(lines, fmt.Sprintf(prefixSources+"%s", src))
+	lines = append(lines, jobDetailSourceLines(j, pathMax, userHomeDir)...)
 	if t := jobs.Type(j.Type); t != jobs.TypeDelete && t != jobs.TypeTask {
 		dest := "—"
 		if j.Destination != "" {
@@ -768,6 +753,61 @@ func detailLinesIcons(j JobEntry, now time.Time, pathMax int, userHomeDir string
 		lines = append(lines, ThroughputDetailLines(j.ThroughputStrip, pathMax, j.Status == "running")...)
 	}
 	return lines
+}
+
+// jobDetailSourceLines returns the Details source rows: From (the deepest directory all sources
+// share) plus Items (each source relative to it, as many as fit then "(+N more)"), else, when
+// the sources share no directory, one Sources row with the first source and "(+N more)".
+func jobDetailSourceLines(j JobEntry, pathMax int, userHomeDir string) []string {
+	const prefixSources, prefixFrom, prefixItems = "Sources:     ", "From:        ", "Items:       "
+	parent := ""
+	for i, s := range j.Sources {
+		s = strings.TrimSuffix(s, "/")
+		if i == 0 {
+			parent = s[:strings.LastIndex(s, "/")+1]
+		}
+		for !strings.HasPrefix(s, parent) {
+			parent = parent[:strings.LastIndex(parent[:len(parent)-1], "/")+1]
+		}
+	}
+	var names []string
+	if parent != "" && !strings.HasSuffix(parent, "//") { // "//": URL schemes on different hosts
+		for _, s := range j.Sources {
+			names = append(names, strings.TrimPrefix(strings.TrimSuffix(s, "/"), parent))
+		}
+	}
+	if len(names) > 0 {
+		from := primitive.FitPathForWidth(primitive.PathWithHomeTilde(parent, userHomeDir), max(1, jobsDetailPathBudget(pathMax, prefixFrom)-1)) // FitPathForWidth drops the trailing "/"
+		if !strings.HasSuffix(from, "/") {
+			from += "/"
+		}
+		budget := jobsDetailPathBudget(pathMax, prefixItems)
+		items := ""
+		for k := len(names); k >= 1 && items == ""; k-- {
+			suffix := ""
+			if k < len(names) {
+				suffix = fmt.Sprintf(" (+%d more)", len(names)-k)
+			}
+			if text := strings.Join(names[:k], ", ") + suffix; utf8.RuneCountInString(text) <= budget {
+				items = text
+			}
+		}
+		if items == "" { // not even the first name fits
+			suffix := fmt.Sprintf(" (+%d more)", len(names)-1)
+			items = primitive.TruncateMiddle(names[0], max(1, budget-utf8.RuneCountInString(suffix))) + suffix
+		}
+		return []string{prefixFrom + from, prefixItems + items}
+	}
+	src := "—"
+	if len(j.Sources) > 0 {
+		suffix := ""
+		if len(j.Sources) > 1 {
+			suffix = fmt.Sprintf(" (+%d more)", len(j.Sources)-1)
+		}
+		budget := max(1, jobsDetailPathBudget(pathMax, prefixSources)-utf8.RuneCountInString(suffix))
+		src = primitive.FitPathForWidth(primitive.PathWithHomeTilde(j.Sources[0], userHomeDir), budget) + suffix
+	}
+	return []string{prefixSources + src}
 }
 
 // JobDetailLineCount returns the number of lines in the jobs Details panel for scroll bounds.

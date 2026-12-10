@@ -19,6 +19,16 @@ func FitPathForWidth(path string, maxRunes int) string {
 	if path == "" {
 		return ""
 	}
+	// A URL keeps "scheme://host" whole (Clean would fold "//"); only its path part is fitted.
+	if i := strings.Index(path, "://"); i > 0 {
+		if j := strings.IndexByte(path[i+3:], '/'); j >= 0 {
+			head := path[:i+3+j]
+			if rest := maxRunes - runewidth.StringWidth(head); rest > 0 {
+				return head + FitPathForWidth(path[i+3+j:], rest)
+			}
+		}
+		return truncateMiddleEllipsis(path, maxRunes)
+	}
 	path = filepath.ToSlash(filepath.Clean(path))
 	// Clean strips a trailing slash from "~/", which must stay "~/" for display.
 	if path == "~" {
