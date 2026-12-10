@@ -7,6 +7,8 @@ focus=hsplit nerd=true zoom=true stacked=false counts=true mouse=true mode=edge 
 == Down ==
 focus=entry-counts nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
+focus=quick-filter-hide nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+== Down ==
 focus=mode0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
 focus=mode1 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
@@ -16,11 +18,9 @@ focus=mode2 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge b
 focus=mouse nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
 focus=prefer-fkeys nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
-== Down ==
-focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Alt+d ==
-focus=split0 nerd=false zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=nerdfont nerd=false zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Alt+p ==
-focus=split0 nerd=false zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=prefer-fkeys nerd=false zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Alt+u ==
-focus=split0 nerd=false zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+focus=bar1 nerd=false zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""

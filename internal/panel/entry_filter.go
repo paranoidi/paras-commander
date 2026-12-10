@@ -1,6 +1,9 @@
 package panel
 
-import "github.com/paranoidi/paras-commander/internal/localfs"
+import (
+	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/search"
+)
 
 // EntryFilter narrows which entries are visible in a panel's file list/tree
 // view. Subsystems plug in by constructing one and calling SetEntryFilter.
@@ -68,8 +71,7 @@ func (s *State) ClearFilterIfInapplicable() {
 		return
 	}
 	s.ActiveEntryFilter = nil
-	s.filteredIdx = nil
-	s.bumpMatchNamesGen()
+	s.rebuildEntryFilter()
 }
 
 // translateVisibleIndex maps a display-space index (0..VisibleEntryCount()-1) to the raw backing
@@ -77,7 +79,7 @@ func (s *State) ClearFilterIfInapplicable() {
 // is false when index is out of range. VisibleEntry and TreeRowShape both go through this so a
 // filtered display position never gets used to index the raw backing slice directly.
 func (s State) translateVisibleIndex(index int) (int, bool) {
-	if s.ActiveEntryFilter == nil {
+	if !s.narrowed {
 		return index, index >= 0
 	}
 	if index < 0 || index >= len(s.filteredIdx) {
@@ -97,7 +99,7 @@ func (s State) rawIndexForCursor() (int, bool) {
 // cursorForRawIndex returns the display-position cursor value for backing index rawIdx, honoring
 // the active entry filter. ok is false when rawIdx is currently filtered out (not visible).
 func (s State) cursorForRawIndex(rawIdx int) (int, bool) {
-	if s.ActiveEntryFilter == nil {
+	if !s.narrowed {
 		return rawIdx, true
 	}
 	for i, v := range s.filteredIdx {
@@ -108,15 +110,47 @@ func (s State) cursorForRawIndex(rawIdx int) (int, bool) {
 	return 0, false
 }
 
-// rebuildEntryFilter recomputes filteredIdx from the current unfiltered entry space.
+// rebuildEntryFilter recomputes filteredIdx from the current unfiltered entry space: rows must
+// pass the entry filter (if any) and, when the quick filter hides unmatched rows, its query.
 // Must run before rebuildFilter's own logic, which ranks through VisibleEntryCount/VisibleEntry
 // and therefore needs filteredIdx already up to date.
 func (s *State) rebuildEntryFilter() {
+	if !s.quickRestorePending {
+		s.buildEntryFilter()
+		return
+	}
+	// Completing a deferred quick-filter restore: keep the cursor on its entry across the rebuild.
+	rawIdx, hadRaw := s.rawIndexForCursor()
+	s.quickRestorePending = false
+	s.buildEntryFilter()
+	if hadRaw {
+		if cur, ok := s.cursorForRawIndex(rawIdx); ok {
+			s.Cursor = cur
+		}
+	}
+}
+
+func (s *State) buildEntryFilter() {
 	s.bumpMatchNamesGen()
-	if s.ActiveEntryFilter == nil {
+	opts := s.filterOptions()
+	var quick search.Query
+	hide := false
+	if opts.Hide {
+		quick = search.Parse(s.Filter.Query)
+		hide = !quick.Empty()
+	}
+	s.narrowed = s.ActiveEntryFilter != nil || hide
+	if !s.narrowed {
 		s.filteredIdx = nil
 		s.filteredTreeShape = nil
 		return
+	}
+	searchOpts := search.Options{CaseInsensitive: opts.CaseInsensitive}
+	passes := func(entry localfs.Entry) bool {
+		if s.ActiveEntryFilter != nil && !s.ActiveEntryFilter.Match(entry, s) {
+			return false
+		}
+		return !hide || quick.Match(entry.Name, searchOpts).Matched
 	}
 	if s.ListLayout == ListLayoutTree {
 		// A passing row makes its ancestor directories visible too, so a match deep in the tree
@@ -125,7 +159,7 @@ func (s *State) rebuildEntryFilter() {
 		var ancestors []int
 		for i := range s.treeRows {
 			ancestors = append(ancestors[:min(s.treeRows[i].Depth, len(ancestors))], i)
-			if !s.ActiveEntryFilter.Match(s.treeRows[i].Value.Entry, s) {
+			if !passes(s.treeRows[i].Value.Entry) {
 				continue
 			}
 			for j := len(ancestors) - 1; j >= 0 && !visible[ancestors[j]]; j-- {
@@ -143,7 +177,7 @@ func (s *State) rebuildEntryFilter() {
 	}
 	s.filteredIdx = make([]int, 0, len(s.Entries))
 	for i := range s.Entries {
-		if s.ActiveEntryFilter.Match(s.Entries[i], s) {
+		if passes(s.Entries[i]) {
 			s.filteredIdx = append(s.filteredIdx, i)
 		}
 	}

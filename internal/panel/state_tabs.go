@@ -81,7 +81,8 @@ func (s *State) Duplicate() State {
 	d.treeCursorFallback = slices.Clone(s.treeCursorFallback)
 	d.treeExpandQuiet = 0
 
-	d.listingByPath, d.filteredIdx, d.filteredTreeShape, d.treeRows = nil, nil, nil, nil
+	d.listingByPath, d.filteredIdx, d.filteredTreeShape, d.treeRows, d.narrowed = nil, nil, nil, nil, false
+	d.quickRestorePending = false
 	d.rebuildListingByPath()
 	if d.ListLayout == ListLayoutTree {
 		d.rebuildTreeRows()

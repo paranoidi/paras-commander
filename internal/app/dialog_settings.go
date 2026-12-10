@@ -111,16 +111,17 @@ func (a *App) openConfigDialog() {
 	sm, _ := panel.ParseScrollMode(a.config.UI.Scroll.Mode)
 	sb, _ := uiscrollbar.ParseStyle(a.config.UI.Scroll.Scrollbar)
 	a.model.ConfigDialog = dialog.ConfigDialogState{
-		Open:                   true,
-		UseNerdfontIcons:       a.config.UI.UseNerdfontIcons,
-		ZoomActivePanel:        a.config.UI.Zoom.ActivePanel,
-		PaneSplitStacked:       a.config.UI.Zoom.Orientation == config.PaneSplitStacked,
-		ScrollMode:             panel.EffectiveScrollMode(sm),
-		PanelScrollbar:         uiscrollbar.EffectiveStyle(sb),
-		PanelScrollbarInactive: a.config.UI.Scroll.ScrollbarInactive,
-		Mouse:                  a.config.UI.Mouse,
-		PanelEntryCounts:       a.config.UI.PanelEntryCounts,
-		PreferFunctionKeys:     a.config.UI.PreferFunctionKeys,
+		Open:                     true,
+		UseNerdfontIcons:         a.config.UI.UseNerdfontIcons,
+		ZoomActivePanel:          a.config.UI.Zoom.ActivePanel,
+		PaneSplitStacked:         a.config.UI.Zoom.Orientation == config.PaneSplitStacked,
+		ScrollMode:               panel.EffectiveScrollMode(sm),
+		PanelScrollbar:           uiscrollbar.EffectiveStyle(sb),
+		PanelScrollbarInactive:   a.config.UI.Scroll.ScrollbarInactive,
+		Mouse:                    a.config.UI.Mouse,
+		PanelEntryCounts:         a.config.UI.PanelEntryCounts,
+		QuickFilterHideUnmatched: a.config.Filter.HideUnmatched,
+		PreferFunctionKeys:       a.config.UI.PreferFunctionKeys,
 	}
 	def := config.DefaultCarouselSplit()
 	for i := range a.model.ConfigDialog.Split {
@@ -178,6 +179,7 @@ func (a *App) applyConfigDialog() {
 	a.config.UI.Mouse = a.model.ConfigDialog.Mouse
 	a.config.UI.PanelEntryCounts = a.model.ConfigDialog.PanelEntryCounts
 	a.model.PanelEntryCounts = a.config.UI.PanelEntryCounts
+	a.config.Filter.HideUnmatched = a.model.ConfigDialog.QuickFilterHideUnmatched
 	a.applyMouseConfig()
 	a.setPreferFunctionKeys(a.model.ConfigDialog.PreferFunctionKeys)
 	a.config.Carousel.Split = split
@@ -202,6 +204,7 @@ func (a *App) applyConfigDialog() {
 				"scrollbar": sb,
 			},
 		},
+		"filter":   map[string]any{"hide_unmatched": a.config.Filter.HideUnmatched},
 		"carousel": map[string]any{"split": split},
 	}
 	if err := a.persistPartial(patch); err != nil {

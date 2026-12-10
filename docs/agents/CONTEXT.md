@@ -67,7 +67,7 @@ A persistent rule (git status or name pattern) that narrows which entries a pane
 _Avoid_: quick filter
 
 **Quick filter**:
-Transient type-to-jump narrowing of the file list while typing.
+Transient type-to-jump filter of the file list while typing; it highlights and jumps, and also narrows the listing to matches when `hide_unmatched` is on.
 _Avoid_: search, entry filter
 
 **Disk usage scan**:

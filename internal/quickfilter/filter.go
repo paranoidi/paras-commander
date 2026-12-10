@@ -14,12 +14,16 @@ type Options struct {
 	CaseInsensitive bool
 	// CycleRanked cycles matches in score order instead of row order.
 	CycleRanked bool
+	// Hide narrows the panel listing to rows matching the query instead of only
+	// highlighting them (config filter.hide_unmatched).
+	Hide bool
 }
 
 // OptionsFrom builds Options from the config filter settings; it is the one
 // place the cycle_matches string ("ranked", case-insensitive, trimmed) is parsed.
-func OptionsFrom(caseInsensitive bool, cycleMatches string) Options {
+func OptionsFrom(caseInsensitive bool, cycleMatches string, hide bool) Options {
 	return Options{
+		Hide:            hide,
 		CaseInsensitive: caseInsensitive,
 		CycleRanked:     strings.EqualFold(strings.TrimSpace(cycleMatches), "ranked"),
 	}

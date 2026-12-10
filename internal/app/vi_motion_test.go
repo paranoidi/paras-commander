@@ -49,6 +49,7 @@ func TestViMotionHJKLActLikeArrowsOnlyWhenModeOn(t *testing.T) {
 		t.Fatalf("quick filter query = %q, want %q", got, "j")
 	}
 	app.focusedPanel().CancelFilter(app.focusedViewportRows())
+	app.reconcileAfterEvent()
 
 	// Mode on: hjkl act exactly like the arrow-key nav actions (nav.down/nav.up here) and
 	// never fall through to the quick filter.

@@ -1613,7 +1613,7 @@ func TestCycleFilterMatchStepsVisibleMatchesWithoutSkipping(t *testing.T) {
 }
 
 func TestCycleFilterMatchRankedOrderDiffersFromVisual(t *testing.T) {
-	opts := quickfilter.OptionsFrom(true, "ranked")
+	opts := quickfilter.OptionsFrom(true, "ranked", false)
 	state := State{
 		Entries: []localfs.Entry{
 			{Name: "aaa_s.txt", Path: "/p/0"},
@@ -1640,7 +1640,7 @@ func TestCycleFilterMatchRankedOrderDiffersFromVisual(t *testing.T) {
 		t.Fatalf("ranked cycle: after aaa_s want zzzzs.txt, got %q", second.Name)
 	}
 
-	opts = quickfilter.OptionsFrom(true, "")
+	opts = quickfilter.OptionsFrom(true, "", false)
 	state.Cursor = 0 // aaa_s.txt
 	state.CycleFilterMatch(1, 5)
 	visualSecond, ok := state.CurrentEntry()

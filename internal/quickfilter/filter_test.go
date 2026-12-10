@@ -37,7 +37,7 @@ func TestFilterEngine(t *testing.T) {
 
 func TestOptionsFrom(t *testing.T) {
 	for in, want := range map[string]bool{"ranked": true, " Ranked ": true, "visual": false, "": false} {
-		if got := OptionsFrom(true, in); got.CycleRanked != want || !got.CaseInsensitive {
+		if got := OptionsFrom(true, in, false); got.CycleRanked != want || !got.CaseInsensitive {
 			t.Fatalf("OptionsFrom(%q) = %+v", in, got)
 		}
 	}

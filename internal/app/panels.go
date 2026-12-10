@@ -548,11 +548,25 @@ func (a *App) toggleSyncFollow() {
 	a.syncFollowFromActive()
 }
 
+// reconcileQuickFilterRestore completes quick-filter restores that CancelFilter deferred, for the
+// browser panels and the focused panel (an embedded view panel).
+func (a *App) reconcileQuickFilterRestore() {
+	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
+		if p := a.panelByID(id); p != nil {
+			p.SettleQuickFilter(a.panelViewportRows(id))
+		}
+	}
+	if p := a.focusedPanel(); p != nil {
+		p.SettleQuickFilter(a.focusedViewportRows())
+	}
+}
+
 // reconcileAfterEvent runs after each input event in Run(). It re-establishes derived
 // UI invariants. Each invariant must be idempotent (a no-op when state is already
 // consistent). New invariants belong here, not sprinkled at call sites: any code path
 // that mutates panel state automatically triggers them via the Run-loop chokepoint.
 func (a *App) reconcileAfterEvent() {
+	a.reconcileQuickFilterRestore()
 	a.reconcileTerminalStripScroll()
 	a.reconcileSelectedStripFocus()
 	a.jobsCtrl.ReconcileJobsViewExit()

@@ -1721,5 +1721,5 @@ func carouselLayoutFromConfig(c config.CarouselConfig) panelcarousel.Layout {
 
 // quickFilterOptions reads the live filter settings (never a startup snapshot).
 func (a *App) quickFilterOptions() quickfilter.Options {
-	return quickfilter.OptionsFrom(a.config.Filter.CaseInsensitive, a.config.Filter.CycleMatches)
+	return quickfilter.OptionsFrom(a.config.Filter.CaseInsensitive, a.config.Filter.CycleMatches, a.config.Filter.HideUnmatched)
 }

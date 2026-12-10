@@ -2166,7 +2166,7 @@ func (h *Handler) NavigateFromSelection() {
 
 func (h *Handler) filterOptions() quickfilter.Options {
 	f := h.host.Config().Filter
-	return quickfilter.OptionsFrom(f.CaseInsensitive, f.CycleMatches)
+	return quickfilter.OptionsFrom(f.CaseInsensitive, f.CycleMatches, false)
 }
 
 // SetConfig replaces the handler's configuration snapshot (configuration reload). Called on the

@@ -1031,7 +1031,7 @@ func (s State) TreeRowShape(index int) (depth int, lastChild bool, ancestorHasNe
 	// treeflat.Flatten over every child, filtered or not) is wrong for what's actually on screen —
 	// e.g. a directory whose only surviving visible child would still draw "├─" instead of "└─".
 	// filteredTreeShape holds the shape recomputed for the filtered display sequence instead.
-	if s.ActiveEntryFilter != nil && index >= 0 && index < len(s.filteredTreeShape) {
+	if s.narrowed && index >= 0 && index < len(s.filteredTreeShape) {
 		lastChild = s.filteredTreeShape[index].LastChild
 		ancestorHasNext = s.filteredTreeShape[index].AncestorHasNext
 	}

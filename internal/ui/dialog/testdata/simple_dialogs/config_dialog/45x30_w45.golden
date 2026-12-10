@@ -8,6 +8,7 @@
   │ [ ] Zoom active panel                 │  
   │ [ ] Start in horizontal split mode    │  
   │ [ ] Show file and folder counts       │  
+  │ [ ] Quick filter hides non-matching r…│  
   ├───────────────────────────────────────┤  
   │ Scroll m… Scrollbar style:            │  
   │ ( ) Mini… ( ) None                    │  
@@ -23,7 +24,6 @@
   ├───────────────────────────────────────┤  
   │          [ OK ]  [ Cancel ]           │  
   └───────────────────────────────────────┘  
-                                             
                                              
                                              
                                              
@@ -48,6 +48,7 @@ aabbbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbdbbbbbbbbdbbbbbbbbbbbbbbbbbbbbbbbbaa
@@ -63,7 +64,6 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbiijiiibbiijiiiiiiibbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

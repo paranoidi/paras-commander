@@ -611,6 +611,9 @@ type FilterConfig struct {
 	CycleMatches string `toml:"cycle_matches"`
 	// CaseInsensitive controls case sensitivity of the quick filter and find dialog.
 	CaseInsensitive bool `toml:"case_insensitive"`
+	// HideUnmatched narrows the panel listing to rows matching the quick filter query instead of
+	// only highlighting them.
+	HideUnmatched bool `toml:"hide_unmatched"`
 	// Types holds the regexps behind the panel Filter dialog's file-type checkboxes.
 	Types FilterTypesConfig `toml:"types"`
 	// File is an absolute path to the saved Filter dialog patterns file. Empty uses
@@ -829,6 +832,7 @@ func Default() Config {
 			Syntax:          FilterSyntaxFZF,
 			CycleMatches:    FilterCycleMatchesVisual,
 			CaseInsensitive: true,
+			HideUnmatched:   false,
 			Types: FilterTypesConfig{
 				Videos:    DefaultFilterTypeVideos,
 				Pictures:  DefaultFilterTypePictures,

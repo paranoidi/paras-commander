@@ -7,6 +7,8 @@ focus=hsplit nerd=true zoom=true stacked=false counts=true mouse=true mode=edge 
 == Down ==
 focus=entry-counts nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
+focus=quick-filter-hide nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
+== Down ==
 focus=mode0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
 focus=mode1 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
@@ -14,7 +16,5 @@ focus=mode1 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge b
 focus=mode2 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == Down ==
 focus=mouse nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
-== Down ==
-focus=prefer-fkeys nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22|*|62] cursors=[3|1|2] msg=""
 == o ==
 CLOSED: quit=false nerd=true zoom=true orientation=side_by_side counts=true mouse=true mode=edge bar=thumb split=[<22 * 62] editor-calls=0 file-exists=true message="Configuration saved"

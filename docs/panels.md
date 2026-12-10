@@ -34,6 +34,10 @@ Garden….odt
 
 `M-s` (leader `s`, Left/Right menu, Sort...) opens the Sort dialog for the active panel: sort key (Name, Extension, Size, Modified, and any active [meta column](meta-columns.md)), reverse, directories first, and optional size ordering while a [disk usage](disk-usage.md) scan runs. The header arrow shows the sorted column and points toward larger values. `default_sort`, `sort_reverse` and `directories_first` set the startup behaviour. Cycling the sort key and reversing the sort have no default key and can be bound in `keybindings.toml`.
 
+## Quick filter
+
+Typing letters in a panel starts the quick filter: the cursor jumps to the best match and matched characters are highlighted. Every row stays visible by default. Turn on **Quick filter hides non-matching rows** in the Configuration dialog (Options menu) or set `hide_unmatched = true` in `[filter]` ([config.md](config.md#filter)) to hide rows that do not match, so the panel lists only matches (in the tree view a match keeps its parent directories); it combines with an active [Filter](panel-filter.md). Esc or an emptied query brings the full listing back with the cursor on the same entry.
+
 ## Hidden and ignored files
 
 `M-.` (leader `.`, Left/Right menu, Toggle hidden) shows or hides dotfiles together with files ignored by git. The setting is global for both panels. With `respect_gitignore` on (default) and hidden files off, entries matched by `.gitignore` and `.git/info/exclude` are hidden inside a git work tree; outside one only dotfiles are affected. Copy, move, delete and scans always see the real filesystem. A "Gitignore" indicator on the panel's bottom border shows when ignore filtering is active.

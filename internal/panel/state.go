@@ -207,8 +207,17 @@ type State struct {
 	StripForced bool
 	// ActiveEntryFilter narrows visible entries (e.g. git-status filtering); nil means unfiltered.
 	ActiveEntryFilter *EntryFilter
-	// filteredIdx holds raw (unfiltered) entry indices matching ActiveEntryFilter, in display order.
+	// narrowed is true while filteredIdx narrows the listing: an entry filter is active, or the
+	// quick filter hides unmatched rows. Set by rebuildEntryFilter.
+	narrowed bool
+	// filteredIdx holds raw (unfiltered) entry indices passing the entry filter and the hiding quick
+	// filter, in display order.
 	filteredIdx []int
+	// quickRestorePending marks a cancelled hiding quick filter whose narrowing is still frozen
+	// (narrowed/filteredIdx left as typed) so a navigation started by the cancelling key does not
+	// flash the unfiltered old directory. SettleQuickFilter rebuilds once no navigation is
+	// pending; any rebuild (rebuildEntryFilter) restores the cursor to its entry and clears it.
+	quickRestorePending bool
 	// filteredTreeShape holds recomputed tree-connector shapes (LastChild/AncestorHasNext),
 	// parallel to filteredIdx, for tree mode with a filter active — see
 	// recomputeFilteredTreeConnectors. nil outside tree mode or when no filter is active.
@@ -574,7 +583,7 @@ func (s *State) CursorDir() pathloc.Path {
 
 // VisibleEntryCount returns the number of entries currently visible in the panel.
 func (s State) VisibleEntryCount() int {
-	if s.ActiveEntryFilter != nil {
+	if s.narrowed {
 		return len(s.filteredIdx)
 	}
 	if s.ListLayout == ListLayoutTree {
@@ -1445,10 +1454,31 @@ func (s *State) AcceptFilter(viewportRows int) {
 	s.EnsureCursorInViewport(viewportRows)
 }
 
-// CancelFilter exits editing and restores the unfiltered panel view.
+// CancelFilter exits editing and restores the unfiltered panel view. While the hiding quick filter
+// narrows the listing the restore is deferred (quickRestorePending): the narrowed rows stay, so the
+// cursor still names the same entry for the action that follows and a navigation does not flash
+// the old directory unfiltered. SettleQuickFilter completes the restore.
 func (s *State) CancelFilter(viewportRows int) {
 	s.Filter.Editing = false
+	if s.filterOptions().Hide && !search.Parse(s.Filter.Query).Empty() {
+		s.Filter.Query, s.Filter.Cursor, s.Filter.Active = "", 0, false
+		s.Filter.ClearResults()
+		s.quickRestorePending = true
+		return
+	}
 	s.applyFilterQuery("", viewportRows)
+}
+
+// SettleQuickFilter completes a deferred quick-filter restore (see CancelFilter) unless a
+// navigation is pending: then the narrowed rows stay until the new listing applies and its
+// rebuild clears the flag.
+func (s *State) SettleQuickFilter(viewportRows int) {
+	if !s.quickRestorePending || s.NavigationPending() {
+		return
+	}
+	s.rebuildFilter()
+	s.clampCursor()
+	s.EnsureCursorInViewport(viewportRows)
 }
 
 // ClearFilter removes the query and restores all entries while preserving edit mode.
@@ -1703,6 +1733,8 @@ func (s *State) ApplyListingPrefetched(listingLoc pathloc.Path, backendEntries [
 	s.recomputeSelectionListedBytes()
 	s.Cursor = 0
 	s.ScrollOffset = 0
+	// The cursor restarts, so a frozen quick-filter narrowing has no raw row left to restore to.
+	s.quickRestorePending = false
 	if !previousPath.Equal(listingLoc) {
 		s.invalidateCarouselChildCache()
 		s.notifyChdir(previousPath, listingLoc)
@@ -2137,8 +2169,18 @@ func (s *State) clampCursor() {
 }
 
 func (s *State) applyFilterQuery(query string, viewportRows int) {
+	// Hiding reshuffles display positions; keep the cursor on its entry across the rebuild.
+	rawIdx, hadRaw := 0, false
+	if s.filterOptions().Hide {
+		rawIdx, hadRaw = s.rawIndexForCursor()
+	}
 	s.Filter.Query = query
 	s.rebuildEntryFilter()
+	if hadRaw {
+		if cur, ok := s.cursorForRawIndex(rawIdx); ok {
+			s.Cursor = cur
+		}
+	}
 	if cur, ok := s.Filter.Apply(query, s.filterNames(), s.filterOptions()); ok {
 		s.Cursor = cur
 	}
@@ -2295,7 +2337,7 @@ func (s *State) CountPatternMatches(spec FilterSpec, meta GroupSelectMeta) (file
 		return 0, 0, err
 	}
 	unfiltered := *s
-	unfiltered.ActiveEntryFilter = nil
+	unfiltered.ActiveEntryFilter, unfiltered.narrowed = nil, false
 	for i := 0; i < unfiltered.VisibleEntryCount(); i++ {
 		entry, _, ok := unfiltered.VisibleEntry(i)
 		if !ok || !match(entry, meta) {

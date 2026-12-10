@@ -16,6 +16,7 @@ const (
 	ConfigHorizontalSplit = dlg.ID("hsplit")
 	ConfigMouse           = dlg.ID("mouse")
 	ConfigEntryCounts     = dlg.ID("entry-counts")
+	ConfigQuickFilterHide = dlg.ID("quick-filter-hide")
 	ConfigPreferFKeys     = dlg.ID("prefer-fkeys")
 
 	ConfigConfirmYes = dlg.ID("yes")
@@ -76,6 +77,7 @@ func ConfigDialogView(st ConfigDialogState) dlg.Spec {
 		check(ConfigZoom, "Zoom active panel", 'z', st.ZoomActivePanel),
 		check(ConfigHorizontalSplit, configDialogHorizontalSplitLabel, 'h', st.PaneSplitStacked),
 		check(ConfigEntryCounts, "Show file and folder counts", 'f', st.PanelEntryCounts),
+		check(ConfigQuickFilterHide, "Quick filter hides non-matching rows", 'q', st.QuickFilterHideUnmatched),
 		sep,
 	}
 
@@ -149,6 +151,8 @@ func (st *ConfigDialogState) Apply(ev dlg.Event) {
 		st.Mouse = !st.Mouse
 	case ConfigEntryCounts:
 		st.PanelEntryCounts = !st.PanelEntryCounts
+	case ConfigQuickFilterHide:
+		st.QuickFilterHideUnmatched = !st.QuickFilterHideUnmatched
 	case ConfigPreferFKeys:
 		st.PreferFunctionKeys = !st.PreferFunctionKeys
 	default:

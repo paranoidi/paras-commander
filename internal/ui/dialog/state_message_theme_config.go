@@ -57,19 +57,20 @@ type ThemeDialogState struct {
 
 // ConfigDialogState is the Options → Configuration modal (runtime UI toggles persisted to config.toml).
 type ConfigDialogState struct {
-	Open                   bool
-	UseNerdfontIcons       bool
-	ZoomActivePanel        bool
-	PaneSplitStacked       bool
-	ScrollMode             panel.ScrollMode
-	PanelScrollbar         uiscrollbar.Style
-	PanelScrollbarInactive bool
-	Mouse                  bool               // [ui].mouse
-	PanelEntryCounts       bool               // [ui].panel_entry_counts
-	PreferFunctionKeys     bool               // [ui].prefer_function_keys
-	Split                  [3]FileDialogField // [carousel].split tokens: parent / center / child
+	Open                     bool
+	UseNerdfontIcons         bool
+	ZoomActivePanel          bool
+	PaneSplitStacked         bool
+	ScrollMode               panel.ScrollMode
+	PanelScrollbar           uiscrollbar.Style
+	PanelScrollbarInactive   bool
+	Mouse                    bool               // [ui].mouse
+	PanelEntryCounts         bool               // [ui].panel_entry_counts
+	QuickFilterHideUnmatched bool               // [filter].hide_unmatched
+	PreferFunctionKeys       bool               // [ui].prefer_function_keys
+	Split                    [3]FileDialogField // [carousel].split tokens: parent / center / child
 	// Focus is the focused widget of ConfigDialogView ("" = the first checkbox): ConfigNerdfont,
-	// ConfigZoom, ConfigHorizontalSplit, ConfigEntryCounts, ConfigMouse, ConfigPreferFKeys, a ConfigScrollModeID / ConfigScrollbarID / ConfigListingID
+	// ConfigZoom, ConfigHorizontalSplit, ConfigEntryCounts, ConfigQuickFilterHide, ConfigMouse, ConfigPreferFKeys, a ConfigScrollModeID / ConfigScrollbarID / ConfigListingID
 	// radio, a ConfigSplitID input, dlg.OK or dlg.Cancel.
 	Focus dlg.ID
 
