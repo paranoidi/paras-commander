@@ -8,6 +8,7 @@ import (
 	"context"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -126,6 +127,12 @@ type Handler struct {
 	// invalidates the cache (chdir, cursor move, cache clear) re-triggers a fetch without needing
 	// its own hook.
 	carouselSide [2]carouselSideState
+
+	// searchEdgeDir/searchEdgeAt record the last search-nav boundary hit (direction, time) so a
+	// held key shows the "no more matches" toast once (filePreviewSearchNav). searchEdgeDir is 0
+	// after a successful step. Main goroutine only.
+	searchEdgeDir int
+	searchEdgeAt  time.Time
 
 	// previewStyleAtPickerOpen is preview.style when the F3 Chroma style picker opens.
 	previewStyleAtPickerOpen string

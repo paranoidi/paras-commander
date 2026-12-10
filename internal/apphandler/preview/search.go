@@ -1,6 +1,8 @@
 package preview
 
 import (
+	"time"
+
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -83,7 +85,9 @@ func (h *Handler) handleFilePreviewSearchTypingKey(event *tcell.EventKey) (quit 
 
 // filePreviewSearchNav moves to the next (dir>0) or previous (dir<0) search match and scrolls the
 // preview to reveal it. At the first/last match it stays put and shows a warning toast; that still
-// counts as handled. It reports false only when there is no active search or no matches.
+// counts as handled. A held key repeats the boundary hit: the toast is shown once per press, where
+// a press is a boundary hit in the same direction less than MediaPreviewDebounceMS (calibrated
+// from the worst key-repeat delay) after the previous one. Terminals report no key release. It reports false only when there is no active search or no matches.
 func (h *Handler) filePreviewSearchNav(dir int) bool {
 	h.mu.RLock()
 	st := h.model.FullscreenFilePreview
@@ -93,6 +97,12 @@ func (h *Handler) filePreviewSearchNav(dir int) bool {
 	}
 	next := st.Search.Current + dir
 	if next < 0 || next >= len(st.Search.Matches) {
+		now := time.Now()
+		held := dir == h.searchEdgeDir && now.Sub(h.searchEdgeAt) < h.debounceDelay(true)
+		h.searchEdgeDir, h.searchEdgeAt = dir, now
+		if held {
+			return true
+		}
 		msg := "Search: no more matches below"
 		if dir < 0 {
 			msg = "Search: no more matches above"
@@ -100,6 +110,7 @@ func (h *Handler) filePreviewSearchNav(dir int) bool {
 		h.host.SetTransientMessage(msg, ui.MessageUrgencyWarn)
 		return true
 	}
+	h.searchEdgeDir = 0
 	h.patchFullscreenFilePreview(func(fp *ui.FilePreviewState) { fp.Search.Current = next })
 	h.scrollFilePreviewToSearchMatch(next)
 	return true

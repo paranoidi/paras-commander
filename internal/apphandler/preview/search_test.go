@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -148,20 +149,26 @@ func TestSearchNavKeysWhileEditing(t *testing.T) {
 	down, ctrlJ := key(tcell.KeyDown, tcell.ModNone), key(tcell.KeyCtrlJ, tcell.ModCtrl)
 	up, ctrlK := key(tcell.KeyUp, tcell.ModNone), key(tcell.KeyCtrlK, tcell.ModCtrl)
 	steps := []struct {
-		ev   *tcell.EventKey
-		want int
-		msgs []string
+		ev     *tcell.EventKey
+		want   int
+		msgs   []string
+		lifted bool // key released before this press
 	}{
-		{down, 1, nil},
-		{ctrlJ, 2, nil},
-		{down, 2, []string{below}},
-		{ctrlJ, 2, []string{below, below}},
-		{up, 1, []string{below, below}},
-		{ctrlK, 0, []string{below, below}},
-		{up, 0, []string{below, below, above}},
-		{ctrlK, 0, []string{below, below, above, above}},
+		{down, 1, nil, false},
+		{ctrlJ, 2, nil, false},
+		{down, 2, []string{below}, false},
+		{ctrlJ, 2, []string{below}, false}, // held: repeat inside the debounce window
+		{down, 2, []string{below, below}, true},
+		{up, 1, []string{below, below}, false},
+		{ctrlK, 0, []string{below, below}, false},
+		{up, 0, []string{below, below, above}, false},
+		{ctrlK, 0, []string{below, below, above}, false},
+		{ctrlK, 0, []string{below, below, above, above}, true},
 	}
 	for i, st := range steps {
+		if st.lifted {
+			h.searchEdgeAt = time.Time{}
+		}
 		if !h.handleFilePreviewSearchNavKey(st.ev) {
 			t.Fatalf("step %d: key not handled", i)
 		}
