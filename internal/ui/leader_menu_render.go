@@ -339,9 +339,10 @@ func leaderMenuMacroColumnNaturalWidths(buckets [leaderMenuMacroColumns][]Leader
 // an empty bucket takes no room) side by side in rect. Every column gets its natural width: with
 // direct-key hints when wantDirectKeys and they fit with the minimum gaps, otherwise without
 // (directKeys reports which). When even that is too wide, the widest columns are narrowed to the
-// same cap so the labels truncate. The spare width goes into equal gaps of at most
-// leaderMenuMaxColumnGap and the block is centered between the side margins, so a resize moves
-// the columns by at most a cell or two and never switches to another arrangement.
+// same cap so the labels truncate. The spare width spreads the columns from the left margin to the
+// right one in near-equal gaps; once the gaps reach leaderMenuMaxColumnGap the block is centered
+// instead. Every column moves monotonically with the width, a cell or two at most per column,
+// and the layout never switches to another arrangement.
 func leaderMenuGroupedLayout(rect geom.Rect, buckets [leaderMenuMacroColumns][]LeaderMenuItem, wantDirectKeys bool) (xs, widths [leaderMenuMacroColumns]int, directKeys bool) {
 	var used []int
 	for i, b := range buckets {
@@ -370,15 +371,28 @@ func leaderMenuGroupedLayout(rect geom.Rect, buckets [leaderMenuMacroColumns][]L
 	if room := avail - gaps*leaderMenuColumnGap; total(widths) > room {
 		widths = leaderMenuCapWidths(widths, used, room)
 	}
-	sum := total(widths)
-	gap := leaderMenuColumnGap
-	if gaps > 0 {
-		gap = min(max((avail-sum)/gaps, leaderMenuColumnGap), leaderMenuMaxColumnGap)
+	spare := max(avail-total(widths), 0)
+	x := rect.X + leaderMenuLeftMargin
+	gap, wide := leaderMenuColumnGap, 0 // the last `wide` gaps are one cell wider
+	switch {
+	case gaps == 0:
+		x += spare / 2
+	case spare >= gaps*leaderMenuMaxColumnGap:
+		// Gaps at the cap: center the block; it moves monotonically, half a cell per column.
+		gap = leaderMenuMaxColumnGap
+		x += (spare - gaps*gap) / 2
+	default:
+		// The first column stays on the left margin and the last ends on the right one; the
+		// leftover cells widen the rightmost gaps, so no column jitters back and forth on resize.
+		gap = max(spare/gaps, leaderMenuColumnGap)
+		wide = max(spare-gap*gaps, 0)
 	}
-	x := rect.X + leaderMenuLeftMargin + max((avail-sum-gap*gaps)/2, 0)
-	for _, c := range used {
+	for j, c := range used {
 		xs[c] = x
 		x += widths[c] + gap
+		if j >= gaps-wide {
+			x++
+		}
 	}
 	return xs, widths, directKeys
 }

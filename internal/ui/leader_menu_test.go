@@ -299,7 +299,7 @@ func TestLeaderMenuGroupedLayoutKeepsGapsAndMargins(t *testing.T) {
 		last := leaderMenuMacroColumns - 1
 		left, right := xs[0]-leaderMenuLeftMargin, width-leaderMenuRightMargin-(xs[last]+widths[last])
 		if left < 0 || right < 0 || left-right > 1 || right-left > 1 {
-			t.Fatalf("width %d: block not centered between the margins: left %d right %d", width, left, right)
+			t.Fatalf("width %d: block not spread or centered between the margins: left %d right %d", width, left, right)
 		}
 	}
 }
@@ -315,19 +315,21 @@ func leaderMenuSlotTestItems(cols int) []LeaderMenuItem {
 }
 
 // TestLeaderMenuGroupedLayoutMovesSmoothly pins that a one-column resize never moves a column by
-// more than a couple of cells: there is one arrangement at every width, not a fallback to jump to.
+// more than a couple of cells, and never back against the resize (no rounding jitter): there is one
+// arrangement at every width, not a fallback to jump to. The one width where the direct-key hints
+// switch on changes the column widths, so the columns re-flow there.
 func TestLeaderMenuGroupedLayoutMovesSmoothly(t *testing.T) {
 	for cols := 1; cols <= leaderMenuMacroColumns; cols++ {
 		buckets := leaderMenuSplitByColumn(leaderMenuSlotTestItems(cols))
-		prev, _, _ := leaderMenuGroupedLayout(geom.Rect{Width: 30, Height: 10}, buckets, true)
+		prev, _, prevDirect := leaderMenuGroupedLayout(geom.Rect{Width: 30, Height: 10}, buckets, true)
 		for width := 31; width <= 220; width++ {
-			xs, _, _ := leaderMenuGroupedLayout(geom.Rect{Width: width, Height: 10}, buckets, true)
+			xs, _, direct := leaderMenuGroupedLayout(geom.Rect{Width: width, Height: 10}, buckets, true)
 			for c := range cols {
-				if d := xs[c] - prev[c]; d < -2 || d > 2 {
+				if d := xs[c] - prev[c]; direct == prevDirect && (d < 0 || d > 2) {
 					t.Fatalf("%d columns, width %d: column %d moved %d cells (%d -> %d)", cols, width, c, d, prev[c], xs[c])
 				}
 			}
-			prev = xs
+			prev, prevDirect = xs, direct
 		}
 	}
 }
