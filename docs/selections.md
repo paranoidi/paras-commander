@@ -36,11 +36,11 @@ When selected paths lie outside the current directory, a Selected strip lists th
 | Key | Action |
 |---|---|
 | `C-s` | Focus the strip (shows it even when everything is local) |
-| `C-M-g` | Change to the common root of the selection |
+| `C-M-g` (`F7` in strip) | Change to the common root of the selection |
 | `Enter` (in strip) | Go to the directory containing the highlighted path |
 | `Insert` / `Delete` (in strip) | Unselect the row |
 | typing (in strip) | Fuzzy filter the strip |
-| `F2` (in strip) | Replace the selection with the parent directories |
+| `F2` / `C-p` (in strip) | Replace the selection with the parent directories |
 | `M-t` (in strip) | Toggle tree view (also `t` in the strip's `:` menu) |
 | `S-→` (in strip) | Open the entry under the cursor in the panel drawn on the right (bottom); when that is the inactive panel, the active panel and strip focus stay |
 | `S-←` (in strip) | Open the entry under the cursor in the panel drawn on the left (top); when that is the active panel this is the same as `Enter` |

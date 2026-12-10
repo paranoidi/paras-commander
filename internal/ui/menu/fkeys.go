@@ -261,9 +261,10 @@ func FunctionKeysFilePreviewView(toggleRawHint string, launchedAsFileViewer bool
 
 // FunctionKeysSelectedStripView returns hints for the footer while the selected strip has keyboard focus.
 // F3 View and F4 Edit use the same handlers as the file list, targeting the highlighted strip row.
-// F2 selects the unique parent directories of the whole selection (panel.select-parent-dirs), replacing its normal
-// global meaning (open the user-command menu) only in this context. The find-duplicates strip
-// (dedup) has F3 only: marked files are not a selection to widen nor edited in place.
+// F2 selects the unique parent directories of the whole selection (panel.select-parent-dirs) and F7
+// goes to the selection's common root (panel.open-selected-root): [selected] binds them there in
+// place of the user menu and Mkdir. The
+// find-duplicates strip (dedup) has F3 only: marked files are not a selection to widen nor edited in place.
 // The tree toggle names the mode it switches to: "Tree" from the flat list, "Flat" while tree is set.
 func FunctionKeysSelectedStripView(clearSelectionLabel, treeLabel string, tree, dedup bool) []FunctionKey {
 	out := []FunctionKey{{Key: tcell.KeyF1, KeyLabel: "F1", Hint: "Help", ActionID: keymap.ActionAppShowHelp}}
@@ -272,7 +273,10 @@ func FunctionKeysSelectedStripView(clearSelectionLabel, treeLabel string, tree, 
 	}
 	out = append(out, FunctionKey{Key: tcell.KeyF3, KeyLabel: "F3", Hint: "View", ActionID: keymap.ActionFileView})
 	if !dedup {
-		out = append(out, FunctionKey{Key: tcell.KeyF4, KeyLabel: "F4", Hint: "Edit", ActionID: keymap.ActionFileEdit})
+		out = append(out,
+			FunctionKey{Key: tcell.KeyF4, KeyLabel: "F4", Hint: "Edit", ActionID: keymap.ActionFileEdit},
+			FunctionKey{Key: tcell.KeyF7, KeyLabel: "F7", Hint: "Go to root", ActionID: keymap.ActionPanelOpenSelectedRoot},
+		)
 	}
 	if clearSelectionLabel != "" {
 		out = append(out, FunctionKey{KeyLabel: clearSelectionLabel, Hint: "Unselect all", ActionID: keymap.ActionPanelClearSelection})

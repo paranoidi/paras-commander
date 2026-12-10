@@ -628,3 +628,46 @@ func TestSelectedStripShiftArrowsOpenInPanels(t *testing.T) {
 		t.Fatalf("S-left: active panel at %s on %q, want %s on beta", left.Path, cursorName(left), root)
 	}
 }
+
+// TestSelectedStripFooterKeys pins the [selected] F-keys of the focused Selected strip: F7 runs
+// panel.open-selected-root (in place of file.mkdir) and F2 / C-p panel.select-parent-dirs (in place
+// of the user menu and duplicate). The footer reads "F7 Go to root" / "F2 Parent dirs", or the
+// global C-M-g and the strip's C-p with prefer_function_keys off.
+func TestSelectedStripFooterKeys(t *testing.T) {
+	app, left := setupSelectedStripFocusTest(t)
+	root := filepath.Dir(left.Path.String())
+	for _, tc := range []struct {
+		ev   *tcell.EventKey
+		want string
+	}{
+		{tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone), keymap.ActionPanelOpenSelectedRoot},
+		{tcell.NewEventKey(tcell.KeyF2, "", tcell.ModNone), keymap.ActionPanelSelectParentDirs},
+		{tcell.NewEventKey(tcell.KeyCtrlP, "", tcell.ModCtrl), keymap.ActionPanelSelectParentDirs},
+	} {
+		if got := app.actionFromKeyEvent(tc.ev); got != tc.want {
+			t.Fatalf("%s in the strip = %q, want %q", tc.ev.Name(), got, tc.want)
+		}
+	}
+	labels := func() map[string]string {
+		out := map[string]string{}
+		for _, fk := range app.preferAltFooterKeys(app.activeFooterKeys()) {
+			out[fk.Hint] = fk.KeyLabel
+		}
+		return out
+	}
+	if got := labels(); got["Go to root"] != "F7" || got["Parent dirs"] != "F2" {
+		t.Fatalf("footer keys = %v, want F7 Go to root and F2 Parent dirs", got)
+	}
+	keymap.SetPreferFunctionKeys(false)
+	t.Cleanup(func() { keymap.SetPreferFunctionKeys(true) })
+	if got := labels(); got["Go to root"] != "C-M-g" || got["Parent dirs"] != "C-p" {
+		t.Fatalf("footer keys with prefer_function_keys off = %v, want C-M-g Go to root and C-p Parent dirs", got)
+	}
+	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone)); quit {
+		t.Fatal("unexpected quit")
+	}
+	applyNextInterruptEvent(t, app, app.screen)
+	if got := left.Path.String(); got != root {
+		t.Fatalf("panel path = %q, want common root %q", got, root)
+	}
+}

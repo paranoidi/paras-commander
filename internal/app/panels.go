@@ -835,11 +835,6 @@ func (a *App) tryDispatchSelectedStrip(actionID string) bool {
 		}
 		p.RestoreStripCursor()
 		p.EnsureSelectedStripCursorVisible(vr)
-	case keymap.ActionAppUserMenu:
-		// F2 opens the user-command menu everywhere else; the Selected strip has no
-		// room for its own dedicated chord, so while it's focused F2 selects the unique
-		// parent directories of the whole selection instead (see selectParentDirs).
-		a.selectParentDirs()
 	case keymap.ActionPanelToggleSync:
 		return false
 	case keymap.ActionAppLeaderMenu, keymap.ActionPanelSelectParentDirs, keymap.ActionPanelOpenSelectedRoot,

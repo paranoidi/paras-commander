@@ -626,8 +626,8 @@ func TestFunctionKeysFilePreviewViewHidesRawWhenNotEligible(t *testing.T) {
 func TestFunctionKeysSelectedStripView(t *testing.T) {
 	t.Parallel()
 	keys := FunctionKeysSelectedStripView("C-u", "M-t", false, false)
-	if len(keys) != 7 {
-		t.Fatalf("len = %d, want F1 + F2 + F3 + F4 + clear + tree + F10", len(keys))
+	if len(keys) != 8 {
+		t.Fatalf("len = %d, want F1 + F2 + F3 + F4 + F7 + clear + tree + F10", len(keys))
 	}
 	if keys[0].KeyLabel != "F1" || keys[0].Hint != "Help" {
 		t.Fatalf("F1 = %+v", keys[0])
@@ -641,14 +641,17 @@ func TestFunctionKeysSelectedStripView(t *testing.T) {
 	if keys[3].KeyLabel != "F4" || keys[3].Hint != "Edit" {
 		t.Fatalf("F4 = %+v", keys[3])
 	}
-	if keys[4].KeyLabel != "C-u" || keys[4].Hint != "Unselect all" {
-		t.Fatalf("clear selection = %+v", keys[4])
+	if keys[4].KeyLabel != "F7" || keys[4].Hint != "Go to root" || keys[4].ActionID != keymap.ActionPanelOpenSelectedRoot {
+		t.Fatalf("F7 = %+v", keys[4])
 	}
-	if keys[5].KeyLabel != "M-t" || keys[5].Hint != "Tree" {
-		t.Fatalf("tree toggle = %+v", keys[5])
+	if keys[5].KeyLabel != "C-u" || keys[5].Hint != "Unselect all" {
+		t.Fatalf("clear selection = %+v", keys[5])
 	}
-	if keys[6].KeyLabel != "F10" || keys[6].Hint != "Quit" {
-		t.Fatalf("F10 = %+v", keys[6])
+	if keys[6].KeyLabel != "M-t" || keys[6].Hint != "Tree" {
+		t.Fatalf("tree toggle = %+v", keys[6])
+	}
+	if keys[7].KeyLabel != "F10" || keys[7].Hint != "Quit" {
+		t.Fatalf("F10 = %+v", keys[7])
 	}
 	for _, fk := range keys {
 		if fk.Key == tcell.KeyEsc || fk.Key == tcell.KeyF9 {
@@ -656,15 +659,15 @@ func TestFunctionKeysSelectedStripView(t *testing.T) {
 		}
 	}
 	empty := FunctionKeysSelectedStripView("", "", false, false)
-	if len(empty) != 5 {
-		t.Fatalf("empty clear label len = %d, want F1 + F2 + F3 + F4 + F10", len(empty))
+	if len(empty) != 6 {
+		t.Fatalf("empty clear label len = %d, want F1 + F2 + F3 + F4 + F7 + F10", len(empty))
 	}
 	dedup := FunctionKeysSelectedStripView("C-u", "M-t", false, true)
 	if len(dedup) != 5 || dedup[0].KeyLabel != "F1" || dedup[1].KeyLabel != "F3" || dedup[2].Hint != "Unselect all" || dedup[3].Hint != "Tree" || dedup[4].KeyLabel != "F10" {
 		t.Fatalf("dedup strip footer = %+v, want F1 + F3 + clear + tree + F10", dedup)
 	}
-	if tree := FunctionKeysSelectedStripView("C-u", "M-t", true, false); tree[5].Hint != "Flat" {
-		t.Fatalf("tree-mode toggle = %+v, want hint Flat", tree[5])
+	if tree := FunctionKeysSelectedStripView("C-u", "M-t", true, false); tree[6].Hint != "Flat" {
+		t.Fatalf("tree-mode toggle = %+v, want hint Flat", tree[6])
 	}
 }
 
