@@ -27,6 +27,31 @@ func (a *App) viewOverlayKeys() *keymap.Map {
 	return a.keys.OverlayFor(helpkeys.ViewMask(a.model.ViewMode))
 }
 
+// contextOverlayKeys is the overlay that resolves keys before [main] in the current context: the
+// Find dialog's, the focused Selected strip's, or the view's.
+func (a *App) contextOverlayKeys() *keymap.Map {
+	switch {
+	case a.model.FindDialog.Open:
+		return a.keys.FindDialog
+	case a.stripHasFocus():
+		return a.keys.SelectedStrip
+	}
+	return a.viewOverlayKeys()
+}
+
+// contextKeyLabel is the key hint of actionID in the current context (contextOverlayKeys, then
+// [main]). With prefer_function_keys off, an overlay that binds only an F-key gives way to the
+// global binding when that one is another key (the strip's F7 Go to root shows C-M-g).
+func (a *App) contextKeyLabel(actionID string) string {
+	lbl := keymap.MenuBindingLabelPreferOverlay(a.keys.Global, a.contextOverlayKeys(), actionID)
+	if !keymap.PreferFunctionKeys() && keymap.IsFunctionKey(lbl) {
+		if g := a.keys.Global.MenuBindingLabel(actionID); g != "" && !keymap.IsFunctionKey(g) {
+			return g
+		}
+	}
+	return lbl
+}
+
 // stripHasFocus reports whether a Selected strip (the file panel's or the find-duplicates one) has keyboard focus.
 func (a *App) stripHasFocus() bool {
 	return (a.model.ViewMode == ui.ViewBrowser && a.model.ActiveSubFocus == ui.SubFocusSelectedStrip) ||

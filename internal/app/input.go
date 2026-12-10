@@ -303,19 +303,7 @@ func (a *App) preferAltFooterKeys(keys []menu.FunctionKey) []menu.FunctionKey {
 	if keymap.PreferFunctionKeys() {
 		return keys
 	}
-	overlay := a.viewOverlayKeys()
-	if a.stripHasFocus() {
-		overlay = a.keys.SelectedStrip
-	}
-	label := func(id string) string {
-		lbl := keymap.MenuBindingLabelPreferOverlay(a.keys.Global, overlay, id)
-		if keymap.IsFunctionKey(lbl) { // the overlay binds only the F-key: the global binding is the other key
-			if g := a.keys.Global.MenuBindingLabel(id); g != "" && !keymap.IsFunctionKey(g) {
-				return g
-			}
-		}
-		return lbl
-	}
+	label := a.contextKeyLabel
 	out := make([]menu.FunctionKey, 0, len(keys)+2)
 	for _, fk := range keys {
 		id := cmp.Or(fk.ActionID, fk.AltActionID)

@@ -19,7 +19,8 @@ const (
 	leaderMenuItemColumns  = 3
 	leaderMenuLeftMargin   = 5
 	leaderMenuMarginRows   = 1 // empty surface row above and below content
-	leaderMenuColumnGap    = 2 // blank columns between packed macro columns
+	leaderMenuColumnGap    = 2 // minimum blank columns between macro columns
+	leaderMenuMaxColumnGap = 8 // spare width beyond this per gap centers the block instead
 	leaderMenuRightMargin  = 5 // blank columns after the rightmost column's longest item
 )
 
@@ -263,54 +264,10 @@ func LeaderMenuIndexForKey(items []LeaderMenuItem, r rune) (int, bool) {
 
 // LeaderMenuShowDirectKeys reports whether direct keybind suffixes may be drawn.
 // Suffixes are dropped when the terminal is too short to show every action, or too
-// narrow for every visible label and its direct-key hint to fit in a column.
+// narrow for every visible label and its direct-key hint (grouped: the columns with
+// their hints and the minimum gaps; flat: each label in its column).
 func LeaderMenuShowDirectKeys(layout geom.Layout, items []LeaderMenuItem) bool {
-	if LeaderMenuHiddenActionCount(layout, items) > 0 {
-		return false
-	}
-	return leaderMenuDirectKeysFitColumns(layout, items)
-}
-
-func leaderMenuColumnWidth(layout geom.Layout, grouped bool) int {
-	contentWidth := layout.Width - leaderMenuLeftMargin
-	cols := leaderMenuItemColumns
-	if grouped {
-		cols = leaderMenuMacroColumns
-	}
-	colWidth := contentWidth / cols
-	if colWidth < 4 {
-		colWidth = 4
-	}
-	return colWidth
-}
-
-func leaderMenuCellPrefixWidth(key rune) int {
-	width := 0
-	if key != 0 {
-		width++
-	}
-	return width + 3 // space, arrow, space
-}
-
-// leaderMenuCellWidth is the width a single item's key+arrow+label(+direct-key
-// suffix) needs to render without truncation.
-func leaderMenuCellWidth(key rune, label, directKey string) int {
-	w := leaderMenuCellPrefixWidth(key) + utf8.RuneCountInString(strings.TrimSpace(label))
-	if directKey != "" {
-		w += utf8.RuneCountInString(" " + directKey)
-	}
-	return w
-}
-
-func leaderMenuDirectKeyFitsColumn(colWidth int, key rune, label, directKey string) bool {
-	if directKey == "" {
-		return true
-	}
-	return leaderMenuCellWidth(key, label, directKey) <= colWidth
-}
-
-func leaderMenuDirectKeysFitColumns(layout geom.Layout, items []LeaderMenuItem) bool {
-	if layout.Width <= leaderMenuLeftMargin {
+	if LeaderMenuHiddenActionCount(layout, items) > 0 || layout.Width <= leaderMenuLeftMargin {
 		return false
 	}
 	visible := LeaderMenuVisibleItems(layout, items)
@@ -319,30 +276,35 @@ func leaderMenuDirectKeysFitColumns(layout geom.Layout, items []LeaderMenuItem) 
 	}
 	if leaderMenuIsGrouped(visible) {
 		rect := LeaderMenuRect(layout, leaderMenuContentRows(visible))
-		buckets := leaderMenuSplitByColumn(visible)
-		natural := leaderMenuMacroColumnNaturalWidths(buckets, true)
-		if _, _, fits := leaderMenuMacroColumnLayout(rect, buckets, true); fits {
-			return true
-		}
-		colWidth := leaderMenuColumnWidth(layout, true)
-		for _, w := range natural {
-			if w > colWidth {
-				return false
-			}
-		}
-		return true
+		_, _, direct := leaderMenuGroupedLayout(rect, leaderMenuSplitByColumn(visible), true)
+		return direct
 	}
-	colWidth := leaderMenuColumnWidth(layout, false)
-	keys := leaderMenuKeys(visible)
-	for i, it := range visible {
-		if it.GroupTitle != "" || it.DirectKey == "" {
-			continue
-		}
-		if !leaderMenuDirectKeyFitsColumn(colWidth, keys[i], it.Label, it.DirectKey) {
+	colWidth := leaderMenuFlatColumnWidth(layout.Width)
+	for _, it := range visible {
+		if it.GroupTitle == "" && it.DirectKey != "" && leaderMenuCellWidth(it.Label, it.DirectKey) > colWidth {
 			return false
 		}
 	}
 	return true
+}
+
+// leaderMenuFlatColumnWidth is the column width of a flat (ungrouped) menu.
+func leaderMenuFlatColumnWidth(width int) int {
+	return max((width-leaderMenuLeftMargin)/leaderMenuItemColumns, 4)
+}
+
+// leaderMenuCellPrefix is the key, space, arrow and space before a label. The key cell is counted
+// even for an item without a configured Key: leaderMenuKeys gives it an auto mnemonic.
+const leaderMenuCellPrefix = 4
+
+// leaderMenuCellWidth is the width a single item's key+arrow+label(+direct-key
+// suffix) needs to render without truncation.
+func leaderMenuCellWidth(label, directKey string) int {
+	w := leaderMenuCellPrefix + utf8.RuneCountInString(strings.TrimSpace(label))
+	if directKey != "" {
+		w += utf8.RuneCountInString(" " + directKey)
+	}
+	return w
 }
 
 // leaderMenuMacroColumnNaturalWidth is the width a macro column's bucket needs
@@ -358,7 +320,7 @@ func leaderMenuMacroColumnNaturalWidth(bucket []LeaderMenuItem, showDirectKeys b
 		if showDirectKeys {
 			directKey = it.DirectKey
 		}
-		width = max(width, leaderMenuCellWidth(it.Key, it.Label, directKey))
+		width = max(width, leaderMenuCellWidth(it.Label, directKey))
 	}
 	return max(width, 4)
 }
@@ -373,96 +335,74 @@ func leaderMenuMacroColumnNaturalWidths(buckets [leaderMenuMacroColumns][]Leader
 	return natural
 }
 
-// leaderMenuMacroColumnGap returns the gap to place between every pair of adjacent
-// macro columns so columns 1..N-2 sit evenly spaced between column 0 (left-anchored)
-// and the last column (right-anchored), and whether that gap is wide enough to use.
-func leaderMenuMacroColumnGap(rect geom.Rect, natural [leaderMenuMacroColumns]int) (gap int, ok bool) {
-	if rect.Width <= leaderMenuLeftMargin {
-		return 0, false
-	}
-	leftEdge := rect.X + leaderMenuLeftMargin
-	rightEdge := rect.X + rect.Width - leaderMenuRightMargin
-	sum := 0
-	for _, w := range natural {
-		sum += w
-	}
-	numGaps := leaderMenuMacroColumns - 1
-	gap = (rightEdge - leftEdge - sum) / numGaps
-	return gap, gap >= leaderMenuColumnGap
-}
-
-// leaderMenuMacroColumnLayout computes the 4 macro-column x-offsets and widths. With all
-// columns in use: column 0 left-anchored, the last column right-anchored (with
-// leaderMenuRightMargin blank columns after it), and the columns in between evenly spaced
-// across the gap. With fewer non-empty columns: the content width is split into
-// leaderMenuMacroColumns equal slots and the used columns sit on consecutive slots,
-// centered (2 columns take the two middle slots). Either falls back to uniform division
-// when it doesn't fit. fits reports which layout was used.
-func leaderMenuMacroColumnLayout(rect geom.Rect, buckets [leaderMenuMacroColumns][]LeaderMenuItem, showDirectKeys bool) (xs [leaderMenuMacroColumns]int, widths [leaderMenuMacroColumns]int, fits bool) {
-	natural := leaderMenuMacroColumnNaturalWidths(buckets, showDirectKeys)
-	widths = natural
-	xBase := rect.X + leaderMenuLeftMargin
-	last := leaderMenuMacroColumns - 1
-
+// leaderMenuGroupedLayout places the used macro columns (the non-empty buckets, in column order;
+// an empty bucket takes no room) side by side in rect. Every column gets its natural width: with
+// direct-key hints when wantDirectKeys and they fit with the minimum gaps, otherwise without
+// (directKeys reports which). When even that is too wide, the widest columns are narrowed to the
+// same cap so the labels truncate. The spare width goes into equal gaps of at most
+// leaderMenuMaxColumnGap and the block is centered between the side margins, so a resize moves
+// the columns by at most a cell or two and never switches to another arrangement.
+func leaderMenuGroupedLayout(rect geom.Rect, buckets [leaderMenuMacroColumns][]LeaderMenuItem, wantDirectKeys bool) (xs, widths [leaderMenuMacroColumns]int, directKeys bool) {
 	var used []int
 	for i, b := range buckets {
 		if len(b) > 0 {
 			used = append(used, i)
 		}
 	}
-	if len(used) > 0 && len(used) < leaderMenuMacroColumns {
-		return leaderMenuSlotLayout(rect, used, natural)
+	if len(used) == 0 {
+		return xs, widths, false
 	}
-
-	gap, fits := leaderMenuMacroColumnGap(rect, natural)
-	if fits {
-		xs[0] = xBase
-		x := xBase + natural[0]
-		for i := 1; i < last; i++ {
-			x += gap
-			xs[i] = x
-			x += natural[i]
+	avail := max(rect.Width-leaderMenuLeftMargin-leaderMenuRightMargin, 0)
+	gaps := len(used) - 1
+	total := func(w [leaderMenuMacroColumns]int) int {
+		sum := 0
+		for _, c := range used {
+			sum += w[c]
 		}
-		xs[last] = rect.X + rect.Width - leaderMenuRightMargin - natural[last]
-		return xs, widths, true
+		return sum
 	}
-
-	// Fallback: today's uniform division across the full width.
-	contentWidth := rect.Width - leaderMenuLeftMargin
-	colWidth := max(contentWidth/leaderMenuMacroColumns, 4)
-	for i := range xs {
-		xs[i] = xBase + i*colWidth
-		widths[i] = colWidth
+	directKeys = wantDirectKeys
+	widths = leaderMenuMacroColumnNaturalWidths(buckets, directKeys)
+	if directKeys && total(widths)+gaps*leaderMenuColumnGap > avail {
+		directKeys = false
+		widths = leaderMenuMacroColumnNaturalWidths(buckets, false)
 	}
-	return xs, widths, false
+	if room := avail - gaps*leaderMenuColumnGap; total(widths) > room {
+		widths = leaderMenuCapWidths(widths, used, room)
+	}
+	sum := total(widths)
+	gap := leaderMenuColumnGap
+	if gaps > 0 {
+		gap = min(max((avail-sum)/gaps, leaderMenuColumnGap), leaderMenuMaxColumnGap)
+	}
+	x := rect.X + leaderMenuLeftMargin + max((avail-sum-gap*gaps)/2, 0)
+	for _, c := range used {
+		xs[c] = x
+		x += widths[c] + gap
+	}
+	return xs, widths, directKeys
 }
 
-// leaderMenuSlotLayout places the used macro columns (fewer than leaderMenuMacroColumns) on
-// consecutive equal-width slots centered in the content width; see leaderMenuMacroColumnLayout.
-func leaderMenuSlotLayout(rect geom.Rect, used []int, natural [leaderMenuMacroColumns]int) (xs [leaderMenuMacroColumns]int, widths [leaderMenuMacroColumns]int, fits bool) {
-	widths = natural
-	leftEdge := rect.X + leaderMenuLeftMargin
-	rightEdge := rect.X + rect.Width - leaderMenuRightMargin
-	pitch := (rightEdge - leftEdge) / leaderMenuMacroColumns
-	start := leftEdge + (rightEdge-leftEdge-len(used)*pitch)/2
-	fits = pitch > 0
-	for j, col := range used {
-		xs[col] = start + j*pitch
-		if j < len(used)-1 {
-			fits = fits && natural[col]+leaderMenuColumnGap <= pitch
-		} else {
-			fits = fits && xs[col]+natural[col] <= rightEdge
+// leaderMenuCapWidths narrows the used columns to the largest common cap (at least 4) whose sum
+// fits room, leaving columns already narrower than the cap alone.
+func leaderMenuCapWidths(widths [leaderMenuMacroColumns]int, used []int, room int) [leaderMenuMacroColumns]int {
+	capW := 0
+	for _, c := range used {
+		capW = max(capW, widths[c])
+	}
+	for ; capW > 4; capW-- {
+		sum := 0
+		for _, c := range used {
+			sum += min(widths[c], capW)
+		}
+		if sum <= room {
+			break
 		}
 	}
-	if fits {
-		return xs, widths, true
+	for _, c := range used {
+		widths[c] = min(widths[c], capW)
 	}
-	colWidth := max((rect.Width-leaderMenuLeftMargin)/len(used), 4)
-	for j, col := range used {
-		xs[col] = leftEdge + j*colWidth
-		widths[col] = colWidth
-	}
-	return xs, widths, false
+	return widths
 }
 
 // leaderMenuPlacement resolves the drawn strip: its rect and the items that fit in it. ok is false
@@ -510,7 +450,7 @@ func leaderMenuCells(rect geom.Rect, items []LeaderMenuItem, showDirectKeys bool
 	yBase := rect.Y + leaderMenuMarginRows
 	action := 0
 	if leaderMenuIsGrouped(items) {
-		xs, widths, _ := leaderMenuMacroColumnLayout(rect, leaderMenuSplitByColumn(items), showDirectKeys)
+		xs, widths, _ := leaderMenuGroupedLayout(rect, leaderMenuSplitByColumn(items), showDirectKeys)
 		colY := [leaderMenuMacroColumns]int{}
 		for i := range colY {
 			colY[i] = yBase
@@ -532,7 +472,7 @@ func leaderMenuCells(rect geom.Rect, items []LeaderMenuItem, showDirectKeys bool
 		}
 		return cells
 	}
-	colWidth := max((rect.Width-leaderMenuLeftMargin)/leaderMenuItemColumns, 4)
+	colWidth := leaderMenuFlatColumnWidth(rect.Width)
 	xBase := rect.X + leaderMenuLeftMargin
 	y := yBase
 	col := 0

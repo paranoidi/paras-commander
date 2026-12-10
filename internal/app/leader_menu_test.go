@@ -838,3 +838,34 @@ func TestBuiltinLeaderMenuBottomLinksCarryScreenIcon(t *testing.T) {
 		t.Fatal("expected bottom-row items")
 	}
 }
+
+// TestSelectedStripLeaderMenuShowsStripChords pins that the Selected strip's leader menu reads
+// [selected] for its chord hints, so the strip-only bindings show (F2 Parent dirs, M-t tree view,
+// F7 Go to root), and that with prefer_function_keys off Go to root falls back to the global C-M-g.
+func TestSelectedStripLeaderMenuShowsStripChords(t *testing.T) {
+	app, _ := setupSelectedStripFocusTest(t)
+	app.config.UI.LeaderMenuShowDirectKeys = true
+	keys := func() map[string]string {
+		app.dispatch(keymap.ActionAppLeaderMenu)
+		defer app.closeLeaderMenu()
+		out := map[string]string{}
+		for _, it := range app.model.LeaderMenu.Items {
+			out[it.Label] = it.DirectKey
+		}
+		return out
+	}
+	got := keys()
+	for label, want := range map[string]string{"Select parent dirs": "F2", "Toggle tree view": "M-t", "Go to selected common root": "F7"} {
+		if got[label] != want {
+			t.Errorf("%s direct key = %q, want %q", label, got[label], want)
+		}
+	}
+	keymap.SetPreferFunctionKeys(false)
+	t.Cleanup(func() { keymap.SetPreferFunctionKeys(true) })
+	got = keys()
+	for label, want := range map[string]string{"Select parent dirs": "C-p", "Go to selected common root": "C-M-g"} {
+		if got[label] != want {
+			t.Errorf("prefer_function_keys off: %s direct key = %q, want %q", label, got[label], want)
+		}
+	}
+}

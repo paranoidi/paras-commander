@@ -129,7 +129,7 @@ func leaderMenuMacroX(layout geom.Layout, items []LeaderMenuItem, macroCol int) 
 	rect := LeaderMenuRect(layout, leaderMenuContentRows(visible))
 	buckets := leaderMenuSplitByColumn(visible)
 	showDirectKeys := LeaderMenuShowDirectKeys(layout, items)
-	xs, _, _ := leaderMenuMacroColumnLayout(rect, buckets, showDirectKeys)
+	xs, _, _ := leaderMenuGroupedLayout(rect, buckets, showDirectKeys)
 	return xs[macroCol]
 }
 
@@ -277,7 +277,7 @@ func TestDrawLeaderMenuRendersDirectKeySuffix(t *testing.T) {
 	}
 }
 
-func TestLeaderMenuMacroColumnLayoutRightMargin(t *testing.T) {
+func TestLeaderMenuGroupedLayoutKeepsGapsAndMargins(t *testing.T) {
 	items := []LeaderMenuItem{
 		{GroupTitle: "File", GroupColumn: 0},
 		{Key: 'c', Label: "Copy", GroupColumn: 0},
@@ -288,22 +288,95 @@ func TestLeaderMenuMacroColumnLayoutRightMargin(t *testing.T) {
 		{GroupTitle: "App", GroupColumn: 3},
 		{Key: 'q', Label: "Quit", GroupColumn: 3},
 	}
-	rect := geom.Rect{X: 0, Y: 0, Width: 120, Height: 10}
-	buckets := leaderMenuSplitByColumn(items)
-	xs, widths, fits := leaderMenuMacroColumnLayout(rect, buckets, false)
-	if !fits {
-		t.Fatal("expected packed layout to fit at width 120")
-	}
-	for i := range leaderMenuMacroColumns - 1 {
-		end := xs[i] + widths[i]
-		if xs[i+1] < end+leaderMenuColumnGap {
-			t.Fatalf("column %d overlaps column %d: end=%d next=%d", i, i+1, end, xs[i+1])
+	for width := 40; width <= 220; width++ {
+		rect := geom.Rect{Width: width, Height: 10}
+		xs, widths, _ := leaderMenuGroupedLayout(rect, leaderMenuSplitByColumn(items), false)
+		for i := range leaderMenuMacroColumns - 1 {
+			if gap := xs[i+1] - (xs[i] + widths[i]); gap < leaderMenuColumnGap || gap > leaderMenuMaxColumnGap {
+				t.Fatalf("width %d: gap %d..%d = %d", width, i, i+1, gap)
+			}
+		}
+		last := leaderMenuMacroColumns - 1
+		left, right := xs[0]-leaderMenuLeftMargin, width-leaderMenuRightMargin-(xs[last]+widths[last])
+		if left < 0 || right < 0 || left-right > 1 || right-left > 1 {
+			t.Fatalf("width %d: block not centered between the margins: left %d right %d", width, left, right)
 		}
 	}
-	last := leaderMenuMacroColumns - 1
-	got := rect.X + rect.Width - (xs[last] + widths[last])
-	if got != leaderMenuRightMargin {
-		t.Fatalf("right margin = %d, want %d", got, leaderMenuRightMargin)
+}
+
+func leaderMenuSlotTestItems(cols int) []LeaderMenuItem {
+	var items []LeaderMenuItem
+	for c := range cols {
+		items = append(items,
+			LeaderMenuItem{GroupTitle: "Group", GroupColumn: c},
+			LeaderMenuItem{Key: rune('a' + c), Label: "Item", GroupColumn: c, DirectKey: "C-M-x"})
+	}
+	return items
+}
+
+// TestLeaderMenuGroupedLayoutMovesSmoothly pins that a one-column resize never moves a column by
+// more than a couple of cells: there is one arrangement at every width, not a fallback to jump to.
+func TestLeaderMenuGroupedLayoutMovesSmoothly(t *testing.T) {
+	for cols := 1; cols <= leaderMenuMacroColumns; cols++ {
+		buckets := leaderMenuSplitByColumn(leaderMenuSlotTestItems(cols))
+		prev, _, _ := leaderMenuGroupedLayout(geom.Rect{Width: 30, Height: 10}, buckets, true)
+		for width := 31; width <= 220; width++ {
+			xs, _, _ := leaderMenuGroupedLayout(geom.Rect{Width: width, Height: 10}, buckets, true)
+			for c := range cols {
+				if d := xs[c] - prev[c]; d < -2 || d > 2 {
+					t.Fatalf("%d columns, width %d: column %d moved %d cells (%d -> %d)", cols, width, c, d, prev[c], xs[c])
+				}
+			}
+			prev = xs
+		}
+	}
+}
+
+// TestLeaderMenuGroupedLayoutUsesOnlyUsedColumns pins that empty macro columns take no room:
+// three long columns with direct keys fit where four equal slots would not.
+func TestLeaderMenuGroupedLayoutUsesOnlyUsedColumns(t *testing.T) {
+	items := []LeaderMenuItem{
+		{GroupTitle: "Selected", GroupColumn: 0},
+		{Key: 'g', Label: "Go to selected common root", GroupColumn: 0, DirectKey: "C-M-g"},
+		{GroupTitle: "File", GroupColumn: 1},
+		{Key: 'R', Label: "Run for each", GroupColumn: 1, DirectKey: "C-M-r"},
+		{GroupTitle: "App", GroupColumn: 2},
+		{Key: 'q', Label: "Quit", GroupColumn: 2, DirectKey: "F10"},
+	}
+	layout := geom.Layout{Width: 100, Height: 30, Footer: geom.Rect{Y: 29, Height: 1}}
+	if !LeaderMenuShowDirectKeys(layout, items) {
+		t.Fatal("direct keys dropped at width 100, where all three columns fit with them")
+	}
+	rect := LeaderMenuRect(layout, leaderMenuContentRows(items))
+	xs, widths, direct := leaderMenuGroupedLayout(rect, leaderMenuSplitByColumn(items), true)
+	if !direct || widths[0] != leaderMenuCellWidth("Go to selected common root", "C-M-g") {
+		t.Fatalf("direct %v widths %v, want natural widths with direct keys", direct, widths[:3])
+	}
+	if xs[1] < xs[0]+widths[0]+leaderMenuColumnGap || xs[2] < xs[1]+widths[1]+leaderMenuColumnGap {
+		t.Fatalf("columns overlap: xs %v widths %v", xs[:3], widths[:3])
+	}
+}
+
+// TestLeaderMenuGroupedLayoutNarrowDropsKeysThenTruncates pins the fallbacks: direct keys go first,
+// then the widest columns are capped, and the columns never overlap.
+func TestLeaderMenuGroupedLayoutNarrowDropsKeysThenTruncates(t *testing.T) {
+	items := []LeaderMenuItem{
+		{GroupTitle: "Group", GroupColumn: 0},
+		{Key: 'a', Label: "A rather long item label", GroupColumn: 0, DirectKey: "C-M-a"},
+		{GroupTitle: "Other", GroupColumn: 1},
+		{Key: 'b', Label: "Short", GroupColumn: 1, DirectKey: "C-M-b"},
+	}
+	buckets := leaderMenuSplitByColumn(items)
+	natural := leaderMenuCellWidth("A rather long item label", "")
+	if _, w, direct := leaderMenuGroupedLayout(geom.Rect{Width: 50, Height: 10}, buckets, true); direct || w[0] != natural {
+		t.Fatalf("width 50: direct %v width %d, want keys dropped and natural width %d", direct, w[0], natural)
+	}
+	xs, w, _ := leaderMenuGroupedLayout(geom.Rect{Width: 36, Height: 10}, buckets, true)
+	if w[0] >= natural || w[1] != leaderMenuCellWidth("Short", "") {
+		t.Fatalf("width 36: widths %v, want the long column capped and the short one natural", w[:2])
+	}
+	if xs[0]+w[0]+leaderMenuColumnGap > xs[1] || xs[1]+w[1] > 36-leaderMenuRightMargin {
+		t.Fatalf("width 36: xs %v widths %v overlap or overflow", xs[:2], w[:2])
 	}
 }
 
@@ -321,64 +394,6 @@ func TestDrawLeaderMenuRendersQuestionMarkHelp(t *testing.T) {
 	mainc, _, _ := screen.Get(x, 47)
 	if mainc != "?" {
 		t.Fatalf("help key = %q, want ?", mainc)
-	}
-}
-
-func leaderMenuSlotTestItems(cols int) []LeaderMenuItem {
-	var items []LeaderMenuItem
-	for c := range cols {
-		items = append(items,
-			LeaderMenuItem{GroupTitle: "Group", GroupColumn: c},
-			LeaderMenuItem{Key: rune('a' + c), Label: "Item", GroupColumn: c})
-	}
-	return items
-}
-
-func TestLeaderMenuMacroColumnLayoutTwoColumnsTakeCenterSlots(t *testing.T) {
-	rect := geom.Rect{X: 0, Y: 0, Width: 120, Height: 10}
-	xs, _, fits := leaderMenuMacroColumnLayout(rect, leaderMenuSplitByColumn(leaderMenuSlotTestItems(2)), false)
-	if !fits {
-		t.Fatal("expected slot layout to fit at width 120")
-	}
-	leftEdge := rect.X + leaderMenuLeftMargin
-	pitch := (rect.Width - leaderMenuLeftMargin - leaderMenuRightMargin) / leaderMenuMacroColumns
-	// Center slots, give or take the rounding remainder of the slot pitch.
-	if d := xs[0] - (leftEdge + pitch); d < 0 || d > 1 || xs[1]-xs[0] != pitch {
-		t.Fatalf("xs = %v, want ~%d and +%d", xs[:2], leftEdge+pitch, pitch)
-	}
-}
-
-func TestLeaderMenuMacroColumnLayoutThreeColumnsCentered(t *testing.T) {
-	rect := geom.Rect{X: 0, Y: 0, Width: 125, Height: 10}
-	xs, _, fits := leaderMenuMacroColumnLayout(rect, leaderMenuSplitByColumn(leaderMenuSlotTestItems(3)), false)
-	if !fits {
-		t.Fatal("expected slot layout to fit at width 125")
-	}
-	leftEdge := rect.X + leaderMenuLeftMargin
-	rightEdge := rect.X + rect.Width - leaderMenuRightMargin
-	pitch := (rightEdge - leftEdge) / leaderMenuMacroColumns
-	if xs[1]-xs[0] != pitch || xs[2]-xs[1] != pitch {
-		t.Fatalf("xs = %v, want spacing %d", xs[:3], pitch)
-	}
-	if left, right := xs[0]-leftEdge, rightEdge-(xs[2]+pitch); left-right < -1 || left-right > 1 {
-		t.Fatalf("slot block not centered: left %d, right %d", left, right)
-	}
-}
-
-func TestLeaderMenuMacroColumnLayoutSlotsFallBackWhenNarrow(t *testing.T) {
-	items := []LeaderMenuItem{
-		{GroupTitle: "Group", GroupColumn: 0},
-		{Key: 'a', Label: "A rather long item label", GroupColumn: 0},
-		{GroupTitle: "Other", GroupColumn: 1},
-		{Key: 'b', Label: "Another long item label", GroupColumn: 1},
-	}
-	rect := geom.Rect{X: 0, Y: 0, Width: 70, Height: 10}
-	xs, widths, fits := leaderMenuMacroColumnLayout(rect, leaderMenuSplitByColumn(items), false)
-	if fits {
-		t.Fatal("expected slot layout not to fit at width 70")
-	}
-	if xs[0]+widths[0] > xs[1] {
-		t.Fatalf("fallback overlaps: xs=%v widths=%v", xs[:2], widths[:2])
 	}
 }
 
@@ -594,7 +609,7 @@ func TestLeaderMenuBottomRowLayoutAndHitTest(t *testing.T) {
 		}
 		action++
 	}
-	if x, _ := findScreenText(t, screen, "Garden"); x != xs[0]-leaderMenuCellPrefixWidth('h') {
+	if x, _ := findScreenText(t, screen, "Garden"); x != xs[0]-leaderMenuCellPrefix {
 		t.Errorf("column 0 group x = %d, bottom label x = %d", x, xs[0])
 	}
 	for i := 1; i < len(xs); i++ {
@@ -602,8 +617,8 @@ func TestLeaderMenuBottomRowLayoutAndHitTest(t *testing.T) {
 			t.Errorf("bottom xs not increasing: %v", xs)
 		}
 	}
-	// Column 3 is right-anchored: its x comes from the widest item, bottom row included.
-	if x, _ := findScreenText(t, screen, "Orchid"); x != xs[3]-leaderMenuCellPrefixWidth('c') {
+	// The group title and the bottom-row label share their column's x.
+	if x, _ := findScreenText(t, screen, "Orchid"); x != xs[3]-leaderMenuCellPrefix {
 		t.Errorf("column 3 group x = %d, bottom label x = %d", x, xs[3])
 	}
 }

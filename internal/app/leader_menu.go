@@ -16,17 +16,14 @@ func (a *App) openLeaderMenu(kind ui.LeaderMenuKind, items []ui.LeaderMenuItem) 
 }
 
 // leaderMenuDirectKey is the chord hint for a leader-menu row, or "" while hints are off. It reads
-// the map that handles the key in the current context (the Find dialog's or the view's overlay,
-// then the global map), so a view-only action shows the chord that really fires it.
+// the map that handles the key in the current context (contextKeyLabel: the Find dialog's, the
+// Selected strip's or the view's overlay, then the global map), so an overlay-only action shows
+// the chord that really fires it.
 func (a *App) leaderMenuDirectKey(actionID string) string {
 	if !a.config.UI.LeaderMenuShowDirectKeys || a.keys == nil {
 		return ""
 	}
-	overlay := a.viewOverlayKeys()
-	if a.model.FindDialog.Open {
-		overlay = a.keys.FindDialog
-	}
-	return keymap.MenuBindingLabelPreferOverlay(a.keys.Global, overlay, actionID)
+	return a.contextKeyLabel(actionID)
 }
 
 func (a *App) refreshLeaderMenuDirectKeys() {
