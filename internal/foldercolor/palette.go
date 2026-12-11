@@ -84,14 +84,49 @@ func (p *palette) color(ref iconRef) (tcell.Color, bool) {
 	if _, rest, ok := strings.Cut(ref.icon, "/icons/"); ok {
 		theme, _, _ := strings.Cut(rest, "/")
 		hex = p.themeHex[theme]
-	} else if c, ok := strings.CutPrefix(ref.name, "folder-"); ok {
-		hex = p.nameHex[strings.ToLower(c)]
+	} else {
+		return p.nameColor(ref.name)
 	}
+	return hexColor(hex)
+}
+
+func hexColor(hex string) (tcell.Color, bool) {
 	if hex == "" {
 		return tcell.ColorDefault, false
 	}
 	c := tcell.GetColor(hex)
 	return c, c != tcell.ColorDefault
+}
+
+// breezeHex is the fill of KDE Breeze's plain colour folder icons (places/64/folder-<name>.svg),
+// the fallback for names the folder-color-switcher palette lacks (pure KDE systems have none).
+// ponytail: Breeze colors hardcoded, read the icon theme if users run other KDE themes
+var breezeHex = map[string]string{
+	"black":   "#333333",
+	"blue":    "#4183d7",
+	"brown":   "#8b6039",
+	"cyan":    "#21bbd7",
+	"green":   "#3bad7e",
+	"grey":    "#a7afb4",
+	"magenta": "#b5006a",
+	"orange":  "#f89406",
+	"red":     "#eb0a42",
+	"violet":  "#8e44ad",
+	"yellow":  "#f2cb40",
+}
+
+// nameColor resolves an icon name such as "folder-red": the palette's colour name first, then the
+// Breeze fallback. Anything else (folder-documents, no prefix) is not a colour.
+func (p *palette) nameColor(name string) (tcell.Color, bool) {
+	c, ok := strings.CutPrefix(name, "folder-")
+	if !ok {
+		return tcell.ColorDefault, false
+	}
+	c = strings.ToLower(c)
+	if hex := p.nameHex[c]; hex != "" {
+		return hexColor(hex)
+	}
+	return hexColor(breezeHex[c])
 }
 
 // styleFor maps an icon theme such as "Mint-Y-Sand" to its palette style ("Mint-Y"): the longest

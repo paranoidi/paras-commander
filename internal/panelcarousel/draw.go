@@ -57,7 +57,7 @@ type BodyParams struct {
 	// name and size titles.
 	CenterHeader func(width int) string
 	// FolderColor, when set, tints directory names in every column (nil = none).
-	FolderColor func(path string) (tcell.Color, bool)
+	FolderColor func(path, icon string) (tcell.Color, bool)
 }
 
 // DrawBody paints the column header row and three listing columns.

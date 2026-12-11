@@ -24,7 +24,7 @@ func TestSideColumnRowsTakeFolderColor(t *testing.T) {
 	}}
 	body := BodyParams{
 		Styles:      theme.Default(),
-		FolderColor: func(p string) (tcell.Color, bool) { return tint, p != "/vol/pebble" },
+		FolderColor: func(p, _ string) (tcell.Color, bool) { return tint, p != "/vol/pebble" },
 	}
 	fg := func(row int) tcell.Color {
 		e, ok := resolveCarouselColumnEntry(carouselColumnParams{Body: body, C: parent, Inactive: true}, row)

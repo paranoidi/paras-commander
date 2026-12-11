@@ -19,4 +19,12 @@ A colored folder has its name and icon drawn in the color Nemo uses for that fol
 
 The colors are read from `~/.local/share/gvfs-metadata` (the databases for your home directory, the rest of the system, and each mounted drive that has a filesystem UUID or label) once at startup, in the background, and checked again every 30 seconds; plugging or unplugging a drive counts as a change. A color changed in Nemo shows up in pc within 30 seconds without flicker (colors set from pc show immediately); painting never touches the disk. A folder shown in the very first frame at startup can get its color a moment after the listing appears.
 
+## Dolphin (KDE)
+
+Set `dolphin_folder_colors = true` under `[panels]` in `config.toml` (needs a restart) to also show folder colors set in KDE Dolphin. Dolphin stores a folder's color in a `.directory` file inside that folder, so pc opens one extra file per listed directory; that is why the option is off by default. Colors come from the icon name in that file (`folder-red`, `folder-violet`, ...); the palette from folder-color-switcher is used when present, otherwise the built-in KDE Breeze colors (black, blue, brown, cyan, green, grey, magenta, orange, red, violet, yellow). Names that are not colors (`folder-documents`) leave the folder uncolored.
+
+- This is read-only: the Folder color menu still writes Nemo's metadata, not `.directory` files.
+- A color from Nemo's metadata wins over a Dolphin color on the same folder.
+- A `.directory` file changed in a subfolder is picked up the next time the folder containing it is listed again (reopen it or refresh); pc does not watch the subfolders.
+
 Folders carrying a Nautilus-style icon name (`folder-red`) are colored too, matched by color name against the palette.

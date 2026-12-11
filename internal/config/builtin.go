@@ -109,6 +109,9 @@ const (
 	// then expanded tree directories); beyond it the periodic refresh covers the rest.
 	DefaultDirWatchMaxPerPanel = 512
 
+	// DefaultPanelDolphinFolderColors is whether listings read each directory's .directory file
+	// for a Dolphin folder colour (one extra open per listed directory).
+	DefaultPanelDolphinFolderColors = false
 	// FolderColorRefreshInterval is how often the GVfs folder-color metadata is checked for
 	// changes made by other programs (Nemo); a change triggers a background reload and repaint.
 	FolderColorRefreshInterval = 30 * time.Second

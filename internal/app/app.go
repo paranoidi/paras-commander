@@ -566,6 +566,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 	startupColumns, _ := startupProfile.Set()
 	listOptions := localfs.ListOptions{
 		ShowHidden: cfg.Panels.ShowHidden,
+		DirIcon:    cfg.Panels.DolphinFolderColors,
 	}
 	var giCache *gitignore.Cache
 	if cfg.Panels.RespectGitignore {

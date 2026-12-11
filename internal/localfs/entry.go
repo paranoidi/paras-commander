@@ -3,9 +3,11 @@ package localfs
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/gitignore"
@@ -65,6 +67,9 @@ type Entry struct {
 	// CreatedAt is the birth time. It takes a statx per entry, so it is set only when
 	// ListOptions.BirthTime asks for it.
 	CreatedAt time.Time
+	// DirIcon is the Icon= value of a directory's own .directory file (Dolphin stores a folder
+	// colour as "folder-red"); "" for files, a missing file, or when ListOptions.DirIcon is off.
+	DirIcon string
 }
 
 // Fileindex states a row can carry in Entry.IndexStatus. The fileindex.status column shows the
@@ -90,6 +95,8 @@ type ListOptions struct {
 	Gitignore  *gitignore.Matcher // nil = no gitignore filtering
 	// BirthTime fills Entry.CreatedAt, at the cost of a statx per entry.
 	BirthTime bool
+	// DirIcon fills Entry.DirIcon for directories, at the cost of one open per directory.
+	DirIcon bool
 }
 
 // DirectoryListing is a normalized local directory snapshot.
@@ -167,6 +174,10 @@ func entryFromDirEntry(cleanPath string, dirEntry os.DirEntry, opts ListOptions)
 	if opts.BirthTime {
 		createdAt = entryBirthTime(path)
 	}
+	var dirIcon string
+	if opts.DirIcon && info.IsDir() {
+		dirIcon = readDirIcon(path)
+	}
 	return Entry{
 		Name:         name,
 		Path:         path,
@@ -184,6 +195,7 @@ func entryFromDirEntry(cleanPath string, dirEntry os.DirEntry, opts ListOptions)
 		ChangedAt:    attrs.changedAt,
 		AccessedAt:   attrs.accessedAt,
 		CreatedAt:    createdAt,
+		DirIcon:      dirIcon,
 	}, true, nil
 }
 
@@ -226,4 +238,28 @@ func ClassifyMode(mode fs.FileMode) EntryType {
 	default:
 		return EntryOther
 	}
+}
+
+// readDirIcon returns the Icon= value of the [Desktop Entry] section of dir/.directory, reading at
+// most 4 KiB; "" when the file is missing, unreadable or has no icon.
+func readDirIcon(dir string) string {
+	f, err := os.Open(filepath.Join(dir, ".directory"))
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = f.Close() }()
+	buf := make([]byte, 4096)
+	n, _ := io.ReadFull(f, buf)
+	inEntry := false
+	for _, line := range strings.Split(string(buf[:n]), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			inEntry = line == "[Desktop Entry]"
+			continue
+		}
+		if v, ok := strings.CutPrefix(line, "Icon="); ok && inEntry {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
 }

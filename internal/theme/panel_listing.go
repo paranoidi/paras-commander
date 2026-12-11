@@ -23,10 +23,10 @@ type PanelListingCursorOpts struct {
 
 // PanelListingFolderStyle is PanelListingEntryStyle with a directory tinted by its folder colour
 // (folderColor nil = no tint; blocked chrome is never tinted).
-func (t *Theme) PanelListingFolderStyle(entry localfs.Entry, chromeBlocked bool, folderColor func(string) (tcell.Color, bool)) tcell.Style {
+func (t *Theme) PanelListingFolderStyle(entry localfs.Entry, chromeBlocked bool, folderColor func(path, icon string) (tcell.Color, bool)) tcell.Style {
 	style := t.PanelListingEntryStyle(entry.Type, chromeBlocked)
 	if entry.Type == localfs.EntryDirectory && folderColor != nil && !chromeBlocked {
-		if c, ok := folderColor(entry.Path); ok {
+		if c, ok := folderColor(entry.Path, entry.DirIcon); ok {
 			style = style.Foreground(c)
 		}
 	}

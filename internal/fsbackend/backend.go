@@ -53,6 +53,8 @@ type Entry struct {
 	ChangedAt  time.Time
 	AccessedAt time.Time
 	CreatedAt  time.Time
+	// DirIcon is localfs.Entry.DirIcon.
+	DirIcon string
 }
 
 // CreateOpts controls OpenWrite behavior (phase 2+).

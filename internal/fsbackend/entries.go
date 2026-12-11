@@ -30,6 +30,7 @@ func ToPanelEntry(e Entry) localfs.Entry {
 		ChangedAt:    e.ChangedAt,
 		AccessedAt:   e.AccessedAt,
 		CreatedAt:    e.CreatedAt,
+		DirIcon:      e.DirIcon,
 	}
 }
 
@@ -65,6 +66,7 @@ func FromPanelEntry(e localfs.Entry) Entry {
 		ChangedAt:    e.ChangedAt,
 		AccessedAt:   e.AccessedAt,
 		CreatedAt:    e.CreatedAt,
+		DirIcon:      e.DirIcon,
 	}
 }
 

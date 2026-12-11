@@ -31,6 +31,7 @@ type snapshot struct {
 	colors  map[string]tcell.Color // absolute dir path -> colour
 	bases   map[string]string      // absolute dir path -> current icon basename ("folder-documents")
 	choices []Choice               // colours of the current icon-theme style
+	pal     *palette               // resolves .directory icon names in Lookup
 }
 
 // Store is an in-memory copy of the folder colours. Reload, Refresh and WatchIconTheme do file I/O
@@ -66,11 +67,19 @@ func New() *Store {
 	return &Store{home: home, dir: filepath.Join(data, "gvfs-metadata")}
 }
 
-// Lookup returns the folder colour of an absolute local directory path.
-func (s *Store) Lookup(p string) (tcell.Color, bool) {
-	if sn := s.snap.Load(); sn != nil {
-		c, ok := sn.colors[p]
-		return c, ok
+// Lookup returns the folder colour of an absolute local directory path: the GVfs (Nemo) colour
+// first, else the colour named by icon, the Icon= value of the directory's Dolphin .directory file
+// ("" = none).
+func (s *Store) Lookup(p, icon string) (tcell.Color, bool) {
+	sn := s.snap.Load()
+	if sn == nil {
+		return tcell.ColorDefault, false
+	}
+	if c, ok := sn.colors[p]; ok {
+		return c, true
+	}
+	if icon != "" && sn.pal != nil {
+		return sn.pal.nameColor(icon)
 	}
 	return tcell.ColorDefault, false
 }
@@ -184,7 +193,7 @@ func (s *Store) load(mounts []devMount, sig string) {
 		loaded[n], tags[n] = refs[i], tagv[i]
 	}
 
-	sn := &snapshot{colors: map[string]tcell.Color{}, bases: map[string]string{}}
+	sn := &snapshot{colors: map[string]tcell.Color{}, bases: map[string]string{}, pal: pal}
 	add := func(abs string, ref iconRef) {
 		delete(sn.colors, abs)
 		delete(sn.bases, abs)

@@ -231,7 +231,7 @@ func TestStoreReloadAndRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Reload()
-	if c, ok := s.Lookup(filepath.Join(home, "tundra")); !ok || c != tcell.GetColor("#5294e2") {
+	if c, ok := s.Lookup(filepath.Join(home, "tundra"), ""); !ok || c != tcell.GetColor("#5294e2") {
 		t.Fatalf("lookup: %v %v", c, ok)
 	}
 	if s.Refresh() {
@@ -244,7 +244,7 @@ func TestStoreReloadAndRefresh(t *testing.T) {
 	if !s.Refresh() {
 		t.Fatal("journal rewrite not detected")
 	}
-	if c, ok := s.Lookup(filepath.Join(home, "glacier")); !ok || c != tcell.GetColor("#f54f54") {
+	if c, ok := s.Lookup(filepath.Join(home, "glacier"), ""); !ok || c != tcell.GetColor("#f54f54") {
 		t.Fatalf("journal lookup: %v %v", c, ok)
 	}
 	if s.Refresh() {
@@ -322,18 +322,18 @@ func TestStoreRootAndDeviceTrees(t *testing.T) {
 		"/mnt/quiet/birch":     "#50c16f", // label tree, no by-uuid link for the device
 	}
 	for p, hex := range want {
-		if c, ok := s.Lookup(p); !ok || c != tcell.GetColor(hex) {
+		if c, ok := s.Lookup(p, ""); !ok || c != tcell.GetColor(hex) {
 			t.Errorf("%s: %v %v", p, c, ok)
 		}
 	}
 	for _, p := range []string{"/mnt/two words/other", "/mnt/two words/maple", "/mnt/key/willow", "/mnt/tmp/willow"} {
-		if _, ok := s.Lookup(p); ok {
+		if _, ok := s.Lookup(p, ""); ok {
 			t.Errorf("%s should not be coloured", p)
 		}
 	}
 	// home beats root for the same absolute path.
 	s.Reload()
-	if c, _ := s.Lookup("/nowhere/home/both"); c != tcell.GetColor("#50c16f") {
+	if c, _ := s.Lookup("/nowhere/home/both", ""); c != tcell.GetColor("#50c16f") {
 		t.Errorf("precedence: %v", c)
 	}
 }
@@ -345,7 +345,7 @@ func TestDevicePrecedenceAndRefresh(t *testing.T) {
 	writeTree(t, s, "uuid-AAAA", fixtureDir{name: "maple", icon: uri("Mint-Y-Red", "folder")})
 	setMounts := fakeDisks(t, map[string]string{"uuid-AAAA": "8:1"})
 	s.Reload()
-	if c, _ := s.Lookup("/mnt/key/maple"); c != tcell.GetColor("#5294e2") {
+	if c, _ := s.Lookup("/mnt/key/maple", ""); c != tcell.GetColor("#5294e2") {
 		t.Fatalf("unmounted device read: %v", c)
 	}
 	if s.Refresh() {
@@ -355,7 +355,7 @@ func TestDevicePrecedenceAndRefresh(t *testing.T) {
 	if !s.Refresh() {
 		t.Fatal("mount not detected")
 	}
-	if c, _ := s.Lookup("/mnt/key/maple"); c != tcell.GetColor("#f54f54") {
+	if c, _ := s.Lookup("/mnt/key/maple", ""); c != tcell.GetColor("#f54f54") {
 		t.Fatalf("device should beat root: %v", c)
 	}
 	if s.Refresh() {
@@ -408,11 +408,11 @@ func TestApplyGio(t *testing.T) {
 	if err := s.Apply([]string{dir}, red); err != nil {
 		t.Skipf("gio set failed (no gvfs daemon?): %v", err)
 	}
-	waitFor(t, s, func() bool { _, ok := s.Lookup(dir); return ok })
+	waitFor(t, s, func() bool { _, ok := s.Lookup(dir, ""); return ok })
 	if err := s.Apply([]string{dir}, nil); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, s, func() bool { _, ok := s.Lookup(dir); return !ok })
+	waitFor(t, s, func() bool { _, ok := s.Lookup(dir, ""); return !ok })
 }
 
 func waitFor(t *testing.T, s *Store, cond func() bool) {
@@ -474,5 +474,36 @@ func TestWatchIconTheme(t *testing.T) {
 	}
 	if s.watched {
 		t.Fatal("still marked watched after the monitor stopped")
+	}
+}
+
+func TestLookupDolphinIcon(t *testing.T) {
+	writeFixturePalette(t)
+	home := t.TempDir()
+	s := &Store{home: home, dir: t.TempDir()}
+	writeTree(t, s, "home", fixtureDir{name: "orchid", icon: uri("Mint-Y-Blue", "folder")})
+	s.Reload()
+	cases := []struct {
+		path, icon string
+		hex        string // "" = no colour
+	}{
+		{filepath.Join(home, "lantern"), "folder-red", "#f54f54"},    // palette name
+		{filepath.Join(home, "lantern"), "folder-violet", "#8e44ad"}, // Breeze fallback
+		{filepath.Join(home, "lantern"), "folder-documents", ""},
+		{filepath.Join(home, "lantern"), "inode-directory", ""},
+		{filepath.Join(home, "lantern"), "", ""},
+		{filepath.Join(home, "orchid"), "folder-red", "#5294e2"}, // GVfs wins over .directory
+	}
+	for _, tc := range cases {
+		c, ok := s.Lookup(tc.path, tc.icon)
+		if tc.hex == "" {
+			if ok {
+				t.Errorf("%s %q: unexpected colour %v", tc.path, tc.icon, c)
+			}
+			continue
+		}
+		if !ok || c != tcell.GetColor(tc.hex) {
+			t.Errorf("%s %q: %v %v, want %s", tc.path, tc.icon, c, ok, tc.hex)
+		}
 	}
 }

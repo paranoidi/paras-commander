@@ -49,7 +49,7 @@ A meta cell colored because its value matches its column's `warn` or `critical` 
 _Avoid_: highlight (that is fuzzy match or cursor styling)
 
 **Folder colour**:
-The Nemo-compatible tint of a local directory's name and icon, read from the GVfs metadata database into an in-memory snapshot (`internal/foldercolor`).
+The Nemo or Dolphin tint of a local directory's name and icon: Nemo's from the GVfs metadata database into an in-memory snapshot (`internal/foldercolor`), Dolphin's (opt-in) from the directory's own `.directory` file `Icon=` read during the listing.
 
 **Tree layout**:
 A panel mode where directories expand and collapse inline within one listing.

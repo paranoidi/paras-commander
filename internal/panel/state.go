@@ -173,6 +173,8 @@ type State struct {
 	// SelectionStashStripCursorPath is Strip.CursorPath at stash time.
 	SelectionStashStripCursorPath string
 	ShowHidden                    bool
+	// DirIcon makes listings read each directory's .directory Icon= (config panels.dolphin_folder_colors).
+	DirIcon bool
 	// Gitignore is a shared cache for .gitignore filtering when ShowHidden is false; nil disables.
 	Gitignore *gitignore.Cache
 	// GitignoreActive is true when the current listing applies Git ignore rules (inside a work tree).
@@ -412,6 +414,7 @@ func newState(opts localfs.ListOptions, gitignoreCache *gitignore.Cache) State {
 		Cursor:       0,
 		ScrollOffset: 0,
 		ShowHidden:   opts.ShowHidden,
+		DirIcon:      opts.DirIcon,
 		Gitignore:    gitignoreCache,
 		matchNames:   &matchNamesCache{},
 		hashCounts:   &hashCountsCache{},

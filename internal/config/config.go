@@ -120,9 +120,11 @@ type Config struct {
 
 // PanelsConfig controls file panel browsing, sorting, and listing.
 type PanelsConfig struct {
-	ShowHidden       bool   `toml:"show_hidden"`
-	RespectGitignore bool   `toml:"respect_gitignore"`
-	DefaultSort      string `toml:"default_sort"`
+	ShowHidden       bool `toml:"show_hidden"`
+	RespectGitignore bool `toml:"respect_gitignore"`
+	// DolphinFolderColors reads each listed directory's .directory file for a Dolphin folder colour.
+	DolphinFolderColors bool   `toml:"dolphin_folder_colors"`
+	DefaultSort         string `toml:"default_sort"`
 	// DefaultColumnProfile names the column profile both panels start with.
 	DefaultColumnProfile string `toml:"default_column_profile"`
 	SortReverse          bool   `toml:"sort_reverse"`
@@ -750,6 +752,7 @@ func Default() Config {
 		Panels: PanelsConfig{
 			ShowHidden:            false,
 			RespectGitignore:      true,
+			DolphinFolderColors:   DefaultPanelDolphinFolderColors,
 			DefaultSort:           SortName,
 			DefaultColumnProfile:  DefaultColumnProfile,
 			SortReverse:           false,

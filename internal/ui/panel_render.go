@@ -80,7 +80,7 @@ type PanelStyleConfig struct {
 type PanelContext struct {
 	PanelID int
 	// FolderColor, when set, tints directory names (and, through the row style, their icons).
-	FolderColor    func(path string) (tcell.Color, bool)
+	FolderColor    func(path, icon string) (tcell.Color, bool)
 	FileListActive bool
 	// CursorRowActive selects the cursor row's active/inactive highlight and icon key
 	// independent of FileListActive (which also drives border/header chrome). Floating

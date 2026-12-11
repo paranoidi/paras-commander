@@ -143,6 +143,7 @@ var restartOnlySettings = []restartOnlySetting{
 	{"panels.watch_directories", func(c *config.Config) any { return &c.Panels.WatchDirectories }},
 	{"panels.refresh_interval_ms", func(c *config.Config) any { return &c.Panels.RefreshIntervalMS }},
 	{"panels.respect_gitignore", func(c *config.Config) any { return &c.Panels.RespectGitignore }},
+	{"panels.dolphin_folder_colors", func(c *config.Config) any { return &c.Panels.DolphinFolderColors }},
 }
 
 // pinRestartOnlySettings copies the running value of every restart-only setting that differs in

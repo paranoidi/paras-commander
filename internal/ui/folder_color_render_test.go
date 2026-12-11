@@ -33,7 +33,7 @@ func TestFolderColorTintsNameAndIconButNotCursorRow(t *testing.T) {
 	ctx := PanelContext{
 		PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true, ActivePanel: PrimaryPanel,
 		SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
-		FolderColor: func(p string) (tcell.Color, bool) { return tint, p != root+"/plain" },
+		FolderColor: func(p, _ string) (tcell.Color, bool) { return tint, p != root+"/plain" },
 	}
 	drawPanel(screen, Rect{Width: width, Height: height}, state,
 		PanelStyleConfig{Styles: theme.Default()}, ctx,

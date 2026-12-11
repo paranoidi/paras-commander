@@ -211,6 +211,7 @@ func localEntryToBackend(loc pathloc.Path, e localfs.Entry) fsbackend.Entry {
 		ChangedAt:    e.ChangedAt,
 		AccessedAt:   e.AccessedAt,
 		CreatedAt:    e.CreatedAt,
+		DirIcon:      e.DirIcon,
 	}
 }
 

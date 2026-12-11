@@ -22,6 +22,8 @@ type ListingRefreshSnapshot struct {
 	IndexOverlay IndexOverlayFunc
 	// BirthTime asks a local listing for birth times: the panel shows the Created column.
 	BirthTime bool
+	// DirIcon asks a local listing to read each directory's .directory Icon= (Dolphin folder colours).
+	DirIcon bool
 }
 
 // ListingRefreshSnapshot builds a snapshot for loc using the panel's current visibility options.
@@ -33,6 +35,7 @@ func (s *State) ListingRefreshSnapshot(loc pathloc.Path, listTimeout time.Durati
 		ListTimeout:             listTimeout,
 		ClimbToExistingAncestor: s.climbToExistingAncestor,
 		BirthTime:               s.Columns.Has(ColumnCreated),
+		DirIcon:                 s.DirIcon,
 	}
 	if s.WithIndex {
 		snap.IndexOverlay = s.IndexOverlay
@@ -89,6 +92,7 @@ func fetchListingAt(ctx context.Context, snap ListingRefreshSnapshot, loc pathlo
 		ShowHidden: snap.ShowHidden,
 		Gitignore:  gitMatcher,
 		BirthTime:  snap.BirthTime,
+		DirIcon:    snap.DirIcon,
 	})
 	if err != nil {
 		return nil, pathloc.Path{}, false, false, err

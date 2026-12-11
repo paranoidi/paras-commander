@@ -43,7 +43,7 @@ needed:
 
 - `[jobs]`, `[operations]`, `[adaptive_io]`, `[fileindex]`, `[pools]`
 - `[compare].read_buffer_kib`, `[commands].force_color`
-- `[panels].watch_directories`, `[panels].refresh_interval_ms`, `[panels].respect_gitignore`
+- `[panels].watch_directories`, `[panels].refresh_interval_ms`, `[panels].respect_gitignore`, `[panels].dolphin_folder_colors`
 
 `menu.toml`, `meta.toml` and `status.toml` are read when they are used, so they
 need no reload.
@@ -111,6 +111,7 @@ File panel browsing, sorting, and listing.
 |---|---|---|---|
 | `show_hidden` | bool | `false` | Show dotfiles and other hidden entries in panel listings on startup. |
 | `respect_gitignore` | bool | `true` | Hide files matched by `.gitignore` in panel listings. |
+| `dolphin_folder_colors` | bool | `false` | Show folder colours set in KDE Dolphin, read from each directory's `.directory` file. Costs one extra file open per listed directory, so it is off by default. Needs a restart. See [Folder colors](folder-colors.md). |
 | `default_sort` | string | `"name"` | Default panel sort order: `"name"`, `"extension"`, `"size"`, or `"mtime"`. Panels can also be sorted by an active meta column (see `[meta]`) from the in-app Sort dialog, showing up to 4 active columns; this is not settable here since meta columns are only known once a panel activates them (a meta.toml entry can request it automatically via `sort_on_activation`, see `[meta]`). A meta-column value is compared numerically when it parses as a number, and sorts last when empty, missing, or still running. A column whose values are all numeric sorts high-first (e.g. a 0–10 score lists 10 first); other columns sort A→Z. The header sort arrow points toward the larger values: `↓` when they grow down the list, `↑` when they shrink. Once every value for the sorted column has arrived, the panel re-sorts after `[disk_usage] idle_sort_delay_ms` of inactivity rather than reshuffling live as results stream in. |
 | `default_column_profile` | string | `"brief"` | [Column profile](columns.md) both panels start with: a built-in (`"modified"`, `"permissions"`, `"ownership"`, `"permissions-ownership"`, `"brief"`, `"index"`, `"tag-list"`) or a saved profile. An unknown name shows a warning and uses `"brief"`. Set from the Columns dialog's profile list with `F6`. |
 | `sync_columns` | bool | `false` | Whether the Columns dialog's "Same columns in both panels" box is ticked at startup, see [Column profiles](columns.md). The dialog changes it for the session only and never writes it here. |
