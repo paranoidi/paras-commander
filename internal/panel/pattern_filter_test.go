@@ -305,6 +305,7 @@ func TestPatternFilterTypes(t *testing.T) {
 		{"invert", FilterSpec{Types: types, Invert: true, Scope: ScopeFiles}, []string{"meadow", "thicket.txt"}, 1},
 		{"types both hides dirs", FilterSpec{Types: types, Scope: ScopeBoth}, []string{"lantern.jpg", "sesame.MKV", "thicket.mkv"}, 3},
 		{"invert both", FilterSpec{Types: types, Invert: true, Scope: ScopeBoth}, []string{"meadow", "thicket.txt"}, 2},
+		{"types and dir pattern both", FilterSpec{Types: types, Pattern: "meadow", Mode: GroupPatternSimple, Scope: ScopeBoth}, []string{"meadow"}, 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

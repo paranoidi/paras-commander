@@ -89,7 +89,7 @@ func (h *Handler) updateFilterDialogPreview() {
 		return
 	}
 	meta := ui.MetaMatchData(h.model.PanelMetaResults(h.model.FocusedPanelID()), fd.IncludeMetaColumns, fd.OnlyMetaColumns)
-	counts, err := dialog.CountScopes(spec.Types != nil, fd.Text == "", func(scope panel.PatternScope) (int, int, error) {
+	counts, err := dialog.CountScopes(func(scope panel.PatternScope) (int, int, error) {
 		return h.host.FocusedPanel().CountPatternMatches(h.filterSpecAt(scope), meta)
 	})
 	fd.Preview, fd.PreviewShow = counts, err == nil

@@ -1479,7 +1479,7 @@ func (h *Handler) ApplyDialogEvent(ev dlg.Event) {
 // panel.State.groupMatchedPaths) so callers never need a separate per-path PathMeta lookup.
 // Shared filter pipeline for both ApplyGroupSelect branches (select also filters out
 // already-marked paths itself).
-func matchingFindPaths(st *dialog.FindDialogState, indices []int, scope panel.PatternScope, match func(path string) bool) ([]string, map[string]bool) {
+func matchingFindPaths(st *dialog.FindDialogState, indices []int, scope panel.PatternScope, match func(path string, isDir bool) bool) ([]string, map[string]bool) {
 	if indices == nil {
 		paths := make([]string, 0, 256)
 		isDir := make(map[string]bool, 256)
@@ -1492,7 +1492,7 @@ func matchingFindPaths(st *dialog.FindDialogState, indices []int, scope panel.Pa
 				continue
 			}
 			path := findEntryAbsPath(st, ent)
-			if path == "" || !match(path) {
+			if path == "" || !match(path, ent.IsDir) {
 				continue
 			}
 			paths = append(paths, path)
@@ -1514,7 +1514,7 @@ func matchingFindPaths(st *dialog.FindDialogState, indices []int, scope panel.Pa
 		if path == "" {
 			continue
 		}
-		if !match(path) {
+		if !match(path, ent.IsDir) {
 			continue
 		}
 		paths = append(paths, path)
@@ -1524,9 +1524,10 @@ func matchingFindPaths(st *dialog.FindDialogState, indices []int, scope panel.Pa
 }
 
 // NewPathMatcher builds the per-result predicate for req on an absolute path: Types (when
-// set) must match the basename, and the pattern (when set) the basename, or the full path with
-// req.FullPath ("Match whole path" option).
-func NewPathMatcher(req GroupSelectRequest) (func(path string) bool, error) {
+// set) must match a file's basename and never restrict a directory, which then needs a pattern
+// to match; the pattern (when set) matches the basename, or the full path with req.FullPath
+// ("Match whole path" option).
+func NewPathMatcher(req GroupSelectRequest) (func(path string, isDir bool) bool, error) {
 	var matcher panel.GroupMatcher
 	if req.Pattern != "" {
 		var err error
@@ -1539,9 +1540,9 @@ func NewPathMatcher(req GroupSelectRequest) (func(path string) bool, error) {
 			return nil, err
 		}
 	}
-	return func(path string) bool {
+	return func(path string, isDir bool) bool {
 		base := filepath.Base(path)
-		if req.Types != nil && !req.Types.MatchString(base) {
+		if req.Types != nil && (isDir && req.Pattern == "" || !isDir && !req.Types.MatchString(base)) {
 			return false
 		}
 		switch {
@@ -1578,7 +1579,7 @@ func (h *Handler) CountGroupMatches(req GroupSelectRequest, marked bool) (files,
 		match:    match,
 	}
 	counts, _ := countGroupMatchesSnapshot(context.Background(), snap)
-	return counts.Files, counts.BothDirs
+	return counts.Files, counts.Dirs
 }
 
 // ApplyGroupSelect marks or unmarks full-corpus find results whose basename (or full path, with

@@ -41,7 +41,8 @@ func (s PatternScope) Targets(isDir bool) bool {
 // FilterSpec describes the Filter / Select group dialog's result: an optional pattern, an
 // optional file-type regexp (OR of the checked types, matched against the basename only), the
 // scope and invert switch. Match = types AND pattern; Invert negates that, and only entries the
-// Scope targets can match.
+// Scope targets can match. Types restrict files only: a directory matches on the pattern alone,
+// and with types set and no pattern a directory does not match.
 type FilterSpec struct {
 	Pattern       string
 	Mode          GroupPatternMode
@@ -92,8 +93,8 @@ func (f FilterSpec) MatchFunc() (func(e localfs.Entry, meta GroupSelectMeta) boo
 		if !f.Scope.Targets(e.IsDir()) {
 			return false
 		}
-		m := (f.Types == nil || f.Types.MatchString(e.Name)) &&
-			(f.Pattern == "" || meta.Match(matcher, e))
+		typesOK := f.Types == nil || (e.IsDir() && f.Pattern != "") || (!e.IsDir() && f.Types.MatchString(e.Name))
+		m := typesOK && (f.Pattern == "" || meta.Match(matcher, e))
 		return m != f.Invert
 	}, nil
 }

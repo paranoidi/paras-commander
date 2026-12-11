@@ -55,14 +55,14 @@ func filterGoldenState(t *testing.T, variant, focus string) FilterDialogState {
 	case "empty":
 	case "typed":
 		typed("*.mp4")
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2, BothDirs: 2}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2}
 	case "files-only-preview":
 		typed("willow")
 		st.PatternMode = panel.GroupPatternSimple
 		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 7}
 	case "many":
 		typed("*")
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 12345, Dirs: 678, BothDirs: 678}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 12345, Dirs: 678}
 	case "zero":
 		typed("zzz")
 		st.PreviewShow = true
@@ -80,12 +80,12 @@ func filterGoldenState(t *testing.T, variant, focus string) FilterDialogState {
 		st.Types[FilterTypeVideos], st.Types[FilterTypeArchives] = true, true
 		st.Invert, st.CaseSensitive, st.Scope = true, true, panel.ScopeBoth
 		st.PatternMode = panel.GroupPatternRegex
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 9, Dirs: 1, BothDirs: 1}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 9, Dirs: 1}
 	case "scope-dirs":
 		typed("anchor")
 		st.Types[FilterTypePictures], st.Types[FilterTypeDocuments] = true, true
 		st.Scope = panel.ScopeDirs
-		st.PreviewShow, st.Preview = true, ScopeCounts{Dirs: 4, BothDirs: 4}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Dirs: 4}
 	case "meta":
 		st.MetaColumnCount = 2
 		st.IncludeMetaColumns = true

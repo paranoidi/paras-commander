@@ -608,7 +608,7 @@ func groupMatches(results []dialog.IndexFindResult, req findctrl.GroupSelectRequ
 	}
 	var out []dialog.IndexFindResult
 	for _, r := range results {
-		if !req.Scope.Targets(r.IsDir) || !match(r.Path) {
+		if !req.Scope.Targets(r.IsDir) || !match(r.Path, r.IsDir) {
 			continue
 		}
 		out = append(out, r)

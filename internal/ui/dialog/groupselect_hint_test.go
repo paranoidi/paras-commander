@@ -149,11 +149,11 @@ func TestPatternHintSimpleAutoShell(t *testing.T) {
 }
 
 func TestScopeCountsForAndRadioNotes(t *testing.T) {
-	c := ScopeCounts{Files: 12, Dirs: 5, BothDirs: 3}
+	c := ScopeCounts{Files: 12, Dirs: 5}
 	for _, tc := range []struct {
 		scope       panel.PatternScope
 		files, dirs int
-	}{{panel.ScopeFiles, 12, 0}, {panel.ScopeDirs, 0, 5}, {panel.ScopeBoth, 12, 3}} {
+	}{{panel.ScopeFiles, 12, 0}, {panel.ScopeDirs, 0, 5}, {panel.ScopeBoth, 12, 5}} {
 		if f, d := c.For(tc.scope); f != tc.files || d != tc.dirs {
 			t.Fatalf("For(%v) = %d/%d, want %d/%d", tc.scope, f, d, tc.files, tc.dirs)
 		}
@@ -175,10 +175,10 @@ func TestScopeCountsForAndRadioNotes(t *testing.T) {
 		t.Fatalf("no widget %q", id)
 		return dlg.Item{}
 	}
-	s := GroupSelectState{PatternMode: panel.GroupPatternShell, Scope: panel.ScopeFiles, PreviewShow: true, Preview: ScopeCounts{Files: 12, Dirs: 0, BothDirs: 5}}
+	s := GroupSelectState{PatternMode: panel.GroupPatternShell, Scope: panel.ScopeFiles, PreviewShow: true, Preview: ScopeCounts{Files: 12, Dirs: 5}}
 	for id, want := range map[dlg.ID]string{
 		PatternScopeFiles: "12f",
-		PatternScopeDirs:  "",
+		PatternScopeDirs:  "5d",
 		PatternScopeBoth:  "12f 5d",
 	} {
 		if got := cell(s, id); got.Note != want || strings.ContainsAny(got.Label, "0123456789") {

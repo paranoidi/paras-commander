@@ -51,7 +51,7 @@ func TestOutputGroupSelect(t *testing.T) {
 		press(tcell.KeyRune, r)
 	}
 	app.updateGroupSelectPreview()
-	if want := (dialog.ScopeCounts{Files: 2, Dirs: 1, BothDirs: 1}); !gs.PreviewShow || gs.Preview != want {
+	if want := (dialog.ScopeCounts{Files: 2, Dirs: 1}); !gs.PreviewShow || gs.Preview != want {
 		t.Fatalf("preview = %+v show=%v, want %+v for every scope", gs.Preview, gs.PreviewShow, want)
 	}
 	if files, dirs := gs.Preview.For(panel.ScopeFiles); files != 2 || dirs != 0 {

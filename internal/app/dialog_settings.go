@@ -577,7 +577,7 @@ func (a *App) updateGroupSelectPreview() {
 	}
 	if context == "output" {
 		var err error
-		gs.Preview, err = dialog.CountScopes(both.Types != nil, gs.Text == "", func(scope panel.PatternScope) (files, dirs int, err error) {
+		gs.Preview, err = dialog.CountScopes(func(scope panel.PatternScope) (files, dirs int, err error) {
 			matches, err := a.outputGroupMatches(gs, scope)
 			for _, m := range matches {
 				if m.IsDir {
@@ -601,7 +601,7 @@ func (a *App) updateGroupSelectPreview() {
 		return
 	}
 	if context == "index-find" {
-		gs.Preview, _ = dialog.CountScopes(both.Types != nil, gs.Text == "", func(scope panel.PatternScope) (int, int, error) {
+		gs.Preview, _ = dialog.CountScopes(func(scope panel.PatternScope) (int, int, error) {
 			files, dirs := a.fileindexCtrl.CountGroupMatches(a.groupSelectRequest(gs, scope), !selectMode)
 			return files, dirs, nil
 		})
@@ -631,7 +631,7 @@ func (a *App) updateGroupSelectPreview() {
 	}
 	p := a.focusedPanel()
 	meta := a.groupSelectMeta(gs)
-	counts, err := dialog.CountScopes(both.Types != nil, gs.Text == "", func(scope panel.PatternScope) (int, int, error) {
+	counts, err := dialog.CountScopes(func(scope panel.PatternScope) (int, int, error) {
 		spec := both
 		if scope != panel.ScopeBoth {
 			spec = a.groupSelectSpec(gs, scope)
@@ -655,7 +655,7 @@ func (a *App) outputGroupMatches(gs *dialog.GroupSelectState, scope panel.Patter
 	var out []dialog.OutputPathMatch
 	for _, m := range a.model.CommandOutputDialog.UniquePaths() {
 		if !scope.Targets(m.IsDir) ||
-			p.IsSelectedPath(m.Path) == selectMode || !match(m.Path) {
+			p.IsSelectedPath(m.Path) == selectMode || !match(m.Path, m.IsDir) {
 			continue
 		}
 		out = append(out, m)
@@ -669,7 +669,11 @@ func (a *App) dedupGroupMatcher(gs *dialog.GroupSelectState, scope panel.Pattern
 	if !scope.Targets(false) {
 		return func(string) bool { return false }, nil
 	}
-	return findctrl.NewPathMatcher(a.groupSelectRequest(gs, scope))
+	match, err := findctrl.NewPathMatcher(a.groupSelectRequest(gs, scope))
+	if err != nil {
+		return nil, err
+	}
+	return func(path string) bool { return match(path, false) }, nil
 }
 
 // applyDedupGroupSelect marks or unmarks the matching Find duplicates files and reports the result.

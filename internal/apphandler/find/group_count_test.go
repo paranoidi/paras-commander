@@ -116,7 +116,7 @@ func TestHandleGroupCountDiscardsStaleGen(t *testing.T) {
 	if _, ok := h.HandleGroupCount(GroupCountPayload{Gen: 4}); ok {
 		t.Fatal("stale gen should be discarded")
 	}
-	want := dialog.ScopeCounts{Files: 3, Dirs: 1, BothDirs: 1}
+	want := dialog.ScopeCounts{Files: 3, Dirs: 1}
 	counts, ok := h.HandleGroupCount(GroupCountPayload{Gen: 5, Counts: want})
 	if !ok || counts != want {
 		t.Fatalf("current gen: got %+v ok=%v, want %+v true", counts, ok, want)
@@ -320,8 +320,8 @@ func TestFindGroupSelectTypesOnlyCountAndApply(t *testing.T) {
 	}
 }
 
-// TestCountGroupMatchesSnapshotDirsIgnoreTypes checks the per-scope counts with a type checked:
-// files and directory names under Both must match the type, the Dirs scope ignores it.
+// TestCountGroupMatchesSnapshotDirsIgnoreTypes checks that a checked type restricts files only:
+// directories match on the pattern alone, and not at all without one.
 func TestCountGroupMatchesSnapshotDirsIgnoreTypes(t *testing.T) {
 	t.Parallel()
 	entries := []dialog.FindEntry{
@@ -336,18 +336,18 @@ func TestCountGroupMatchesSnapshotDirsIgnoreTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirsMatch, err := dirsScopeMatcher(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	snap := groupCountSnapshot{entries: entries, rootPath: "/root", scope: req.Scope, match: match, dirsMatch: dirsMatch}
+	snap := groupCountSnapshot{entries: entries, rootPath: "/root", scope: req.Scope, match: match}
 	got, ok := countGroupMatchesSnapshot(context.Background(), snap)
-	if want := (dialog.ScopeCounts{Files: 2, Dirs: 2, BothDirs: 1}); !ok || got != want {
+	if want := (dialog.ScopeCounts{Files: 2, Dirs: 2}); !ok || got != want {
 		t.Fatalf("counts = %+v, want %+v", got, want)
 	}
 
 	req.Pattern = ""
-	if m, _ := dirsScopeMatcher(req); m == nil || m("/root/data") {
-		t.Fatal("types without a pattern must leave the Dirs scope empty")
+	match, err = NewPathMatcher(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if match("/root/data", true) || !match("/root/alpha.mkv", false) {
+		t.Fatal("types without a pattern must match files only")
 	}
 }

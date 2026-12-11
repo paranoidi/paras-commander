@@ -140,9 +140,8 @@ func patternPreviewText(show bool, files, folders int, styles *theme.Theme) stri
 // ScopeCounts is a pattern dialog's live preview counted for every scope at once, so each
 // scope radio shows what choosing it would match.
 type ScopeCounts struct {
-	Files    int // files the Files and Both scopes match
-	Dirs     int // directories the Dirs scope matches (type checkboxes do not apply there)
-	BothDirs int // directories the Both scope matches (checked types also restrict directory names)
+	Files int // files the Files and Both scopes match
+	Dirs  int // directories the Dirs and Both scopes match
 }
 
 // For is the (files, dirs) count of scope.
@@ -153,30 +152,15 @@ func (c ScopeCounts) For(scope panel.PatternScope) (files, dirs int) {
 	case panel.ScopeDirs:
 		return 0, c.Dirs
 	default:
-		return c.Files, c.BothDirs
+		return c.Files, c.Dirs
 	}
 }
 
-// CountScopes fills ScopeCounts from count, the dialog's counter for one scope. Both is counted
-// first; the Dirs scope is counted again only when checked types make it differ (types do not
-// apply under Dirs), and is empty then while the pattern is, since types alone match no
-// directory there. typesApply is whether the Both scope has a type restriction.
-func CountScopes(typesApply, patternEmpty bool, count func(panel.PatternScope) (files, dirs int, err error)) (ScopeCounts, error) {
-	files, both, err := count(panel.ScopeBoth)
-	if err != nil {
-		return ScopeCounts{}, err
-	}
-	c := ScopeCounts{Files: files, Dirs: both, BothDirs: both}
-	switch {
-	case !typesApply:
-	case patternEmpty:
-		c.Dirs = 0
-	default:
-		if _, c.Dirs, err = count(panel.ScopeDirs); err != nil {
-			return ScopeCounts{}, err
-		}
-	}
-	return c, nil
+// CountScopes fills ScopeCounts from count, the dialog's counter, called once at the Both scope:
+// types restrict files only, so the Dirs scope matches the same directories.
+func CountScopes(count func(panel.PatternScope) (files, dirs int, err error)) (ScopeCounts, error) {
+	files, dirs, err := count(panel.ScopeBoth)
+	return ScopeCounts{Files: files, Dirs: dirs}, err
 }
 
 // scopeCountText returns each scope radio's Note: the count of files

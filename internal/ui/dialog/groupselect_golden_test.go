@@ -33,13 +33,13 @@ func groupSelectGoldenState(t *testing.T, variant, focus string) GroupSelectStat
 	case "unselect":
 		st.Mode = "unselect"
 		typed("*.mp4")
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2, BothDirs: 2}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2}
 	case "typed":
 		typed("*.mp4")
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2, BothDirs: 2}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 3, Dirs: 2}
 	case "many":
 		typed("*")
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 12345, Dirs: 678, BothDirs: 678}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 12345, Dirs: 678}
 	case "zero":
 		typed("zzz")
 		st.PreviewShow = true
@@ -58,12 +58,12 @@ func groupSelectGoldenState(t *testing.T, variant, focus string) GroupSelectStat
 		st.Types[FilterTypeVideos], st.Types[FilterTypeArchives] = true, true
 		st.CaseSensitive, st.Scope = true, panel.ScopeBoth
 		st.PatternMode = panel.GroupPatternRegex
-		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 9, Dirs: 1, BothDirs: 1}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 9, Dirs: 1}
 	case "scope-dirs":
 		typed("anchor")
 		st.Types[FilterTypePictures], st.Types[FilterTypeDocuments] = true, true
 		st.Scope = panel.ScopeDirs
-		st.PreviewShow, st.Preview = true, ScopeCounts{Dirs: 4, BothDirs: 4}
+		st.PreviewShow, st.Preview = true, ScopeCounts{Dirs: 4}
 	case "find":
 		st.Context = "find"
 		typed("lantern")
