@@ -360,7 +360,7 @@ func (ms *matchSet) totals(ctx context.Context, d *db.DB, under string) (bytes, 
 		if !within(p) || (p != "/" && ms.covered(filepath.Dir(p))) {
 			continue
 		}
-		n, b, err := d.SubtreeTotals(p)
+		n, b, err := d.SubtreeTotalsOf(id)
 		if err != nil {
 			return 0, 0, err
 		}
