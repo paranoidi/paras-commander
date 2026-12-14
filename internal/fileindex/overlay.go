@@ -112,7 +112,7 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 			return entries, ctx.Err()
 		}
 		ghostOf(name, func(loc pathloc.Path) fsbackend.Entry {
-			return fileEntry(loc, db.ListedFile{Name: name, Size: r.Size, Mtime: r.Mtime})
+			return fileEntry(loc, db.ListedFile{Name: name, Size: r.Size, Mtime: db.MtimeTime(r.Mtime)})
 		})
 	}
 	for name := range dirs {
@@ -237,7 +237,7 @@ func driftWalk(ctx context.Context, d *db.DB, rules scan.Rules, root string, max
 	want := make(map[string]db.Recorded, len(recorded))
 	for _, e := range recorded {
 		if maxDepth == 0 || dirDepth(root, e.Path) <= maxDepth {
-			want[e.Path] = db.Recorded{Size: e.Size, Mtime: e.Mtime}
+			want[e.Path] = e.Recorded()
 		}
 	}
 	stopped := false

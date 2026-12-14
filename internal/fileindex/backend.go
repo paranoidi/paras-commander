@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/paranoidi/fileindex/db"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
@@ -64,25 +63,12 @@ func (b *Backend) open() (*db.DB, error) {
 	return idx.DB()
 }
 
-// mtimeLayouts parse the index's naive local mtimes (db.FormatMtime): with and without the
-// microsecond fraction.
-var mtimeLayouts = []string{"2006-01-02 15:04:05.000000", "2006-01-02 15:04:05"}
-
-func parseMtime(s string) time.Time {
-	for _, l := range mtimeLayouts {
-		if t, err := time.ParseInLocation(l, s, time.Local); err == nil {
-			return t
-		}
-	}
-	return time.Time{}
-}
-
 func dirEntry(loc pathloc.Path, name string) fsbackend.Entry {
 	return fsbackend.Entry{Name: name, Loc: loc, Type: fsbackend.EntryDirectory, Mode: fs.ModeDir | 0o755}
 }
 
 func fileEntry(loc pathloc.Path, f db.ListedFile) fsbackend.Entry {
-	return fsbackend.Entry{Name: f.Name, Loc: loc, Type: fsbackend.EntryFile, Mode: 0o644, Size: f.Size, ModifiedAt: parseMtime(f.Mtime)}
+	return fsbackend.Entry{Name: f.Name, Loc: loc, Type: fsbackend.EntryFile, Mode: 0o644, Size: f.Size, ModifiedAt: f.Mtime}
 }
 
 // List lists an indexed directory: subdirs (no size or mtime) then files with their indexed

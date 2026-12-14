@@ -301,7 +301,7 @@ func recordOnDisk(d *db.DB, p string) bool {
 		return false
 	}
 	fi, err := os.Lstat(p)
-	return err == nil && fi.Mode().IsRegular() && db.Recorded{Size: rec.Size, Mtime: rec.Mtime}.Same(fi.Size(), fi.ModTime())
+	return err == nil && fi.Mode().IsRegular() && rec.Recorded().Same(fi.Size(), fi.ModTime())
 }
 
 // indexedPath is the path the index records for host path p: its directory resolved as

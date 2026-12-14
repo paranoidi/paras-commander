@@ -54,7 +54,7 @@ func insertInstance(t testing.TB, d *db.DB, path string, fileID sql.NullInt64, s
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.Exec(`INSERT INTO instance (file_id, dir_id, filename, filename_lower, size, mtime) VALUES (?, ?, ?, ?, ?, '2024-01-02 03:04:05')`,
+	if _, err := d.Exec(`INSERT INTO instance (file_id, dir_id, filename, filename_lower, size, mtime) VALUES (?, ?, ?, ?, ?, 1704164645000000000)`,
 		fileID, *dir, filepath.Base(path), db.Lower(filepath.Base(path)), size); err != nil {
 		t.Fatal(err)
 	}
@@ -648,7 +648,7 @@ func BenchmarkTagViewHundredThousand(b *testing.B) {
 			b.Fatal(err)
 		}
 		name := fmt.Sprintf("meadow%d.txt", i)
-		if _, err := tx.Exec(`INSERT INTO instance (file_id, dir_id, filename, filename_lower, size, mtime) VALUES (?, ?, ?, ?, 10, '2024-01-02 03:04:05')`, fileID, dir, name, name); err != nil {
+		if _, err := tx.Exec(`INSERT INTO instance (file_id, dir_id, filename, filename_lower, size, mtime) VALUES (?, ?, ?, ?, 10, 1704164645000000000)`, fileID, dir, name, name); err != nil {
 			b.Fatal(err)
 		}
 		if _, err := tx.Exec(`INSERT INTO content_tag (tag_id, sha256) VALUES (?, ?)`, tagID, sha); err != nil {

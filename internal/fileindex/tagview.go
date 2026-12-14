@@ -3,6 +3,7 @@ package fileindex
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -147,7 +148,7 @@ const (
   SELECT i.id, ct.tag_id FROM content_tag ct CROSS JOIN file f ON f.sha256 = ct.sha256 CROSS JOIN instance i ON i.file_id = f.id
   WHERE ct.tag_id IN (` + tagIDs + `)
   UNION SELECT instance_id, tag_id FROM pending_tag WHERE tag_id IN (` + tagIDs + `))
-SELECT i.dir_id, i.filename, i.size, COALESCE(CAST(i.mtime AS TEXT), '')
+SELECT i.dir_id, i.filename, i.size, i.mtime
 FROM (SELECT inst FROM hit GROUP BY inst HAVING COUNT(DISTINCT tag) >= ?2) m CROSS JOIN instance i ON i.id = m.inst`
 
 	matchedDirs = `SELECT dir_id FROM dir_tag WHERE tag_id IN (` + tagIDs + `) AND dir_id IS NOT NULL
@@ -199,10 +200,12 @@ func buildMatchSet(ctx context.Context, d *db.DB, q pathloc.TagQuery) (*matchSet
 	for rows.Next() {
 		var dir int64
 		var f db.ListedFile
-		if err := rows.Scan(&dir, &f.Name, &f.Size, &f.Mtime); err != nil {
+		var mtime sql.NullInt64
+		if err := rows.Scan(&dir, &f.Name, &f.Size, &mtime); err != nil {
 			_ = rows.Close()
 			return nil, err
 		}
+		f.Mtime = db.MtimeTime(mtime)
 		ms.files[dir] = append(ms.files[dir], f)
 		seed[dir] = true
 	}
