@@ -4,17 +4,8 @@ import (
 	"context"
 	"io/fs"
 
-	"github.com/paranoidi/fileindex/db"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
-
-// subtreeQuery totals the indexed files and bytes under a dir and its descendants; a NULL dir
-// id is the index root (every top-level dir).
-const subtreeQuery = `WITH RECURSIVE t(id) AS (
-  SELECT id FROM dir WHERE id IS ?1 OR (?1 IS NULL AND parent_id IS NULL)
-  UNION ALL SELECT d.id FROM dir d JOIN t ON d.parent_id = t.id)
-SELECT COUNT(i.id), COALESCE(SUM(i.size), 0) FROM t
-LEFT JOIN instance i ON i.dir_id = t.id`
 
 // SubtreeSize is the disk-usage total of a fileindex:// path, read from the index without
 // touching the disk (diskusage.SubtreeSizer): an indexed directory's files and bytes, or an
@@ -42,7 +33,7 @@ func (x *Index) SubtreeSize(ctx context.Context, raw string) (bytes, files int64
 		}
 		return ms.totals(ctx, d, "/")
 	}
-	id, isDir, err := db.DirByPath(d, host)
+	isDir, err := d.IsDir(host)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -52,17 +43,18 @@ func (x *Index) SubtreeSize(ctx context.Context, raw string) (bytes, files int64
 			return 0, 0, err
 		}
 		if !ms.covered(host) {
-			if q.Group && id != nil { // a grouped row holds its own matching files only
-				for _, f := range ms.files[*id] {
+			if q.Group { // a grouped row holds its own matching files only
+				list := ms.files[ms.byPath[host]]
+				for _, f := range list {
 					bytes += f.Size
 				}
-				return bytes, int64(len(ms.files[*id])), nil
+				return bytes, int64(len(list)), nil
 			}
 			return ms.totals(ctx, d, host)
 		}
 	}
 	if isDir {
-		err = d.QueryRowContext(ctx, subtreeQuery, id).Scan(&files, &bytes)
+		files, bytes, err = d.SubtreeTotals(host)
 		return bytes, files, err
 	}
 	rec, found, err := d.FileInfo(host)

@@ -42,6 +42,10 @@ Do not open files with GUI applications (`xdg-open`, `xed`, `gedit`, etc.) while
 
 **`internal/apphandler/*` must not import `internal/app`**: handlers reach the app only through their `Host` interface (ADR 0001). Which package owns what is in `docs/agents/architecture.md` (Package layout).
 
+# Import rule (fileindex)
+
+pc uses `github.com/paranoidi/fileindex` only through its exported API: no SQL, no schema knowledge, no `database/sql` or `modernc.org/sqlite` in non-test code. A query pc lacks becomes a method in fileindex (ADR 0030). `depguard` in `.golangci.yml` enforces it; tests seed and inspect the index with `fileindex/indextest`.
+
 # Backwards compatibility (CRITICAL)
 
 The application is in prototyping phase. There is no need to make anything backwards compatible. Update all existing code to

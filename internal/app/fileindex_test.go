@@ -1482,7 +1482,7 @@ func TestFileIndexPanelDeleteChangesIndexOnlyAndRefreshes(t *testing.T) {
 		_, listed := entryStatus(a, "lantern")
 		return !indexed && !listed
 	})
-	if _, found, _ := db.DirByPath(d, sub); found {
+	if found, _ := d.IsDir(sub); found {
 		t.Fatal("the directory record survived")
 	}
 	for _, f := range []string{"lamp.txt", "node_modules/pebble.txt"} {

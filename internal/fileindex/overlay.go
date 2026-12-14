@@ -57,15 +57,13 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 	if err != nil {
 		return entries, err
 	}
-	hashes, err := byName(contentKeyQuery, func(h string) string { return h })(ctx, d, host, nil, true)
+	hashes, err := d.ContentKeys(host)
 	if err != nil {
 		return entries, err
 	}
-	var dirs map[string]bool
-	if id, found, err := db.DirByPath(d, host); err == nil && found {
-		if dirs, err = subdirs(d, id); err != nil {
-			return entries, err
-		}
+	dirs, err := d.Subdirs(host)
+	if err != nil {
+		return entries, err
 	}
 	out := make([]fsbackend.Entry, len(entries), len(entries)+8)
 	onDisk := make(map[string]bool, len(entries))
@@ -78,7 +76,7 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 		// a row with no state (a link to a directory) or a ghost-to-be has nothing to wait for
 		if e.IndexStatus != "" && e.IndexStatus != StatusMissing {
 			if e.Type == fsbackend.EntryDirectory {
-				e.Unhashed = dirs[e.Name]
+				e.Unhashed = dirs[e.Name].Unhashed
 			} else if r, ok := files[e.Name]; ok {
 				e.Unhashed = !r.Hashed
 			}
@@ -112,7 +110,7 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 			return entries, ctx.Err()
 		}
 		ghostOf(name, func(loc pathloc.Path) fsbackend.Entry {
-			return fileEntry(loc, db.ListedFile{Name: name, Size: r.Size, Mtime: db.MtimeTime(r.Mtime)})
+			return fileEntry(loc, db.ListedFile{Name: name, Size: r.Size, Mtime: r.ModTime()})
 		})
 	}
 	for name := range dirs {
@@ -223,14 +221,14 @@ type Difference struct {
 // onFile, when not nil, is called with each walked file's path. ErrNotIndexed means root is not in
 // the index.
 func driftWalk(ctx context.Context, d *db.DB, rules scan.Rules, root string, maxDepth int, onFile func(string), yield func(Difference) bool) (deeper bool, err error) {
-	id, found, err := db.DirByPath(d, root)
+	found, err := d.IsDir(root)
 	if err != nil {
 		return false, err
 	}
-	if !found || id == nil {
+	if !found {
 		return false, ErrNotIndexed
 	}
-	recorded, err := d.FilesUnder(*id, true)
+	recorded, err := d.FilesUnder(root, true)
 	if err != nil {
 		return false, err
 	}

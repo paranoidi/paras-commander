@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/paranoidi/fileindex/db"
 	"github.com/paranoidi/paras-commander/internal/fschange"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -49,7 +48,7 @@ func TestApplyFollowsFlatten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, isDir, err := db.DirByPath(d, src); err != nil || isDir {
+	if isDir, err := d.IsDir(src); err != nil || isDir {
 		t.Errorf("the flattened directory keeps a directory record (err %v)", err)
 	}
 }

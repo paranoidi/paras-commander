@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/paranoidi/fileindex/indextest"
 	"github.com/paranoidi/paras-commander/internal/fschange"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
@@ -132,9 +133,7 @@ func TestGhostShowsWhenApplyFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.Exec("CREATE TRIGGER refuse BEFORE DELETE ON instance BEGIN SELECT RAISE(ABORT, 'refused'); END"); err != nil {
-		t.Fatal(err)
-	}
+	indextest.FailOn(t, d, "instance", "DELETE")
 	file := filepath.Join(root, "harbor.txt")
 	if err := os.Remove(file); err != nil {
 		t.Fatal(err)

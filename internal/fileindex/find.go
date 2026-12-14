@@ -2,11 +2,8 @@ package fileindex
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/paranoidi/fileindex/db"
@@ -35,9 +32,8 @@ type FindQuery struct {
 // truncated set when more matched. A FTS5 syntax error comes back as err, and so does a cancelled
 // ctx (as ctx.Err()).
 //
-// The search is one read transaction of SQL on the index tables: it never builds the directory
-// tree of a whole-index search, narrows by the trigram index when the query has a literal of three
-// characters, and stops reading after limit+1 rows of each kind.
+// fileindex runs the search (db.DB.Search); this adapter parses Text into name terms and keeps the
+// depth and hidden filters relative to root.
 func (x *Index) Find(ctx context.Context, root string, q FindQuery, limit int) (found []db.Found, truncated bool, err error) {
 	d, err := x.DB()
 	if err != nil {
@@ -53,197 +49,23 @@ func (x *Index) Find(ctx context.Context, root string, q FindQuery, limit int) (
 	if q.Mode != findcrit.IndexBoolean && len(terms) == 0 {
 		return nil, false, nil
 	}
-	tx, err := d.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, false, err
+	scopes := q.Roots
+	if len(scopes) == 0 {
+		scopes = []string{root}
 	}
-	defer func() { _ = tx.Rollback() }()
-	whole, ids, err := findScope(tx, root, q.Roots)
-	if err != nil || (!whole && len(ids) == 0) {
-		return nil, false, err
+	sq := db.SearchQuery{
+		Groups:        terms,
+		Scopes:        scopes,
+		Files:         !q.OnlyDirs,
+		Dirs:          !q.OnlyFiles,
+		IncludeHidden: q.IncludeHidden,
+		Keep:          func(path string) bool { return q.keep(root, path) },
+		Limit:         limit,
 	}
-	run := &findRun{ctx: ctx, tx: tx, root: root, q: q, terms: terms, limit: limit, parts: map[int64][]string{}}
-	if !whole {
-		list, _ := json.Marshal(ids)
-		run.scope = string(list)
+	if q.Mode == findcrit.IndexBoolean {
+		sq.FTS = q.Text
 	}
-	if !q.OnlyDirs {
-		if found, err = run.query(false); err != nil {
-			return nil, false, err
-		}
-	}
-	if !q.OnlyFiles && q.Mode != findcrit.IndexBoolean {
-		dirs, err := run.query(true)
-		if err != nil {
-			return nil, false, err
-		}
-		found = append(found, dirs...)
-	}
-	slices.SortStableFunc(found, func(a, b db.Found) int {
-		if c := strings.Compare(db.Lower(a.Name), db.Lower(b.Name)); c != 0 {
-			return c
-		}
-		return strings.Compare(a.Path, b.Path)
-	})
-	if limit > 0 && len(found) > limit {
-		found, truncated = found[:limit], true
-	}
-	return found, truncated, nil
-}
-
-// findScope resolves the directories a search covers: whole (the index root, no tree needed) or
-// the ids of the scope directories the index knows (roots, else root).
-func findScope(tx *sql.Tx, root string, roots []string) (whole bool, ids []int64, err error) {
-	if len(roots) == 0 {
-		roots = []string{root}
-	}
-	if slices.Contains(roots, "/") {
-		return true, nil, nil
-	}
-	for _, dir := range roots {
-		id, ok, err := db.DirByPath(tx, dir)
-		if err != nil {
-			return false, nil, err
-		}
-		if ok {
-			ids = append(ids, *id)
-		}
-	}
-	return false, ids, nil
-}
-
-// findRun is one Find's state: the transaction, the compiled terms and the directory paths
-// resolved so far.
-type findRun struct {
-	ctx   context.Context
-	tx    *sql.Tx
-	root  string
-	q     FindQuery
-	terms termGroups
-	limit int
-	scope string // JSON array of the scope directory ids; "" = the whole index
-	parts map[int64][]string
-}
-
-// query runs the file query (dirs false) or the directory query and returns the first limit+1
-// rows that pass the depth and hidden filters, in name order.
-func (r *findRun) query(dirs bool) ([]db.Found, error) {
-	var args []any
-	arg := func(v any) string {
-		args = append(args, v)
-		return "?" + strconv.Itoa(len(args))
-	}
-	var sb strings.Builder
-	var conds []string
-	scopeArg := ""
-	if r.scope != "" {
-		// ponytail: the tree below a scope of 100k+ directories takes a second or two to build, for
-		// each of the two queries. Build it once into a temp table if that shows up slow.
-		scopeArg = arg(r.scope)
-		sb.WriteString("WITH RECURSIVE dir_tree(id) AS (SELECT value FROM json_each(" + scopeArg + ") " +
-			"UNION ALL SELECT d.id FROM dir d JOIN dir_tree t ON d.parent_id = t.id) ")
-	}
-	col := "i.filename_lower"
-	if dirs {
-		col = "d.name_lower"
-		sb.WriteString("SELECT d.id, d.name FROM dir d WHERE ")
-		conds = append(conds, "d.parent_id IS NOT NULL") // the "/" row is not a name
-		if r.scope != "" {
-			conds = append(conds, "d.parent_id IN (SELECT id FROM dir_tree)") // below a scope root, never the root itself
-		}
-	} else {
-		sb.WriteString("SELECT i.dir_id, i.filename, i.size FROM instance i WHERE ")
-		if r.scope != "" {
-			conds = append(conds, "i.dir_id IN (SELECT id FROM dir_tree)")
-		}
-	}
-	if r.q.Mode == findcrit.IndexBoolean {
-		conds = append(conds, "i.id IN (SELECT rowid FROM instance_words WHERE instance_words MATCH "+arg(r.q.Text)+")")
-	} else {
-		conds = append(conds, r.terms.where(col, arg))
-		if match, ok := r.terms.trigram(); ok && !dirs {
-			conds = append(conds, "i.id IN (SELECT rowid FROM instance_trigram WHERE instance_trigram MATCH "+arg(match)+")")
-		}
-	}
-	if !r.q.IncludeHidden {
-		conds = append(conds, col+" NOT LIKE '.%'")
-	}
-	sb.WriteString(strings.Join(conds, " AND "))
-	if dirs {
-		sb.WriteString(" ORDER BY d.name_lower, d.id")
-	} else {
-		sb.WriteString(" ORDER BY i.filename_lower, i.id")
-	}
-	rows, err := r.tx.QueryContext(r.ctx, sb.String(), args...)
-	if err != nil {
-		return nil, r.fail(err)
-	}
-	defer func() { _ = rows.Close() }()
-	var out []db.Found
-	for (r.limit <= 0 || len(out) <= r.limit) && rows.Next() {
-		f := db.Found{IsDir: dirs, Hashed: true}
-		var id int64
-		if dirs {
-			err = rows.Scan(&id, &f.Name)
-		} else {
-			err = rows.Scan(&id, &f.Name, &f.Size)
-		}
-		if err != nil {
-			return nil, r.fail(err)
-		}
-		parts, err := r.dirParts(id)
-		if err != nil {
-			return nil, r.fail(err)
-		}
-		if !dirs {
-			parts = append(slices.Clone(parts), f.Name)
-		}
-		f.Path = db.JoinParts(parts)
-		if r.q.keep(r.root, f.Path) {
-			out = append(out, f)
-		}
-	}
-	return out, r.fail(rows.Err())
-}
-
-// fail is err, or the ctx error when the search was cancelled (the driver's own text for an
-// interrupted statement is not one).
-func (r *findRun) fail(err error) error {
-	if err != nil && r.ctx.Err() != nil {
-		return r.ctx.Err()
-	}
-	return err
-}
-
-// dirParts is the path components of directory id, memoised with its ancestors.
-func (r *findRun) dirParts(id int64) ([]string, error) {
-	if p, ok := r.parts[id]; ok {
-		return p, nil
-	}
-	var chain []int64
-	var names []string
-	var base []string
-	for cur := id; ; {
-		if p, ok := r.parts[cur]; ok {
-			base = p
-			break
-		}
-		var name string
-		var parent sql.NullInt64
-		if err := r.tx.QueryRowContext(r.ctx, "SELECT name, parent_id FROM dir WHERE id = ?", cur).Scan(&name, &parent); err != nil {
-			return nil, err
-		}
-		chain, names = append(chain, cur), append(names, name)
-		if !parent.Valid {
-			break
-		}
-		cur = parent.Int64
-	}
-	for i := len(chain) - 1; i >= 0; i-- {
-		base = append(slices.Clone(base), names[i])
-		r.parts[chain[i]] = base
-	}
-	return r.parts[id], nil
+	return d.Search(ctx, sq)
 }
 
 // keep reports whether path passes the depth limit and the hidden filter, both read from the

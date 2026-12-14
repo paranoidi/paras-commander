@@ -2,7 +2,6 @@ package fileindex
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"io/fs"
 	"os"
@@ -67,11 +66,11 @@ func (x *Index) Providers() []*metacmds.Provider {
 		// directory tells rows apart while the query already names the tags.
 		{name: DirectoryColumn, title: "Directory", values: x.directoryValues},
 		{name: TagsColumn, title: "Tags", values: tagValues},
-		{name: CopiesColumn, title: "Copies", values: byName(copiesQuery, copiesCell), alerts: copiesAlerts()},
-		{name: FirstSeenColumn, title: "First seen", values: byName(timestampQuery("created_at"), formatTimestamp)},
-		{name: LastSeenColumn, title: "Last seen", values: byName(timestampQuery("last_seen"), formatTimestamp)},
+		{name: CopiesColumn, title: "Copies", values: copiesValues, alerts: copiesAlerts()},
+		{name: FirstSeenColumn, title: "First seen", values: seenValues(func(s db.Seen) time.Time { return s.First })},
+		{name: LastSeenColumn, title: "Last seen", values: seenValues(func(s db.Seen) time.Time { return s.Last })},
 		{name: TreeFilesColumn, title: "Tree files", values: treeFilesValues},
-		{name: HashColumn, title: "Hash", values: byName(hashQuery, func(h string) string { return h[:min(len(h), hashCells)] })},
+		{name: HashColumn, title: "Hash", values: hashValues},
 	}
 	out := make([]*metacmds.Provider, len(cols))
 	for i, c := range cols {
@@ -168,62 +167,21 @@ func tagValues(_ context.Context, d *db.DB, host string, entries []localfs.Entry
 	return out, nil
 }
 
-// byName runs query, which takes the listing's dir id for each of its parameters and returns
-// (entry name, value) rows, and formats each value.
-func byName[T any](query string, format func(T) string) columnValues {
-	return func(_ context.Context, d *db.DB, host string, _ []localfs.Entry, _ bool) (map[string]string, error) {
-		id, found, err := db.DirByPath(d, host)
-		if err != nil || !found {
-			return nil, err
-		}
-		args := make([]any, strings.Count(query, "?"))
-		for i := range args {
-			args[i] = id
-		}
-		rows, err := d.Query(query, args...)
-		if err != nil {
-			return nil, err
-		}
-		defer func() { _ = rows.Close() }()
-		out := map[string]string{}
-		for rows.Next() {
-			var name string
-			var v T
-			if err := rows.Scan(&name, &v); err != nil {
-				return nil, err
-			}
-			out[name] = format(v)
-		}
-		return out, rows.Err()
+// copiesValues shows how many indexed files share each file's content; an empty file (0) has no
+// meaningful count.
+func copiesValues(_ context.Context, d *db.DB, host string, _ []localfs.Entry, _ bool) (map[string]string, error) {
+	counts, err := d.CopyCounts(host)
+	if err != nil {
+		return nil, err
 	}
+	out := make(map[string]string, len(counts))
+	for name, n := range counts {
+		out[name] = copiesCell(n)
+	}
+	return out, nil
 }
 
-// timestampQuery lists (entry name, col) for the files and subdirectories directly in a dir; a
-// NULL dir id is the index root, which holds only top-level dirs.
-func timestampQuery(col string) string {
-	return `SELECT filename, CAST(` + col + ` AS TEXT) FROM instance WHERE dir_id IS ?
-UNION ALL SELECT name, CAST(` + col + ` AS TEXT) FROM dir WHERE parent_id IS ?`
-}
-
-// copiesQuery counts, per file directly in a dir, the indexed files with the same content: the
-// same metadata-free hash for a JPEG (as find duplicates groups them), else the same file row.
-// An empty file gives 0, hashed or not: all empty files share one content, so the count says
-// nothing. Other unhashed files have no row.
-const copiesQuery = `SELECT i.filename, CASE WHEN i.size = 0 THEN 0
-WHEN f.sha256_noexif_jpeg IS NOT NULL
-THEN (SELECT COUNT(*) FROM instance i2 JOIN file f2 ON f2.id = i2.file_id WHERE f2.sha256_noexif_jpeg = f.sha256_noexif_jpeg)
-ELSE (SELECT COUNT(*) FROM instance i2 WHERE i2.file_id = i.file_id) END
-FROM instance i LEFT JOIN file f ON f.id = i.file_id
-WHERE i.dir_id IS ? AND (i.file_id IS NOT NULL OR i.size = 0)`
-
-// contentKeyQuery lists, per non-empty file directly in a dir, its content identity: the same
-// one copiesQuery counts by (the metadata-free hash for a JPEG, else the sha256). Rows with the
-// same value hold the same content. Empty files and unhashed files have no row.
-const contentKeyQuery = `SELECT i.filename, COALESCE(f.sha256_noexif_jpeg, f.sha256)
-FROM instance i JOIN file f ON f.id = i.file_id
-WHERE i.dir_id IS ? AND i.size > 0`
-
-// copiesCell shows a copiesQuery count; 0 is an empty file, which has no meaningful count.
+// copiesCell shows a copy count; 0 is an empty file, which has no meaningful count.
 func copiesCell(n int) string {
 	if n == 0 {
 		return panel.MetaNoValue
@@ -231,38 +189,46 @@ func copiesCell(n int) string {
 	return strconv.Itoa(n)
 }
 
-// hashQuery lists the SHA-256 of each file directly in a dir.
-const hashQuery = `SELECT i.filename, f.sha256 FROM instance i JOIN file f ON f.id = i.file_id
-WHERE i.dir_id IS ?`
-
-// treeFilesQuery counts the indexed files under each subdirectory directly in a dir.
-const treeFilesQuery = `WITH RECURSIVE t(top, id) AS (
-  SELECT id, id FROM dir WHERE parent_id IS ?
-  UNION ALL SELECT t.top, d.id FROM dir d JOIN t ON d.parent_id = t.id)
-SELECT top.name, COUNT(i.id) FROM t JOIN dir top ON top.id = t.top
-LEFT JOIN instance i ON i.dir_id = t.id GROUP BY t.top`
-
-// treeFilesValues shows treeFilesQuery's count for each subdirectory; files get no value.
-func treeFilesValues(_ context.Context, d *db.DB, host string, _ []localfs.Entry, _ bool) (map[string]string, error) {
-	id, found, err := db.DirByPath(d, host)
-	if err != nil || !found {
-		return nil, err
+// seenValues shows one of an entry's first/last seen times, in local time to the minute (which
+// still sorts as text); an entry with no time gets no value.
+func seenValues(pick func(db.Seen) time.Time) columnValues {
+	return func(_ context.Context, d *db.DB, host string, _ []localfs.Entry, _ bool) (map[string]string, error) {
+		seen, err := d.EntrySeen(host)
+		if err != nil {
+			return nil, err
+		}
+		out := make(map[string]string, len(seen))
+		for name, s := range seen {
+			out[name] = formatTimestamp(pick(s))
+		}
+		return out, nil
 	}
-	rows, err := d.Query(treeFilesQuery, id)
+}
+
+// hashValues shows the first hashCells digits of each file's SHA-256.
+func hashValues(_ context.Context, d *db.DB, host string, _ []localfs.Entry, _ bool) (map[string]string, error) {
+	hashes, err := d.FileHashes(host)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-	out := map[string]string{}
-	for rows.Next() {
-		var name string
-		var files int64
-		if err := rows.Scan(&name, &files); err != nil {
-			return nil, err
-		}
-		out[name] = strconv.FormatInt(files, 10)
+	out := make(map[string]string, len(hashes))
+	for name, h := range hashes {
+		out[name] = h[:min(len(h), hashCells)]
 	}
-	return out, rows.Err()
+	return out, nil
+}
+
+// treeFilesValues shows how many indexed files lie under each subdirectory; files get no value.
+func treeFilesValues(_ context.Context, d *db.DB, host string, _ []localfs.Entry, _ bool) (map[string]string, error) {
+	counts, err := d.SubdirFileCounts(host)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(counts))
+	for name, n := range counts {
+		out[name] = strconv.FormatInt(n, 10)
+	}
+	return out, nil
 }
 
 // statusValues is entryStatuses with the scan rules from config.ini.
@@ -284,13 +250,9 @@ func entryStatuses(ctx context.Context, d *db.DB, host string, entries []localfs
 	if err != nil {
 		return nil, err
 	}
-	var dirs map[string]bool
-	if id, found, err := db.DirByPath(d, host); err != nil {
+	dirs, err := d.Subdirs(host)
+	if err != nil {
 		return nil, err
-	} else if found {
-		if dirs, err = subdirs(d, id); err != nil {
-			return nil, err
-		}
 	}
 	out := make(map[string]string, len(entries))
 	for i, e := range entries {
@@ -352,26 +314,6 @@ func entryStatuses(ctx context.Context, d *db.DB, host string, entries []localfs
 	return out, nil
 }
 
-// subdirs maps each subdirectory directly in the dir with id to whether a file below it waits to
-// be hashed (dir.unhashed_below).
-func subdirs(d *db.DB, id *int64) (map[string]bool, error) {
-	rows, err := d.Query("SELECT name, unhashed_below > 0 FROM dir WHERE parent_id IS ?", id)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	out := map[string]bool{}
-	for rows.Next() {
-		var n sql.NullString
-		var unhashed bool
-		if err := rows.Scan(&n, &unhashed); err != nil {
-			return nil, err
-		}
-		out[n.String] = unhashed
-	}
-	return out, rows.Err()
-}
-
 // entryType is the listing type of an Lstat'ed path as far as statusValues cares: file,
 // directory, symlink or anything else.
 func entryType(fi fs.FileInfo) localfs.EntryType {
@@ -386,12 +328,10 @@ func entryType(fi fs.FileInfo) localfs.EntryType {
 	return localfs.EntryOther
 }
 
-// formatTimestamp renders a stored CURRENT_TIMESTAMP (UTC "YYYY-MM-DD HH:MM:SS") in local time
-// to the minute, which still sorts as text; anything else is shown as stored.
-func formatTimestamp(s string) string {
-	t, err := time.ParseInLocation(time.DateTime, s, time.UTC)
-	if err != nil {
-		return s
+// formatTimestamp renders a time in local time to the minute; the zero time (unknown) is empty.
+func formatTimestamp(t time.Time) string {
+	if t.IsZero() {
+		return ""
 	}
 	return t.Local().Format("2006-01-02 15:04")
 }

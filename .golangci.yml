@@ -4,9 +4,21 @@ version: "2"
 linters:
   default: standard
   enable:
+    - depguard
     - forbidigo
     - gocyclo
   settings:
+    depguard:
+      rules:
+        fileindex-api-only:
+          files:
+            - $all
+            - "!$test"
+          deny:
+            - pkg: database/sql
+              desc: pc reads the file index only through github.com/paranoidi/fileindex's API; add a method there
+            - pkg: modernc.org/sqlite
+              desc: pc reads the file index only through github.com/paranoidi/fileindex's API; add a method there
     forbidigo:
       forbid:
         # Panels, dialogs and handlers hold locations as strings that may be sftp:// or fileindex

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/paranoidi/fileindex/indextest"
 	"github.com/paranoidi/paras-commander/internal/fschange"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
@@ -97,9 +98,7 @@ func TestApplyRenamedDirThatCannotMoveDropsSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.Exec("CREATE TRIGGER refuse BEFORE UPDATE OF parent_id ON dir BEGIN SELECT RAISE(ABORT, 'refused'); END"); err != nil {
-		t.Fatal(err)
-	}
+	indextest.FailOn(t, d, "dir", "UPDATE OF parent_id")
 	mustRenameFile(t, source, target)
 	applyAndWait(x, []fschange.Change{{Kind: fschange.Renamed, From: source, Path: target, IsDir: true}})
 	if _, ok := recorded(t, x, filepath.Join(source, "meadow.txt")); ok {
@@ -312,10 +311,7 @@ func TestScanTagTaskSamplesInsteadOfHashing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var full, sampled bool
-	if err := d.QueryRow("SELECT file_id IS NOT NULL, sha256_sample IS NOT NULL FROM instance WHERE filename = ?", filepath.Base(reel)).Scan(&full, &sampled); err != nil {
-		t.Fatal(err)
-	}
+	full, sampled := indextest.IsHashed(t, d, reel)
 	if full || !sampled {
 		t.Fatalf("after a tag scan: full hash %v, sample %v", full, sampled)
 	}

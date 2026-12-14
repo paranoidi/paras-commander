@@ -8,8 +8,44 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/paranoidi/fileindex/db"
 	"github.com/paranoidi/paras-commander/internal/findcrit"
 )
+
+// like renders a term as the LIKE pattern fileindex matches it with (lowered, % and _ and \ in
+// literal text escaped, wildcards as % and _, a term without wildcards wrapped in % unless
+// anchored), so the grammar tests read as patterns.
+func like(t db.NameTerm) string {
+	var sb strings.Builder
+	wild := false
+	for _, p := range t.Pieces {
+		switch p.Kind {
+		case db.AnyRun:
+			wild = true
+			sb.WriteByte('%')
+		case db.AnyOne:
+			wild = true
+			sb.WriteByte('_')
+		default:
+			for _, r := range db.Lower(p.Text) {
+				if strings.ContainsRune(`\%_`, r) {
+					sb.WriteByte('\\')
+				}
+				sb.WriteRune(r)
+			}
+		}
+	}
+	s := sb.String()
+	if !wild {
+		if !t.AnchorStart {
+			s = "%" + s
+		}
+		if !t.AnchorEnd {
+			s += "%"
+		}
+	}
+	return s
+}
 
 // describe prints groups as "a|b c" with ! for negated terms and the pattern shown raw.
 func describe(g termGroups) string {
@@ -17,8 +53,8 @@ func describe(g termGroups) string {
 	for _, alts := range g {
 		var terms []string
 		for _, t := range alts {
-			s := t.pattern
-			if t.not {
+			s := like(t)
+			if t.Not {
 				s = "!" + s
 			}
 			terms = append(terms, s)
@@ -78,40 +114,6 @@ func TestPatternTerms(t *testing.T) {
 		if got := describe(patternTerms(c.in)); got != c.want {
 			t.Errorf("patternTerms(%q) = %q, want %q", c.in, got, c.want)
 		}
-	}
-}
-
-func TestTrigramExpression(t *testing.T) {
-	for _, c := range []struct {
-		in, want string
-		ok       bool
-	}{
-		{"beach", `("bea" AND "eac" AND "ach")`, true},
-		{"ab", "", false},
-		{"beach | ab", "", false},
-		{"!beach", "", false},
-		{"a*b", "", false},
-		{"ab beach", `("bea" AND "eac" AND "ach")`, true},
-		{"abc | xyz1", `("abc") OR ("xyz" AND "yz1")`, true},
-		{"abc*def", `("abc" AND "def")`, true},
-		{"ab !x beach", `("bea" AND "eac" AND "ach")`, true},
-		{"ab | beach !x", "", false},
-		{"abcdef ghijklm", `("ghi" AND "hij" AND "ijk" AND "jkl" AND "klm")`, true},
-	} {
-		got, ok := parseTerms(c.in).trigram()
-		if got != c.want || ok != c.ok {
-			t.Errorf("trigram(%q) = %q, %v; want %q, %v", c.in, got, ok, c.want, c.ok)
-		}
-	}
-	// Runs count characters, not bytes: a two-letter Greek term is too short.
-	if got, ok := patternTerms(`say"hi"`).trigram(); !ok || got != `("say" AND "ay""" AND "y""h" AND """hi" AND "hi""")` {
-		t.Errorf("a quote in a token must be doubled: %q, %v", got, ok)
-	}
-	if _, ok := parseTerms("αβ").trigram(); ok {
-		t.Error("two runes must not use the trigram index")
-	}
-	if got, ok := parseTerms("αβγ").trigram(); !ok || got != `("αβγ")` {
-		t.Errorf("trigram(αβγ) = %q, %v", got, ok)
 	}
 }
 
@@ -304,26 +306,5 @@ func TestFindScopesDepthAndHidden(t *testing.T) {
 	mixed := FindQuery{Text: "lake", Roots: []string{filepath.Join(root, "absent"), orchard}}
 	if got, _ := findRels(t, x, root, mixed, 0); !slices.Equal(got, []string{"orchard/sunset-lake.png"}) {
 		t.Fatalf("mixed roots = %q", got)
-	}
-}
-
-// TestFindScopeRootIsWhole: "/" has a directory row of its own, but must not be treated as a scope
-// (that would build the tree of the whole index for every query).
-func TestFindScopeRootIsWhole(t *testing.T) {
-	x, root := findFixture(t)
-	d, err := x.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	tx, err := d.BeginTx(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if whole, ids, err := findScope(tx, "/", nil); !whole || len(ids) != 0 || err != nil {
-		t.Fatalf(`scope "/" = whole %v ids %v err %v, want whole`, whole, ids, err)
-	}
-	if whole, ids, err := findScope(tx, root, nil); whole || len(ids) != 1 || err != nil {
-		t.Fatalf("scope %q = whole %v ids %v err %v, want one id", root, whole, ids, err)
 	}
 }

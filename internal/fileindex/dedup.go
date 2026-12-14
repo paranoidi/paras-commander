@@ -27,32 +27,22 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path) ([]compare.Fi
 	if err != nil {
 		return nil, nil, err
 	}
-	id, found, err := db.DirByPath(d, host)
+	found, err := d.IsDir(host)
 	if err != nil {
 		return nil, nil, err
 	}
 	if !found { // the index records real paths: retry through symlinks (a gone directory stays as is)
 		if real, rerr := db.Resolve(host); rerr == nil && real != host {
 			host = real
-			id, found, err = db.DirByPath(d, host)
+			found, err = d.IsDir(host)
 		}
 	}
 	if err != nil || !found {
 		return nil, nil, err
 	}
-	roots := []int64{}
-	if id != nil {
-		roots = append(roots, *id)
-	} else if roots, err = topDirs(d); err != nil { // the index root: every top-level tree
+	entries, err := d.FilesUnder(host, true)
+	if err != nil {
 		return nil, nil, err
-	}
-	var entries []db.Entry
-	for _, r := range roots {
-		under, err := d.FilesUnder(r, true)
-		if err != nil {
-			return nil, nil, err
-		}
-		entries = append(entries, under...)
 	}
 	potential, err := potentialKeys(d, entries)
 	if err != nil {
@@ -100,12 +90,8 @@ func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRec
 	if err != nil {
 		return nil, nil, err
 	}
-	id, found, err := db.DirByPath(d, host)
-	if err != nil || !found || id == nil { // the index root has nothing outside it
-		return nil, nil, err
-	}
-	filter, err := db.TreeIDs(d, id, true)
-	if err != nil {
+	found, err := d.IsDir(host)
+	if err != nil || !found { // the index root has nothing outside it
 		return nil, nil, err
 	}
 	prefixes := []string{dirPrefix(host)}
@@ -114,14 +100,14 @@ func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRec
 		in := slices.ContainsFunc(g.Locations, func(p string) bool { return underAnyPrefix(p, prefixes) })
 		return in && hasLocationOutside(g, prefixes)
 	}
-	potential, err := d.PotentialDuplicates(filter, false)
+	potential, err := d.PotentialDuplicates([]string{host}, false)
 	if err != nil {
 		return nil, nil, err
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
-	confirmed, err := d.Duplicates(filter, false)
+	confirmed, err := d.Duplicates([]string{host}, false)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -201,22 +187,4 @@ func potentialKeys(d *db.DB, entries []db.Entry) (map[string][32]byte, error) {
 		}
 	}
 	return keys, nil
-}
-
-// topDirs lists the ids of the index's top-level directories.
-func topDirs(d *db.DB) ([]int64, error) {
-	rows, err := d.Query("SELECT id FROM dir WHERE parent_id IS NULL")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
 }

@@ -53,7 +53,7 @@ func (x *Index) EditTags(paths []string, tags []string, add, recursive bool) (Ta
 		if err != nil {
 			return res, err
 		}
-		dirID, isDir, err := db.DirByPath(d, host)
+		isDir, err := d.IsDir(host)
 		if err != nil {
 			return res, err
 		}
@@ -72,7 +72,7 @@ func (x *Index) EditTags(paths []string, tags []string, add, recursive bool) (Ta
 		if add {
 			sampled := t
 			if isDir && !recursive { // a dir's tags are kept by a print of its whole tree's files
-				if sampled, err = d.TreeTarget(*dirID); err != nil {
+				if sampled, err = d.TreeTarget(host); err != nil {
 					return res, err
 				}
 			}
@@ -172,7 +172,7 @@ func (x *Index) TagState(paths []string) (TagState, error) {
 // isTagDir reports whether a recursive tag edit of host would reach a tree: a directory of the
 // index, also when gone from disk, or a directory on disk the scan of an unknown path will walk.
 func isTagDir(d *db.DB, host string) (bool, error) {
-	_, isDir, err := db.DirByPath(d, host)
+	isDir, err := d.IsDir(host)
 	if err != nil || isDir {
 		return isDir, err
 	}

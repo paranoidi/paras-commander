@@ -10,6 +10,7 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/fileindex/indextest"
 
 	uniquefilesctrl "github.com/paranoidi/paras-commander/internal/apphandler/uniquefiles"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
@@ -501,9 +502,7 @@ func TestUniqueViewHashUnverifiedQueuesAndRefreshes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.Exec("UPDATE instance SET file_id = NULL WHERE filename = ?", "harbor.txt"); err != nil {
-		t.Fatal(err)
-	}
+	indextest.MarkUnhashed(t, d, filepath.Join(dir, "harbor.txt"))
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
 	harbor := filepath.Join(dir, "harbor.txt")

@@ -318,7 +318,7 @@ func indexedPath(p string) (string, error) {
 // recordKind reports whether the index has a record at p, and whether it is a directory. It looks
 // for the likely kind first: each lookup walks the path, and the change says which it probably is.
 func recordKind(d *db.DB, p string, likelyDir bool) (dir, ok bool) {
-	isDir := func() bool { _, found, err := db.DirByPath(d, p); return err == nil && found }
+	isDir := func() bool { found, err := d.IsDir(p); return err == nil && found }
 	isFile := func() bool { _, found, err := d.InstanceID(p); return err == nil && found }
 	if likelyDir {
 		if isDir() {

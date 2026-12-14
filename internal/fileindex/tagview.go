@@ -3,8 +3,6 @@ package fileindex
 import (
 	"cmp"
 	"context"
-	"database/sql"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -89,12 +87,12 @@ type tagViewCache struct {
 // matchSet is the entries of one tag query: the files and directories that carry the tags
 // themselves, and the directories above them, which are all that a listing needs.
 type matchSet struct {
-	files   map[int64][]db.ListedFile // matching files by directory id, sorted by name
-	matched map[int64]bool            // directories carrying the tags themselves
-	kids    map[int64][]int64         // subdirectories in the set by directory id, sorted by name
-	name    map[int64]string
-	path    map[int64]string // host path of every directory in the set
-	byPath  map[string]int64
+	files   map[db.DirID][]db.ListedFile // matching files by directory, sorted by name
+	matched map[db.DirID]bool            // directories carrying the tags themselves
+	kids    map[db.DirID][]db.DirID      // subdirectories in the set by directory, sorted by name
+	name    map[db.DirID]string
+	path    map[db.DirID]string // host path of every directory in the set
+	byPath  map[string]db.DirID
 
 	rows [2]struct { // flatRows by q.Group (0 plain, 1 grouped), built on first use
 		once sync.Once
@@ -139,152 +137,45 @@ func (x *Index) matches(ctx context.Context, q pathloc.TagQuery) (*matchSet, err
 	return ms, nil
 }
 
-const (
-	tagIDs = `SELECT id FROM tag WHERE name IN (SELECT value FROM json_each(?1))`
-
-	// matchedFiles selects the instances carrying at least ?2 of the tags named in ?1, by content
-	// (tags on absent content match nothing) or pending.
-	matchedFiles = `WITH hit(inst, tag) AS (
-  SELECT i.id, ct.tag_id FROM content_tag ct CROSS JOIN file f ON f.sha256 = ct.sha256 CROSS JOIN instance i ON i.file_id = f.id
-  WHERE ct.tag_id IN (` + tagIDs + `)
-  UNION SELECT instance_id, tag_id FROM pending_tag WHERE tag_id IN (` + tagIDs + `))
-SELECT i.dir_id, i.filename, i.size, i.mtime
-FROM (SELECT inst FROM hit GROUP BY inst HAVING COUNT(DISTINCT tag) >= ?2) m CROSS JOIN instance i ON i.id = m.inst`
-
-	matchedDirs = `SELECT dir_id FROM dir_tag WHERE tag_id IN (` + tagIDs + `) AND dir_id IS NOT NULL
-GROUP BY dir_id HAVING COUNT(DISTINCT tag_id) >= ?2`
-
-	// aboveDirs lists the directories in ?1 (a JSON array of ids) and all their ancestors.
-	aboveDirs = `WITH RECURSIVE above(id, parent_id, name) AS (
-  SELECT id, parent_id, name FROM dir WHERE id IN (SELECT value FROM json_each(?1))
-  UNION SELECT d.id, d.parent_id, d.name FROM dir d JOIN above ON d.id = above.parent_id)
-SELECT id, parent_id, name FROM above`
-)
-
-// buildMatchSet reads the match set in one transaction, so a prune running meanwhile cannot take
-// a directory from under the paths built from it.
+// buildMatchSet reads the matches of q from the index and indexes them by directory and host path.
 func buildMatchSet(ctx context.Context, d *db.DB, q pathloc.TagQuery) (*matchSet, error) {
-	tx, err := d.BeginTx(ctx, nil)
+	m, err := d.TagMatches(ctx, q.Tags, !q.Any)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = tx.Rollback() }()
 	ms := &matchSet{
-		files:   map[int64][]db.ListedFile{},
-		matched: map[int64]bool{},
-		kids:    map[int64][]int64{},
-		name:    map[int64]string{},
-		path:    map[int64]string{},
-		byPath:  map[string]int64{},
+		files:   m.Files,
+		matched: m.Matched,
+		kids:    map[db.DirID][]db.DirID{},
+		name:    make(map[db.DirID]string, len(m.Dirs)),
+		path:    make(map[db.DirID]string, len(m.Dirs)),
+		byPath:  make(map[string]db.DirID, len(m.Dirs)),
 	}
-	names, err := json.Marshal(q.Tags)
-	if err != nil {
-		return nil, err
+	for id, n := range m.Dirs {
+		ms.name[id] = n.Name
 	}
-	need := 1
-	if !q.Any {
-		need = len(q.Tags)
-	}
-	var known int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM tag WHERE name IN (SELECT value FROM json_each(?1))`, string(names)).Scan(&known); err != nil {
-		return nil, err
-	}
-	if known < need { // an unknown tag matches nothing when all are required; none known, nothing at all
-		return ms, nil
-	}
-	seed := map[int64]bool{}
-	rows, err := tx.QueryContext(ctx, matchedFiles, string(names), need)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var dir int64
-		var f db.ListedFile
-		var mtime sql.NullInt64
-		if err := rows.Scan(&dir, &f.Name, &f.Size, &mtime); err != nil {
-			_ = rows.Close()
-			return nil, err
-		}
-		f.Mtime = db.MtimeTime(mtime)
-		ms.files[dir] = append(ms.files[dir], f)
-		seed[dir] = true
-	}
-	_ = rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	rows, err = tx.QueryContext(ctx, matchedDirs, string(names), need)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			_ = rows.Close()
-			return nil, err
-		}
-		ms.matched[id], seed[id] = true, true
-	}
-	_ = rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if len(seed) == 0 {
-		return ms, nil
-	}
-	ids := make([]int64, 0, len(seed))
-	for id := range seed {
-		ids = append(ids, id)
-	}
-	list, err := json.Marshal(ids)
-	if err != nil {
-		return nil, err
-	}
-	rows, err = tx.QueryContext(ctx, aboveDirs, string(list))
-	if err != nil {
-		return nil, err
-	}
-	parent := map[int64]int64{} // the root rows have none
-	for rows.Next() {
-		var id int64
-		var up *int64
-		var name string
-		if err := rows.Scan(&id, &up, &name); err != nil {
-			_ = rows.Close()
-			return nil, err
-		}
-		ms.name[id] = name
-		if up != nil {
-			parent[id] = *up
-		}
-	}
-	_ = rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	var build func(id int64) string
-	build = func(id int64) string {
+	var build func(id db.DirID) string
+	build = func(id db.DirID) string {
 		if p, ok := ms.path[id]; ok {
 			return p
 		}
 		p := ms.name[id]
-		if up, ok := parent[id]; ok {
-			p = db.JoinParts([]string{build(up), p})
+		if n := m.Dirs[id]; n.HasParent {
+			p = db.JoinParts([]string{build(n.Parent), p})
 		}
 		ms.path[id] = p
 		return p
 	}
-	for id := range ms.name {
+	for id := range m.Dirs {
 		ms.byPath[build(id)] = id
 	}
-	for id, up := range parent {
-		ms.kids[up] = append(ms.kids[up], id)
+	for id, n := range m.Dirs {
+		if n.HasParent {
+			ms.kids[n.Parent] = append(ms.kids[n.Parent], id)
+		}
 	}
 	for _, ids := range ms.kids {
-		slices.SortFunc(ids, func(a, b int64) int { return cmp.Compare(ms.name[a], ms.name[b]) })
-	}
-	for _, list := range ms.files {
-		slices.SortFunc(list, func(a, b db.ListedFile) int { return cmp.Compare(a.Name, b.Name) })
+		slices.SortFunc(ids, func(a, b db.DirID) int { return cmp.Compare(ms.name[a], ms.name[b]) })
 	}
 	return ms, ctx.Err()
 }
@@ -351,7 +242,7 @@ func (ms *matchSet) buildRows(q pathloc.TagQuery) []fsbackend.Entry {
 			rows = append(rows, row{host, entry(loc)})
 		}
 	}
-	dirRow := func(id int64) {
+	dirRow := func(id db.DirID) {
 		name := ms.name[id]
 		add(ms.path[id], func(loc pathloc.Path) fsbackend.Entry { return dirEntry(loc, name) })
 	}
@@ -422,20 +313,7 @@ func (x *Index) TagNames(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := d.QueryContext(ctx, `SELECT name FROM tag ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	var out []string
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		out = append(out, name)
-	}
-	return out, rows.Err()
+	return d.TagNames(ctx)
 }
 
 // guardTagChange refuses a rename or removal at loc that a tag view would only partly show: the
@@ -452,7 +330,7 @@ func (x *Index) guardTagChange(ctx context.Context, d *db.DB, loc pathloc.Path, 
 	if !q.FiltersRows() {
 		return nil
 	}
-	if _, isDir, err := db.DirByPath(d, host); err != nil || !isDir {
+	if isDir, err := d.IsDir(host); err != nil || !isDir {
 		return err
 	}
 	ms, err := x.matches(ctx, q)
@@ -482,8 +360,8 @@ func (ms *matchSet) totals(ctx context.Context, d *db.DB, under string) (bytes, 
 		if !within(p) || (p != "/" && ms.covered(filepath.Dir(p))) {
 			continue
 		}
-		var n, b int64
-		if err := d.QueryRowContext(ctx, subtreeQuery, id).Scan(&n, &b); err != nil {
+		n, b, err := d.SubtreeTotals(p)
+		if err != nil {
 			return 0, 0, err
 		}
 		files, bytes = files+n, bytes+b

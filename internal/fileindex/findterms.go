@@ -3,23 +3,13 @@ package fileindex
 import (
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/paranoidi/fileindex/db"
 )
 
-// likeTerm is one name test of a Find query: a LIKE pattern on the lowered name (ESCAPE '\'),
-// negated or not, and the literal runs of the pattern (lowered, split at wildcards), which the
-// trigram index can look up.
-type likeTerm struct {
-	pattern string
-	runs    []string
-	not     bool
-}
-
 // termGroups is a Find query's name tests: every group must hold (AND), a group holds when any
-// of its terms does (OR).
-type termGroups [][]likeTerm
+// of its terms does (OR). fileindex compiles them to SQL.
+type termGroups = [][]db.NameTerm
 
 // seg is one character of a query token; lit marks one that is quoted or escaped, so it is never
 // an operator or a wildcard.
@@ -48,7 +38,7 @@ func parseTerms(text string) termGroups {
 		if orNext && len(groups) > 0 {
 			groups[len(groups)-1] = append(groups[len(groups)-1], t)
 		} else {
-			groups = append(groups, []likeTerm{t})
+			groups = append(groups, []db.NameTerm{t})
 		}
 		orNext = false
 	}
@@ -102,7 +92,7 @@ func tokenizeTerms(s string) [][]seg {
 }
 
 // termOf strips a token's operators and compiles what is left.
-func termOf(tok []seg) (likeTerm, bool) {
+func termOf(tok []seg) (db.NameTerm, bool) {
 	is := func(i int, r rune) bool { return i >= 0 && i < len(tok) && !tok[i].lit && tok[i].r == r }
 	not := is(0, '!')
 	if not {
@@ -122,120 +112,34 @@ func termOf(tok []seg) (likeTerm, bool) {
 	return compileTerm(tok, start, end, not)
 }
 
-// compileTerm builds the LIKE pattern: text is lowered like the stored name_lower columns, % _ \
-// are escaped, "*" and "?" become wildcards. Without wildcards the name only has to contain the
-// text, start with it (start) or end with it (end); with wildcards the pattern is the whole name.
-func compileTerm(segs []seg, start, end, not bool) (likeTerm, bool) {
+// compileTerm turns a token's characters into pieces: "*" and "?" become wildcards unless quoted
+// or escaped, all else is literal text. fileindex lowers it like the stored names and matches
+// without wildcards as a substring (or a prefix or suffix with the anchors), with wildcards as the
+// whole name.
+func compileTerm(segs []seg, start, end, not bool) (db.NameTerm, bool) {
 	if len(segs) == 0 {
-		return likeTerm{}, false
+		return db.NameTerm{}, false
 	}
-	var pat, run strings.Builder
-	var runs []string
-	endRun := func() {
-		if run.Len() > 0 {
-			runs = append(runs, run.String())
-			run.Reset()
+	t := db.NameTerm{AnchorStart: start, AnchorEnd: end, Not: not}
+	var lit strings.Builder
+	flush := func() {
+		if lit.Len() > 0 {
+			t.Pieces = append(t.Pieces, db.Piece{Kind: db.Literal, Text: lit.String()})
+			lit.Reset()
 		}
 	}
-	wild := false
 	for _, s := range segs {
-		if !s.lit && (s.r == '*' || s.r == '?') {
-			wild = true
-			if s.r == '*' {
-				pat.WriteByte('%')
-			} else {
-				pat.WriteByte('_')
-			}
-			endRun()
-			continue
-		}
-		if strings.ContainsRune(`\%_`, s.r) {
-			pat.WriteByte('\\')
-		}
-		l := db.Lower(string(s.r))
-		pat.WriteString(l)
-		run.WriteString(l)
-	}
-	endRun()
-	p := pat.String()
-	if !wild {
-		if !start {
-			p = "%" + p
-		}
-		if !end {
-			p += "%"
+		switch {
+		case !s.lit && s.r == '*':
+			flush()
+			t.Pieces = append(t.Pieces, db.Piece{Kind: db.AnyRun})
+		case !s.lit && s.r == '?':
+			flush()
+			t.Pieces = append(t.Pieces, db.Piece{Kind: db.AnyOne})
+		default:
+			lit.WriteRune(s.r)
 		}
 	}
-	return likeTerm{pattern: p, runs: runs, not: not}, true
-}
-
-// where is the SQL condition on column col (a lowered name) for all groups; arg binds a value and
-// returns its placeholder. "" when there are no groups.
-func (g termGroups) where(col string, arg func(any) string) string {
-	ands := make([]string, 0, len(g))
-	for _, alts := range g {
-		ors := make([]string, 0, len(alts))
-		for _, t := range alts {
-			op := "LIKE"
-			if t.not {
-				op = "NOT LIKE"
-			}
-			ors = append(ors, col+" "+op+" "+arg(t.pattern)+` ESCAPE '\'`)
-		}
-		ands = append(ands, "("+strings.Join(ors, " OR ")+")")
-	}
-	return strings.Join(ands, " AND ")
-}
-
-// trigramMinRun is the shortest literal run the trigram index can look up.
-const trigramMinRun = 3
-
-// trigram is an instance_trigram MATCH expression that every name satisfying the groups also
-// satisfies (ok false when no group can give one). The index has detail=none, so it holds no
-// phrases: the expression is quoted 3-character tokens, ANDed within an alternative, the
-// alternatives ORed. It is a pre-filter; the LIKE conditions do the exact check. The group used
-// is the one whose alternatives all have the longest literal run.
-func (g termGroups) trigram() (match string, ok bool) {
-	best, bestScore := -1, trigramMinRun-1
-	for gi, alts := range g {
-		score := int(^uint(0) >> 1)
-		for _, t := range alts {
-			if t.not {
-				score = 0
-				break
-			}
-			score = min(score, longestRun(t.runs))
-		}
-		if score > bestScore {
-			best, bestScore = gi, score
-		}
-	}
-	if best < 0 {
-		return "", false
-	}
-	var ors []string
-	for _, t := range g[best] {
-		seen := map[string]bool{}
-		var ands []string
-		for _, run := range t.runs {
-			rs := []rune(run)
-			for i := 0; i+trigramMinRun <= len(rs); i++ {
-				tri := string(rs[i : i+trigramMinRun])
-				if !seen[tri] {
-					seen[tri] = true
-					ands = append(ands, `"`+strings.ReplaceAll(tri, `"`, `""`)+`"`)
-				}
-			}
-		}
-		ors = append(ors, "("+strings.Join(ands, " AND ")+")")
-	}
-	return strings.Join(ors, " OR "), true
-}
-
-func longestRun(runs []string) int {
-	n := 0
-	for _, r := range runs {
-		n = max(n, utf8.RuneCountInString(r))
-	}
-	return n
+	flush()
+	return t, true
 }

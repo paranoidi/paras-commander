@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/fileindex/indextest"
 	"github.com/paranoidi/fileindex/scan"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
@@ -530,10 +531,7 @@ func TestScanFastTaskHashesSampleOfLargerFiles(t *testing.T) {
 	}
 	hashed := func(name string) (full, head bool) {
 		t.Helper()
-		if err := d.QueryRow("SELECT file_id IS NOT NULL, sha256_sample IS NOT NULL FROM instance WHERE filename = ?", name).Scan(&full, &head); err != nil {
-			t.Fatal(err)
-		}
-		return full, head
+		return indextest.IsHashed(t, d, filepath.Join(root, name))
 	}
 	if full, head := hashed("lantern.bin"); full || !head {
 		t.Fatalf("large file after fast scan: full %v, head %v", full, head)
@@ -661,9 +659,7 @@ func TestNewerSchemaAsksToUpgradePC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.Exec("INSERT INTO schema_version (version) VALUES (?)", db.SchemaVersion+1); err != nil {
-		t.Fatal(err)
-	}
+	indextest.SetSchemaVersion(t, d, db.SchemaVersion+1)
 	if err := d.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -803,8 +799,8 @@ func TestColumns(t *testing.T) {
 		t.Fatalf("index status = %v, want %v", v, want)
 	}
 
-	if got := formatTimestamp("not a time"); got != "not a time" {
-		t.Fatalf("unparsed timestamp = %q", got)
+	if got := formatTimestamp(time.Time{}); got != "" {
+		t.Fatalf("unknown timestamp = %q", got)
 	}
 }
 
@@ -1022,9 +1018,7 @@ func TestOtherCopies(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A file the index knows without a full hash, as after a fast scan or an unfinished scan.
-	if _, err := d.Exec("UPDATE instance SET file_id = NULL WHERE filename = ?", "bramble.txt"); err != nil {
-		t.Fatal(err)
-	}
+	indextest.MarkUnhashed(t, d, at("orchard/bramble.txt"))
 
 	check := func(name string, wantState CopiesState, want ...string) {
 		t.Helper()
@@ -1070,9 +1064,7 @@ func TestOtherCopies(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := d.Exec("UPDATE instance SET file_id = NULL WHERE filename = ?", "sparrow.txt"); err != nil {
-		t.Fatal(err)
-	}
+	indextest.MarkUnhashed(t, d, at("orchard/sparrow.txt"))
 	check("harbor/tundra.txt", CopiesEmpty)
 	check("orchard/sparrow.txt", CopiesEmpty)
 }

@@ -2,10 +2,6 @@ package fileindex
 
 import (
 	"context"
-	"crypto/md5"
-	"crypto/sha256"
-	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -19,6 +15,7 @@ import (
 
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/fileindex/indextest"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/localfs"
@@ -26,39 +23,6 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
-
-// addFile records a hashed instance of content at the absolute path (no file on disk).
-func addFile(t testing.TB, d *db.DB, path, content string) {
-	t.Helper()
-	sum, sha := md5.Sum([]byte(content)), sha256.Sum256([]byte(content))
-	if _, err := d.Exec(`INSERT OR IGNORE INTO file (md5, sha256, filesize) VALUES (?, ?, ?)`,
-		hex.EncodeToString(sum[:]), hex.EncodeToString(sha[:]), len(content)); err != nil {
-		t.Fatal(err)
-	}
-	var fileID int64
-	if err := d.QueryRow(`SELECT id FROM file WHERE md5 = ?`, hex.EncodeToString(sum[:])).Scan(&fileID); err != nil {
-		t.Fatal(err)
-	}
-	insertInstance(t, d, path, sql.NullInt64{Int64: fileID, Valid: true}, len(content))
-}
-
-// addUnhashed records an instance with no content yet: its tags are pending.
-func addUnhashed(t testing.TB, d *db.DB, path string, size int) {
-	t.Helper()
-	insertInstance(t, d, path, sql.NullInt64{}, size)
-}
-
-func insertInstance(t testing.TB, d *db.DB, path string, fileID sql.NullInt64, size int) {
-	t.Helper()
-	dir, err := db.GetOrCreatePath(d, filepath.Dir(path))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := d.Exec(`INSERT INTO instance (file_id, dir_id, filename, filename_lower, size, mtime) VALUES (?, ?, ?, ?, ?, 1704164645000000000)`,
-		fileID, *dir, filepath.Base(path), db.Lower(filepath.Base(path)), size); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func tag(t testing.TB, x *Index, path string, tags ...string) {
 	t.Helper()
@@ -106,11 +70,11 @@ func holiday(t *testing.T) (*Index, *Backend, *db.DB) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	addFile(t, d, "/orchard/anchor.txt", "anchor")
-	addFile(t, d, "/orchard/rope.txt", "rope")
-	addFile(t, d, "/orchard/plain.txt", "plain")
-	addFile(t, d, "/cedar/lantern/sail.txt", "sail")
-	addFile(t, d, "/cedar/anchor-copy.txt", "anchor")
+	indextest.AddFile(t, d, "/orchard/anchor.txt", "anchor")
+	indextest.AddFile(t, d, "/orchard/rope.txt", "rope")
+	indextest.AddFile(t, d, "/orchard/plain.txt", "plain")
+	indextest.AddFile(t, d, "/cedar/lantern/sail.txt", "sail")
+	indextest.AddFile(t, d, "/cedar/anchor-copy.txt", "anchor")
 	tag(t, x, "/orchard/anchor.txt", "beach")
 	tag(t, x, "/orchard/rope.txt", "beach", "holiday")
 	tag(t, x, "/cedar/lantern/sail.txt", "holiday")
@@ -153,8 +117,8 @@ func TestTagViewUnknownTags(t *testing.T) {
 func TestTagViewPendingTags(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	d, _ := x.DB()
-	addUnhashed(t, d, "/harbor/pebble.txt", 5)
-	addUnhashed(t, d, "/harbor/gravel.txt", 7)
+	indextest.AddUnhashed(t, d, "/harbor/pebble.txt", 5)
+	indextest.AddUnhashed(t, d, "/harbor/gravel.txt", 7)
 	tag(t, x, "/harbor/pebble.txt", "beach")
 	b := NewBackend(x)
 	if got := listNames(t, b, viewAt(t, query(t, true, "all", "beach"), "/")); !slices.Equal(got, []string{"pebble.txt"}) {
@@ -165,8 +129,8 @@ func TestTagViewPendingTags(t *testing.T) {
 func TestTagViewTaggedDirInsideTaggedDir(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	d, _ := x.DB()
-	addFile(t, d, "/orchard/lantern/inner/meadow.txt", "meadow")
-	addFile(t, d, "/orchard/lantern/clover.txt", "clover")
+	indextest.AddFile(t, d, "/orchard/lantern/inner/meadow.txt", "meadow")
+	indextest.AddFile(t, d, "/orchard/lantern/clover.txt", "clover")
 	tag(t, x, "/orchard/lantern", "beach")
 	tag(t, x, "/orchard/lantern/inner", "beach")
 	tag(t, x, "/orchard/lantern/inner/meadow.txt", "beach")
@@ -238,7 +202,7 @@ func TestTagViewEmptyAndMissingDirectories(t *testing.T) {
 		t.Fatalf("root of an empty index = %v", got)
 	}
 	d, _ := x.DB()
-	addFile(t, d, "/orchard/plain.txt", "plain")
+	indextest.AddFile(t, d, "/orchard/plain.txt", "plain")
 	if got := listNames(t, b, viewAt(t, q, "/orchard")); len(got) != 0 {
 		t.Fatalf("dir with no match = %v, want empty", got)
 	}
@@ -253,8 +217,8 @@ func TestTagViewEmptyAndMissingDirectories(t *testing.T) {
 func TestTagViewFlatRowsWithEqualNames(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	d, _ := x.DB()
-	addFile(t, d, "/orchard/notes.txt", "one")
-	addFile(t, d, "/cedar/notes.txt", "two")
+	indextest.AddFile(t, d, "/orchard/notes.txt", "one")
+	indextest.AddFile(t, d, "/cedar/notes.txt", "two")
 	tag(t, x, "/orchard/notes.txt", "beach")
 	tag(t, x, "/cedar/notes.txt", "beach")
 	b := NewBackend(x)
@@ -271,8 +235,8 @@ func TestTagViewFlatRowsWithEqualNames(t *testing.T) {
 func TestTagViewFlatInnerListing(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	d, _ := x.DB()
-	addFile(t, d, "/orchard/lantern/clover.txt", "clover")
-	addFile(t, d, "/orchard/lantern/sub/thistle.txt", "thistle")
+	indextest.AddFile(t, d, "/orchard/lantern/clover.txt", "clover")
+	indextest.AddFile(t, d, "/orchard/lantern/sub/thistle.txt", "thistle")
 	tag(t, x, "/orchard/lantern", "beach")
 	b := NewBackend(x)
 	q := query(t, true, "all", "beach")
@@ -307,8 +271,8 @@ func TestTagViewStart(t *testing.T) {
 			t.Fatalf("start of %v = %q, %d, %v; want %q, %d", c.q.Tags, host, n, err, c.host, c.matches)
 		}
 	}
-	addFile(t, d, "/orchard/lantern/deep/rose.txt", "rose")
-	addFile(t, d, "/orchard/lantern/deep/pink.txt", "pink")
+	indextest.AddFile(t, d, "/orchard/lantern/deep/rose.txt", "rose")
+	indextest.AddFile(t, d, "/orchard/lantern/deep/pink.txt", "pink")
 	tag(t, x, "/orchard/lantern/deep/rose.txt", "garden")
 	tag(t, x, "/orchard/lantern/deep/pink.txt", "garden")
 	if host, n, err := x.TagViewStart(ctx, query(t, false, "all", "garden")); err != nil || host != "/orchard/lantern/deep" || n != 2 {
@@ -330,12 +294,26 @@ func TestTagNames(t *testing.T) {
 
 func TestTagViewRefusalsKeepRecords(t *testing.T) {
 	x, b, d := holiday(t)
-	addFile(t, d, "/orchard/lantern/clover.txt", "clover")
+	indextest.AddFile(t, d, "/orchard/lantern/clover.txt", "clover")
 	tag(t, x, "/orchard/lantern", "garden")
-	count := func() (n int) {
-		if err := d.QueryRow(`SELECT (SELECT COUNT(*) FROM instance) + (SELECT COUNT(*) FROM dir)`).Scan(&n); err != nil {
+	count := func() int { // files plus directories below the root
+		files, _, err := d.SubtreeTotals("/")
+		if err != nil {
 			t.Fatal(err)
 		}
+		n := int(files)
+		var walk func(dir string)
+		walk = func(dir string) {
+			_, subs, err := d.ListDir(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range subs {
+				n++
+				walk(db.JoinParts([]string{dir, s.Name}))
+			}
+		}
+		walk("/")
 		return n
 	}
 	before := count()
@@ -383,13 +361,13 @@ func TestTagViewRefusalsKeepRecords(t *testing.T) {
 func TestTagViewSubtreeSize(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	d, _ := x.DB()
-	addFile(t, d, "/orchard/anchor.txt", "anchor")               // 6, tagged file
-	addFile(t, d, "/orchard/lantern/clover.txt", "clover")       // 6, in a tagged dir
-	addFile(t, d, "/orchard/lantern/inner/rose.txt", "rose red") // 8, tagged file in a tagged dir in a tagged dir
-	addFile(t, d, "/orchard/lantern/inner/thorn.txt", "thorn")   // 5, untagged in the inner dir
-	addFile(t, d, "/orchard/plain.txt", "plain")                 // untagged
-	addFile(t, d, "/cedar/sub/sail.txt", "sail")                 // 4, tagged
-	addFile(t, d, "/cedar/sub/mast.txt", "mast pole")            // untagged
+	indextest.AddFile(t, d, "/orchard/anchor.txt", "anchor")               // 6, tagged file
+	indextest.AddFile(t, d, "/orchard/lantern/clover.txt", "clover")       // 6, in a tagged dir
+	indextest.AddFile(t, d, "/orchard/lantern/inner/rose.txt", "rose red") // 8, tagged file in a tagged dir in a tagged dir
+	indextest.AddFile(t, d, "/orchard/lantern/inner/thorn.txt", "thorn")   // 5, untagged in the inner dir
+	indextest.AddFile(t, d, "/orchard/plain.txt", "plain")                 // untagged
+	indextest.AddFile(t, d, "/cedar/sub/sail.txt", "sail")                 // 4, tagged
+	indextest.AddFile(t, d, "/cedar/sub/mast.txt", "mast pole")            // untagged
 	tag(t, x, "/orchard/anchor.txt", "beach")
 	tag(t, x, "/orchard/lantern", "beach")
 	tag(t, x, "/orchard/lantern/inner", "beach")
@@ -612,52 +590,16 @@ func TestTagViewCopyOutKeepsOnlyMatches(t *testing.T) {
 func BenchmarkTagViewHundredThousand(b *testing.B) {
 	const files, perDir = 100_000, 20
 	path := filepath.Join(b.TempDir(), "index.sqlite")
-	d, err := db.Open(path)
-	if err != nil {
-		b.Fatal(err)
-	}
-	if err := d.Init(); err != nil {
-		b.Fatal(err)
-	}
-	tx, err := d.Begin()
-	if err != nil {
-		b.Fatal(err)
-	}
-	dirs := map[string]int64{}
-	dirID := func(p string) int64 {
-		if id, ok := dirs[p]; ok {
-			return id
-		}
-		id, err := db.GetOrCreatePath(tx, p)
-		if err != nil {
-			b.Fatal(err)
-		}
-		dirs[p] = *id
-		return *id
-	}
-	var tagID int64
-	if err := tx.QueryRow(`INSERT INTO tag (name) VALUES ('beach') RETURNING id`).Scan(&tagID); err != nil {
-		b.Fatal(err)
-	}
-	for i := range files {
-		dir := dirID(fmt.Sprintf("/orchard/shelf%d/row%d", i/perDir/50, i/perDir))
-		hash := sha256.Sum256(fmt.Appendf(nil, "content %d", i))
-		sha := hex.EncodeToString(hash[:])
-		var fileID int64
-		if err := tx.QueryRow(`INSERT INTO file (md5, sha256, filesize) VALUES (?, ?, 10) RETURNING id`, sha[:32], sha).Scan(&fileID); err != nil {
-			b.Fatal(err)
-		}
-		name := fmt.Sprintf("meadow%d.txt", i)
-		if _, err := tx.Exec(`INSERT INTO instance (file_id, dir_id, filename, filename_lower, size, mtime) VALUES (?, ?, ?, ?, 10, 1704164645000000000)`, fileID, dir, name, name); err != nil {
-			b.Fatal(err)
-		}
-		if _, err := tx.Exec(`INSERT INTO content_tag (tag_id, sha256) VALUES (?, ?)`, tagID, sha); err != nil {
-			b.Fatal(err)
+	d := indextest.Init(b, path)
+	batch := make([]indextest.File, files)
+	for i := range batch {
+		batch[i] = indextest.File{
+			Path:    fmt.Sprintf("/orchard/shelf%d/row%d/meadow%d.txt", i/perDir/50, i/perDir, i),
+			Content: fmt.Sprintf("content %d", i),
+			Tags:    []string{"beach"},
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		b.Fatal(err)
-	}
+	indextest.AddFiles(b, d, batch...)
 	_ = d.Close()
 	x := New(config.FileIndexConfig{Database: path})
 	defer func() { _ = x.Close() }()
@@ -694,9 +636,9 @@ func TestDirectoryColumn(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	x.home = "/home/willow"
 	d, _ := x.DB()
-	addFile(t, d, "/home/willow/orchard/notes.txt", "one")
-	addFile(t, d, "/home/willow/cedar/notes.txt", "two")
-	addFile(t, d, "/srv/harbor/lantern/thistle/juniper/saffron/notes.txt", "three")
+	indextest.AddFile(t, d, "/home/willow/orchard/notes.txt", "one")
+	indextest.AddFile(t, d, "/home/willow/cedar/notes.txt", "two")
+	indextest.AddFile(t, d, "/srv/harbor/lantern/thistle/juniper/saffron/notes.txt", "three")
 	for _, p := range []string{"/home/willow/orchard/notes.txt", "/home/willow/cedar/notes.txt", "/srv/harbor/lantern/thistle/juniper/saffron/notes.txt"} {
 		tag(t, x, p, "beach")
 	}
@@ -747,12 +689,12 @@ func groupQuery(t testing.TB, tags ...string) pathloc.TagQuery {
 func TestTagViewGroupedRowsAndListing(t *testing.T) {
 	x := testIndex(t, initIndex(t))
 	d, _ := x.DB()
-	addFile(t, d, "/orchard/anchor.txt", "anchor")
-	addFile(t, d, "/orchard/rope.txt", "rope")
-	addFile(t, d, "/orchard/plain.txt", "plain")
-	addFile(t, d, "/orchard/lantern/clover.txt", "clover")
-	addFile(t, d, "/orchard/lantern/sub/thorn.txt", "thorn")
-	addFile(t, d, "/cedar/sail.txt", "sail")
+	indextest.AddFile(t, d, "/orchard/anchor.txt", "anchor")
+	indextest.AddFile(t, d, "/orchard/rope.txt", "rope")
+	indextest.AddFile(t, d, "/orchard/plain.txt", "plain")
+	indextest.AddFile(t, d, "/orchard/lantern/clover.txt", "clover")
+	indextest.AddFile(t, d, "/orchard/lantern/sub/thorn.txt", "thorn")
+	indextest.AddFile(t, d, "/cedar/sail.txt", "sail")
 	tag(t, x, "/orchard/anchor.txt", "beach")
 	tag(t, x, "/orchard/rope.txt", "beach")
 	tag(t, x, "/orchard/lantern", "beach") // tagged dir and the tagged file below it

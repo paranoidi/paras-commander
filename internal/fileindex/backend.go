@@ -98,7 +98,7 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 			}
 		}
 	}
-	id, found, err := db.DirByPath(d, host)
+	found, err := d.IsDir(host)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 	if ms != nil && !ms.covered(host) {
 		return ms.partial(dir, host, q.Group), nil
 	}
-	files, subdirs, err := d.ListDir(*id)
+	files, subdirs, err := d.ListDir(host)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (b *Backend) Stat(_ context.Context, loc pathloc.Path) (fsbackend.Entry, er
 	if err != nil {
 		return fsbackend.Entry{}, err
 	}
-	if _, isDir, err := db.DirByPath(d, host); err != nil {
+	if isDir, err := d.IsDir(host); err != nil {
 		return fsbackend.Entry{}, err
 	} else if isDir || host == "/" {
 		return dirEntry(loc, loc.Base()), nil
@@ -230,7 +230,7 @@ func (b *Backend) Remove(ctx context.Context, loc pathloc.Path) error {
 	if err != nil {
 		return err
 	}
-	if _, isDir, err := db.DirByPath(d, host); err != nil {
+	if isDir, err := d.IsDir(host); err != nil {
 		return err
 	} else if isDir {
 		return b.RemoveTree(ctx, loc)

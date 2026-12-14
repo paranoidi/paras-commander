@@ -36,54 +36,39 @@ func (x *Index) UniqueFiles(scope []string) (UniqueResult, error) {
 	if err != nil {
 		return res, err
 	}
-	var roots []int64
-	var prefixes []string
+	var found, prefixes []string
 	for _, dir := range scope {
 		host, err := IndexPath(dir)
 		if err != nil {
 			return res, err
 		}
-		id, found, err := db.DirByPath(d, host)
+		ok, err := d.IsDir(host)
 		if err != nil {
 			return res, err
 		}
-		switch {
-		case !found:
+		if !ok {
 			res.NotIndexed = append(res.NotIndexed, dir)
 			continue
-		case id != nil:
-			roots = append(roots, *id)
-		default: // the index root: every top-level tree
-			tops, err := topDirs(d)
-			if err != nil {
-				return res, err
-			}
-			roots = append(roots, tops...)
 		}
+		found = append(found, host)
 		prefixes = append(prefixes, dirPrefix(host))
 	}
-	if len(roots) == 0 { // a nil filter would mean the whole index
+	if len(found) == 0 { // a nil scope would mean the whole index
 		return res, nil
 	}
-	var filter []int64
 	var entries []db.Entry
-	for _, r := range roots {
-		ids, err := db.TreeIDs(d, &r, true)
-		if err != nil {
-			return res, err
-		}
-		filter = append(filter, ids...)
-		under, err := d.FilesUnder(r, true)
+	for _, host := range found {
+		under, err := d.FilesUnder(host, true)
 		if err != nil {
 			return res, err
 		}
 		entries = append(entries, under...)
 	}
-	confirmed, err := d.Duplicates(filter, false)
+	confirmed, err := d.Duplicates(found, false)
 	if err != nil {
 		return res, err
 	}
-	potential, err := d.PotentialDuplicates(filter, false)
+	potential, err := d.PotentialDuplicates(found, false)
 	if err != nil {
 		return res, err
 	}
