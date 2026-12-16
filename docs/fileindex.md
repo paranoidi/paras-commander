@@ -472,8 +472,8 @@ focus, and the wheel scrolls.
 
 ### Copies tooltip
 
-In a panel with [Browse with fileindex](#browsing-with-fileindex) on, a cursor that rests on an
-indexed, fully hashed file for a moment shows a small box with its other copies, one path per
+In a panel with [Browse with fileindex](#browsing-with-fileindex) on, or one that shows the Copies
+column, a cursor that rests on an indexed, fully hashed file for a moment shows a small box with its other copies, one path per
 line, directly below the cursor row (above it when there is no room below). Each path is shown
 relative to the panel's directory or in full, whichever is shorter, and is never cut off: the box
 may reach over the other panel and is only limited by the screen width, shifting left when it would

@@ -2,6 +2,7 @@ package fileindex
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 	"unicode/utf8"
 
@@ -25,20 +26,41 @@ type CopiesTooltipPayload struct {
 type copiesTooltipDuePayload struct{ key string }
 
 // copiesTooltipTarget is what the copies tooltip is wanted for: the focused panel's cursor entry
-// while the panel browses with fileindex (local, classic list) and the cursor is on an indexed
-// regular file, with that file's host path, the panel's directory and the panel+entry key.
+// (a file in a classic list) when the panel shows the Copies column and its cell counts more than
+// one copy, or, without that column, when the panel browses with fileindex and the row's index
+// state can have copies; with that file's host path, the panel's directory and the panel+entry key.
 func (h *Handler) copiesTooltipTarget() (panelID int, entry localfs.Entry, hostPath, dir, key string, ok bool) {
 	p := h.host.FocusedPanel()
+	panelID = h.model.FocusedPanelID()
 	entry, hasEntry := p.CurrentEntry()
 	hostPath, hasHost := pathloc.HostOf(entry.Path)
 	dir, hasDir := pathloc.HostOf(p.PathString())
 	if !h.config.UI.Tooltips || h.index == nil || h.model.ViewMode != ui.ViewBrowser || h.model.ActiveSubFocus != ui.SubFocusFileList ||
-		h.model.ModalDialogOpen() || h.model.Menu.Open || !p.WithIndex || !p.Path.IsLocal() || p.CarouselMode ||
-		!hasEntry || entry.IsDir() || !hasHost || !hasDir || !copiesTooltipStatus(entry.IndexStatus) {
+		h.model.ModalDialogOpen() || h.model.Menu.Open || p.CarouselMode ||
+		!hasEntry || entry.IsDir() || !hasHost || !hasDir {
 		return 0, entry, "", "", "", false
 	}
-	panelID = h.model.FocusedPanelID()
+	if n, shown := copiesColumnCount(h.model.PanelMetaResults(panelID), entry.Path); shown {
+		ok = n > 1
+	} else {
+		ok = p.WithIndex && copiesTooltipStatus(entry.IndexStatus)
+	}
+	if !ok {
+		return 0, entry, "", "", "", false
+	}
 	return panelID, entry, hostPath, dir, fmt.Sprintf("%d|%s", panelID, entry.Path), true
+}
+
+// copiesColumnCount is the Copies column's count for the row at path (0 while the cell is
+// pending or blank) and whether the panel shows that column.
+func copiesColumnCount(cols []ui.MetaColumnState, path string) (n int, shown bool) {
+	for _, c := range cols {
+		if c.EntryName == fi.CopiesColumn {
+			n, _ = strconv.Atoi(c.Results[path])
+			return n, true
+		}
+	}
+	return 0, false
 }
 
 // ReconcileCopiesTooltip keeps Model.CopiesTooltip in step with the focused panel's cursor. When
