@@ -505,7 +505,8 @@ type UIConfig struct {
 	// OtherCopiesOrientation is how the Other copies view opens: PaneSplitStacked, PaneSplitSideBySide
 	// or OtherCopiesFollow; unknown values reset to DefaultOtherCopiesOrientation in Validate.
 	OtherCopiesOrientation string `toml:"other_copies_orientation"`
-	// Tooltips shows the explanation box of the focused dialog widget (dlg Item.Tooltip).
+	// Tooltips shows the explanation box of the focused dialog widget (dlg Item.Tooltip) and the
+	// other-copies box beside the cursor file of a Browse with fileindex panel.
 	// Default DefaultTooltips.
 	Tooltips bool `toml:"tooltips"`
 	// ScreenRenderHashCache, when true, hashes the logical cell buffer after each full render and skips

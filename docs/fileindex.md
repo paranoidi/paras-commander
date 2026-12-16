@@ -470,6 +470,18 @@ focus, and the wheel scrolls.
   listed copy can be gone from disk (it then opens in the index view) and a
   new copy is missing until scanned.
 
+### Copies tooltip
+
+In a panel with [Browse with fileindex](#browsing-with-fileindex) on, a cursor that rests on an
+indexed, fully hashed and unchanged file for a moment shows a small box with its other copies, one path per
+line, directly below the cursor row (above it when there is no room below). Each path is shown
+relative to the panel's directory or in full, whichever is shorter, and is never cut off: the box
+may reach over the other panel and is only limited by the screen width, shifting left when it would
+pass the right edge. It disappears when the cursor moves. Nothing shows for a file with no other
+copies, one the index does not know or has not fully hashed, an empty file, a directory, a panel in
+the carousel layout, or while a dialog or menu is open. The `tooltips` setting in `[ui]` turns it
+off.
+
 ### Open copies in tabs
 
 `M-N` runs the same lookup as Other copies, but instead of the view it opens every other copy as a

@@ -139,7 +139,8 @@ func (a *App) browserListNavPartialRenderEligible() bool {
 	if a.model.ViewMode != ui.ViewBrowser || a.model.ActiveSubFocus != ui.SubFocusFileList {
 		return false
 	}
-	if a.panelOnlyPaintBlocked() {
+	// A visible copies tooltip can overhang the other panel, so leaving it needs a full render.
+	if a.panelOnlyPaintBlocked() || len(a.model.CopiesTooltip.Lines) > 0 {
 		return false
 	}
 	if a.model.SyncFollowEnabled && !a.syncFollowNav.Held() {
@@ -307,7 +308,7 @@ func (a *App) flushDeferredNavPaint() {
 // paintDiskUsageBrowserUpdate repaints disk-usage scan-scope panels and the menu-bar spinner
 // without a full twin-panel render. Returns false when ui.Render is required instead.
 func (a *App) paintDiskUsageBrowserUpdate() bool {
-	if a.model.ViewMode != ui.ViewBrowser || a.panelOnlyPaintBlocked() {
+	if a.model.ViewMode != ui.ViewBrowser || a.panelOnlyPaintBlocked() || len(a.model.CopiesTooltip.Lines) > 0 {
 		return false
 	}
 	if a.toastNeedsFullRender() {

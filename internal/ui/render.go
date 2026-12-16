@@ -279,8 +279,10 @@ type Model struct {
 	// MenuBarActivitySpinner requests the busy spinner icon at the menu-bar trailing edge (set by App.render).
 	MenuBarActivitySpinner bool
 	// SpinPhase advances while the menu-bar activity spinner animates (braille icon sequence).
-	SpinPhase               uint8
-	Menu                    menu.State
+	SpinPhase uint8
+	Menu      menu.State
+	// CopiesTooltip lists the other indexed copies of the active panel's cursor file (see CopiesTooltip).
+	CopiesTooltip           CopiesTooltip
 	MenuDefinitions         []menu.Definition
 	ThemeDialog             dialog.ThemeDialogState
 	ConfigDialog            dialog.ConfigDialogState
@@ -1174,6 +1176,11 @@ func drawBrowserView(screen tcell.Screen, layout geom.Layout, model Model, style
 		drawTerminalPanel(screen, layout.Terminal, model.TerminalPanel, styles)
 	}
 	drawCursorNameHintScreenFallback(screen, layout, &cursorNameHintFallback, model.TerminalPanel.Visible)
+	if model.ActivePanel == PrimaryPanel {
+		drawCopiesTooltip(screen, layout, primaryFile, layout.Primary, &model, styles)
+	} else {
+		drawCopiesTooltip(screen, layout, secondaryFile, layout.Secondary, &model, styles)
+	}
 }
 
 func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, menus []menu.Definition, styles *theme.Theme) (out RenderedOverlays) {

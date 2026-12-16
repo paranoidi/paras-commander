@@ -586,6 +586,7 @@ func (a *App) reconcileAfterEvent() {
 	a.metaCtrl.ReconcileForPanel(ui.SecondaryPanel)
 	a.reconcileIndexAutoScan(ui.PrimaryPanel)
 	a.reconcileIndexAutoScan(ui.SecondaryPanel)
+	a.fileindexCtrl.ReconcileCopiesTooltip()
 	a.previewCtrl.HandlePanelDirChanged(ui.PrimaryPanel)
 	a.previewCtrl.HandlePanelDirChanged(ui.SecondaryPanel)
 	// Panel sync reads the driver's highlight after idle-sort / meta hooks may adjust cursors.

@@ -117,6 +117,10 @@ type Handler struct {
 	pendingInit func()
 	// initRunning is set while a confirmed create or upgrade runs (menu-bar spinner).
 	initRunning bool
+	// copiesTipKey is the panel and cursor entry the copies tooltip timer was last armed for
+	// ("" when none is wanted) and copiesTipTimer that timer (UI goroutine only).
+	copiesTipKey   string
+	copiesTipTimer *time.Timer
 	// browseAny, browseStructure and browseGroup are the Match, View and Group files by folder
 	// Browse by tags used last (session only; All, Flat and grouped until it is used).
 	browseAny, browseStructure, browseGroup bool
@@ -218,6 +222,10 @@ func (h *Handler) HandleWake(data any) bool {
 		h.HandleFind(p)
 	case CopiesPayload:
 		h.HandleCopies(p)
+	case CopiesTooltipPayload:
+		h.HandleCopiesTooltip(p)
+	case copiesTooltipDuePayload:
+		h.HandleCopiesTooltipDue(p)
 	case DifferencesPayload:
 		h.HandleDifferences(p)
 	case DifferencesQueuedPayload:
