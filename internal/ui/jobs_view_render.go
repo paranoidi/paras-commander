@@ -783,13 +783,23 @@ func jobDetailSourceLines(j JobEntry, pathMax int, userHomeDir string) []string 
 		}
 		budget := jobsDetailPathBudget(pathMax, prefixItems)
 		items := ""
-		for k := len(names); k >= 1 && items == ""; k-- {
+		// Grow the joined prefix and stop once it alone overflows: joining every
+		// prefix of thousands of sources each frame was quadratic and lagged the view.
+		joined := 0
+		for k := 1; k <= len(names); k++ {
+			if k > 1 {
+				joined += 2 // ", "
+			}
+			joined += utf8.RuneCountInString(names[k-1])
+			if joined > budget {
+				break
+			}
 			suffix := ""
 			if k < len(names) {
 				suffix = fmt.Sprintf(" (+%d more)", len(names)-k)
 			}
-			if text := strings.Join(names[:k], ", ") + suffix; utf8.RuneCountInString(text) <= budget {
-				items = text
+			if joined+utf8.RuneCountInString(suffix) <= budget {
+				items = strings.Join(names[:k], ", ") + suffix
 			}
 		}
 		if items == "" { // not even the first name fits

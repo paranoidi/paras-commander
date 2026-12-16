@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -375,5 +376,19 @@ func TestDetailStaticLinesSingleSourceSplits(t *testing.T) {
 	lines := detailStaticLines(j, time.Now(), 80, "", false)
 	if !slices.Contains(lines, "From:        /srv/orchard/") || !slices.Contains(lines, "Items:       lantern") {
 		t.Fatalf("lines = %q, want From and Items rows", lines)
+	}
+}
+
+// BenchmarkDetailStaticLinesManySources covers a delete of thousands of items:
+// the Items row must stay linear in the source count (it lagged the jobs view).
+func BenchmarkDetailStaticLinesManySources(b *testing.B) {
+	words := []string{"lantern", "quarry", "willow", "meadow", "harbor", "thistle"}
+	j := JobEntry{ID: "1", Type: "delete", Status: "completed", Sources: make([]string, 5000)}
+	for i := range j.Sources {
+		j.Sources[i] = fmt.Sprintf("/srv/orchard/%s-%s-%04d.txt", words[i%len(words)], words[(i/7)%len(words)], i)
+	}
+	now := time.Now()
+	for b.Loop() {
+		detailStaticLines(j, now, 80, "", false)
 	}
 }
