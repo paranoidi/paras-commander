@@ -28,6 +28,8 @@ type Provider struct {
 	Available func() bool
 	// Alerts are the warn and critical rules coloring the column's cells.
 	Alerts panel.MetaAlerts
+	// Mnemonic, when set, is the provider's checkbox key in the Columns dialog.
+	Mnemonic rune
 }
 
 // entry is the provider as a meta entry (MetaEntry.Provider set).

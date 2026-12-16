@@ -60,13 +60,14 @@ func (x *Index) Providers() []*metacmds.Provider {
 		name, title string
 		values      columnValues
 		alerts      panel.MetaAlerts
+		mnemonic    rune // pinned Columns dialog key; 0 picks one from the title
 	}{
 		{name: StatusColumn, title: "Status", values: x.statusValues},
 		// Before Tags: a narrow panel drops the last columns first, and in a flat tag view the
 		// directory tells rows apart while the query already names the tags.
 		{name: DirectoryColumn, title: "Directory", values: x.directoryValues},
-		{name: TagsColumn, title: "Tags", values: tagValues},
-		{name: CopiesColumn, title: "Copies", values: copiesValues, alerts: copiesAlerts()},
+		{name: TagsColumn, title: "Tags", values: tagValues, mnemonic: 't'},
+		{name: CopiesColumn, title: "Copies", values: copiesValues, alerts: copiesAlerts(), mnemonic: 'i'},
 		{name: FirstSeenColumn, title: "First seen", values: seenValues(func(s db.Seen) time.Time { return s.First })},
 		{name: LastSeenColumn, title: "Last seen", values: seenValues(func(s db.Seen) time.Time { return s.Last })},
 		{name: TreeFilesColumn, title: "Tree files", values: treeFilesValues},
@@ -76,6 +77,7 @@ func (x *Index) Providers() []*metacmds.Provider {
 	for i, c := range cols {
 		out[i] = x.provider(c.name, c.title, config.FileIndexColumnOrder+i, c.values)
 		out[i].Alerts = c.alerts
+		out[i].Mnemonic = c.mnemonic
 	}
 	return out
 }

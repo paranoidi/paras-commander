@@ -253,6 +253,8 @@ type MetaEntry struct {
 	Description string
 	// Label replaces Name in the picker row when set (a provider's column title).
 	Label string
+	// Mnemonic, when set, pins the entry's checkbox key in the Columns dialog.
+	Mnemonic rune
 	// Section is the heading the entry is listed under; "" is the top (meta.toml) section.
 	// Entries are ordered section by section.
 	Section string

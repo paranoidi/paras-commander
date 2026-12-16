@@ -284,3 +284,10 @@ func TestColumnsDialog_syncCheckboxRendersTogglesAndHasItsOwnMnemonic(t *testing
 		t.Fatal("Apply did not toggle SyncPanels")
 	}
 }
+
+func TestColumnsDialogShortcuts_entryMnemonicIsPinned(t *testing.T) {
+	got := dialog.ColumnsDialogShortcuts([]dialog.MetaEntry{{Name: "tundra"}, {Name: "Tags", Mnemonic: 't'}})
+	if entry := got[len(panel.Columns())+1]; entry != 't' {
+		t.Fatalf("pinned entry mnemonic = %q, want 't'", entry)
+	}
+}

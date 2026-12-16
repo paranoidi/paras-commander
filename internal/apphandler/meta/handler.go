@@ -430,6 +430,7 @@ func entriesFromFile(mf *metacmds.MetaFile) []dialog.MetaEntry {
 		}
 		if e.Provider != nil {
 			out[i].Section = e.Provider.Section
+			out[i].Mnemonic = e.Provider.Mnemonic
 			if out[i].Section != "" {
 				out[i].Label = e.Column
 			}
