@@ -92,9 +92,10 @@ func (h *Handler) HandleCopiesTooltipDue(d copiesTooltipDuePayload) {
 }
 
 // copiesTooltipStatus reports whether a row's index state can have copies to show: indexed (also
-// tagged). A changed file's recorded hash no longer describes it, so it gets none.
+// tagged) or changed, as the Copies column counts them from the recorded hash; the lookup itself
+// says whether the file is fully hashed.
 func copiesTooltipStatus(status string) bool {
-	return status == localfs.IndexStatusIndexed || status == localfs.IndexStatusTagged
+	return status == localfs.IndexStatusIndexed || status == localfs.IndexStatusTagged || status == localfs.IndexStatusChanged
 }
 
 // HandleCopiesTooltip shows the lookup unless the user has moved on since it started.
