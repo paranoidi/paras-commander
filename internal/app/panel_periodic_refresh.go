@@ -35,8 +35,10 @@ type panelRefreshApplyPayload struct {
 	TreeFetched  map[string]panel.TreePrefetchResult
 	// TreeChanged: the root listing is unchanged but a prefetched nested directory differs.
 	TreeChanged bool
-	// Progress marks a re-list for a running fileindex scan's results (listingRefreshOpts).
-	Progress bool
+	// SkipIndexDrift holds back the drift pass while the listing applies: a re-list for a running
+	// fileindex scan's results, or any re-list while a task job (a scan) works on the volume. The
+	// task's end reloads the panel and the pass runs then.
+	SkipIndexDrift bool
 }
 
 // treeChildrenChanged reports whether any fetched child listing differs from its baseline.
@@ -92,9 +94,8 @@ func (a *App) schedulePanelListingRefresh(panelID int, treeIDs ...string) (retry
 }
 
 // listingRefreshOpts tunes scheduleListingRefresh. indexProgress is a re-list for a running
-// fileindex scan's results: a scan hashes its volume by design, and this re-list is rate limited
-// and mostly reads the index, so the contention gate does not hold it back; the walk of a drift pass
-// waits for the scan's end.
+// fileindex scan's results: it is rate limited and mostly reads the index, so no contention gate
+// holds it back, not even a transfer's; the walk of a drift pass waits for the scan's end.
 type listingRefreshOpts struct {
 	treeIDs       []string
 	indexProgress bool
@@ -112,7 +113,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 	if panelID < 0 || panelID > ui.SecondaryPanel {
 		return false
 	}
-	if !opts.indexProgress && a.pathVolumeContendsWithActiveJob(p.PathString()) && !ui.PanelListsJobRemovedSources(p.PathString(), a.model.JobPathMarks) {
+	if !opts.indexProgress && a.pathVolumeContendsWithTransfer(p.PathString()) && !ui.PanelListsJobRemovedSources(p.PathString(), a.model.JobPathMarks) {
 		// A job is already saturating this volume; the next tick retries. The one exception is a
 		// directory the job is removing rows from, which must not keep listing what is gone.
 		return false
@@ -136,6 +137,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 			plan = append(plan, panel.TreeRefreshReq{ID: id, Tier: panel.TreeRefreshVisible})
 		}
 	}
+	skipDrift := opts.indexProgress || a.pathVolumeContendsWithActiveJob(p.PathString())
 	path := p.Path
 	epoch := p.ListingEpoch
 	baseline := panel.BackendEntriesFromPanel(p.Entries)
@@ -199,7 +201,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 			TreeChildren:         children,
 			TreeFetched:          fetched,
 			TreeChanged:          treeChanged,
-			Progress:             opts.indexProgress,
+			SkipIndexDrift:       skipDrift,
 		})
 	}(panelID, snap, path, epoch, baseline)
 	return false
@@ -226,7 +228,7 @@ func (a *App) applyPanelListingRefresh(p panelRefreshApplyPayload) bool {
 	}
 	pan.GitignoreActive = p.GitignoreActive
 	pan.DotfilesHiddenActive = p.DotfilesHiddenActive
-	pan.SkipIndexDrift = p.Progress
+	pan.SkipIndexDrift = p.SkipIndexDrift
 	dirty, err := pan.ApplyPeriodicRefresh(p.Path, p.Entries, a.panelViewportRows(p.PanelID), p.Probes, p.TreeChildren, p.TreeChanged)
 	pan.SkipIndexDrift = false
 	if err != nil {

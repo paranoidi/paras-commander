@@ -1,12 +1,14 @@
 package app
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/diskusage"
+	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -19,6 +21,11 @@ import (
 // cached VolumeDevs for dir's device.
 func addPausedJobOn(t *testing.T, app *App, dir string) {
 	t.Helper()
+	addPausedJobOfType(t, app, dir, jobs.TypeCopy)
+}
+
+func addPausedJobOfType(t *testing.T, app *App, dir string, typ jobs.Type) {
+	t.Helper()
 	src := filepath.Join(dir, "contend-source.dat")
 	dst := filepath.Join(dir, "contend-target")
 	if err := os.WriteFile(src, []byte("payload"), 0o644); err != nil {
@@ -29,7 +36,7 @@ func addPausedJobOn(t *testing.T, app *App, dir string) {
 	}
 	job := &jobs.Job{
 		ID:          "contend",
-		Type:        jobs.TypeCopy,
+		Type:        typ,
 		Status:      jobs.StatusPaused,
 		Sources:     pathloc.PathsForTest(src),
 		Destination: pathloc.MustParse(dst),
@@ -111,5 +118,28 @@ func TestSchedulePanelListingRefreshSkipsJobContendedVolume(t *testing.T) {
 
 	if app.panelInst(ui.PrimaryPanel).panelRefreshInFlight.Load() {
 		t.Fatal("contended panel refresh must not flip the in-flight flag")
+	}
+}
+
+// A task job (a fileindex scan) on the volume must not freeze the listing: files created while it
+// runs would not show until it ends.
+func TestSchedulePanelListingRefreshRunsBesideTaskJob(t *testing.T) {
+	app := testAppMinimal(t)
+	p := app.panelByID(ui.PrimaryPanel)
+	addPausedJobOfType(t, app, p.PathString(), jobs.TypeTask)
+	fetched := make(chan struct{}, 1)
+	orig := fetchListingForPanelRefresh
+	fetchListingForPanelRefresh = func(context.Context, panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
+		fetched <- struct{}{}
+		return nil, pathloc.Path{}, false, false, context.Canceled
+	}
+	t.Cleanup(func() { fetchListingForPanelRefresh = orig })
+
+	app.schedulePanelListingRefresh(ui.PrimaryPanel)
+
+	select {
+	case <-fetched:
+	case <-time.After(5 * time.Second):
+		t.Fatal("panel refresh beside a task job did not list")
 	}
 }

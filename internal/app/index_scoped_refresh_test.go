@@ -172,7 +172,7 @@ func TestProgressListingSkipsDriftPass(t *testing.T) {
 		t.Fatal(err)
 	}
 	entries := listedIndexedDir(t, p.Path, "shelf")
-	a.applyPanelListingRefresh(panelRefreshApplyPayload{PanelID: ui.PrimaryPanel, Path: p.Path, Entries: entries, ListingEpoch: p.ListingEpoch, Progress: true})
+	a.applyPanelListingRefresh(panelRefreshApplyPayload{PanelID: ui.PrimaryPanel, Path: p.Path, Entries: entries, ListingEpoch: p.ListingEpoch, SkipIndexDrift: true})
 	if asked != 0 {
 		t.Fatalf("drift passes = %d during a scan's progress", asked)
 	}

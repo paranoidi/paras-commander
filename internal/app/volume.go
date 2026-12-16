@@ -5,6 +5,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/diskusage"
 	"github.com/paranoidi/paras-commander/internal/fsvol"
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -31,6 +32,17 @@ func (p volumeSpaceRefreshPayload) SupersedeKey() any { return volumeSpaceKey{p.
 // when at least one unfinished job has cached devices. It runs on the UI goroutine, on
 // background workers and on the disk-usage worker (diskusage.Engine.SetVolumeContention).
 func (a *App) pathVolumeContendsWithActiveJob(path string) bool {
+	return a.pathVolumeContends(path, false)
+}
+
+// pathVolumeContendsWithTransfer is pathVolumeContendsWithActiveJob ignoring task jobs (a
+// fileindex scan, prune or hash): a panel re-list is one readdir, so a scan of the volume must not
+// freeze the listing until it ends (files created meanwhile would not show).
+func (a *App) pathVolumeContendsWithTransfer(path string) bool {
+	return a.pathVolumeContends(path, true)
+}
+
+func (a *App) pathVolumeContends(path string, skipTasks bool) bool {
 	if !a.jobState.HasUnfinishedWork() {
 		return false
 	}
@@ -41,7 +53,7 @@ func (a *App) pathVolumeContendsWithActiveJob(path string) bool {
 	var dev uint64
 	devOK := false
 	for _, job := range a.jobState.AllJobs() {
-		if job.Status.IsFinished() || len(job.VolumeDevs) == 0 {
+		if job.Status.IsFinished() || len(job.VolumeDevs) == 0 || skipTasks && job.Type == jobs.TypeTask {
 			continue
 		}
 		if !devOK {
