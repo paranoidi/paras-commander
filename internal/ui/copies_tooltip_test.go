@@ -1,6 +1,10 @@
 package ui
 
-import "testing"
+import (
+	"fmt"
+	"slices"
+	"testing"
+)
 
 func TestCopiesTooltipPlace(t *testing.T) {
 	cases := []struct {
@@ -18,5 +22,22 @@ func TestCopiesTooltipPlace(t *testing.T) {
 		if x != c.wantX || y != c.wantY {
 			t.Errorf("%s: got (%d, %d), want (%d, %d)", c.name, x, y, c.wantX, c.wantY)
 		}
+	}
+}
+
+func TestCopiesTooltipRows(t *testing.T) {
+	mk := func(n int) []string {
+		l := make([]string, n)
+		for i := range l {
+			l[i] = fmt.Sprintf("path%d", i)
+		}
+		return l
+	}
+	if got, want := copiesTooltipRows(mk(10)), mk(10); !slices.Equal(got, want) {
+		t.Errorf("10 lines: got %v, want unchanged", got)
+	}
+	want := append(mk(9), "+3 more")
+	if got := copiesTooltipRows(mk(12)); !slices.Equal(got, want) {
+		t.Errorf("12 lines: got %v, want %v", got, want)
 	}
 }

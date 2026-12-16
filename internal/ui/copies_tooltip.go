@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"fmt"
+	"slices"
+
 	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/primitive"
@@ -16,11 +19,23 @@ type CopiesTooltip struct {
 	Lines   []string
 }
 
+// copiesTooltipMaxRows caps the box height; longer lists end in a "+N more" row.
+const copiesTooltipMaxRows = 10
+
+// copiesTooltipRows is lines unchanged when they fit in copiesTooltipMaxRows, else the first
+// copiesTooltipMaxRows-1 lines and a "+N more" row counting the rest.
+func copiesTooltipRows(lines []string) []string {
+	if len(lines) <= copiesTooltipMaxRows {
+		return lines
+	}
+	keep := copiesTooltipMaxRows - 1
+	return append(slices.Clone(lines[:keep]), fmt.Sprintf("+%d more", len(lines)-keep))
+}
+
 // copiesTooltipPlace is the top-left cell of a w x h box attached to the cursor row at screen row
 // rowY with its left edge wanted at x: directly below the row when it fits above bottom (the
 // panel column's bottom edge), else directly above it; shifted left when it would pass the
 // screen's right edge (screenW).
-// ponytail: a box taller than both sides is clipped by the screen, add a line cap if that bites.
 func copiesTooltipPlace(x, rowY, w, h, bottom, screenW int) (px, py int) {
 	py = rowY + 1
 	if py+h > bottom {
@@ -58,12 +73,13 @@ func drawCopiesTooltip(screen tcell.Screen, layout Layout, file, column Rect, mo
 	if !ok {
 		return
 	}
+	rows := copiesTooltipRows(t.Lines)
 	w := 0
-	for _, l := range t.Lines {
+	for _, l := range rows {
 		w = max(w, runewidth.StringWidth(l)+2) // one space of padding each side
 	}
-	px, py := copiesTooltipPlace(x, rowY, w, len(t.Lines), column.Y+column.Height, layout.Width)
-	for i, l := range t.Lines {
+	px, py := copiesTooltipPlace(x, rowY, w, len(rows), column.Y+column.Height, layout.Width)
+	for i, l := range rows {
 		primitive.Text(screen, px, py+i, w, " "+l+" ", styles.TooltipText)
 	}
 }
