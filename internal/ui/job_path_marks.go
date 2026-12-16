@@ -174,6 +174,11 @@ type JobRowMark struct {
 // A task job's source whose walk is done still matches while unsettled is set: the row has yet to
 // be hashed or re-listed (scanPending), which the scan keeps showing as scanning.
 func EntryPathJobMark(absPath string, jobMarks []JobPathMark, unsettled bool) (JobRowMark, bool) {
+	return entryPathJobMark(absPath, jobMarks, unsettled, false)
+}
+
+// entryPathJobMark is EntryPathJobMark, ignoring task jobs when skipTasks is set.
+func entryPathJobMark(absPath string, jobMarks []JobPathMark, unsettled, skipTasks bool) (JobRowMark, bool) {
 	if absPath == "" || len(jobMarks) == 0 {
 		return JobRowMark{}, false
 	}
@@ -183,7 +188,7 @@ func EntryPathJobMark(absPath string, jobMarks []JobPathMark, unsettled bool) (J
 	bestIdx := -1
 	var best JobRowMark
 	for i, j := range jobMarks {
-		if jobs.Status(j.Status).IsFinished() {
+		if jobs.Status(j.Status).IsFinished() || skipTasks && jobs.Type(j.Type) == jobs.TypeTask {
 			continue
 		}
 		p := absPath
@@ -219,14 +224,17 @@ func EntryPathJobMark(absPath string, jobMarks []JobPathMark, unsettled bool) (J
 // EntryPathJobMarkStatus returns the status of the best non-finished job that
 // affects absPath, whether any such job was found, and whether the matched role is
 // a write (destination, or any delete-type job — deletes mutate their sources and
-// have no destination). See EntryPathJobMark.
+// have no destination). See EntryPathJobMark. Task jobs (fileindex scans and prunes) are
+// ignored: they change the index, not the files, and a scan of a large tree would mark every
+// row under it; the file list shows them as the fileindex scanning state instead.
 func EntryPathJobMarkStatus(absPath string, jobMarks []JobPathMark) (bool, string, bool) {
-	m, ok := EntryPathJobMark(absPath, jobMarks, false)
+	m, ok := entryPathJobMark(absPath, jobMarks, false, true)
 	return ok, m.Status, m.Write
 }
 
 // EntryPathMarkedByJobs reports whether absPath is a source or destination tree root
-// for any non-finished job in jobMarks (queued, running, or waiting on conflict).
+// for any non-finished job in jobMarks (queued, running, or waiting on conflict), task jobs
+// aside (EntryPathJobMarkStatus).
 func EntryPathMarkedByJobs(absPath string, jobMarks []JobPathMark) bool {
 	marked, _, _ := EntryPathJobMarkStatus(absPath, jobMarks)
 	return marked

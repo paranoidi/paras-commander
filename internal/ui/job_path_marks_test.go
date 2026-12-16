@@ -725,3 +725,19 @@ func TestDirTouchedByJobs(t *testing.T) {
 		}
 	}
 }
+
+// A fileindex scan (task job) of a tree must not put the job mark on every row of the Compare,
+// Dedup and dialog lists; the file list still sees it (as its scanning state).
+func TestEntryPathJobMarkStatusIgnoresTaskJobs(t *testing.T) {
+	marks := JobPathMarksFromEntries([]JobEntry{{
+		Type:    string(jobs.TypeTask),
+		Status:  string(jobs.StatusRunning),
+		Sources: []string{"/meadow"},
+	}})
+	if marked, _, _ := EntryPathJobMarkStatus("/meadow/lantern/pebble.txt", marks); marked {
+		t.Fatal("a task job must not mark list rows")
+	}
+	if _, ok := EntryPathJobMark("/meadow/lantern/pebble.txt", marks, false); !ok {
+		t.Fatal("the file list still matches the task job")
+	}
+}
