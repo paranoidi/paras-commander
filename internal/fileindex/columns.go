@@ -45,6 +45,9 @@ const (
 	StatusUnchecked = localfs.IndexStatusUnchecked
 )
 
+// upgradingNotice is the Columns dialog's note under the Fileindex heading while the database upgrades.
+const upgradingNotice = "Upgrading the database; columns return when it finishes"
+
 // hashCells is how many hex digits the hash column shows.
 const hashCells = 12
 
@@ -121,6 +124,12 @@ func (x *Index) provider(name, title string, order int, values columnValues) *me
 		Order:     order,
 		Section:   "Fileindex",
 		Available: x.Available,
+		Notice: func() string {
+			if x.Upgrading() {
+				return upgradingNotice
+			}
+			return ""
+		},
 		Values: func(ctx context.Context, dir string, entries []localfs.Entry) (map[string]string, error) {
 			loc, err := pathloc.Parse(dir)
 			if err != nil || loc.Scheme() == pathloc.SchemeSFTP || len(entries) == 0 {

@@ -291,3 +291,14 @@ func TestColumnsDialogShortcuts_entryMnemonicIsPinned(t *testing.T) {
 		t.Fatalf("pinned entry mnemonic = %q, want 't'", entry)
 	}
 }
+
+func TestColumnsDialogView_sectionNoticeWithoutEntries(t *testing.T) {
+	st := dialog.ColumnsDialogState{
+		Entries:        []dialog.MetaEntry{{Name: "walnut"}},
+		SectionNotices: []dialog.SectionNotice{{Section: "Fileindex", Text: "Upgrading the database"}},
+	}
+	got := sectionLabels(dialog.ColumnsDialogView(st, columnsScreenW, columnsScreenH))
+	if want := []string{"Meta:", "Fileindex:", "Upgrading the database"}; !equalStrings(got, want) {
+		t.Fatalf("labels = %q, want %q", got, want)
+	}
+}

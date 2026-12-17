@@ -1,6 +1,8 @@
 package dialog
 
 import (
+	"slices"
+
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -42,6 +44,12 @@ type PromptField struct {
 	Scroll int
 }
 
+// SectionNotice is a line of text shown under a meta section's heading in the Columns dialog,
+// for a section whose columns are not on offer (a provider that is unavailable).
+type SectionNotice struct {
+	Section, Text string
+}
+
 // ColumnsDialogState is the Columns dialog: which file and meta columns a panel shows, and the
 // column profiles they can be saved to and loaded from.
 type ColumnsDialogState struct {
@@ -51,7 +59,10 @@ type ColumnsDialogState struct {
 	// FileColumns is the ticked file columns.
 	FileColumns panel.ColumnSet
 	Entries     []MetaEntry
-	Checked     []bool // parallel to Entries
+	// SectionNotices are shown under their section's heading, which they also bring up when the
+	// section has no entries.
+	SectionNotices []SectionNotice
+	Checked        []bool // parallel to Entries
 	// HiddenMeta is the meta columns of the panel or a loaded profile that the panel's directory
 	// does not offer. They have no checkbox, and OK and save keep them.
 	HiddenMeta []string
@@ -126,8 +137,9 @@ func ColumnsDialogView(s ColumnsDialogState, screenW, screenH int) dlg.Spec {
 
 // columnsMainView has one checkbox per column above OK / Cancel: the file columns with no heading,
 // then each meta entry Section under a separator and a label row with its name (entries with no
-// section under Meta). A section with no entries is not shown. Every section uses one grid (newColumnsGrid), so the
-// columns line up across sections. Plain o / c press the buttons.
+// section under Meta). A section with no entries is not shown, unless it has a notice (a
+// warning label under its heading; it brings the heading up after the entry sections). Every
+// section uses one grid (newColumnsGrid), so the columns line up across sections. Plain o / c press the buttons.
 func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 	shortcuts := ColumnsDialogShortcuts(s.Entries)
 	specs := panel.Columns()
@@ -146,7 +158,7 @@ func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 			label = columnsMetaSectionLabel
 		}
 		if label != section {
-			groups = append(groups, grid.group(items), columnsSectionHeader(label))
+			groups = append(groups, grid.group(items), columnsSectionHeader(label, s.noticeFor(label)))
 			section, items = label, nil
 		}
 		items = append(items, dlg.Item{
@@ -154,7 +166,13 @@ func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 			On: i < len(s.Checked) && s.Checked[i], Tooltip: e.Description,
 		})
 	}
-	groups = append(groups, grid.group(items), dlg.Group{Columns: [][]dlg.Item{{
+	groups = append(groups, grid.group(items))
+	for _, n := range s.SectionNotices {
+		if !slices.ContainsFunc(s.Entries, func(e MetaEntry) bool { return e.Section == n.Section }) {
+			groups = append(groups, columnsSectionHeader(n.Section, n.Text))
+		}
+	}
+	groups = append(groups, dlg.Group{Columns: [][]dlg.Item{{
 		{Kind: dlg.KindSeparator},
 		{ID: ColumnsSyncID, Kind: dlg.KindCheckbox, Label: columnsSyncLabel, Mnemonic: shortcuts[len(shortcuts)-1], On: s.SyncPanels},
 	}}})
@@ -219,8 +237,22 @@ func (g columnsGrid) group(items []dlg.Item) dlg.Group {
 
 // columnsSectionHeader starts a section the way the preview settings dialog does: a plain
 // separator, then the section's name on a label row.
-func columnsSectionHeader(label string) dlg.Group {
-	return dlg.Group{Columns: [][]dlg.Item{{{Kind: dlg.KindSeparator}, {Kind: dlg.KindLabel, Label: label + ":"}}}}
+func columnsSectionHeader(label, notice string) dlg.Group {
+	items := []dlg.Item{{Kind: dlg.KindSeparator}, {Kind: dlg.KindLabel, Label: label + ":"}}
+	if notice != "" {
+		items = append(items, dlg.Item{Kind: dlg.KindLabel, Label: notice, Style: dlg.TextWarn})
+	}
+	return dlg.Group{Columns: [][]dlg.Item{items}}
+}
+
+// noticeFor is the notice of the section called label ("" when it has none).
+func (s ColumnsDialogState) noticeFor(label string) string {
+	for _, n := range s.SectionNotices {
+		if n.Section == label {
+			return n.Text
+		}
+	}
+	return ""
 }
 
 func columnsPickerView(s ColumnsDialogState, screenH int) dlg.Spec {

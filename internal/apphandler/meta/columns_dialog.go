@@ -32,6 +32,7 @@ func (h *Handler) OpenDialog(panelID int) {
 		PanelID:        panelID,
 		FileColumns:    h.host.PanelByID(panelID).Columns,
 		Entries:        entries,
+		SectionNotices: h.sectionNotices(),
 		Checked:        checkedFor(entries, active),
 		HiddenMeta:     hiddenMetaNames(entries, active),
 		MarkerWidth:    h.host.DialogMarkerWidth(),
@@ -39,6 +40,21 @@ func (h *Handler) OpenDialog(panelID int) {
 		DefaultProfile: h.config.Panels.DefaultColumnProfile,
 		SyncPanels:     h.syncColumns,
 	}
+}
+
+// sectionNotices are the reasons unavailable providers give, one per section (the first wins).
+func (h *Handler) sectionNotices() []dialog.SectionNotice {
+	var out []dialog.SectionNotice
+	for _, p := range h.providers {
+		if p.Section == "" || p.Available == nil || p.Available() || p.Notice == nil {
+			continue
+		}
+		text := p.Notice()
+		if text != "" && !slices.ContainsFunc(out, func(n dialog.SectionNotice) bool { return n.Section == p.Section }) {
+			out = append(out, dialog.SectionNotice{Section: p.Section, Text: text})
+		}
+	}
+	return out
 }
 
 // checkedFor returns the checkbox state of entries with names ticked.

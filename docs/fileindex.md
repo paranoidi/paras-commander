@@ -24,7 +24,8 @@ A database from an older fileindex version gets the same kind of question:
 rebuilds the search indexes and counts the files still waiting to be hashed
 below each directory (what keeps a directory `scanning` until they are
 hashed), and can take minutes on a large index; the menu-bar spinner
-turns while it runs, and other fileindex work waits until it is done. A database from a newer fileindex
+turns while it runs, and other fileindex actions say the upgrade is in progress until it is done. While it runs, the
+Columns dialog shows a notice under **Fileindex** instead of its columns; columns the panel already shows stay selected. A database from a newer fileindex
 version is reported in the Messages log, and fileindex actions say so instead
 of running; it needs a newer pc.
 

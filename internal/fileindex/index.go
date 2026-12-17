@@ -25,6 +25,13 @@ var ErrNoIndex = errors.New("no fileindex database")
 // ErrClosed is returned by DB after Close.
 var ErrClosed = errors.New("fileindex database closed")
 
+// ErrUpgrading is returned by DB (and by a second Create or Upgrade) while one runs: the
+// database is not usable until it finishes, and asking does not wait for it.
+var ErrUpgrading = errors.New("fileindex database upgrade in progress")
+
+// upgradeDB is the slow step of Upgrade (a test replaces it).
+var upgradeDB = func(d *db.DB) error { return d.Upgrade(io.Discard) }
+
 // ErrNewerSchema replaces db.ErrNewerSchema, which tells users of the fileindex command to
 // upgrade it: pc links the fileindex library, so only upgrading pc itself helps.
 var ErrNewerSchema = errors.New("database schema is newer than this paras-commander supports, upgrade paras-commander")
@@ -39,6 +46,8 @@ func pcSchemaError(err error) error {
 
 // Index is the shared fileindex database handle. DB opens it once, lazily, and checks its
 // schema. pc creates (Create) or upgrades (Upgrade) a database only when the user confirms.
+// mu guards the fields below and is never held across database work, including Create and
+// Upgrade (which can take minutes), so Available, Upgrading and DB answer at once meanwhile.
 type Index struct {
 	cfg config.FileIndexConfig
 	// configPath is fileindex's config.ini (ficonfig.DefaultPath() unless a test sets it).
@@ -49,6 +58,8 @@ type Index struct {
 	db     *db.DB
 	failed *openFailure // the last open failure, returned again while the file is unchanged
 	closed bool         // set by Close
+	// upgrading is set while Create or Upgrade runs; DB then fails with ErrUpgrading.
+	upgrading bool
 
 	// OnOpenError, when set, is called once, from the goroutine that hit it, with the first
 	// open failure, so the UI can report it once instead of on every action.
@@ -114,12 +125,13 @@ func (x *Index) DatabasePath() (string, error) {
 // DB returns the open database, opening it on first use. A missing database wraps ErrNoIndex;
 // one on an older schema fails with fileindex's own explanation, a newer one with ErrNewerSchema. A failure is returned
 // again without reopening until the database file appears or changes (an index created or
-// upgraded outside pc), or Create or Upgrade replaces it.
+// upgraded outside pc), or Create or Upgrade replaces it. While Create or Upgrade runs it fails
+// at once with ErrUpgrading, which is not reported to OnOpenError (nothing for the user to decide).
 func (x *Index) DB() (*db.DB, error) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	d, err := x.dbLocked()
-	if err != nil && !errors.Is(err, ErrClosed) && x.OnOpenError != nil {
+	if err != nil && !errors.Is(err, ErrClosed) && !errors.Is(err, ErrUpgrading) && x.OnOpenError != nil {
 		x.reported.Do(func() { x.OnOpenError(err) })
 	}
 	return d, err
@@ -134,10 +146,20 @@ func (x *Index) Available() bool {
 	return err == nil
 }
 
+// Upgrading reports whether Create or Upgrade is running.
+func (x *Index) Upgrading() bool {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	return x.upgrading
+}
+
 // dbLocked is DB with x.mu held and without OnOpenError.
 func (x *Index) dbLocked() (*db.DB, error) {
 	if x.closed {
 		return nil, ErrClosed
+	}
+	if x.upgrading {
+		return nil, ErrUpgrading
 	}
 	if x.db != nil {
 		return x.db, nil
@@ -218,51 +240,76 @@ func NeedsUpgrade(err error) bool {
 }
 
 // Upgrade brings the existing database to the current schema (migrating an older one, which can
-// rebuild its search indexes and take minutes on a large index) and keeps it open.
+// rebuild its search indexes and take minutes on a large index) and keeps it open. It does not
+// hold the index lock meanwhile: DB fails with ErrUpgrading and Available reports false until it ends.
 func (x *Index) Upgrade() (string, error) { return x.initDB(true) }
 
 // initDB creates or upgrades the database at DatabasePath and keeps it open: upgrade requires
 // the file to exist and initialises one that never was, otherwise the file must not exist.
 func (x *Index) initDB(upgrade bool) (string, error) {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	if x.closed {
-		return "", ErrClosed
-	}
-	path, err := x.DatabasePath()
+	path, verb, err := x.beginInit(upgrade)
 	if err != nil {
-		return "", err
-	}
-	verb := "create"
-	_, statErr := os.Stat(path)
-	if upgrade {
-		verb = "upgrade"
-		if statErr != nil {
-			return path, fmt.Errorf("%w at %s", ErrNoIndex, path)
-		}
-	} else if statErr == nil {
-		return path, fmt.Errorf("%w at %s", ErrIndexExists, path)
+		return path, err
 	}
 	d, err := db.Open(path)
 	if err != nil {
-		return path, fmt.Errorf("%s: %w", path, err)
+		err = fmt.Errorf("%s: %w", path, err)
+	} else {
+		if upgrade {
+			err = upgradeDB(d)
+		}
+		if !upgrade || errors.Is(err, db.ErrNotInitialised) {
+			err = d.Init()
+		}
+		if err != nil {
+			_ = d.Close()
+			err = fmt.Errorf("%s %s: %w", verb, path, pcSchemaError(err))
+		}
 	}
-	if upgrade {
-		err = d.Upgrade(io.Discard)
-	}
-	if !upgrade || errors.Is(err, db.ErrNotInitialised) {
-		err = d.Init()
+	x.mu.Lock()
+	x.upgrading = false
+	if err == nil && x.closed {
+		_ = d.Close()
+		err = ErrClosed
 	}
 	if err != nil {
-		_ = d.Close()
-		return path, fmt.Errorf("%s %s: %w", verb, path, pcSchemaError(err))
+		x.mu.Unlock()
+		return path, err
 	}
 	if x.db != nil {
 		_ = x.db.Close()
 	}
 	x.db, x.failed = d, nil
-	defer x.changed()
+	x.mu.Unlock()
+	x.changed()
 	return path, nil
+}
+
+// beginInit checks that initDB may run and marks the index upgrading until initDB clears it.
+func (x *Index) beginInit(upgrade bool) (path, verb string, err error) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if x.closed {
+		return "", "", ErrClosed
+	}
+	if x.upgrading {
+		return "", "", ErrUpgrading
+	}
+	if path, err = x.DatabasePath(); err != nil {
+		return "", "", err
+	}
+	verb = "create"
+	_, statErr := os.Stat(path)
+	if upgrade {
+		verb = "upgrade"
+		if statErr != nil {
+			return path, verb, fmt.Errorf("%w at %s", ErrNoIndex, path)
+		}
+	} else if statErr == nil {
+		return path, verb, fmt.Errorf("%w at %s", ErrIndexExists, path)
+	}
+	x.upgrading = true
+	return path, verb, nil
 }
 
 // Close closes the database if it was opened. The index stays closed: later calls fail with

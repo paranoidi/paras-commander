@@ -1283,3 +1283,43 @@ func TestCopiesColumnAlerts(t *testing.T) {
 		}
 	}
 }
+
+// While an upgrade runs, asking whether the index is available does not wait for it.
+func TestAvailableDoesNotWaitForUpgrade(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "index.sqlite")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	entered, release := make(chan struct{}), make(chan struct{})
+	orig := upgradeDB
+	upgradeDB = func(d *db.DB) error {
+		close(entered)
+		<-release
+		return orig(d)
+	}
+	t.Cleanup(func() { upgradeDB = orig })
+	x := testIndex(t, path)
+	done := make(chan error, 1)
+	go func() { _, err := x.Upgrade(); done <- err }()
+	<-entered
+	asked := make(chan bool, 1)
+	go func() { asked <- x.Available() }()
+	select {
+	case ok := <-asked:
+		if ok || !x.Upgrading() {
+			t.Fatalf("available = %v, upgrading = %v, want false and true", ok, x.Upgrading())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Available blocked while the upgrade ran")
+	}
+	if _, err := x.DB(); !errors.Is(err, ErrUpgrading) {
+		t.Fatalf("DB = %v, want ErrUpgrading", err)
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if !x.Available() || x.Upgrading() {
+		t.Fatal("index must be available after the upgrade")
+	}
+}
