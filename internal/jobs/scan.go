@@ -256,12 +256,28 @@ waitLoop:
 		}
 	}
 
+	// Only fail/cancel the job here if it never left Scanning. Once flipToRunnable has run, the
+	// transfer worker may be actively executing the job (or have already finished it) using
+	// job.PlanCh; the executor independently observes the same walk error via job.PlanErr()
+	// when the plan channel closes and owns the job's outcome from that point on. Writing
+	// job.Status here too would race that event-driven completion path. The check comes before
+	// the final flip below: flipping first would hand the job to the worker, which drops a job
+	// it finds already failed.
+	alreadyFlipped := flipped
+	if err := producer.Err(); err != nil && !alreadyFlipped {
+		s.mu.Lock()
+		canceling := job.Status == StatusCanceling
+		s.mu.Unlock()
+		if canceling || errors.Is(err, context.Canceled) {
+			s.finishScanCanceled(job)
+			return
+		}
+		s.finishScanFailed(job, ops.RootFirstErrorText(err))
+		return
+	}
+
 	// The channel closes immediately for a tiny/empty source without ever crossing the
 	// files>0/dirs>0 check above; flip here too so the job doesn't stay stuck in Scanning.
-	// alreadyFlipped is captured before this idempotent call so the error branch below can tell
-	// whether the job had already left Scanning (and possibly started transferring) by the time
-	// the walk ended.
-	alreadyFlipped := flipped
 	flipToRunnable()
 
 	// Canceled during the scan: the walk may still have ended cleanly, so go by the status.
@@ -270,20 +286,6 @@ waitLoop:
 	s.mu.Unlock()
 	if canceling {
 		s.finishScanCanceled(job)
-		return
-	}
-
-	// Only fail/cancel the job here if it never left Scanning. Once flipToRunnable has already
-	// run once, the transfer worker may be actively executing the job (or have already finished
-	// it) using job.PlanCh; the executor independently observes the same walk error via
-	// job.PlanErr() when the plan channel closes and owns the job's outcome from that point on.
-	// Writing job.Status here too would race that event-driven completion path.
-	if err := producer.Err(); err != nil && !alreadyFlipped {
-		if errors.Is(err, context.Canceled) {
-			s.finishScanCanceled(job)
-			return
-		}
-		s.finishScanFailed(job, ops.RootFirstErrorText(err))
 		return
 	}
 

@@ -7,8 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
-	"time"
 
 	_ "github.com/paranoidi/paras-commander/internal/fsbackend/file"
 )
@@ -69,16 +69,20 @@ func countTreeEntries(t *testing.T, root string) int {
 	return n
 }
 
-func waitUntilTreeShrinks(t *testing.T, root string, initial int) {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if countTreeEntries(t, root) < initial {
-			return
-		}
-		time.Sleep(time.Millisecond)
+// cancelAfterCtx cancels itself once Err has been checked n times, so a test can stop a walk
+// mid-tree deterministically instead of racing a poller against the delete.
+type cancelAfterCtx struct {
+	context.Context
+	cancel context.CancelFunc
+	n      int32
+	calls  atomic.Int32
+}
+
+func (c *cancelAfterCtx) Err() error {
+	if c.calls.Add(1) > c.n {
+		c.cancel()
 	}
-	t.Fatal("timeout waiting for recursive delete to start removing children")
+	return c.Context.Err()
 }
 
 func TestExecuteDeletePathsCancelMidRecursiveWalk(t *testing.T) {
@@ -88,29 +92,20 @@ func TestExecuteDeletePathsCancelMidRecursiveWalk(t *testing.T) {
 		t.Fatalf("generated tree entries = %d, want a large tree", initial)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	parent, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	ctx := &cancelAfterCtx{Context: parent, cancel: cancel, n: int32(initial / 4)}
 
-	done := make(chan error, 1)
-	go func() {
-		_, _, err := ExecuteDeletePaths(ctx, []string{root}, nil, nil, nil)
-		done <- err
-	}()
-
-	waitUntilTreeShrinks(t, root, initial)
-	cancel()
-
-	select {
-	case err := <-done:
-		if !errors.Is(err, context.Canceled) {
-			t.Fatalf("err = %v, want context.Canceled", err)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("delete did not return promptly after cancel")
+	_, _, err := ExecuteDeletePaths(ctx, []string{root}, nil, nil, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
 	}
 
 	remaining := countTreeEntries(t, root)
 	if remaining == 0 {
 		t.Fatal("entire tree was deleted after cancel; walk should have stopped mid-tree")
+	}
+	if remaining >= initial {
+		t.Fatalf("remaining = %d, want fewer than %d: delete should have started", remaining, initial)
 	}
 }
