@@ -47,7 +47,9 @@ func (h *Handler) elevatedTask(title string, run func(ctx context.Context, r job
 		Run: func(ctx context.Context, r jobs.TaskReporter) error {
 			err := run(h.withSink(ctx), r)
 			if screen != nil {
-				_ = tcellshim.Wake(screen, result(err))
+				p := result(err)
+				p.fromJob = true
+				_ = tcellshim.Wake(screen, p)
 			}
 			if ops.IsSkipOrCancel(err) {
 				return jobs.ErrUserCanceled

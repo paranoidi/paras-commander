@@ -40,6 +40,9 @@ type RemoteFileOpPayload struct {
 	Gen  uint64
 	Kind RemoteFileOpKind
 	Err  error
+	// fromJob marks the result of an elevated job (elevatedTask). A job is not superseded by a
+	// newer dialog operation, so it carries no Gen and always applies.
+	fromJob bool
 
 	mkdir    mkdirApply
 	rename   renameApply
@@ -145,10 +148,12 @@ func (h *Handler) FileOpPending() bool {
 // ApplyRemoteFileOp applies a background mkdir/rename/dest-probe unless a newer
 // op was started (or the transfer dialog was cancelled) in the meantime.
 func (h *Handler) ApplyRemoteFileOp(p RemoteFileOpPayload) {
-	if p.Gen != h.remoteFileOpGen {
-		return
+	if !p.fromJob {
+		if p.Gen != h.remoteFileOpGen {
+			return
+		}
+		h.probeGen = 0
 	}
-	h.probeGen = 0
 	switch p.Kind {
 	case RemoteFileOpMkdir:
 		h.applyRemoteMkdir(p)
@@ -189,7 +194,6 @@ func (h *Handler) startRemoteMkdir(st mkdirApply) {
 
 // startElevatedMkdir reruns a local mkdir that failed with a permission error as a job.
 func (h *Handler) startElevatedMkdir(st mkdirApply) {
-	gen := h.nextRemoteFileOpGen()
 	h.CloseFileDialog()
 	h.startElevatedJob("Create directory", func(ctx context.Context) error {
 		plan, err := remotePlanAndMkdir(ctx, nil, st.plan.Name, st.dir)
@@ -198,7 +202,7 @@ func (h *Handler) startElevatedMkdir(st mkdirApply) {
 		}
 		return err
 	}, func(err error) RemoteFileOpPayload {
-		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpMkdir, Err: err, mkdir: st}
+		return RemoteFileOpPayload{Kind: RemoteFileOpMkdir, Err: err, mkdir: st}
 	})
 }
 
@@ -238,7 +242,6 @@ func (h *Handler) startRemoteRename(st renameApply, newName, panelPath string) {
 // which leaves its undo step in the task journal. The job is the rename's undoable entry in the
 // jobs view (renameApply.asJob): applyRenameSuccess records no second one.
 func (h *Handler) startElevatedRename(st renameApply, newName, panelPath string) {
-	gen := h.nextRemoteFileOpGen()
 	h.CloseFileDialog()
 	st.asJob = true
 	task := h.elevatedTask("Rename", func(ctx context.Context, r jobs.TaskReporter) error {
@@ -249,7 +252,7 @@ func (h *Handler) startElevatedRename(st renameApply, newName, panelPath string)
 		}
 		return err
 	}, func(err error) RemoteFileOpPayload {
-		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpRename, Err: err, rename: st}
+		return RemoteFileOpPayload{Kind: RemoteFileOpRename, Err: err, rename: st}
 	})
 	// ponytail: st.entry.Path is a local path, so Parse does not fail here.
 	src, _ := pathloc.Parse(st.entry.Path)

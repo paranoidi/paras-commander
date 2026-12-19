@@ -937,9 +937,8 @@ func (h *Handler) applyAttrOp(p RemoteFileOpPayload) {
 
 // attrResult is the payload builder of an elevated job whose result applyAttrOp reports.
 func (h *Handler) attrResult(title, successMsg string) func(err error) RemoteFileOpPayload {
-	gen := h.nextRemoteFileOpGen()
 	return func(err error) RemoteFileOpPayload {
-		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpAttr, Err: err, attr: attrOpApply{title: title, successMsg: successMsg}}
+		return RemoteFileOpPayload{Kind: RemoteFileOpAttr, Err: err, attr: attrOpApply{title: title, successMsg: successMsg}}
 	}
 }
 

@@ -183,3 +183,24 @@ func TestExecuteChownDoesNotBlockOnLargeSelection(t *testing.T) {
 		t.Fatal("executeChown blocked on batch chown")
 	}
 }
+
+// An elevated job's result applies even when a newer dialog operation (here a copy dialog's
+// destination probe) started while the job waited for the sudo password, and it leaves that
+// probe pending.
+func TestElevatedJobResultIsNotSuperseded(t *testing.T) {
+	dir, paths := generateAttrFiles(t, 1)
+	h, fh, _ := newAttrOpHarness(t, dir, paths)
+	result := h.attrResult("Chmod", "Changed mode: willow-000.txt")
+	probe := h.nextProbeGen()
+
+	p := result(nil)
+	p.fromJob = true // what elevatedTask sets on the payload it wakes
+	h.ApplyRemoteFileOp(p)
+
+	if len(fh.messages) != 1 || fh.messages[0] != "Changed mode: willow-000.txt" {
+		t.Fatalf("messages = %q, want the job's success message", fh.messages)
+	}
+	if h.probeGen != probe {
+		t.Fatalf("probeGen = %d, want the pending probe %d", h.probeGen, probe)
+	}
+}
