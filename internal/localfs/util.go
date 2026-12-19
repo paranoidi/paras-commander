@@ -103,7 +103,8 @@ func IsSourceError(err error) bool {
 }
 
 // CopyFile copies a regular file from src to dst.
-// If preservePerms is true, the source file permissions are replicated.
+// If preservePerms is true, the source file permissions are replicated where the filesystem can
+// hold them (best effort: a refused chmod does not fail the copy).
 // If preserveTimes is true, the source file access/mod times are replicated.
 // If dir is true, dst is a directory and the source's basename is used.
 // If syncAfterWrite is true, the destination file is fsync'd before close (slow for many small files).
@@ -233,9 +234,9 @@ func CopyFile(ctx context.Context, src, dst string, bufSize int, preservePerms, 
 	}
 
 	if preservePerms {
-		if err := os.Chmod(target, srcInfo.Mode().Perm()); err != nil {
-			return fmt.Errorf("preserve permissions on %q: %w", target, err)
-		}
+		// Best effort: a filesystem that cannot hold the mode (FAT, exFAT with fmask) refuses it
+		// with EPERM even though we own the new file; the copy itself succeeded.
+		_ = os.Chmod(target, srcInfo.Mode().Perm())
 	}
 	if preserveTimes {
 		atime, mtime := FileTimes(srcInfo)

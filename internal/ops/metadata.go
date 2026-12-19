@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -31,9 +32,11 @@ func applyItemMetadata(ctx context.Context, item PlanItem, opts Options) error {
 		return err
 	}
 	if opts.PreservePermissions && item.Mode != 0 {
+		// Best effort, like localfs.CopyFile: a filesystem that cannot hold the mode (FAT, exFAT)
+		// refuses it even as root. Only a cancel from the permission prompt stops the copy.
 		if err := withElevation(ctx, "copy", host, []string{"chmod", chmodArg(item.Mode), "--", host}, func() error {
 			return os.Chmod(host, item.Mode)
-		}); err != nil {
+		}); err != nil && (errors.Is(err, ErrUserCanceled) || ctx.Err() != nil) {
 			return fmt.Errorf("preserve permissions on %q: %w", host, err)
 		}
 	}

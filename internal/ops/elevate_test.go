@@ -370,3 +370,27 @@ func TestNoPasswordCredentialExpiredAsksForPasswordAndRetries(t *testing.T) {
 		t.Fatalf("runs = %v pws = %v", h.runs, h.pws)
 	}
 }
+
+// A mode the destination filesystem cannot hold (FAT, exFAT) is refused even as root; preserving
+// permissions is best effort, so the copy carries on.
+func TestPreservePermissionsRefusedEvenAsRootIsNotFatal(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root may chmod /")
+	}
+	h := &elevHarness{answers: []PermissionAnswer{{Decision: PermissionElevate, Password: "heron"}}}
+	ctx := h.ctx(true)
+	elevatorOf(ctx).run = func(_ context.Context, _ string, argv []string) error {
+		h.runs = append(h.runs, argv)
+		return errors.New("chmod as root: Operation not permitted")
+	}
+	opts := DefaultOptions()
+	opts.PreservePermissions, opts.PreserveTimestamps = true, false
+	// Not ours, so the plain chmod fails with EPERM and the root retry runs (and is refused).
+	item := PlanItem{Dst: pathloc.MustParse("/"), Mode: 0o755}
+	if err := applyItemMetadata(ctx, item, opts); err != nil {
+		t.Fatalf("applyItemMetadata() = %v, want nil", err)
+	}
+	if len(h.runs) != 1 || h.runs[0][0] != "chmod" {
+		t.Fatalf("runs = %v, want the root chmod retry", h.runs)
+	}
+}
