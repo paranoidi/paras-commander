@@ -35,8 +35,14 @@ denied** dialog opens for it:
 
 The dialog names the failed operation ("Copy failed", "Delete failed", ...), the
 path and the error. If `sudo` needs no password (for example a `NOPASSWD` rule
-or a cached credential), the password field is left out and the dialog just asks
-for confirmation.
+or a recent `sudo` login), the password field is left out and the dialog just
+asks for confirmation. If that `sudo` login expires while the job runs, the next
+step that needs root asks again, this time with the password field, and the job
+carries on with that step once you answer.
+
+A password you type is checked by `sudo` for every step and never relies on
+`sudo`'s remembered login, so a long copy keeps working after `sudo`'s timeout.
+A step already running as root is never interrupted by the timeout.
 
 While a job waits for your answer it releases its place in the queue, so other
 copies and moves go on. It takes the place again when you answer.

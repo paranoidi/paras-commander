@@ -16,6 +16,10 @@ import (
 // ErrBadPassword means sudo rejected the supplied password.
 var ErrBadPassword = errors.New("incorrect sudo password")
 
+// ErrPasswordRequired means sudo -n needs a password: the credential it relied on (a recent
+// sudo login) has expired, or there never was one.
+var ErrPasswordRequired = errors.New("sudo requires a password")
+
 // cancelGrace is how long a canceled sudo gets to stop its command before it is killed.
 const cancelGrace = 5 * time.Second
 
@@ -72,6 +76,10 @@ func run(ctx context.Context, withPassword bool, password string, argv []string)
 
 func classify(err error, stderr, tool string) error {
 	low := strings.ToLower(stderr)
+	// GNU sudo and sudo-rs wording for sudo -n without a usable credential.
+	if strings.Contains(low, "a password is required") || strings.Contains(low, "interactive authentication is required") {
+		return ErrPasswordRequired
+	}
 	if strings.Contains(low, "incorrect password") || strings.Contains(low, "sorry, try again") ||
 		strings.Contains(low, "no password was provided") {
 		return ErrBadPassword

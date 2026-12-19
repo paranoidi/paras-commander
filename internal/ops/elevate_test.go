@@ -337,3 +337,36 @@ func TestElevatedStepFailureRunsCleanupButBadPasswordDoesNot(t *testing.T) {
 		t.Fatalf("runs = %v, want dd (bad password, no cleanup), dd, rm", h.runs)
 	}
 }
+
+func TestNoPasswordCredentialExpiredAsksForPasswordAndRetries(t *testing.T) {
+	h := &elevHarness{noPW: true, answers: []PermissionAnswer{
+		{Decision: PermissionElevate},                    // first step: no password needed
+		{Decision: PermissionElevate, Password: "heron"}, // after the sudo login expired
+	}}
+	ctx := h.ctx(true)
+	e := elevatorOf(ctx)
+	expired := false
+	e.runNoPW = func(_ context.Context, argv []string) error {
+		h.runs = append(h.runs, argv)
+		if expired {
+			return privexec.ErrPasswordRequired
+		}
+		return nil
+	}
+	rm := []string{"rm", "-f", "--", "/mnt/quarry/aspen.iso"}
+	if err := withElevation(ctx, "copy", "/mnt/quarry/birch.iso", []string{"dd", "of=/mnt/quarry/birch.iso"}, denied("/mnt/quarry/birch.iso")); err != nil {
+		t.Fatal(err)
+	}
+	expired = true // the job outlives the sudo timestamp
+	step := []string{"dd", "of=/mnt/quarry/aspen.iso"}
+	if err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/aspen.iso", step, rm, denied("/mnt/quarry/aspen.iso")()); err != nil {
+		t.Fatalf("second step: %v", err)
+	}
+	if len(h.asked) != 2 || !h.asked[0].NoPassword || h.asked[1].NoPassword || h.asked[1].BadPassword {
+		t.Fatalf("asked = %+v, want a no-password prompt then a plain password prompt", h.asked)
+	}
+	// dd ran once with -n (refused, no cleanup since nothing ran), then with the password.
+	if !reflect.DeepEqual(h.runs, [][]string{{"dd", "of=/mnt/quarry/birch.iso"}, step, step}) || !reflect.DeepEqual(h.pws, []string{"heron"}) {
+		t.Fatalf("runs = %v pws = %v", h.runs, h.pws)
+	}
+}

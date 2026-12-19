@@ -46,6 +46,13 @@ func TestRunClassifiesResults(t *testing.T) {
 	}
 
 	// Password reaches stdin (fake sudo succeeds only when it reads the expected line).
+	for _, msg := range []string{"sudo: a password is required", "sudo: interactive authentication is required"} {
+		command = fakeShell("echo '" + msg + "' >&2; exit 1")
+		if err := RunNoPassword(context.Background(), "dd"); !errors.Is(err, ErrPasswordRequired) {
+			t.Fatalf("%q: err = %v, want ErrPasswordRequired", msg, err)
+		}
+	}
+
 	command = fakeShell(`read l; [ "$l" = "heron" ]`)
 	if err := Run(context.Background(), "heron", "true"); err != nil {
 		t.Fatalf("stdin password: %v", err)

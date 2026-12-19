@@ -161,7 +161,7 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []s
 	run := func(password string) error {
 		err := e.runAs(ctx, password, argv)
 		canceled := ctx.Err() != nil
-		if cleanup != nil && (canceled || (err != nil && !errors.Is(err, privexec.ErrBadPassword))) {
+		if cleanup != nil && (canceled || (err != nil && !isAuthErr(err))) {
 			cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), elevatedCleanupTimeout)
 			_ = e.runAs(cctx, password, cleanup)
 			cancel()
@@ -177,10 +177,11 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []s
 		if err == nil || ctx.Err() != nil {
 			return err
 		}
-		if !errors.Is(err, privexec.ErrBadPassword) {
+		if !isAuthErr(err) {
 			return fail(err)
 		}
 		e.authorized, e.password = false, ""
+		e.needPasswordAfter(err)
 	}
 	bad := false
 	for {
@@ -201,11 +202,30 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []s
 				bad = true
 				continue
 			}
+			if e.needPasswordAfter(err) {
+				continue // ask again, now with the password field
+			}
 			return fail(err)
 		default:
 			return ErrUserCanceled
 		}
 	}
+}
+
+// isAuthErr reports whether sudo refused before running the command: nothing was done, so
+// there is nothing to clean up and the user can be asked (again) for the password.
+func isAuthErr(err error) bool {
+	return errors.Is(err, privexec.ErrBadPassword) || errors.Is(err, privexec.ErrPasswordRequired)
+}
+
+// needPasswordAfter switches the job to password mode when sudo -n reported that it needs a
+// password (the sudo login the job relied on expired) and reports whether it did.
+func (e *Elevator) needPasswordAfter(err error) bool {
+	if !e.noPWVal || !errors.Is(err, privexec.ErrPasswordRequired) {
+		return false
+	}
+	e.noPWVal = false
+	return true
 }
 
 func (e *Elevator) runAs(ctx context.Context, password string, argv []string) error {
