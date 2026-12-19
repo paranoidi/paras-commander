@@ -93,6 +93,12 @@ func WithElevator(ctx context.Context, e *Elevator) context.Context {
 	return context.WithValue(ctx, elevatorKey{}, e)
 }
 
+// elevatorOf returns ctx's Elevator, nil when elevation is off.
+func elevatorOf(ctx context.Context) *Elevator {
+	e, _ := ctx.Value(elevatorKey{}).(*Elevator)
+	return e
+}
+
 // ElevationCandidate reports whether err is a permission failure worth offering sudo for.
 // EROFS (read-only filesystem) is not an fs.ErrPermission, so it is never offered.
 func ElevationCandidate(err error) bool {
@@ -130,7 +136,7 @@ func elevateFailedCleanup(ctx context.Context, op, path string, argv, cleanup []
 	if !ElevationCandidate(err) || path == "" {
 		return err
 	}
-	e, _ := ctx.Value(elevatorKey{}).(*Elevator)
+	e := elevatorOf(ctx)
 	if e == nil {
 		return err
 	}
@@ -147,19 +153,23 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []s
 		e.noPWVal, e.noPWSet = e.noPW(ctx), true
 	}
 	fail := func(err error) error { return fmt.Errorf("%w (as root: %v)", cause, err) }
-	// run runs argv as root. A cancel midway returns ctx's error (the job ends canceled) after
-	// cleanup undid the partial result.
+	// run runs argv as root. A step with a cleanup (it leaves a partial result) gets it run as
+	// root, with the same password and a live context, when it fails after sudo accepted the
+	// password or when the job is canceled midway; a cleanup step that exits 0 after the cancel
+	// (dd on the early end of its input) counts as canceled. A cancel returns ctx's error, so the
+	// job ends canceled.
 	run := func(password string) error {
 		err := e.runAs(ctx, password, argv)
-		if err == nil || ctx.Err() == nil {
-			return err
-		}
-		if cleanup != nil {
+		canceled := ctx.Err() != nil
+		if cleanup != nil && (canceled || (err != nil && !errors.Is(err, privexec.ErrBadPassword))) {
 			cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), elevatedCleanupTimeout)
 			_ = e.runAs(cctx, password, cleanup)
 			cancel()
 		}
-		return ctx.Err()
+		if canceled && (err != nil || cleanup != nil) {
+			return ctx.Err()
+		}
+		return err
 	}
 	// After the user approved once, later steps of the same job run without asking again.
 	if e.authorized {

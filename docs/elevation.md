@@ -49,10 +49,19 @@ job, and can be undone from it like any other rename.
 
 Details:
 
-- Only the failed step is run as root, through a fixed command (`cp -T`,
+- Only the failed step is run as root, through a fixed command (`dd`,
   `mv -T`, `rm -rf`/`rm -f`, `mkdir`, `chmod`, `touch`, `chown`, `ln -s -T`,
-  `ln -T`), never through a shell. These are the GNU coreutils flags, so
-  elevation expects a GNU userland.
+  `ln -T`), never through a shell, so file names with spaces, quotes or other
+  special characters are passed exactly as they are. These are the GNU
+  coreutils flags (uutils coreutils works too), so elevation expects a
+  GNU-compatible userland.
+- A file copied as root is still read and sent by **pc** itself; only the
+  writing runs as root. Progress, speed, the rate limit and cancel work as for
+  any other copy, and with `sync_after_each_file` (the default) the data is
+  flushed to the destination every `sync_write_behind_mib` while copying, so a
+  slow USB stick does not fill memory with unwritten data and slow the whole
+  system down. The job finishes once the file is on the disk.
+- A copy as root that fails or is cancelled midway removes its partial file.
 - Within one job the password is remembered after the first successful
   elevation, so later items in the same job do not ask again. It is kept in
   memory only for the lifetime of that job; it is never written to disk, logs,
@@ -63,8 +72,7 @@ Details:
 - Copying with an elevated step keeps the options you chose (permissions,
   timestamps). If the destination file cannot be written, it is written as root
   instead.
-- Cancelling a job while a step runs as root stops that step too. A file that
-  was being copied as root is removed, so no partial copy is left behind.
+- Cancelling a job while a step runs as root stops that step too.
 - Read-only filesystems (`EROFS`) are not a permission problem and are never
   offered for elevation. Remote (SFTP) locations are never elevated.
 

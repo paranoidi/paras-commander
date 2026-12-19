@@ -252,7 +252,7 @@ func copyIntoReadOnlyDir(t *testing.T, h *elevHarness) (outcomes []itemOutcome, 
 	return outcomes, err
 }
 
-func TestCopyIntoReadOnlyDirAsksAndRunsCp(t *testing.T) {
+func TestCopyIntoReadOnlyDirAsksOnceAndRunsDd(t *testing.T) {
 	h := &elevHarness{answers: []PermissionAnswer{{Decision: PermissionElevate, Password: "heron"}}}
 	got, err := copyIntoReadOnlyDir(t, h)
 	if err != nil {
@@ -262,7 +262,7 @@ func TestCopyIntoReadOnlyDirAsksAndRunsCp(t *testing.T) {
 	if len(h.asked) != 1 || h.asked[0].Op != "copy" {
 		t.Fatalf("asked = %+v", h.asked)
 	}
-	if len(h.runs) != 2 || !reflect.DeepEqual(h.runs[0][:3], []string{"cp", "-T", "--"}) || filepath.Base(h.runs[0][3]) != "acorn.txt" || filepath.Base(h.runs[0][4]) != "acorn.txt" {
+	if len(h.runs) != 2 || h.runs[0][0] != "dd" || filepath.Base(h.runs[0][2]) != "acorn.txt" {
 		t.Fatalf("runs = %v", h.runs)
 	}
 	if s := outcomesString(got); s != "acorn.txt=done clover.txt=done" {
@@ -290,7 +290,7 @@ func TestElevatedStepCanceledRunsCleanupAndEndsCanceled(t *testing.T) {
 	e := ctx.Value(elevatorKey{}).(*Elevator)
 	e.run = func(c context.Context, pw string, argv []string) error {
 		h.runs = append(h.runs, argv)
-		if argv[0] == "cp" {
+		if argv[0] == "dd" {
 			cancel() // the job is canceled while the root copy runs
 			return c.Err()
 		}
@@ -299,13 +299,41 @@ func TestElevatedStepCanceledRunsCleanupAndEndsCanceled(t *testing.T) {
 		}
 		return nil
 	}
-	cp := []string{"cp", "-T", "--", "/srv/ember.iso", "/mnt/quarry/ember.iso"}
+	cp := []string{"dd", "if=/tmp/pc-elevate-x/data", "of=/mnt/quarry/ember.iso", "bs=1M", "status=none"}
 	rm := []string{"rm", "-f", "--", "/mnt/quarry/ember.iso"}
 	err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/ember.iso", cp, rm, denied("/mnt/quarry/ember.iso")())
 	if !errors.Is(err, context.Canceled) || errors.Is(err, fs.ErrPermission) {
 		t.Fatalf("err = %v, want plain context.Canceled", err)
 	}
 	if !reflect.DeepEqual(h.runs, [][]string{cp, rm}) {
-		t.Fatalf("runs = %v, want cp then rm", h.runs)
+		t.Fatalf("runs = %v, want dd then rm", h.runs)
+	}
+}
+
+func TestElevatedStepFailureRunsCleanupButBadPasswordDoesNot(t *testing.T) {
+	h := &elevHarness{badPW: "wrong", answers: []PermissionAnswer{
+		{Decision: PermissionElevate, Password: "wrong"},
+		{Decision: PermissionElevate, Password: "right"},
+	}}
+	ctx := h.ctx(true)
+	e := elevatorOf(ctx)
+	e.run = func(_ context.Context, pw string, argv []string) error {
+		h.runs = append(h.runs, argv)
+		if pw == "wrong" {
+			return privexec.ErrBadPassword
+		}
+		if argv[0] == "dd" {
+			return errors.New("dd as root: No space left on device")
+		}
+		return nil
+	}
+	dd := []string{"dd", "if=/tmp/pc-elevate-x/data", "of=/mnt/quarry/willow.iso", "bs=1M", "status=none"}
+	rm := []string{"rm", "-f", "--", "/mnt/quarry/willow.iso"}
+	err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/willow.iso", dd, rm, denied("/mnt/quarry/willow.iso")())
+	if err == nil || errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want the dd failure", err)
+	}
+	if !reflect.DeepEqual(h.runs, [][]string{dd, dd, rm}) {
+		t.Fatalf("runs = %v, want dd (bad password, no cleanup), dd, rm", h.runs)
 	}
 }

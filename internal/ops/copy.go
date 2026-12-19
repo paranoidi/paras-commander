@@ -612,12 +612,7 @@ func copyLocalFile(ctx context.Context, src, dst string, opts Options, buf []byt
 	err := localfs.CopyFile(ctx, src, dst, BufferSize(opts.CopyBufferKiB), opts.PreservePermissions, opts.PreserveTimestamps, false, opts.CowFileCloning, opts.LocalCopyFileOpts(buf), onWritten)
 	if err != nil && !localfs.IsSourceError(err) {
 		// Destination refused us: offer to write it as root (the copy is then root-owned).
-		err = elevateFailedCleanup(ctx, "copy", dst, cpArgv(opts, src, dst), []string{"rm", "-f", "--", dst}, err)
-		if err == nil && onWritten != nil {
-			if fi, serr := os.Stat(src); serr == nil {
-				onWritten(fi.Size())
-			}
-		}
+		err = elevatedStreamCopy(ctx, src, dst, opts, buf, onWritten, err)
 	}
 	if err != nil {
 		reportDirtyHost(ctx, dst, false) // opened with O_TRUNC: a partial or emptied file may remain
@@ -625,18 +620,6 @@ func copyLocalFile(ctx context.Context, src, dst string, opts Options, buf []byt
 	}
 	noteLocalCreated(ctx, opts, dst)
 	return copyDone, nil
-}
-
-// cpArgv is the root retry of one file copy, preserving what opts asks for.
-func cpArgv(opts Options, src, dst string) []string {
-	argv := []string{"cp", "-T"}
-	if opts.PreservePermissions {
-		argv = append(argv, "--preserve=mode")
-	}
-	if opts.PreserveTimestamps {
-		argv = append(argv, "--preserve=timestamps")
-	}
-	return append(argv, "--", src, dst)
 }
 
 // noteLocalCreated is Options.noteCreated for a local path string.
