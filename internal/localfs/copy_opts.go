@@ -1,5 +1,7 @@
 package localfs
 
+import "os"
+
 // CopyFileOpts configures optional local copy behavior (buffer reuse, kernel fast paths, sparse/preallocate).
 type CopyFileOpts struct {
 	Buf []byte
@@ -19,6 +21,9 @@ type CopyFileOpts struct {
 	// FollowSymlinks makes CopyFile read through a symlink source (copying the target's
 	// content) instead of recreating the symlink itself.
 	FollowSymlinks bool
+	// OnModeNotKept, when set, is told that a preserved mode was refused (best effort; the copy
+	// still succeeds).
+	OnModeNotKept func(path string, mode os.FileMode, err error)
 }
 
 func (o CopyFileOpts) syncNow(size int64) bool {

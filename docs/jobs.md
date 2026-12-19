@@ -225,7 +225,8 @@ those. Tab cycles Queue, blocker
 (when shown), Details, Messages (when shown), then Operations, or Output in its place.
 
 When the selected job has warnings (non-fatal issues such as a symlink that
-had to be dereferenced, or fileindex scan problems), a **Messages (N)** panel
+had to be dereferenced, a copied file whose permissions the destination could
+not keep, or fileindex scan problems), a **Messages (N)** panel
 lists them between Details and Operations. It is at most 8 rows tall and
 has a cursor line that moves with the arrow, `PgUp`/`PgDn` and `Home`/`End`
 keys while focused. **Jobs -> Copy message** copies the

@@ -313,7 +313,9 @@ func resolveDestConflict(ctx context.Context, src, dst pathloc.Path, resolver Co
 func applyTransferMetadata(ctx context.Context, src, dst pathloc.Path, srcEnt fsbackend.Entry, opts Options) error {
 	if opts.PreservePermissions && dst.Scheme() == pathloc.SchemeFile {
 		if host, err := dst.FilePath(); err == nil {
-			_ = os.Chmod(host, srcEnt.Mode.Perm())
+			if err := os.Chmod(host, srcEnt.Mode.Perm()); err != nil {
+				opts.modeNotKept(host, srcEnt.Mode.Perm(), err)
+			}
 		}
 	}
 	if opts.PreserveTimestamps && dst.Scheme() == pathloc.SchemeFile {

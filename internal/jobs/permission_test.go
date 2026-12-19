@@ -144,3 +144,13 @@ func TestPermissionWaitMapsAnswers(t *testing.T) {
 		t.Fatalf("canceled ctx = %+v, asked = %v", got, req != nil)
 	}
 }
+
+func TestWarningEventAddsJobWarning(t *testing.T) {
+	s := NewState()
+	job := NewTaskJob(&Task{Title: "harbor", Lease: "harbor"}, nil)
+	s.AddJob(job)
+	s.ApplyEvent(Event{Type: EventWarning, JobID: job.ID, Status: StatusRunning, Warning: "permissions 0755 not kept on \"/mnt/quarry/lark.sh\": operation not permitted"})
+	if got := s.Job(job.ID); got == nil || len(got.Warnings) != 1 {
+		t.Fatalf("warnings = %v, want the one warning", got)
+	}
+}

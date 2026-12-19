@@ -28,6 +28,8 @@ const (
 	EventRemovingSources EventType = "removing-sources"
 	// EventUndoJournal delivers the job's undo journal (Event.Undo, Event.Irreversible) once, before its terminal event.
 	EventUndoJournal EventType = "undo-journal"
+	// EventWarning adds Event.Warning to the job's Warnings (a non-fatal issue the job carried on past).
+	EventWarning EventType = "warning"
 )
 
 // DroppableWhenChannelFull reports whether emit may discard the event when the
@@ -80,6 +82,8 @@ type Event struct {
 	// Undo and Irreversible are set when Type == EventUndoJournal.
 	Undo         []ops.UndoStep
 	Irreversible bool
+	// Warning is set when Type == EventWarning.
+	Warning string
 }
 
 // ConflictEvent carries information about a file conflict.

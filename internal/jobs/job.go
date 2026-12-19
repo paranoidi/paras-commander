@@ -157,9 +157,10 @@ type Job struct {
 	// (bytes read from both files); VerifyTotal is 0 when none runs. Never part of DoneBytes.
 	VerifyDone, VerifyTotal int64
 	Error                   string
-	// Warnings collects non-fatal per-item issues encountered while building the transfer
-	// plan (currently: a symlink that could not be safely dereferenced and was relinked
-	// instead — see DereferenceSymlinks). Unlike Error, warnings never fail the job.
+	// Warnings collects non-fatal per-item issues: from building the transfer plan (a symlink
+	// that could not be safely dereferenced and was relinked instead — see DereferenceSymlinks),
+	// from tasks (TaskReporter.Warn) and from the transfer (EventWarning: a preserved permission
+	// mode the destination refused). Unlike Error, warnings never fail the job.
 	Warnings []string
 	// FailedItems lists the source items a copy skipped and carried on without (unsupported file
 	// type, unreadable or vanished source file). Written only by State.ApplyEvent

@@ -236,7 +236,9 @@ func CopyFile(ctx context.Context, src, dst string, bufSize int, preservePerms, 
 	if preservePerms {
 		// Best effort: a filesystem that cannot hold the mode (FAT, exFAT with fmask) refuses it
 		// with EPERM even though we own the new file; the copy itself succeeded.
-		_ = os.Chmod(target, srcInfo.Mode().Perm())
+		if err := os.Chmod(target, srcInfo.Mode().Perm()); err != nil && extra.OnModeNotKept != nil {
+			extra.OnModeNotKept(target, srcInfo.Mode().Perm(), err)
+		}
 	}
 	if preserveTimes {
 		atime, mtime := FileTimes(srcInfo)

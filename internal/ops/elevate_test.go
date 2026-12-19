@@ -385,6 +385,8 @@ func TestPreservePermissionsRefusedEvenAsRootIsNotFatal(t *testing.T) {
 	}
 	opts := DefaultOptions()
 	opts.PreservePermissions, opts.PreserveTimestamps = true, false
+	var warnings []string
+	opts.OnWarning = func(msg string) { warnings = append(warnings, msg) }
 	// Not ours, so the plain chmod fails with EPERM and the root retry runs (and is refused).
 	item := PlanItem{Dst: pathloc.MustParse("/"), Mode: 0o755}
 	if err := applyItemMetadata(ctx, item, opts); err != nil {
@@ -392,5 +394,9 @@ func TestPreservePermissionsRefusedEvenAsRootIsNotFatal(t *testing.T) {
 	}
 	if len(h.runs) != 1 || h.runs[0][0] != "chmod" {
 		t.Fatalf("runs = %v, want the root chmod retry", h.runs)
+	}
+	want := `permissions 0755 not kept on "/": operation not permitted`
+	if len(warnings) != 1 || warnings[0] != want {
+		t.Fatalf("warnings = %q, want [%q]", warnings, want)
 	}
 }

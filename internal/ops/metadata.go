@@ -34,10 +34,15 @@ func applyItemMetadata(ctx context.Context, item PlanItem, opts Options) error {
 	if opts.PreservePermissions && item.Mode != 0 {
 		// Best effort, like localfs.CopyFile: a filesystem that cannot hold the mode (FAT, exFAT)
 		// refuses it even as root. Only a cancel from the permission prompt stops the copy.
-		if err := withElevation(ctx, "copy", host, []string{"chmod", chmodArg(item.Mode), "--", host}, func() error {
+		err := withElevation(ctx, "copy", host, []string{"chmod", chmodArg(item.Mode), "--", host}, func() error {
 			return os.Chmod(host, item.Mode)
-		}); err != nil && (errors.Is(err, ErrUserCanceled) || ctx.Err() != nil) {
+		})
+		switch {
+		case err == nil:
+		case errors.Is(err, ErrUserCanceled) || ctx.Err() != nil:
 			return fmt.Errorf("preserve permissions on %q: %w", host, err)
+		default:
+			opts.modeNotKept(host, item.Mode, err)
 		}
 	}
 	if opts.PreserveTimestamps && !item.ModTime.IsZero() {
@@ -54,4 +59,17 @@ func applyItemMetadata(ctx context.Context, item PlanItem, opts Options) error {
 		}
 	}
 	return nil
+}
+
+// modeNotKept reports through OnWarning (nil-safe) that path kept the mode its filesystem gave
+// it: preserving mode was refused with err.
+func (o Options) modeNotKept(path string, mode fs.FileMode, err error) {
+	if o.OnWarning != nil {
+		o.OnWarning(ModeNotKeptWarning(path, mode, err))
+	}
+}
+
+// ModeNotKeptWarning is the job warning for a preserved permission mode the destination refused.
+func ModeNotKeptWarning(path string, mode fs.FileMode, err error) string {
+	return fmt.Sprintf("permissions %s not kept on %q: %v", chmodArg(mode), path, PathErrorReason(err))
 }

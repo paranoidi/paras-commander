@@ -666,6 +666,10 @@ func (s *State) ApplyEvent(ev Event) {
 		if j := s.findJobUnlocked(ev.JobID); j != nil {
 			j.RemovingSources = ev.Removing
 		}
+	case EventWarning:
+		if j := s.findJobUnlocked(ev.JobID); j != nil {
+			j.Warnings = append(j.Warnings, ev.Warning)
+		}
 	case EventUndoJournal:
 		if j := s.findJobUnlocked(ev.JobID); j != nil {
 			j.Undo = append(j.Undo, ev.Undo...)

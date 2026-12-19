@@ -36,6 +36,9 @@ type Options struct {
 	// (unreadable or vanished source file) and carry on with the next item instead of aborting.
 	// Move leaves it nil: its copy fallback deletes sources afterwards.
 	OnItemError func(item PlanItem, err error)
+	// OnWarning, when set, reports a non-fatal issue the copy carried on past (a preserved
+	// permission mode the destination refused). It runs on the job goroutine.
+	OnWarning func(msg string)
 	// SourceSizeHints (ExecuteMove only) is an estimated byte size per top-level source, aligned
 	// with the sources slice (-1 = unknown). A source moved by rename credits its hint to the
 	// done bytes, so a move with a byte total shows byte progress. Ignored on a length mismatch.
@@ -241,6 +244,7 @@ func (o Options) LocalCopyFileOpts(buf []byte) localfs.CopyFileOpts {
 		SyncMinFileKiB:          o.SyncMinFileKiB,
 		SyncWriteBehindBytes:    int64(o.SyncWriteBehindMiB) << 20,
 		FollowSymlinks:          o.DereferenceSymlinks,
+		OnModeNotKept:           o.modeNotKept,
 	}
 }
 

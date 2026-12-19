@@ -269,6 +269,9 @@ func TransferFunc(opsCfg config.OperationsConfig, jobsCfg config.JobsConfig, com
 				job.FailItem(emit, jobs.StatusRunning, item, err)
 			}
 		}
+		opts.OnWarning = func(msg string) {
+			emit(jobs.Event{Type: jobs.EventWarning, JobID: job.ID, Status: jobs.StatusRunning, Warning: msg})
+		}
 		opts.OnRemoveSources = func(removing bool) {
 			emit(jobs.Event{Type: jobs.EventRemovingSources, JobID: job.ID, Status: jobs.StatusRunning, Removing: removing})
 		}

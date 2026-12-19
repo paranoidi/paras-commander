@@ -77,8 +77,8 @@ Details:
   need to.
 - Copying with an elevated step keeps the options you chose (permissions,
   timestamps). A filesystem that cannot hold a permission mode (FAT, exFAT)
-  refuses it even for root; the file is copied anyway and keeps the mode the
-  mount gives it. If the destination file cannot be written, it is written as root
+  refuses it even for root; the file is copied anyway, keeps the mode the
+  mount gives it, and the job lists it under Messages. If the destination file cannot be written, it is written as root
   instead.
 - Cancelling a job while a step runs as root stops that step too.
 - Read-only filesystems (`EROFS`) are not a permission problem and are never
