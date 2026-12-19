@@ -341,11 +341,6 @@ func copyDirItem(ctx context.Context, item PlanItem, opts Options, resolver Conf
 		err = withElevation(ctx, "copy", host, []string{"mkdir", "--", host}, func() error {
 			return be.Mkdir(ctx, item.Dst, mkdirModeForItem(item, opts))
 		})
-		if errors.Is(err, ErrPermissionSkipped) {
-			state.skippedDirs = append(state.skippedDirs, item.Src)
-			opts.itemDone(item, ItemSkipped, ReasonPermission)
-			return nil
-		}
 		if err != nil {
 			return fmt.Errorf("create directory %q: %w", dstStr, err)
 		}
@@ -370,10 +365,6 @@ func copySymlinkItem(ctx context.Context, item PlanItem, opts Options, resolver 
 		res, err = copySymlinkWithConflict(ctx, srcStr, dstStr, opts, resolver)
 	} else {
 		res, err = copySymlinkTransfer(ctx, item.Src, item.Dst, opts, resolver)
-	}
-	if errors.Is(err, ErrPermissionSkipped) {
-		opts.itemDone(item, ItemSkipped, ReasonPermission)
-		return nil
 	}
 	if err != nil {
 		return err
@@ -444,10 +435,6 @@ func copyRegularItem(ctx context.Context, item PlanItem, opts Options, resolver 
 			state.bytesSinceEmit += delta
 			state.emitProgress(srcStr, dstStr)
 		})
-	}
-	if errors.Is(err, ErrPermissionSkipped) {
-		opts.itemDone(item, ItemSkipped, ReasonPermission)
-		return nil
 	}
 	if err != nil {
 		return err
@@ -543,22 +530,25 @@ func executeCopyIter(ctx context.Context, iter planIter, destination pathloc.Pat
 			continue
 		}
 
-		if item.IsDir && !item.IsSymlink {
-			if err := copyDirItem(ctx, item, opts, resolver, state); err != nil {
-				return state.doneFiles, state.doneBytes, state.transferredOut, err
-			}
-			continue
+		dir := item.IsDir && !item.IsSymlink
+		switch {
+		case dir:
+			err = copyDirItem(ctx, item, opts, resolver, state)
+		case item.IsSymlink:
+			err = copySymlinkItem(ctx, item, opts, resolver, state)
+		default:
+			err = copyRegularItem(ctx, item, opts, resolver, diskWait, destination, copyBuf, state)
 		}
-
-		if item.IsSymlink {
-			if err := copySymlinkItem(ctx, item, opts, resolver, state); err != nil {
-				return state.doneFiles, state.doneBytes, state.transferredOut, err
+		// The one place a skipped permission prompt is reported: the item (a directory with its
+		// whole subtree) is left out and the copy carries on.
+		if errors.Is(err, ErrPermissionSkipped) {
+			if dir {
+				state.skippedDirs = append(state.skippedDirs, item.Src)
 			}
-			state.countProcessed(item)
-			continue
+			opts.itemDone(item, ItemSkipped, ReasonPermission)
+			err = nil
 		}
-
-		if err := copyRegularItem(ctx, item, opts, resolver, diskWait, destination, copyBuf, state); err != nil && !skipSourceItemError(ctx, opts, item, err) {
+		if err != nil && (dir || item.IsSymlink || !skipSourceItemError(ctx, opts, item, err)) {
 			return state.doneFiles, state.doneBytes, state.transferredOut, err
 		}
 		state.countProcessed(item)
@@ -688,7 +678,7 @@ func copySymlinkWithConflict(ctx context.Context, src, dst string, opts Options,
 		if rerr != nil {
 			return copySkipped, err
 		}
-		if err := elevateFailed(ctx, "copy", dst, []string{"ln", "-s", "-T", "--", target, dst}, err); err != nil {
+		if err := elevateFailed(ctx, "copy", dst, []string{"ln", "-s", "-T", "--", target, dst}, nil, err); err != nil {
 			return copySkipped, err
 		}
 	}

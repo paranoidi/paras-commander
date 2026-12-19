@@ -66,11 +66,8 @@ type Elevator struct {
 	noPWVal    bool
 }
 
-// NewElevator returns nil (elevation off) unless enabled and a prompt is available.
-func NewElevator(enabled bool, wait PermissionWaitFunc) *Elevator {
-	if !enabled || wait == nil {
-		return nil
-	}
+// NewElevator returns an Elevator that asks the user through wait.
+func NewElevator(wait PermissionWaitFunc) *Elevator {
 	return &Elevator{
 		wait: wait,
 		run: func(ctx context.Context, pw string, argv []string) error {
@@ -121,18 +118,13 @@ func hostPathOf(loc pathloc.Path) string {
 // user is asked whether to run argv as root instead. path is the host path shown in the prompt;
 // "" disables elevation (remote locations).
 func withElevation(ctx context.Context, op, path string, argv []string, fn func() error) error {
-	return elevateFailed(ctx, op, path, argv, fn())
+	return elevateFailed(ctx, op, path, argv, nil, fn())
 }
 
-// elevateFailed is withElevation for a step that already ran and failed with err.
-func elevateFailed(ctx context.Context, op, path string, argv []string, err error) error {
-	return elevateFailedCleanup(ctx, op, path, argv, nil, err)
-}
-
-// elevateFailedCleanup is elevateFailed for a step that leaves a partial result when canceled
-// midway: cleanup (nil for none) then runs as root too, with the same password, even though ctx
-// is canceled.
-func elevateFailedCleanup(ctx context.Context, op, path string, argv, cleanup []string, err error) error {
+// elevateFailed is withElevation for a step that already ran and failed with err. cleanup (nil
+// for none) undoes a partial result of argv: it runs as root too, with the same password, when
+// argv fails after sudo accepted the password or the job is canceled midway.
+func elevateFailed(ctx context.Context, op, path string, argv, cleanup []string, err error) error {
 	if !ElevationCandidate(err) || path == "" {
 		return err
 	}
@@ -171,43 +163,39 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []s
 		}
 		return err
 	}
-	// After the user approved once, later steps of the same job run without asking again.
-	if e.authorized {
-		err := run(e.password)
-		if err == nil || ctx.Err() != nil {
-			return err
-		}
-		if !isAuthErr(err) {
-			return fail(err)
-		}
-		e.authorized, e.password = false, ""
-		e.needPasswordAfter(err)
-	}
+	// After the user approved once, later steps of the same job run without asking again; when
+	// sudo refuses that (a changed password, an expired sudo login in no-password mode) the user
+	// is asked again.
 	bad := false
 	for {
-		ans := e.wait(ctx, PermissionRequest{Op: op, Path: path, Err: cause, NoPassword: e.noPWVal, BadPassword: bad})
-		switch ans.Decision {
-		case PermissionSkip:
-			return ErrPermissionSkipped
-		case PermissionElevate:
-			err := run(ans.Password)
-			if err == nil {
-				e.authorized, e.password = true, ans.Password
-				return nil
+		pw, asked := e.password, false
+		if !e.authorized {
+			ans := e.wait(ctx, PermissionRequest{Op: op, Path: path, Err: cause, NoPassword: e.noPWVal, BadPassword: bad})
+			switch ans.Decision {
+			case PermissionSkip:
+				return ErrPermissionSkipped
+			case PermissionElevate:
+				pw, asked = ans.Password, true
+			default:
+				return ErrUserCanceled
 			}
-			if ctx.Err() != nil {
-				return err
-			}
-			if errors.Is(err, privexec.ErrBadPassword) {
-				bad = true
-				continue
-			}
-			if e.needPasswordAfter(err) {
-				continue // ask again, now with the password field
-			}
+		}
+		err := run(pw)
+		switch {
+		case err == nil:
+			e.authorized, e.password = true, pw
+			return nil
+		case ctx.Err() != nil:
+			return err
+		case !isAuthErr(err):
 			return fail(err)
-		default:
-			return ErrUserCanceled
+		}
+		// sudo refused before running anything: ask (again), with the password field once sudo
+		// -n says it needs one.
+		e.authorized, e.password = false, ""
+		bad = asked && errors.Is(err, privexec.ErrBadPassword)
+		if errors.Is(err, privexec.ErrPasswordRequired) {
+			e.noPWVal = false
 		}
 	}
 }
@@ -216,16 +204,6 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []s
 // there is nothing to clean up and the user can be asked (again) for the password.
 func isAuthErr(err error) bool {
 	return errors.Is(err, privexec.ErrBadPassword) || errors.Is(err, privexec.ErrPasswordRequired)
-}
-
-// needPasswordAfter switches the job to password mode when sudo -n reported that it needs a
-// password (the sudo login the job relied on expired) and reports whether it did.
-func (e *Elevator) needPasswordAfter(err error) bool {
-	if !e.noPWVal || !errors.Is(err, privexec.ErrPasswordRequired) {
-		return false
-	}
-	e.noPWVal = false
-	return true
 }
 
 func (e *Elevator) runAs(ctx context.Context, password string, argv []string) error {

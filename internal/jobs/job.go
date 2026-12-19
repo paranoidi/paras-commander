@@ -25,7 +25,8 @@ const (
 	TypeUnflatten Type = "unflatten"
 	TypeDelete    Type = "delete"
 	TypeExtract   Type = "extract"
-	// TypeRename is a finished rename or mass rename recorded for the jobs view; it never runs.
+	// TypeRename is a rename or mass rename in the jobs view: usually recorded finished, or a task
+	// job (NewRenameTaskJob) for a rename retried as root.
 	TypeRename Type = "rename"
 	// TypeUndo reverses the journal of another job (UndoOf).
 	TypeUndo Type = "undo"

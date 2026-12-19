@@ -1030,7 +1030,7 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 	needLease := job.holdsTransferLease(holder)
 	holdsLease = needLease
 	if s.elevate {
-		jobCtx = ops.WithElevator(jobCtx, ops.NewElevator(true, permissionWait(waitBlocker)))
+		jobCtx = ops.WithElevator(jobCtx, ops.NewElevator(permissionWait(waitBlocker)))
 	}
 	var taskLease *sync.Mutex
 	if job.Task != nil {

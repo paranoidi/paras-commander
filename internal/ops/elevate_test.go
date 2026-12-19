@@ -25,7 +25,10 @@ type elevHarness struct {
 }
 
 func (h *elevHarness) ctx(enabled bool) context.Context {
-	e := NewElevator(enabled, func(_ context.Context, req PermissionRequest) PermissionAnswer {
+	if !enabled {
+		return context.Background() // no Elevator on the context: elevation off
+	}
+	e := NewElevator(func(_ context.Context, req PermissionRequest) PermissionAnswer {
 		h.asked = append(h.asked, req)
 		a := h.answers[0]
 		if len(h.answers) > 1 {
@@ -33,9 +36,6 @@ func (h *elevHarness) ctx(enabled bool) context.Context {
 		}
 		return a
 	})
-	if e == nil {
-		return context.Background()
-	}
 	e.noPW = func(context.Context) bool { return h.noPW }
 	e.run = func(_ context.Context, pw string, argv []string) error {
 		h.runs = append(h.runs, argv)
@@ -301,7 +301,7 @@ func TestElevatedStepCanceledRunsCleanupAndEndsCanceled(t *testing.T) {
 	}
 	cp := []string{"dd", "if=/tmp/pc-elevate-x/data", "of=/mnt/quarry/ember.iso", "bs=1M", "status=none"}
 	rm := []string{"rm", "-f", "--", "/mnt/quarry/ember.iso"}
-	err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/ember.iso", cp, rm, denied("/mnt/quarry/ember.iso")())
+	err := elevateFailed(ctx, "copy", "/mnt/quarry/ember.iso", cp, rm, denied("/mnt/quarry/ember.iso")())
 	if !errors.Is(err, context.Canceled) || errors.Is(err, fs.ErrPermission) {
 		t.Fatalf("err = %v, want plain context.Canceled", err)
 	}
@@ -329,7 +329,7 @@ func TestElevatedStepFailureRunsCleanupButBadPasswordDoesNot(t *testing.T) {
 	}
 	dd := []string{"dd", "if=/tmp/pc-elevate-x/data", "of=/mnt/quarry/willow.iso", "bs=1M", "status=none"}
 	rm := []string{"rm", "-f", "--", "/mnt/quarry/willow.iso"}
-	err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/willow.iso", dd, rm, denied("/mnt/quarry/willow.iso")())
+	err := elevateFailed(ctx, "copy", "/mnt/quarry/willow.iso", dd, rm, denied("/mnt/quarry/willow.iso")())
 	if err == nil || errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want the dd failure", err)
 	}
@@ -359,7 +359,7 @@ func TestNoPasswordCredentialExpiredAsksForPasswordAndRetries(t *testing.T) {
 	}
 	expired = true // the job outlives the sudo timestamp
 	step := []string{"dd", "of=/mnt/quarry/aspen.iso"}
-	if err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/aspen.iso", step, rm, denied("/mnt/quarry/aspen.iso")()); err != nil {
+	if err := elevateFailed(ctx, "copy", "/mnt/quarry/aspen.iso", step, rm, denied("/mnt/quarry/aspen.iso")()); err != nil {
 		t.Fatalf("second step: %v", err)
 	}
 	if len(h.asked) != 2 || !h.asked[0].NoPassword || h.asked[1].NoPassword || h.asked[1].BadPassword {

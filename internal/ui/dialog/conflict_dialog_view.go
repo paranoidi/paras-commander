@@ -2,7 +2,6 @@ package dialog
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/primitive"
@@ -189,7 +188,7 @@ func PermissionHeadline(op string) string {
 	if op == "" {
 		return "Permission denied"
 	}
-	return strings.ToUpper(op[:1]) + op[1:] + " failed"
+	return capitalize(op) + " failed"
 }
 
 // FocusOnPasswordInput reports whether the permission screen's password field has focus (an unset

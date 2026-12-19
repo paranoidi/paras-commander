@@ -16,8 +16,12 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// fifoOpenPoll is how often the feeder retries opening the FIFO until dd opens its read end.
-const fifoOpenPoll = 20 * time.Millisecond
+// The feeder retries opening the FIFO until dd opens its read end: first after
+// fifoOpenPollMin, doubling up to fifoOpenPollMax while the permission prompt waits.
+const (
+	fifoOpenPollMin = 20 * time.Millisecond
+	fifoOpenPollMax = 250 * time.Millisecond
+)
 
 // elevatedStreamCopy copies src to dst as root after the plain copy failed with cause. Only the
 // writing runs as root: `dd if=FIFO of=DST` reads a FIFO in a private temporary directory (0700)
@@ -65,8 +69,10 @@ func elevatedStreamCopy(ctx context.Context, src, dst string, opts Options, buf 
 		defer close(fed)
 		feedErr = feedFIFO(feedCtx, stopFeed, fifo, srcFile, dst, fi.Size(), opts, buf, onWritten)
 	}()
-	argv := []string{"dd", "if=" + fifo, "of=" + dst, "bs=1M", "status=none"}
-	err = elevateFailedCleanup(feedCtx, "copy", dst, argv, []string{"rm", "-f", "--", dst}, cause)
+	// iflag=fullblock: a pipe returns at most its capacity per read; dd then still writes whole
+	// 1 MiB blocks instead of one short block per read.
+	argv := []string{"dd", "if=" + fifo, "of=" + dst, "bs=1M", "iflag=fullblock", "status=none"}
+	err = elevateFailed(feedCtx, "copy", dst, argv, []string{"rm", "-f", "--", dst}, cause)
 	stopFeed() // no dd ran (skip, abort, failure) or dd is done: release the feeder
 	<-fed
 	switch {
@@ -78,7 +84,7 @@ func elevatedStreamCopy(ctx context.Context, src, dst string, opts Options, buf 
 		return err
 	}
 	if opts.SyncFileNow(fi.Size()) {
-		if err := syncReadOnly(dst); err != nil {
+		if err := syncLocalPath(dst); err != nil {
 			return fmt.Errorf("sync destination %q: %w", dst, err)
 		}
 	}
@@ -92,7 +98,7 @@ func elevatedStreamCopy(ctx context.Context, src, dst string, opts Options, buf 
 
 // feedFIFO writes src into the FIFO once dd opens it, reporting each write through onWritten.
 // With per-file sync it flushes dst every SyncWriteBehindMiB through a read-only descriptor
-// (fsync needs no write access), so the kernel's write cache never holds more than that of a
+// (syncLocalPath; fsync needs no write access), so the kernel's write cache never holds more than that of a
 // slow destination and progress follows the disk. On a read error it calls stop before closing
 // the FIFO and returns the error tagged as a source error.
 func feedFIFO(ctx context.Context, stop context.CancelFunc, fifo string, src io.Reader, dst string, size int64, opts Options, buf []byte, onWritten func(int64)) error {
@@ -121,7 +127,7 @@ func feedFIFO(ctx context.Context, stop context.CancelFunc, fifo string, src io.
 				onWritten(int64(n))
 			}
 			if sinceFlush += int64(n); flushEvery > 0 && sinceFlush >= flushEvery {
-				_ = syncReadOnly(dst) // best effort: the final sync reports errors
+				_ = syncLocalPath(dst) // best effort: the final sync reports errors
 				sinceFlush = 0
 			}
 		}
@@ -138,6 +144,7 @@ func feedFIFO(ctx context.Context, stop context.CancelFunc, fifo string, src io.
 // openFIFOWriter opens fifo for writing once a reader has it open. A non-blocking open fails with
 // ENXIO until then, so it polls; a blocking open could never be abandoned when dd never runs.
 func openFIFOWriter(ctx context.Context, fifo string) (*os.File, error) {
+	wait := fifoOpenPollMin
 	for {
 		fd, err := unix.Open(fifo, unix.O_WRONLY|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
 		if err == nil {
@@ -153,17 +160,8 @@ func openFIFOWriter(ctx context.Context, fifo string) (*os.File, error) {
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-time.After(fifoOpenPoll):
+		case <-time.After(wait):
 		}
+		wait = min(2*wait, fifoOpenPollMax)
 	}
-}
-
-// syncReadOnly flushes path's written data to disk through a read-only descriptor.
-func syncReadOnly(path string) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = f.Close() }()
-	return f.Sync()
 }

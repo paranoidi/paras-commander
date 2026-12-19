@@ -921,11 +921,8 @@ func (h *Handler) startAttrOp(title, successMsg string, exec func(ctx context.Co
 func (h *Handler) applyAttrOp(p RemoteFileOpPayload) {
 	h.RefreshBothPanels()
 	if p.attr.exec != nil && h.canElevate(p.Err) {
-		done := p.attr
-		done.exec = nil
-		h.startElevatedJob(done.title, p.attr.exec, func(err error) RemoteFileOpPayload {
-			return RemoteFileOpPayload{Gen: p.Gen, Kind: RemoteFileOpAttr, Err: err, attr: done}
-		})
+		// The job's payload carries no exec, so its own permission failure is reported.
+		h.startElevatedJob(p.attr.title, p.attr.exec, h.attrResult(p.attr.title, p.attr.successMsg))
 		return
 	}
 	if ops.IsSkipOrCancel(p.Err) {

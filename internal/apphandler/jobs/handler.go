@@ -464,15 +464,17 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 	maxB := ui.JobsBlockerMaxButtonIndex(sel)
 	disk := sel.PendingBlocker != nil && sel.PendingBlocker.Kind == jobs.BlockerKindDiskSpace
 
-	permission := ui.JobBlockerPanelIsPermission(sel)
+	if ui.JobBlockerPanelIsPermission(sel) {
+		// The pane only summarizes a permission prompt: its one button (Enter or its Alt mnemonic)
+		// opens the quick dialog, which has the password input.
+		alt := event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers())
+		if event.Key() == tcell.KeyEnter || (alt && ui.JobBlockerPanelAnswerMnemonic(tcellshim.EventRune(event))) {
+			h.openBlockerFromPanel(sel)
+		}
+		return false
+	}
 
 	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) {
-		if permission {
-			if ui.JobBlockerPanelAnswerMnemonic(tcellshim.EventRune(event)) {
-				h.openBlockerFromPanel(sel)
-			}
-			return false
-		}
 		if disk {
 			switch tcellshim.EventRune(event) {
 			case 'r', 'R':
@@ -512,10 +514,6 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 			h.model.JobsView.ConflictButtonFocus = newFocus
 		}
 	case tcell.KeyEnter:
-		if permission {
-			h.openBlockerFromPanel(sel)
-			return false
-		}
 		if ui.JobBlockerPanelIsAdvanced(sel, h.model.JobsView.ConflictButtonFocus) {
 			h.openAdvancedFromPanel(sel)
 			return false

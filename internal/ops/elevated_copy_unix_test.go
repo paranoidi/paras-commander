@@ -65,8 +65,8 @@ func TestElevatedStreamCopyWritesThroughDd(t *testing.T) {
 		t.Fatalf("progress reported %d bytes, want %d", written, size)
 	}
 	argv := (*runs)[0]
-	if len(*runs) != 1 || len(argv) != 5 || argv[0] != "dd" || argv[2] != "of="+dst ||
-		!reflect.DeepEqual(argv[3:], []string{"bs=1M", "status=none"}) {
+	if len(*runs) != 1 || len(argv) != 6 || argv[0] != "dd" || argv[2] != "of="+dst ||
+		!reflect.DeepEqual(argv[3:], []string{"bs=1M", "iflag=fullblock", "status=none"}) {
 		t.Fatalf("runs = %q", *runs)
 	}
 }
