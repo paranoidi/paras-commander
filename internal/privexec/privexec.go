@@ -10,10 +10,14 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 // ErrBadPassword means sudo rejected the supplied password.
 var ErrBadPassword = errors.New("incorrect sudo password")
+
+// cancelGrace is how long a canceled sudo gets to stop its command before it is killed.
+const cancelGrace = 5 * time.Second
 
 // command builds the sudo process; tests replace it so no real sudo runs.
 var command = exec.CommandContext
@@ -56,7 +60,11 @@ func run(ctx context.Context, withPassword bool, password string, argv []string)
 	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
+	terminateOnCancel(cmd)
 	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		return classify(err, stderr.String(), argv[0])
 	}
 	return nil

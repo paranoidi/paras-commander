@@ -612,7 +612,7 @@ func copyLocalFile(ctx context.Context, src, dst string, opts Options, buf []byt
 	err := localfs.CopyFile(ctx, src, dst, BufferSize(opts.CopyBufferKiB), opts.PreservePermissions, opts.PreserveTimestamps, false, opts.CowFileCloning, opts.LocalCopyFileOpts(buf), onWritten)
 	if err != nil && !localfs.IsSourceError(err) {
 		// Destination refused us: offer to write it as root (the copy is then root-owned).
-		err = elevateFailed(ctx, "copy", dst, cpArgv(opts, src, dst), err)
+		err = elevateFailedCleanup(ctx, "copy", dst, cpArgv(opts, src, dst), []string{"rm", "-f", "--", dst}, err)
 		if err == nil && onWritten != nil {
 			if fi, serr := os.Stat(src); serr == nil {
 				onWritten(fi.Size())

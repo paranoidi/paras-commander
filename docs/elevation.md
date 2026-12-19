@@ -63,6 +63,8 @@ Details:
 - Copying with an elevated step keeps the options you chose (permissions,
   timestamps). If the destination file cannot be written, it is written as root
   instead.
+- Cancelling a job while a step runs as root stops that step too. A file that
+  was being copied as root is removed, so no partial copy is left behind.
 - Read-only filesystems (`EROFS`) are not a permission problem and are never
   offered for elevation. Remote (SFTP) locations are never elevated.
 

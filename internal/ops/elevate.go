@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/privexec"
@@ -119,6 +120,13 @@ func withElevation(ctx context.Context, op, path string, argv []string, fn func(
 
 // elevateFailed is withElevation for a step that already ran and failed with err.
 func elevateFailed(ctx context.Context, op, path string, argv []string, err error) error {
+	return elevateFailedCleanup(ctx, op, path, argv, nil, err)
+}
+
+// elevateFailedCleanup is elevateFailed for a step that leaves a partial result when canceled
+// midway: cleanup (nil for none) then runs as root too, with the same password, even though ctx
+// is canceled.
+func elevateFailedCleanup(ctx context.Context, op, path string, argv, cleanup []string, err error) error {
 	if !ElevationCandidate(err) || path == "" {
 		return err
 	}
@@ -126,21 +134,38 @@ func elevateFailed(ctx context.Context, op, path string, argv []string, err erro
 	if e == nil {
 		return err
 	}
-	return e.retry(ctx, op, path, argv, err)
+	return e.retry(ctx, op, path, argv, cleanup, err)
 }
 
-func (e *Elevator) retry(ctx context.Context, op, path string, argv []string, cause error) error {
+// elevatedCleanupTimeout bounds the root cleanup of a canceled step.
+const elevatedCleanupTimeout = 30 * time.Second
+
+func (e *Elevator) retry(ctx context.Context, op, path string, argv, cleanup []string, cause error) error {
 	e.mu.Lock()
 	defer e.mu.Unlock() // one prompt at a time per job
 	if !e.noPWSet {
 		e.noPWVal, e.noPWSet = e.noPW(ctx), true
 	}
 	fail := func(err error) error { return fmt.Errorf("%w (as root: %v)", cause, err) }
+	// run runs argv as root. A cancel midway returns ctx's error (the job ends canceled) after
+	// cleanup undid the partial result.
+	run := func(password string) error {
+		err := e.runAs(ctx, password, argv)
+		if err == nil || ctx.Err() == nil {
+			return err
+		}
+		if cleanup != nil {
+			cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), elevatedCleanupTimeout)
+			_ = e.runAs(cctx, password, cleanup)
+			cancel()
+		}
+		return ctx.Err()
+	}
 	// After the user approved once, later steps of the same job run without asking again.
 	if e.authorized {
-		err := e.runAs(ctx, e.password, argv)
-		if err == nil {
-			return nil
+		err := run(e.password)
+		if err == nil || ctx.Err() != nil {
+			return err
 		}
 		if !errors.Is(err, privexec.ErrBadPassword) {
 			return fail(err)
@@ -154,10 +179,13 @@ func (e *Elevator) retry(ctx context.Context, op, path string, argv []string, ca
 		case PermissionSkip:
 			return ErrPermissionSkipped
 		case PermissionElevate:
-			err := e.runAs(ctx, ans.Password, argv)
+			err := run(ans.Password)
 			if err == nil {
 				e.authorized, e.password = true, ans.Password
 				return nil
+			}
+			if ctx.Err() != nil {
+				return err
 			}
 			if errors.Is(err, privexec.ErrBadPassword) {
 				bad = true

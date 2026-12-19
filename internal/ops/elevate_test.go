@@ -283,3 +283,29 @@ func TestCopyIntoReadOnlyDirSkipContinues(t *testing.T) {
 		t.Fatalf("outcomes = %s", s)
 	}
 }
+
+func TestElevatedStepCanceledRunsCleanupAndEndsCanceled(t *testing.T) {
+	h := &elevHarness{answers: []PermissionAnswer{{Decision: PermissionElevate, Password: "heron"}}}
+	ctx, cancel := context.WithCancel(h.ctx(true))
+	e := ctx.Value(elevatorKey{}).(*Elevator)
+	e.run = func(c context.Context, pw string, argv []string) error {
+		h.runs = append(h.runs, argv)
+		if argv[0] == "cp" {
+			cancel() // the job is canceled while the root copy runs
+			return c.Err()
+		}
+		if c.Err() != nil {
+			t.Errorf("cleanup ran with a canceled context")
+		}
+		return nil
+	}
+	cp := []string{"cp", "-T", "--", "/srv/ember.iso", "/mnt/quarry/ember.iso"}
+	rm := []string{"rm", "-f", "--", "/mnt/quarry/ember.iso"}
+	err := elevateFailedCleanup(ctx, "copy", "/mnt/quarry/ember.iso", cp, rm, denied("/mnt/quarry/ember.iso")())
+	if !errors.Is(err, context.Canceled) || errors.Is(err, fs.ErrPermission) {
+		t.Fatalf("err = %v, want plain context.Canceled", err)
+	}
+	if !reflect.DeepEqual(h.runs, [][]string{cp, rm}) {
+		t.Fatalf("runs = %v, want cp then rm", h.runs)
+	}
+}

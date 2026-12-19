@@ -3,9 +3,12 @@ package privexec
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 )
 
 func fakeShell(script string) func(context.Context, string, ...string) *exec.Cmd {
@@ -59,5 +62,33 @@ func TestNoPassword(t *testing.T) {
 	command = fakeShell("echo 'sudo: a password is required' >&2; exit 1")
 	if NoPassword(context.Background()) {
 		t.Fatal("NoPassword = true, want false")
+	}
+}
+
+func TestRunCancelTerminatesCommand(t *testing.T) {
+	orig := command
+	t.Cleanup(func() { command = orig })
+	marker := filepath.Join(t.TempDir(), "lantern")
+	started := filepath.Join(t.TempDir(), "harbor")
+	command = fakeShell(`trap 'echo term > "` + marker + `"; exit 0' TERM; : > "` + started + `"; while :; do sleep 0.02; done`)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- RunNoPassword(ctx, "cp") }()
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		if _, err := os.Stat(started); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("command did not start")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if b, err := os.ReadFile(marker); err != nil || string(b) != "term\n" {
+		t.Fatalf("command got no SIGTERM: %q, %v", b, err)
 	}
 }
