@@ -241,23 +241,19 @@ func (h *Handler) startElevatedRename(st renameApply, newName, panelPath string)
 	gen := h.nextRemoteFileOpGen()
 	h.CloseFileDialog()
 	st.asJob = true
-	var task *jobs.Task
-	task = h.elevatedTask("Rename", func(ctx context.Context) error {
+	task := h.elevatedTask("Rename", func(ctx context.Context, r jobs.TaskReporter) error {
 		plan, err := remotePlanAndRename(ctx, nil, st.entry, newName, panelPath)
 		if err == nil {
 			st.plan = plan
-			task.Undo = renameStep(st.entry.Path, plan.NewPath, st.entry.Type == localfs.EntryDirectory)
+			r.Journal(renameStep(st.entry.Path, plan.NewPath, st.entry.Type == localfs.EntryDirectory))
 		}
 		return err
 	}, func(err error) RemoteFileOpPayload {
 		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpRename, Err: err, rename: st}
 	})
-	var sources []pathloc.Path
-	var dir pathloc.Path
-	if src, err := pathloc.Parse(st.entry.Path); err == nil {
-		sources, dir = []pathloc.Path{src}, src.Parent()
-	}
-	h.jobs.AddRenameTaskJob(task, sources, dir)
+	// ponytail: st.entry.Path is a local path, so Parse does not fail here.
+	src, _ := pathloc.Parse(st.entry.Path)
+	h.jobs.AddRenameTaskJob(task, src)
 }
 
 func (h *Handler) applyRemoteRename(p RemoteFileOpPayload) {

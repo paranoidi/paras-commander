@@ -125,12 +125,11 @@ func TestRenameTaskJobFilesItsJournal(t *testing.T) {
 	defer close(stop)
 
 	from, to := pathloc.MustParse("/quarry/lantern.txt"), pathloc.MustParse("/quarry/beacon.txt")
-	var task *Task
-	task = &Task{Title: "Rename", Lease: "rename", Run: func(context.Context, TaskReporter) error {
-		task.Undo = []ops.UndoStep{{Kind: ops.UndoMoveBack, Path: to, From: from}}
+	task := &Task{Title: "Rename", Lease: "rename", Run: func(_ context.Context, r TaskReporter) error {
+		r.Journal([]ops.UndoStep{{Kind: ops.UndoMoveBack, Path: to, From: from}})
 		return nil
 	}}
-	job := NewRenameTaskJob(task, []pathloc.Path{from}, from.Parent())
+	job := NewRenameTaskJob(task, from)
 	s.AddJob(job)
 	got := applyUntilFinished(t, s, job.ID)
 	if got.Status != StatusCompleted || got.Type != TypeRename || !got.Undoable() {

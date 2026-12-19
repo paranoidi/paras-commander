@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/ops"
+
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
@@ -18,6 +20,7 @@ type nopTaskReporter struct{}
 func (nopTaskReporter) Progress(jobs.TaskProgress) {}
 func (nopTaskReporter) Warn(string)                {}
 func (nopTaskReporter) FinishSource(int)           {}
+func (nopTaskReporter) Journal([]ops.UndoStep)     {}
 
 // The action hashes the potential files in a job and the view refreshes itself: the real
 // duplicates become a confirmed group, the file that differs leaves, and a mark survives.

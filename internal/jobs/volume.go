@@ -22,11 +22,13 @@ func (j *Job) ComputeVolumeDevs() {
 	if !j.Destination.IsLocal() {
 		return
 	}
+	seenDirs := make(map[string]struct{})
 	add := func(host string) {
 		host = filepath.Clean(host)
-		if host == "" || host == "." {
+		if _, ok := seenDirs[host]; ok || host == "" || host == "." {
 			return
 		}
+		seenDirs[host] = struct{}{}
 		dev, ok := diskusage.PathDevice(host)
 		if !ok {
 			return
@@ -36,18 +38,10 @@ func (j *Job) ComputeVolumeDevs() {
 		}
 		j.VolumeDevs = append(j.VolumeDevs, dev)
 	}
-	seenDirs := make(map[string]struct{})
 	for _, src := range j.Sources {
-		host, err := src.FilePath()
-		if err != nil {
-			continue
+		if host, err := src.FilePath(); err == nil {
+			add(filepath.Dir(filepath.Clean(host)))
 		}
-		dir := filepath.Dir(filepath.Clean(host))
-		if _, ok := seenDirs[dir]; ok {
-			continue
-		}
-		seenDirs[dir] = struct{}{}
-		add(dir)
 	}
 	if host, err := j.Destination.FilePath(); err == nil {
 		add(host)

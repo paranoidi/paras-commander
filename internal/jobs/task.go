@@ -28,9 +28,6 @@ type Task struct {
 	// job queue's "Job started" and "Job completed" toasts are omitted (failure and cancel toasts
 	// still show).
 	ReportsOwnOutcome bool
-	// Undo is the journal of what Run did, set by Run (on the worker). Once Run returns nil it
-	// becomes the job's undo journal, so a job of a journaled type (NewRenameTaskJob) is undoable.
-	Undo []ops.UndoStep
 	// Results is nil until the task has results to look at from the jobs view. It is set and read
 	// only on the UI goroutine; the worker never touches it.
 	Results *TaskResults
@@ -70,23 +67,28 @@ type TaskReporter interface {
 	// clears from the rows that have settled while the task works on the others (every source
 	// starts with the task, Job.StartAllSources).
 	FinishSource(i int)
+	// Journal files steps as the job's undo journal, so a job of a journaled type
+	// (NewRenameTaskJob) is undoable.
+	Journal(steps []ops.UndoStep)
 }
 
-// NewRenameTaskJob builds a queued TypeRename job for task, which renames sources in dir and
-// leaves its journal in Task.Undo: the job is the rename's undoable jobs-view entry.
-func NewRenameTaskJob(task *Task, sources []pathloc.Path, dir pathloc.Path) *Job {
-	job := NewTaskJob(task, sources)
-	job.Type = TypeRename
-	job.Destination = dir
-	job.DestIsDir = true
-	return job
+// NewRenameTaskJob builds a queued TypeRename job for task, which renames src within its
+// directory and files its journal (TaskReporter.Journal): the job is the rename's undoable
+// jobs-view entry.
+func NewRenameTaskJob(task *Task, src pathloc.Path) *Job {
+	return newDirTaskJob(TypeRename, task, []pathloc.Path{src}, src.Parent())
 }
 
 // NewRsyncJob builds a queued TypeRsync job for task: sources are read and dest (a directory)
 // written, like a transfer's, for the path marks and volume contention.
 func NewRsyncJob(task *Task, sources []pathloc.Path, dest pathloc.Path) *Job {
+	return newDirTaskJob(TypeRsync, task, sources, dest)
+}
+
+// newDirTaskJob builds a queued task job of type typ that writes into the directory dest.
+func newDirTaskJob(typ Type, task *Task, sources []pathloc.Path, dest pathloc.Path) *Job {
 	job := NewTaskJob(task, sources)
-	job.Type = TypeRsync
+	job.Type = typ
 	job.Destination = dest
 	job.DestIsDir = true
 	return job
@@ -183,6 +185,12 @@ func (r *taskReporter) FinishSource(i int) {
 	r.emitUnlocked()
 }
 
+func (r *taskReporter) Journal(steps []ops.UndoStep) {
+	if len(steps) > 0 {
+		r.s.emit(Event{Type: EventUndoJournal, JobID: r.job.ID, Status: StatusRunning, Undo: steps})
+	}
+}
+
 // finish flushes the last sample and returns its counts for the terminal event.
 func (r *taskReporter) finish() (doneFiles int, doneBytes int64) {
 	r.mu.Lock()
@@ -201,9 +209,6 @@ func (s *State) runTask(ctx context.Context, job *Job) (doneFiles int, doneBytes
 	if job.Task != nil && job.Task.Run != nil {
 		job.StartAllSources()
 		err = job.Task.Run(ctx, r)
-		if err == nil && len(job.Task.Undo) > 0 {
-			s.emit(Event{Type: EventUndoJournal, JobID: job.ID, Status: StatusRunning, Undo: job.Task.Undo})
-		}
 	}
 	doneFiles, doneBytes = r.finish()
 	return doneFiles, doneBytes, err

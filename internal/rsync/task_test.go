@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/ops"
+
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
@@ -26,8 +28,9 @@ func (f *fakeReporter) Progress(p jobs.TaskProgress) {
 	defer f.mu.Unlock()
 	f.progress = append(f.progress, p)
 }
-func (f *fakeReporter) Warn(m string)    { f.mu.Lock(); f.warnings = append(f.warnings, m); f.mu.Unlock() }
-func (f *fakeReporter) FinishSource(int) {}
+func (f *fakeReporter) Warn(m string)          { f.mu.Lock(); f.warnings = append(f.warnings, m); f.mu.Unlock() }
+func (f *fakeReporter) FinishSource(int)       {}
+func (f *fakeReporter) Journal([]ops.UndoStep) {}
 
 func (f *fakeReporter) last() jobs.TaskProgress {
 	f.mu.Lock()
