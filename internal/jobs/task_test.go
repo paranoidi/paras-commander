@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
@@ -114,6 +115,26 @@ func TestTaskJobFailsWithError(t *testing.T) {
 	got := applyUntilFinished(t, s, job.ID)
 	if got.Status != StatusFailed || got.Error != "index is locked" {
 		t.Fatalf("status/error = %s/%q", got.Status, got.Error)
+	}
+}
+
+func TestRenameTaskJobFilesItsJournal(t *testing.T) {
+	s := NewState()
+	stop := make(chan struct{})
+	s.StartWorker(stop)
+	defer close(stop)
+
+	from, to := pathloc.MustParse("/quarry/lantern.txt"), pathloc.MustParse("/quarry/beacon.txt")
+	var task *Task
+	task = &Task{Title: "Rename", Lease: "rename", Run: func(context.Context, TaskReporter) error {
+		task.Undo = []ops.UndoStep{{Kind: ops.UndoMoveBack, Path: to, From: from}}
+		return nil
+	}}
+	job := NewRenameTaskJob(task, []pathloc.Path{from}, from.Parent())
+	s.AddJob(job)
+	got := applyUntilFinished(t, s, job.ID)
+	if got.Status != StatusCompleted || got.Type != TypeRename || !got.Undoable() {
+		t.Fatalf("status/type/undoable = %s/%s/%v, undo = %v", got.Status, got.Type, got.Undoable(), got.Undo)
 	}
 }
 

@@ -234,21 +234,30 @@ func (h *Handler) startRemoteRename(st renameApply, newName, panelPath string) {
 	}()
 }
 
-// startElevatedRename reruns a local rename that failed with a permission error as a job. The job
-// is the rename's entry in the jobs view (renameApply.asJob): no second, undoable one is recorded.
+// startElevatedRename reruns a local rename that failed with a permission error as a rename job,
+// which leaves its undo step in the task journal. The job is the rename's undoable entry in the
+// jobs view (renameApply.asJob): applyRenameSuccess records no second one.
 func (h *Handler) startElevatedRename(st renameApply, newName, panelPath string) {
 	gen := h.nextRemoteFileOpGen()
 	h.CloseFileDialog()
 	st.asJob = true
-	h.startElevatedJob("Rename", func(ctx context.Context) error {
+	var task *jobs.Task
+	task = h.elevatedTask("Rename", func(ctx context.Context) error {
 		plan, err := remotePlanAndRename(ctx, nil, st.entry, newName, panelPath)
 		if err == nil {
 			st.plan = plan
+			task.Undo = renameStep(st.entry.Path, plan.NewPath, st.entry.Type == localfs.EntryDirectory)
 		}
 		return err
 	}, func(err error) RemoteFileOpPayload {
 		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpRename, Err: err, rename: st}
 	})
+	var sources []pathloc.Path
+	var dir pathloc.Path
+	if src, err := pathloc.Parse(st.entry.Path); err == nil {
+		sources, dir = []pathloc.Path{src}, src.Parent()
+	}
+	h.jobs.AddRenameTaskJob(task, sources, dir)
 }
 
 func (h *Handler) applyRemoteRename(p RemoteFileOpPayload) {

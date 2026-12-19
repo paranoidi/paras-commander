@@ -36,8 +36,13 @@ func (h *Handler) canElevate(err error) bool {
 // result(err) is woken to the UI goroutine, where the operation's usual success and failure
 // handling runs. The task carries no sources: it must not mark rows of the file lists.
 func (h *Handler) startElevatedJob(title string, run func(ctx context.Context) error, result func(err error) RemoteFileOpPayload) {
+	h.jobs.AddTaskJob(h.elevatedTask(title, run, result), nil)
+}
+
+// elevatedTask is the task startElevatedJob queues, for callers that queue it as another job type.
+func (h *Handler) elevatedTask(title string, run func(ctx context.Context) error, result func(err error) RemoteFileOpPayload) *jobs.Task {
 	screen := h.screen
-	h.jobs.AddTaskJob(&jobs.Task{
+	return &jobs.Task{
 		Title: title, Lease: elevatedOpLease, ReportsOwnOutcome: true,
 		Run: func(ctx context.Context, _ jobs.TaskReporter) error {
 			err := run(h.withSink(ctx))
@@ -49,5 +54,5 @@ func (h *Handler) startElevatedJob(title string, run func(ctx context.Context) e
 			}
 			return err
 		},
-	}, nil)
+	}
 }

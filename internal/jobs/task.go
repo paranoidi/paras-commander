@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
@@ -27,6 +28,9 @@ type Task struct {
 	// job queue's "Job started" and "Job completed" toasts are omitted (failure and cancel toasts
 	// still show).
 	ReportsOwnOutcome bool
+	// Undo is the journal of what Run did, set by Run (on the worker). Once Run returns nil it
+	// becomes the job's undo journal, so a job of a journaled type (NewRenameTaskJob) is undoable.
+	Undo []ops.UndoStep
 	// Results is nil until the task has results to look at from the jobs view. It is set and read
 	// only on the UI goroutine; the worker never touches it.
 	Results *TaskResults
@@ -66,6 +70,16 @@ type TaskReporter interface {
 	// clears from the rows that have settled while the task works on the others (every source
 	// starts with the task, Job.StartAllSources).
 	FinishSource(i int)
+}
+
+// NewRenameTaskJob builds a queued TypeRename job for task, which renames sources in dir and
+// leaves its journal in Task.Undo: the job is the rename's undoable jobs-view entry.
+func NewRenameTaskJob(task *Task, sources []pathloc.Path, dir pathloc.Path) *Job {
+	job := NewTaskJob(task, sources)
+	job.Type = TypeRename
+	job.Destination = dir
+	job.DestIsDir = true
+	return job
 }
 
 // NewRsyncJob builds a queued TypeRsync job for task: sources are read and dest (a directory)
@@ -187,6 +201,9 @@ func (s *State) runTask(ctx context.Context, job *Job) (doneFiles int, doneBytes
 	if job.Task != nil && job.Task.Run != nil {
 		job.StartAllSources()
 		err = job.Task.Run(ctx, r)
+		if err == nil && len(job.Task.Undo) > 0 {
+			s.emit(Event{Type: EventUndoJournal, JobID: job.ID, Status: StatusRunning, Undo: job.Task.Undo})
+		}
 	}
 	doneFiles, doneBytes = r.finish()
 	return doneFiles, doneBytes, err

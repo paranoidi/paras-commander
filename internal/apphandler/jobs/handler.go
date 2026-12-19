@@ -1483,6 +1483,11 @@ func (h *Handler) AddTaskJob(task *jobs.Task, sources []pathloc.Path) {
 	h.commitJob(jobs.NewTaskJob(task, sources))
 }
 
+// AddRenameTaskJob queues a rename running task (see jobs.NewRenameTaskJob).
+func (h *Handler) AddRenameTaskJob(task *jobs.Task, sources []pathloc.Path, dir pathloc.Path) {
+	h.commitJob(jobs.NewRenameTaskJob(task, sources, dir))
+}
+
 // AddRsyncJob queues an rsync job running task: sources are read and dest written, for the path
 // marks (see jobs.NewRsyncJob).
 func (h *Handler) AddRsyncJob(task *jobs.Task, sources []pathloc.Path, dest pathloc.Path) {

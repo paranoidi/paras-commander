@@ -45,7 +45,7 @@ Rename, mkdir, chmod, chown, symlink and hardlink started from their dialogs
 run in the foreground first. If one fails with a permission error, it is retried
 as a job (named after the operation) that asks the same question; the result
 shows when the job ends. Such a rename appears once in the jobs list, as that
-job, and cannot be undone from it.
+job, and can be undone from it like any other rename.
 
 Details:
 
