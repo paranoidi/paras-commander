@@ -15,6 +15,10 @@ const (
 	// DecisionRetry applies to disk-space blockers only (re-check free space and continue).
 	DecisionRetry ConflictDecision = "retry"
 
+	// DecisionElevate applies to permission blockers only (retry the step as root with
+	// BlockerAnswer.Password); Skip leaves the step undone, Cancel stops the job.
+	DecisionElevate ConflictDecision = "elevate"
+
 	// DecisionRules means "evaluate the attached ConflictRules per file" (see BlockerAnswer.Rules).
 	DecisionRules ConflictDecision = "rules"
 
@@ -131,6 +135,9 @@ func ApplyDecision(policy ConflictPolicy, newDecision ConflictDecision) (overwri
 type BlockerAnswer struct {
 	Decision ConflictDecision
 	Rules    *ConflictRules
+	// Password is the sudo password of a DecisionElevate answer. It travels only over the answer
+	// channel: it is never stored on a Job, a PendingBlocker or an event, nor logged.
+	Password string
 }
 
 // RuleAction is what a conflict-rules row does with a matching file.

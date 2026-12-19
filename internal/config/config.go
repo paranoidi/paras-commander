@@ -691,8 +691,8 @@ type JobsConfig struct {
 type OperationsConfig struct {
 	// ConfirmDelete shows a confirmation dialog before deleting files.
 	ConfirmDelete bool `toml:"confirm_delete"`
-	// Elevate offers to retry a local rename, move, delete, mkdir, chmod, chown or link as root
-	// via sudo when it fails with a permission error.
+	// Elevate offers (as a job blocker) to retry a local copy, move, delete, rename, mkdir, chmod,
+	// chown or link as root via sudo when it fails with a permission error.
 	Elevate             bool `toml:"elevate"`
 	PreservePermissions bool `toml:"preserve_permissions"`
 	PreserveTimestamps  bool `toml:"preserve_timestamps"`

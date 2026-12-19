@@ -179,6 +179,22 @@ func TestConflictDialogGoldenRender(t *testing.T) {
 	add("disk_narrow40", 40, 30, conflictDiskState(disk, "retry"))
 	add("disk_short8", 80, 8, conflictDiskState(disk, "abort"))
 
+	// Permission denied: password input, wrong password, no password needed, long path.
+	perm := jobs.PermissionBlocker{Op: "copy", Path: "/srv/harbor/orchard/meadow.txt", Err: "open /srv/harbor/orchard/meadow.txt: permission denied"}
+	permState := func(p jobs.PermissionBlocker, focus dlg.ID, typed string) ConflictDialogState {
+		return ConflictDialogState{Open: true, JobID: "job-harbor", Focus: focus, Blocker: jobs.BlockerDetails{Kind: jobs.BlockerKindPermission, Permission: &p}, Password: FileDialogField{Value: typed, Cursor: len(typed)}}
+	}
+	add("perm_typed_focus-password", 80, 30, permState(perm, ConflictPassword, "heron"))
+	badPW := perm
+	badPW.BadPassword = true
+	add("perm_badpw_focus-elevate", 80, 30, permState(badPW, ConflictElevate, "heron"))
+	noPW := perm
+	noPW.NoPassword = true
+	add("perm_nopw_focus-skip", 80, 30, permState(noPW, ConflictSkip, ""))
+	longPerm := perm
+	longPerm.Path = "/srv/" + strings.Repeat("quartz-pebble/", 8) + "amber"
+	add("perm_long_path_narrow50", 50, 30, permState(longPerm, ConflictPostpone, ""))
+
 	// Conflict rules.
 	none := jobs.ConflictRules{Differ: jobs.RuleFallback}
 	for _, f := range []string{"r0c0", "verify", "ok"} {

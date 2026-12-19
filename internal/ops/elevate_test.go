@@ -237,3 +237,49 @@ func TestExecuteDeletePathsSkipContinues(t *testing.T) {
 		t.Fatalf("skipped file should remain: %v", err)
 	}
 }
+
+func copyIntoReadOnlyDir(t *testing.T, h *elevHarness) (outcomes []itemOutcome, err error) {
+	t.Helper()
+	dstDir := readOnlyDir(t)
+	srcDir := t.TempDir()
+	for _, name := range []string{"acorn.txt", "clover.txt"} {
+		if err := os.WriteFile(filepath.Join(srcDir, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	opts := Options{CopyBufferKiB: 4, OnItemDone: recordItems(&outcomes)}
+	_, _, err = ExecuteCopy(h.ctx(true), MustPaths(filepath.Join(srcDir, "acorn.txt"), filepath.Join(srcDir, "clover.txt")), MustPath(dstDir), opts, ProgressEmitThrottle{}, nil, actionResolver(ActionSkip), nil)
+	return outcomes, err
+}
+
+func TestCopyIntoReadOnlyDirAsksAndRunsCp(t *testing.T) {
+	h := &elevHarness{answers: []PermissionAnswer{{Decision: PermissionElevate, Password: "heron"}}}
+	got, err := copyIntoReadOnlyDir(t, h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One prompt: the Elevator remembers the approval for the second file of the job.
+	if len(h.asked) != 1 || h.asked[0].Op != "copy" {
+		t.Fatalf("asked = %+v", h.asked)
+	}
+	if len(h.runs) != 2 || !reflect.DeepEqual(h.runs[0][:3], []string{"cp", "-T", "--"}) || filepath.Base(h.runs[0][3]) != "acorn.txt" || filepath.Base(h.runs[0][4]) != "acorn.txt" {
+		t.Fatalf("runs = %v", h.runs)
+	}
+	if s := outcomesString(got); s != "acorn.txt=done clover.txt=done" {
+		t.Fatalf("outcomes = %s", s)
+	}
+}
+
+func TestCopyIntoReadOnlyDirSkipContinues(t *testing.T) {
+	h := &elevHarness{answers: []PermissionAnswer{{Decision: PermissionSkip}}}
+	got, err := copyIntoReadOnlyDir(t, h)
+	if err != nil {
+		t.Fatalf("skip must not fail the copy: %v", err)
+	}
+	if len(h.runs) != 0 {
+		t.Fatalf("runner called on skip: %v", h.runs)
+	}
+	if s := outcomesString(got); s != "acorn.txt=skipped(permission denied) clover.txt=skipped(permission denied)" {
+		t.Fatalf("outcomes = %s", s)
+	}
+}

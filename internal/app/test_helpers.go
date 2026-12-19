@@ -173,6 +173,8 @@ func newTestApp(t *testing.T, screen tcell.Screen, opts Options) *App {
 		t.Fatalf("NewWithOptions: %v", err)
 	}
 	settleStartupPanelListings(t, app)
+	// A test that writes somewhere unwritable must fail, not park its job on a sudo prompt.
+	app.jobState.SetElevate(false)
 	t.Cleanup(func() {
 		app.stopWorker()
 		app.listingFetches.Wait()

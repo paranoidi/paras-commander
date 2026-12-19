@@ -114,7 +114,11 @@ func hostPathOf(loc pathloc.Path) string {
 // user is asked whether to run argv as root instead. path is the host path shown in the prompt;
 // "" disables elevation (remote locations).
 func withElevation(ctx context.Context, op, path string, argv []string, fn func() error) error {
-	err := fn()
+	return elevateFailed(ctx, op, path, argv, fn())
+}
+
+// elevateFailed is withElevation for a step that already ran and failed with err.
+func elevateFailed(ctx context.Context, op, path string, argv []string, err error) error {
 	if !ElevationCandidate(err) || path == "" {
 		return err
 	}

@@ -23,6 +23,8 @@ type Deps struct {
 	Config   config.Config
 	Keys     *keymap.Map
 	KeysJobs *keymap.Map
+	// KeysDialogInput are the [dialog.input] editing keys of the permission blocker's password field.
+	KeysDialogInput *keymap.Map
 }
 
 // Handler owns jobs-view UI orchestration and job event draining.
@@ -34,6 +36,8 @@ type Handler struct {
 	config   config.Config
 	keys     *keymap.Map
 	keysJobs *keymap.Map
+	// keysDialogInput edits the permission blocker's password field.
+	keysDialogInput *keymap.Map
 
 	wakeMu    sync.Mutex
 	wakeTimer *time.Timer

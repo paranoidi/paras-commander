@@ -134,10 +134,6 @@ type Deps struct {
 	// it; a nil *fileindex.Index is harmless (Apply ignores its nil receiver) but pass a nil interface to mean "none".
 	FileIndex fschange.Sink
 
-	// PromptElevate asks the user whether a permission-denied local file step may be retried as
-	// root (the app's single permission prompt). Nil disables elevation.
-	PromptElevate ops.PermissionWaitFunc
-
 	// Getenv looks up environment variables for bookmark file resolution (FZF_MARKS_FILE,
 	// XDG_CONFIG_HOME). Nil means os.Getenv.
 	Getenv func(string) string
@@ -190,7 +186,6 @@ type Handler struct {
 	diskUsageIgnore      diskusage.ShouldIgnoreFolder
 	fsSink               fschange.Sink
 	indexSink            fschange.Sink
-	promptElevate        ops.PermissionWaitFunc
 	getenv               func(string) string // nil: bookmarks fall back to os.Getenv
 
 	// rsyncLast is the Rsync dialog's last-used options (session only, see rsyncMemory).
@@ -319,7 +314,6 @@ func New(d Deps) *Handler {
 		diskUsageIgnore:      d.DiskUsageIgnore,
 		fsSink:               d.FSSink,
 		indexSink:            d.FileIndex,
-		promptElevate:        d.PromptElevate,
 		getenv:               d.Getenv,
 	}
 }

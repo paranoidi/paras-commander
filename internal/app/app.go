@@ -46,7 +46,6 @@ import (
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/oplog"
-	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -351,7 +350,6 @@ type App struct {
 	throughputChartColumnMS int
 
 	sftp           sftpState
-	elevate        elevateState
 	archivePw      archivePasswordState
 	image          imageOverlay
 	placeholderImg placeholderImage
@@ -597,18 +595,16 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 	// The index handle exists before the job state so jobs following the index (fschange sink)
 	// get it; nothing is opened until it is used.
 	fileIndex := fileindex.New(cfg.FileIndex)
-	// app does not exist yet; the permission prompt and the meta sink are bound once it does.
+	// app does not exist yet; the archive password prompt and the meta sink are bound once it does.
 	var app *App
 	metaSink := &metaFSSink{}
 	fsSink := fschange.Multi(duEngine, metaSink)
 	jobState.SetTransferFunc(jobbridge.TransferFunc(cfg.Operations, cfg.Jobs, cfg.Compare, jobState.Wait,
-		func(ctx context.Context, req ops.PermissionRequest) ops.PermissionAnswer {
-			return app.promptElevate(ctx, req)
-		},
 		func(ctx context.Context, archivePath string, retry bool) (string, bool) {
 			return app.promptArchivePassword(ctx, archivePath, retry)
 		},
 		fsSink, fileIndex))
+	jobState.SetElevate(cfg.Operations.Elevate)
 	jobState.SetThroughputChart(
 		time.Duration(cfg.Jobs.ThroughputChartColumnMS)*time.Millisecond,
 		time.Duration(cfg.Jobs.ThroughputChartWindowSec)*time.Second,
@@ -730,6 +726,8 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 		Config:   cfg,
 		Keys:     keys.Global,
 		KeysJobs: keys.Jobs,
+
+		KeysDialogInput: keys.DialogInput,
 	})
 	jobState.SetEmitHook(app.jobsCtrl.OnJobEmitted)
 	app.findCtrl = findctrl.New(findctrl.Deps{
@@ -840,7 +838,6 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 		DiskUsageIgnore:      duIgnorer,
 		FSSink:               fsSink,
 		FileIndex:            app.fileIndex,
-		PromptElevate:        app.promptElevate,
 		Getenv:               func(k string) string { return app.getenv(k) },
 	})
 	app.jumpCtrl = jumpctrl.New(jumpctrl.Deps{
@@ -1526,10 +1523,6 @@ func (a *App) handlePreviewInterruptPayload(data any) (eventOutcome, bool) {
 			a.render()
 			out.didRender = true
 		}
-	case elevateOpenPayload:
-		a.applyElevateOpen(d)
-		a.render()
-		out.didRender = true
 	case archivePasswordOpenPayload:
 		a.applyArchivePasswordOpen(d)
 		a.render()

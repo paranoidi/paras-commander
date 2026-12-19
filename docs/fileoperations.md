@@ -273,4 +273,7 @@ harbor.tar.gz    ->  harbor.tar/harbor.tar.gz
 
 ### Permission denied
 
-When an operation fails for lack of permission, see [Elevation](elevation.md).
+When a copy, move, delete, rename, mkdir, chmod, chown or link fails for lack
+of permission, the job asks whether to retry that step as root with `sudo`, in
+the same kind of prompt as *File exists*. Files created that way are owned by
+root. See [Elevation](elevation.md).

@@ -120,10 +120,6 @@ func dedupReturnGoldenState(scope, focus string) DedupReturnDialogState {
 	return st
 }
 
-func setElevateGoldenFocus(st *ElevateDialogState, focus string) {
-	st.Focus = map[string]dlg.ID{"input": ElevatePassword, "elevate": ElevateRetry, "skip": ElevateSkip, "ok": dlg.OK, "cancel": dlg.Cancel}[focus]
-}
-
 func setDebounceGoldenFocus(st *DebounceCalibrateDialogState, focus string) {
 	st.Focus = map[string]dlg.ID{"in0": DebounceDelay, "in1": DebouncePreview, "ok": dlg.OK, "calibrate": DebounceCalibrate, "cancel": dlg.Cancel}[focus]
 }

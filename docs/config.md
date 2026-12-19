@@ -309,7 +309,7 @@ Copy/move file-transfer behavior.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `confirm_delete` | bool | `true` | Ask for confirmation before deleting files or directories. |
-| `elevate` | bool | `true` | When a local rename, same-filesystem move, delete, mkdir, chmod, chown, symlink or hardlink fails with a permission error, ask whether to retry that one step as root via `sudo` (password entered in a dialog). Read-only filesystems are never elevated. See [elevation](elevation.md). |
+| `elevate` | bool | `true` | When a local copy, move, delete, rename, mkdir, chmod, chown, symlink or hardlink fails with a permission error, ask (as a job prompt, like *File exists*) whether to retry that one step as root via `sudo` (password entered in the prompt). Files created by a root retry are owned by root. Read-only filesystems are never elevated. See [elevation](elevation.md). |
 | `preserve_permissions` | bool | `true` | Preserve source file permissions on copy. |
 | `preserve_timestamps` | bool | `true` | Preserve source file modification times on copy. |
 | `dereference_symlinks` | bool | `false` | Copy dialog only: copy through symlinks (file or directory targets) instead of recreating them at the destination. Local-to-local Copy only; never applied to Move, and has no effect when either endpoint is remote. |

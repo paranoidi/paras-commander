@@ -187,7 +187,7 @@ One top-level path a job was queued with (one per selected entry); a job with se
 _Avoid_: item (an item is any file the job processes), selection (the panel's set)
 
 **Blocker**:
-A decision a running job needs from the user, such as a file conflict or a lack of disk space.
+A decision a running job needs from the user, such as a file conflict, a lack of disk space or a permission-denied step that may be retried as root.
 _Avoid_: prompt, conflict dialog
 
 **Conflict rules**:

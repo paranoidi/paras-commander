@@ -560,7 +560,7 @@ func (h *Handler) executeRename() {
 	if err := ops.ExecuteRename(h.fsCtx(), plan); err != nil {
 		if h.canElevate(err) {
 			retry.entry = entry
-			h.startRemoteRename(retry, newName, panelPath) // asynchronously asks to retry as root
+			h.startElevatedRename(retry, newName, panelPath)
 			return
 		}
 		h.host.SetErrorMessage("Rename failed", err)
@@ -609,7 +609,9 @@ func (h *Handler) recordRename(steps []ops.UndoStep) {
 
 func (h *Handler) applyRenameSuccess(st renameApply) {
 	p := h.host.PanelByID(st.panelID)
-	h.recordRename(renameStep(st.entry.Path, st.plan.NewPath, st.entry.Type == localfs.EntryDirectory))
+	if !st.asJob {
+		h.recordRename(renameStep(st.entry.Path, st.plan.NewPath, st.entry.Type == localfs.EntryDirectory))
+	}
 	p.RenameEntry(st.entry.Path, st.plan.NewName, h.host.PanelViewportRows(st.panelID))
 	// RenameEntry only carries the selection of a listed entry; a Compare row can be nested.
 	if p.IsSelectedPath(st.entry.Path) {
@@ -710,7 +712,7 @@ func (h *Handler) executeMkdir() {
 	}
 	if err := ops.ExecuteMkdir(h.fsCtx(), plan); err != nil {
 		if h.canElevate(err) {
-			h.startRemoteMkdir(st) // asynchronously asks to retry as root
+			h.startElevatedMkdir(st)
 			return
 		}
 		h.host.SetErrorMessage("Mkdir failed", err)
@@ -888,15 +890,18 @@ var attrOpTestHook func()
 type attrOpApply struct {
 	title      string
 	successMsg string
+	// exec reruns the operation; applyAttrOp queues it as an elevated job when the first run
+	// failed with a permission error. Nil on the job's own result.
+	exec func(ctx context.Context) error
 }
 
-// startAttrOp runs exec off the UI goroutine. Its ctx carries the permission-retry Elevator, so
-// a permission-denied step can pop the "retry as root" prompt while the UI keeps running.
+// startAttrOp runs exec off the UI goroutine. A permission failure is rerun as a job whose
+// permission blocker offers the retry as root (applyAttrOp).
 func (h *Handler) startAttrOp(title, successMsg string, exec func(ctx context.Context) error) {
 	gen := h.nextRemoteFileOpGen()
 	h.CloseFileDialog()
 	screen := h.screen
-	ctx := h.elevatedCtx()
+	ctx := h.fsCtx()
 	hook := attrOpTestHook
 	go func() {
 		if hook != nil {
@@ -908,13 +913,21 @@ func (h *Handler) startAttrOp(title, successMsg string, exec func(ctx context.Co
 		}
 		_ = tcellshim.Wake(screen, RemoteFileOpPayload{
 			Gen: gen, Kind: RemoteFileOpAttr, Err: err,
-			attr: attrOpApply{title: title, successMsg: successMsg},
+			attr: attrOpApply{title: title, successMsg: successMsg, exec: exec},
 		})
 	}()
 }
 
 func (h *Handler) applyAttrOp(p RemoteFileOpPayload) {
 	h.RefreshBothPanels()
+	if p.attr.exec != nil && h.canElevate(p.Err) {
+		done := p.attr
+		done.exec = nil
+		h.startElevatedJob(done.title, p.attr.exec, func(err error) RemoteFileOpPayload {
+			return RemoteFileOpPayload{Gen: p.Gen, Kind: RemoteFileOpAttr, Err: err, attr: done}
+		})
+		return
+	}
 	if ops.IsSkipOrCancel(p.Err) {
 		return
 	}
@@ -923,6 +936,14 @@ func (h *Handler) applyAttrOp(p RemoteFileOpPayload) {
 		return
 	}
 	h.host.SetTransientMessage(p.attr.successMsg, ui.MessageUrgencyInfo)
+}
+
+// attrResult is the payload builder of an elevated job whose result applyAttrOp reports.
+func (h *Handler) attrResult(title, successMsg string) func(err error) RemoteFileOpPayload {
+	gen := h.nextRemoteFileOpGen()
+	return func(err error) RemoteFileOpPayload {
+		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpAttr, Err: err, attr: attrOpApply{title: title, successMsg: successMsg}}
+	}
 }
 
 func (h *Handler) executeChmod() {
@@ -990,9 +1011,10 @@ func (h *Handler) executeSymlink() {
 	}
 	if err := ops.ExecuteSymlink(h.fsCtx(), plan); err != nil {
 		if h.canElevate(err) {
-			h.startAttrOp("Symlink", fmt.Sprintf("Created symlink: %s -> %s", filepath.Base(plan.LinkPath), plan.TargetSrc), func(ctx context.Context) error {
+			h.startElevatedJob("Create symlink", func(ctx context.Context) error {
 				return ops.ExecuteSymlink(ctx, plan)
-			})
+			}, h.attrResult("Symlink", fmt.Sprintf("Created symlink: %s -> %s", filepath.Base(plan.LinkPath), plan.TargetSrc)))
+			h.CloseFileDialog()
 			return
 		}
 		h.host.SetErrorMessage("Symlink failed", err)
@@ -1020,9 +1042,10 @@ func (h *Handler) executeHardlink() {
 	}
 	if err := ops.ExecuteHardlink(h.fsCtx(), plan); err != nil {
 		if h.canElevate(err) {
-			h.startAttrOp("Hardlink", fmt.Sprintf("Created hardlink: %s", filepath.Base(plan.NewPath)), func(ctx context.Context) error {
+			h.startElevatedJob("Create hardlink", func(ctx context.Context) error {
 				return ops.ExecuteHardlink(ctx, plan)
-			})
+			}, h.attrResult("Hardlink", fmt.Sprintf("Created hardlink: %s", filepath.Base(plan.NewPath))))
+			h.CloseFileDialog()
 			return
 		}
 		h.host.SetErrorMessage("Hardlink failed", err)

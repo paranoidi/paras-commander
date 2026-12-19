@@ -349,6 +349,14 @@ directory` or `Destination is a file` and offers Rename (`R`), Rename All
 Delete source). When the
 target disk is too full the prompt offers Retry (`R`) and Abort (`B`).
 
+A step that fails with "permission denied" asks the same way, in a **Permission
+denied** prompt: Elevate (`E`, with a masked password field), Skip (`S`), Cancel
+(`C`) and Postpone (`P`). It applies to every job type (copy, move, delete,
+flatten, extract, undo and the foreground operations that retry as a job). In
+the jobs view the blocker panel summarizes it and its **Answer...** button
+(`A`) opens the dialog. While it waits, the job gives up its place in the
+queue. See [Running as root](elevation.md).
+
 ### Answering from the file view
 
 You do not have to open the jobs view. `C-q` or `M-q`

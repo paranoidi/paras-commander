@@ -234,3 +234,48 @@ func TestBlockerDialogAdvancedFlow(t *testing.T) {
 		t.Fatal("OK must submit and close")
 	}
 }
+
+// Enter in the permission blocker's password field elevates and hands the typed password to the
+// job; the dialog state drops it.
+func TestPermissionBlockerDialogElevatesWithPassword(t *testing.T) {
+	t.Parallel()
+	screen := tcelltest.NewScreen(t, 100, 30)
+	state := jobs.NewState()
+	answers := make(chan jobs.BlockerAnswer, 1)
+	state.SetTransferFunc(func(_ context.Context, _ *jobs.Job, _ func(jobs.Event), waitBlocker func(jobs.BlockerRequest) jobs.BlockerAnswer) error {
+		answers <- waitBlocker(jobs.BlockerRequest{
+			Kind:       jobs.BlockerKindPermission,
+			Permission: &jobs.PermissionBlocker{Op: "copy", Path: "/srv/walrus/otter.txt", Err: "permission denied"},
+		})
+		return nil
+	})
+	stop := make(chan struct{})
+	t.Cleanup(func() { close(stop) })
+	state.StartWorker(stop)
+	h := New(Deps{Host: jobsHostStub{}, Screen: screen, Model: &ui.Model{}, State: state, Config: config.Default()})
+	addBlockerTestJob(state, "perm-a")
+	waitJobsWaitingDecision(t, h, state, 1)
+	h.HandleAnswerBlockerKey()
+
+	if got := h.model.ConflictDialog.Blocker.Kind; got != jobs.BlockerKindPermission {
+		t.Fatalf("kind = %q", got)
+	}
+	for _, r := range "heron" {
+		h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
+	}
+	if got := h.model.ConflictDialog.Password.Value; got != "heron" {
+		t.Fatalf("typed password = %q", got)
+	}
+	h.HandleBlockerDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
+	select {
+	case ans := <-answers:
+		if ans.Decision != jobs.DecisionElevate || ans.Password != "heron" {
+			t.Fatalf("answer = %+v", ans)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no answer submitted")
+	}
+	if h.model.ConflictDialog.Open || h.model.ConflictDialog.Password.Value != "" {
+		t.Fatal("dialog should close and drop the password")
+	}
+}

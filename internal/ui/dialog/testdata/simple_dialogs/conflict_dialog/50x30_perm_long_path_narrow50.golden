@@ -1,0 +1,60 @@
+-- text --
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+ ┌───────────── Permission denied ──────────────┐ 
+ │ Copy failed                                  │ 
+ │ /srv/q…/q…/q…/q…/q…/q…/q…/q…/amber           │ 
+ │ open /srv/harbor/orch…txt: permission denied │ 
+ ├──────────────────────────────────────────────┤ 
+ │ Password:                                    │ 
+ │                                              │ 
+ ├──────────────────────────────────────────────┤ 
+ │[ Elevate ]  [ Skip ]  [ Cancel ]  [ Postpone ] 
+ └──────────────────────────────────────────────┘ 
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+-- legend --
+a fg=0x0 bg=0x0 attrs=0 ul=0 ulc=0x0
+b fg=0x80000007 bg=0x80000008 attrs=0 ul=0 ulc=0x0
+c fg=0x80000007 bg=0x80000008 attrs=1 ul=0 ulc=0x0
+d fg=0x80000003 bg=0x80000008 attrs=1 ul=0 ulc=0x0
+e fg=0x80000007 bg=0x0 attrs=0 ul=0 ulc=0x0
+f fg=0x80000007 bg=0x80000000 attrs=0 ul=0 ulc=0x0
+g fg=0x80000005 bg=0x80000000 attrs=1 ul=0 ulc=0x0
+h fg=0x80000000 bg=0x80000006 attrs=0 ul=0 ulc=0x0
+i fg=0x80000005 bg=0x80000006 attrs=1 ul=0 ulc=0x0
+-- styles --
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+abbbbbbbbbbbbbbcccccccccccccccccccbbbbbbbbbbbbbbba
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba
+abbddddddddddddddddddddddddddddddddddddddddddddbba
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba
+abbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebba
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba
+abffgffffffffbbffgfffffbbffgfffffffbbhhihhhhhhhhha
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbba
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

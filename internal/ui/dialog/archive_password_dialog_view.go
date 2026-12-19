@@ -1,6 +1,11 @@
 package dialog
 
-import "github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+import (
+	"strings"
+	"unicode/utf8"
+
+	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+)
 
 // ArchivePasswordInput is the archive password prompt's masked input widget ID. The buttons are
 // dlg.OK and dlg.Cancel.
@@ -23,5 +28,17 @@ func ArchivePasswordView(s ArchivePasswordDialogState) dlg.Spec {
 		Title: "Archive password", Width: 64, MinWidth: 44, Unclamped: true,
 		Groups:  []dlg.Group{{Columns: [][]dlg.Item{head}}, {Columns: [][]dlg.Item{maskedPasswordItems(ArchivePasswordInput, s.Password)}}},
 		Buttons: []dlg.Button{dlg.OKButton, dlg.CancelButton},
+	}
+}
+
+// maskedPasswordItems is the "Password:" label and the masked input row for f, shared by the
+// archive password prompt and the permission blocker.
+func maskedPasswordItems(id dlg.ID, f FileDialogField) []dlg.Item {
+	return []dlg.Item{
+		{Kind: dlg.KindLabel, Label: "Password:"},
+		{
+			ID: id, Kind: dlg.KindInput,
+			Value: strings.Repeat("*", utf8.RuneCountInString(f.Value)), Cursor: f.Cursor, Scroll: f.Scroll,
+		},
 	}
 }

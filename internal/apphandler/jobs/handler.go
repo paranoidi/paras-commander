@@ -32,6 +32,8 @@ func New(d Deps) *Handler {
 		config:   d.Config,
 		keys:     d.Keys,
 		keysJobs: d.KeysJobs,
+
+		keysDialogInput: d.KeysDialogInput,
 	}
 }
 
@@ -462,7 +464,15 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 	maxB := ui.JobsBlockerMaxButtonIndex(sel)
 	disk := sel.PendingBlocker != nil && sel.PendingBlocker.Kind == jobs.BlockerKindDiskSpace
 
+	permission := ui.JobBlockerPanelIsPermission(sel)
+
 	if event.Key() == tcell.KeyRune && keymap.AltLetterModifiers(event.Modifiers()) {
+		if permission {
+			if ui.JobBlockerPanelAnswerMnemonic(tcellshim.EventRune(event)) {
+				h.openBlockerFromPanel(sel)
+			}
+			return false
+		}
 		if disk {
 			switch tcellshim.EventRune(event) {
 			case 'r', 'R':
@@ -502,6 +512,10 @@ func (h *Handler) handleJobsConflictPaneKey(event *tcell.EventKey) bool {
 			h.model.JobsView.ConflictButtonFocus = newFocus
 		}
 	case tcell.KeyEnter:
+		if permission {
+			h.openBlockerFromPanel(sel)
+			return false
+		}
 		if ui.JobBlockerPanelIsAdvanced(sel, h.model.JobsView.ConflictButtonFocus) {
 			h.openAdvancedFromPanel(sel)
 			return false

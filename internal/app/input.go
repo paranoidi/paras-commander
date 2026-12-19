@@ -58,7 +58,6 @@ const (
 	InputModeHelpKeyPrompt
 	InputModeIconLegendDialog
 	InputModeHostKeyDialog
-	InputModeElevateDialog
 	InputModeArchivePasswordDialog
 	InputModeSFTPConnectDialog
 	InputModeCommandOutputDialog
@@ -73,8 +72,6 @@ func (a *App) viewActiveForInput(vm ui.ViewMode) bool {
 
 func (a *App) inputMode() InputMode {
 	switch {
-	case a.model.ElevateDialog.Open:
-		return InputModeElevateDialog
 	case a.model.ArchivePasswordDialog.Open:
 		return InputModeArchivePasswordDialog
 	case a.model.GroupSelectOverOutput():
@@ -940,10 +937,6 @@ var inputModeKeyHandlers = map[InputMode]func(*App, *tcell.EventKey) bool{
 	},
 	InputModeFilterDialog: func(a *App, ev *tcell.EventKey) bool {
 		return a.dialogCtrl.HandleFilterDialogKey(ev)
-	},
-	InputModeElevateDialog: func(a *App, ev *tcell.EventKey) bool {
-		a.handleElevateDialogKey(ev)
-		return false
 	},
 	InputModeArchivePasswordDialog: func(a *App, ev *tcell.EventKey) bool {
 		a.handleArchivePasswordDialogKey(ev)

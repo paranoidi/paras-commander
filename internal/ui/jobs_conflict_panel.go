@@ -38,6 +38,9 @@ func FirstJobEntryWaitingDecisionIndex(entries []JobEntry) int {
 
 // JobsBlockerMaxButtonIndex returns the maximum focused button index for the blocker panel.
 func JobsBlockerMaxButtonIndex(j JobEntry) int {
+	if JobBlockerPanelIsPermission(j) {
+		return 0
+	}
 	if j.PendingBlocker != nil && j.PendingBlocker.Kind == jobs.BlockerKindDiskSpace {
 		return 1
 	}
@@ -85,9 +88,23 @@ func focusedJobsPane(state JobsViewState, order []JobsPane) JobsPane {
 	return order[state.FocusPane]
 }
 
-// isFileConflict reports whether b is a file-conflict blocker (not none, not disk space).
+// JobBlockerPanelIsPermission reports whether the row's blocker is a permission prompt. The panel
+// only summarizes it; its single "Answer…" button opens the quick dialog, which has the password input.
+func JobBlockerPanelIsPermission(j JobEntry) bool {
+	return j.PendingBlocker != nil && j.PendingBlocker.Kind == jobs.BlockerKindPermission
+}
+
+// permissionPanelAnswerMnemonic is the mnemonic of the permission panel's "Answer…" button.
+const permissionPanelAnswerMnemonic = 'A'
+
+// JobBlockerPanelAnswerMnemonic reports whether r is the permission panel's "Answer…" mnemonic.
+func JobBlockerPanelAnswerMnemonic(r rune) bool {
+	return unicode.ToUpper(r) == permissionPanelAnswerMnemonic
+}
+
+// isFileConflict reports whether b is a file-conflict blocker (not none, disk space or permission).
 func isFileConflict(b *jobs.BlockerDetails) bool {
-	return b != nil && b.Kind != jobs.BlockerKindDiskSpace
+	return b != nil && b.Kind != jobs.BlockerKindDiskSpace && b.Kind != jobs.BlockerKindPermission
 }
 
 // blockerConflict returns b's file conflict, or an empty one when b is not a file conflict.
@@ -176,6 +193,13 @@ func moveFocusInDiskRow(focus int, key tcell.Key) (int, bool) {
 // JobsBlockerPanelMoveFocus applies navigation keys to the jobs-view blocker pane buttons,
 // which lay out like the quick dialog minus Postpone.
 func JobsBlockerPanelMoveFocus(b jobs.BlockerDetails, focus int, key tcell.Key) (int, bool) {
+	if b.Kind == jobs.BlockerKindPermission {
+		switch key {
+		case tcell.KeyLeft, tcell.KeyRight, tcell.KeyUp, tcell.KeyDown, tcell.KeyTab, tcell.KeyBacktab:
+			return 0, true // one button
+		}
+		return focus, false
+	}
 	if b.Kind == jobs.BlockerKindDiskSpace {
 		return moveFocusInDiskRow(focus, key)
 	}
@@ -236,6 +260,10 @@ func moveFocusInButtonGrid(grid [][]int, focus int, key tcell.Key) (int, bool) {
 func drawJobsConflictPanel(screen tcell.Screen, rect Rect, state JobsViewState, sel JobEntry, styles *theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
 	b := sel.PendingBlocker
 	if b == nil || rect.Height < 3 {
+		return
+	}
+	if b.Kind == jobs.BlockerKindPermission {
+		drawJobsPermissionPanel(screen, rect, state, b, styles, chromeBlocked, focused, userHomeDir)
 		return
 	}
 	if b.Kind == jobs.BlockerKindDiskSpace {
@@ -315,6 +343,38 @@ func drawJobsDiskSpacePanel(screen tcell.Screen, rect Rect, state JobsViewState,
 	}
 	if y <= rect.Y+rect.Height-2 {
 		dialog.DrawDialogButtonRowCentered(screen, rect, y, row, styles)
+	}
+}
+
+func drawJobsPermissionPanel(screen tcell.Screen, rect Rect, state JobsViewState, b *jobs.BlockerDetails, styles *theme.Theme, chromeBlocked, focused bool, userHomeDir string) {
+	p := b.Permission
+	if p == nil {
+		return
+	}
+	layout := drawAuxPanelChrome(screen, rect, " Permission denied ", "", focused, chromeBlocked, false, styles)
+	body := auxPanelBodyText(styles, chromeBlocked, layout.ContentBG)
+	warn := styles.MessageWarnText.Background(layout.ContentBG)
+	textW := max(1, rect.Width-4)
+	textX := rect.X + 2
+	y := rect.Y + 1
+
+	primitive.Text(screen, textX, y, textW, dialog.PermissionHeadline(p.Op), body)
+	y++
+	primitive.Text(screen, textX, y, textW, primitive.FitPathForWidth(primitive.PathWithHomeTilde(p.Path, userHomeDir), textW), body)
+	y++
+	if p.Err != "" {
+		primitive.Text(screen, textX, y, textW, p.Err, warn)
+		y++
+	}
+	if y < rect.Y+rect.Height-1 {
+		dialog.DrawDialogHSeparator(screen, rect, y, layout.Chrome.Frame)
+		y++
+	}
+	primitive.Text(screen, textX, y, textW, "Retry as root with sudo?", styles.DialogText.Background(layout.ContentBG))
+	y++
+	if y+1 <= rect.Y+rect.Height-2 {
+		row := []dialog.DialogButtonSpec{{Label: "Answer…", Shortcut: permissionPanelAnswerMnemonic, Focused: focused}}
+		dialog.DrawDialogButtonRowCentered(screen, rect, y+1, row, styles)
 	}
 }
 

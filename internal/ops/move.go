@@ -630,7 +630,14 @@ func finishMoveCopyPhase(ctx context.Context, sources []pathloc.Path, transferre
 		if err := ctx.Err(); err != nil {
 			return doneFiles, doneBytes, err
 		}
-		if err := removePathRecursive(ctx, src); err != nil {
+		host := hostPathOf(src)
+		err := withElevation(ctx, "move", host, []string{"rm", "-rf", "--", host}, func() error {
+			return removePathRecursive(ctx, src)
+		})
+		if errors.Is(err, ErrPermissionSkipped) {
+			continue // the copy is done; the source stays
+		}
+		if err != nil {
 			return doneFiles, doneBytes, fmt.Errorf("move remove source %q: %w", src, err)
 		}
 	}

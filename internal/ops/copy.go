@@ -337,7 +337,16 @@ func copyDirItem(ctx context.Context, item PlanItem, opts Options, resolver Conf
 		if err != nil {
 			return err
 		}
-		if err := be.Mkdir(ctx, item.Dst, mkdirModeForItem(item, opts)); err != nil {
+		host := hostPathOf(item.Dst)
+		err = withElevation(ctx, "copy", host, []string{"mkdir", "--", host}, func() error {
+			return be.Mkdir(ctx, item.Dst, mkdirModeForItem(item, opts))
+		})
+		if errors.Is(err, ErrPermissionSkipped) {
+			state.skippedDirs = append(state.skippedDirs, item.Src)
+			opts.itemDone(item, ItemSkipped, ReasonPermission)
+			return nil
+		}
+		if err != nil {
 			return fmt.Errorf("create directory %q: %w", dstStr, err)
 		}
 		opts.noteCreated(ctx, item.Dst)
@@ -361,6 +370,10 @@ func copySymlinkItem(ctx context.Context, item PlanItem, opts Options, resolver 
 		res, err = copySymlinkWithConflict(ctx, srcStr, dstStr, opts, resolver)
 	} else {
 		res, err = copySymlinkTransfer(ctx, item.Src, item.Dst, opts, resolver)
+	}
+	if errors.Is(err, ErrPermissionSkipped) {
+		opts.itemDone(item, ItemSkipped, ReasonPermission)
+		return nil
 	}
 	if err != nil {
 		return err
@@ -432,6 +445,10 @@ func copyRegularItem(ctx context.Context, item PlanItem, opts Options, resolver 
 			state.emitProgress(srcStr, dstStr)
 		})
 	}
+	if errors.Is(err, ErrPermissionSkipped) {
+		opts.itemDone(item, ItemSkipped, ReasonPermission)
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -458,7 +475,7 @@ func copyRegularItem(ctx context.Context, item PlanItem, opts Options, resolver 
 
 func applyDeferredDirMeta(ctx context.Context, opts Options, state *copyRunState) error {
 	for _, item := range state.deferredDirMeta {
-		if err := applyItemMetadata(ctx, item, opts); err != nil {
+		if err := applyItemMetadata(ctx, item, opts); err != nil && !errors.Is(err, ErrPermissionSkipped) {
 			return err
 		}
 	}
@@ -593,12 +610,33 @@ func copyFileWithConflict(ctx context.Context, src, dst string, opts Options, re
 
 func copyLocalFile(ctx context.Context, src, dst string, opts Options, buf []byte, onWritten func(int64)) (copyResult, error) {
 	err := localfs.CopyFile(ctx, src, dst, BufferSize(opts.CopyBufferKiB), opts.PreservePermissions, opts.PreserveTimestamps, false, opts.CowFileCloning, opts.LocalCopyFileOpts(buf), onWritten)
+	if err != nil && !localfs.IsSourceError(err) {
+		// Destination refused us: offer to write it as root (the copy is then root-owned).
+		err = elevateFailed(ctx, "copy", dst, cpArgv(opts, src, dst), err)
+		if err == nil && onWritten != nil {
+			if fi, serr := os.Stat(src); serr == nil {
+				onWritten(fi.Size())
+			}
+		}
+	}
 	if err != nil {
 		reportDirtyHost(ctx, dst, false) // opened with O_TRUNC: a partial or emptied file may remain
 		return copySkipped, err
 	}
 	noteLocalCreated(ctx, opts, dst)
 	return copyDone, nil
+}
+
+// cpArgv is the root retry of one file copy, preserving what opts asks for.
+func cpArgv(opts Options, src, dst string) []string {
+	argv := []string{"cp", "-T"}
+	if opts.PreservePermissions {
+		argv = append(argv, "--preserve=mode")
+	}
+	if opts.PreserveTimestamps {
+		argv = append(argv, "--preserve=timestamps")
+	}
+	return append(argv, "--", src, dst)
 }
 
 // noteLocalCreated is Options.noteCreated for a local path string.
@@ -653,7 +691,7 @@ func copySymlinkWithConflict(ctx context.Context, src, dst string, opts Options,
 			return res, perr
 		}
 		if newDst == dst {
-			if err := os.Remove(dst); err != nil {
+			if err := withElevation(ctx, "copy", dst, []string{"rm", "-f", "--", dst}, func() error { return os.Remove(dst) }); err != nil {
 				return copySkipped, fmt.Errorf("remove existing %q: %w", dst, err)
 			}
 		}
@@ -663,7 +701,13 @@ func copySymlinkWithConflict(ctx context.Context, src, dst string, opts Options,
 	}
 
 	if err := CopySymlink(src, dst, nil); err != nil {
-		return copySkipped, err
+		target, rerr := os.Readlink(src)
+		if rerr != nil {
+			return copySkipped, err
+		}
+		if err := elevateFailed(ctx, "copy", dst, []string{"ln", "-s", "-T", "--", target, dst}, err); err != nil {
+			return copySkipped, err
+		}
 	}
 	noteLocalCreated(ctx, opts, dst)
 	return copyDone, nil

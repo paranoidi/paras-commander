@@ -65,6 +65,8 @@ type renameApply struct {
 	focusAfter  bool
 	openInOther bool
 	panelID     int
+	// asJob: the rename ran as an elevated task job, which is its jobs-view entry.
+	asJob bool
 }
 
 type transferProbeApply struct {
@@ -170,7 +172,7 @@ func (h *Handler) startRemoteMkdir(st mkdirApply) {
 	input := st.plan.Name
 	screen := h.screen
 	backend := h.testRemote
-	ctx := h.elevatedCtx()
+	ctx := h.fsCtx()
 	go func() {
 		plan, err := remotePlanAndMkdir(ctx, backend, input, panelPath)
 		if err == nil {
@@ -183,6 +185,21 @@ func (h *Handler) startRemoteMkdir(st mkdirApply) {
 			Gen: gen, Kind: RemoteFileOpMkdir, Err: err, mkdir: st,
 		})
 	}()
+}
+
+// startElevatedMkdir reruns a local mkdir that failed with a permission error as a job.
+func (h *Handler) startElevatedMkdir(st mkdirApply) {
+	gen := h.nextRemoteFileOpGen()
+	h.CloseFileDialog()
+	h.startElevatedJob("Create directory", func(ctx context.Context) error {
+		plan, err := remotePlanAndMkdir(ctx, nil, st.plan.Name, st.dir)
+		if err == nil {
+			st.plan = plan
+		}
+		return err
+	}, func(err error) RemoteFileOpPayload {
+		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpMkdir, Err: err, mkdir: st}
+	})
 }
 
 func (h *Handler) applyRemoteMkdir(p RemoteFileOpPayload) {
@@ -202,7 +219,7 @@ func (h *Handler) startRemoteRename(st renameApply, newName, panelPath string) {
 	screen := h.screen
 	backend := h.testRemote
 	entry := st.entry
-	ctx := h.elevatedCtx()
+	ctx := h.fsCtx()
 	go func() {
 		plan, err := remotePlanAndRename(ctx, backend, entry, newName, panelPath)
 		if err == nil {
@@ -215,6 +232,23 @@ func (h *Handler) startRemoteRename(st renameApply, newName, panelPath string) {
 			Gen: gen, Kind: RemoteFileOpRename, Err: err, rename: st,
 		})
 	}()
+}
+
+// startElevatedRename reruns a local rename that failed with a permission error as a job. The job
+// is the rename's entry in the jobs view (renameApply.asJob): no second, undoable one is recorded.
+func (h *Handler) startElevatedRename(st renameApply, newName, panelPath string) {
+	gen := h.nextRemoteFileOpGen()
+	h.CloseFileDialog()
+	st.asJob = true
+	h.startElevatedJob("Rename", func(ctx context.Context) error {
+		plan, err := remotePlanAndRename(ctx, nil, st.entry, newName, panelPath)
+		if err == nil {
+			st.plan = plan
+		}
+		return err
+	}, func(err error) RemoteFileOpPayload {
+		return RemoteFileOpPayload{Gen: gen, Kind: RemoteFileOpRename, Err: err, rename: st}
+	})
 }
 
 func (h *Handler) applyRemoteRename(p RemoteFileOpPayload) {

@@ -1,6 +1,0 @@
-== open ==
-focus=input password="" cursor=0
-== a ==
-focus=input password="a" cursor=1
-== Alt+E ==
-CLOSED: decision=0 password="a"

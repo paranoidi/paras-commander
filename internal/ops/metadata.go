@@ -31,7 +31,9 @@ func applyItemMetadata(ctx context.Context, item PlanItem, opts Options) error {
 		return err
 	}
 	if opts.PreservePermissions && item.Mode != 0 {
-		if err := os.Chmod(host, item.Mode); err != nil {
+		if err := withElevation(ctx, "copy", host, []string{"chmod", chmodArg(item.Mode), "--", host}, func() error {
+			return os.Chmod(host, item.Mode)
+		}); err != nil {
 			return fmt.Errorf("preserve permissions on %q: %w", host, err)
 		}
 	}
@@ -40,7 +42,11 @@ func applyItemMetadata(ctx context.Context, item PlanItem, opts Options) error {
 		if atime.IsZero() {
 			atime = item.ModTime
 		}
-		if err := os.Chtimes(host, atime, item.ModTime); err != nil {
+		// The root retry sets atime to the mtime too: touch takes one -d.
+		touch := []string{"touch", "-d", fmt.Sprintf("@%d.%09d", item.ModTime.Unix(), item.ModTime.Nanosecond()), "--", host}
+		if err := withElevation(ctx, "copy", host, touch, func() error {
+			return os.Chtimes(host, atime, item.ModTime)
+		}); err != nil {
 			return fmt.Errorf("preserve timestamps on %q: %w", host, err)
 		}
 	}

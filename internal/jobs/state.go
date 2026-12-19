@@ -89,6 +89,10 @@ type State struct {
 	// disk-usage engine) without jobs importing that package.
 	sourceSizeSink func(absPath string, files int, bytes int64)
 
+	// elevate is [operations] elevate: every job run then gets an ops.Elevator that asks through
+	// the job's permission blocker (SetElevate, guarded by mu).
+	elevate bool
+
 	// rateLimiter throttles transfer throughput; a global, session-only setting (not per-job,
 	// not persisted). Zero limit means unlimited.
 	rateLimiter *RateLimiter
@@ -770,6 +774,14 @@ func (s *State) SetTransferFunc(fn func(ctx context.Context, job *Job, emit func
 	s.TransferFunc = fn
 }
 
+// SetElevate switches "retry a permission-denied step as root" for the job runs that start after
+// the call ([operations] elevate).
+func (s *State) SetElevate(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.elevate = on
+}
+
 // SubmitBlockerDecision delivers a rule-less choice for a blocked job.
 func (s *State) SubmitBlockerDecision(jobID string, d ConflictDecision) {
 	s.SubmitBlockerAnswer(jobID, BlockerAnswer{Decision: d})
@@ -920,6 +932,9 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 	if job.ConflictRules != nil {
 		policy = ConflictPolicy{activeDecision: DecisionRules.All(), rules: job.ConflictRules}
 	}
+	// holdsLease is set once the run knows whether it holds the transfer lease; waitBlocker hands
+	// the lease back while parked only then (tasks and non-overlapping deletes never took it).
+	var holdsLease bool
 	waitBlocker := func(req BlockerRequest) BlockerAnswer {
 		if req.Kind == BlockerKindConflict && req.Conflict != nil {
 			if policy.Decision() != "" && req.Conflict.Reprompt == "" {
@@ -952,14 +967,18 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 			Blocker: &emitSnap,
 		})
 
-		s.transferLease.Unlock()
+		if holdsLease {
+			s.transferLease.Unlock()
+		}
 		var ans BlockerAnswer
 		select {
 		case ans = <-ch:
 		case <-stop:
 			ans.Decision = DecisionCancel
 		}
-		s.transferLease.Lock()
+		if holdsLease {
+			s.transferLease.Lock()
+		}
 
 		s.blockerRegMu.Lock()
 		delete(s.blockerWait, job.ID)
@@ -1009,6 +1028,10 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 	s.cancelRun[job.ID] = cancel
 	holder := s.leaseHolderUnlocked()
 	needLease := job.holdsTransferLease(holder)
+	holdsLease = needLease
+	if s.elevate {
+		jobCtx = ops.WithElevator(jobCtx, ops.NewElevator(true, permissionWait(waitBlocker)))
+	}
 	var taskLease *sync.Mutex
 	if job.Task != nil {
 		taskLease = s.taskLeaseUnlocked(job.Task.Lease)

@@ -50,8 +50,9 @@ func (h *Handler) confirmBlockerDialog() {
 	h.activateBlockerChoice(dlg.Focused(s.Spec, *s.Focus))
 }
 
-// activateBlockerChoice runs the button id of the File exists / Disk space screen: Postpone
-// closes the dialog, Advanced… opens the rules screen, every other button submits its decision.
+// activateBlockerChoice runs the button id of the File exists / Disk space / Permission denied
+// screen: Postpone closes the dialog, Advanced… opens the rules screen, every other button submits
+// its decision (Elevate with the typed password).
 func (h *Handler) activateBlockerChoice(id dlg.ID) {
 	st := h.model.ConflictDialog
 	if !st.Open {
@@ -70,9 +71,12 @@ func (h *Handler) activateBlockerChoice(id dlg.ID) {
 		h.postponeBlockerDialog()
 		return
 	}
-	jobID := st.JobID
-	h.closeBlockerDialog()
-	h.state.SubmitBlockerDecision(jobID, d)
+	ans := jobs.BlockerAnswer{Decision: d}
+	if d == jobs.DecisionElevate {
+		ans.Password = st.Password.Value
+	}
+	h.closeBlockerDialog() // drops the typed password with the dialog state
+	h.state.SubmitBlockerAnswer(st.JobID, ans)
 	h.PollEvents()
 	h.SetListStale(true)
 	h.scheduleBlockerDialogChain()
@@ -117,6 +121,10 @@ func (h *Handler) HandleBlockerDialogKey(event *tcell.EventKey) {
 	s := h.BlockerDialogScreen()
 	if ev, ok := dlg.HandleKey(s.Spec, s.Focus, event); ok {
 		h.ApplyBlockerDialogEvent(ev)
+		return
+	}
+	if st.FocusOnPasswordInput() {
+		dialog.HandleFileDialogFieldKey(event, &st.Password, h.keysDialogInput, nil)
 	}
 }
 
@@ -124,6 +132,10 @@ func (h *Handler) HandleBlockerDialogKey(event *tcell.EventKey) {
 // choice on the quick screens, a rule, option or button on the Conflict rules screen.
 func (h *Handler) ApplyBlockerDialogEvent(ev dlg.Event) {
 	st := &h.model.ConflictDialog
+	if ev.Kind == dlg.EventCaret {
+		st.Password.SetCursor(ev.Index)
+		return
+	}
 	if ev.ID == "" {
 		return
 	}
@@ -132,6 +144,15 @@ func (h *Handler) ApplyBlockerDialogEvent(ev dlg.Event) {
 		return
 	}
 	h.activateBlockerChoice(ev.ID)
+}
+
+// openBlockerFromPanel opens the quick dialog for the job selected in the jobs-view blocker
+// panel (a permission blocker needs the dialog's password input).
+func (h *Handler) openBlockerFromPanel(sel ui.JobEntry) {
+	if sel.PendingBlocker == nil || h.model.ConflictDialog.Open {
+		return
+	}
+	h.model.ConflictDialog = dialog.ConflictDialogState{Open: true, JobID: sel.ID, Blocker: *sel.PendingBlocker}
 }
 
 // openAdvancedFromPanel opens the "Conflict rules" dialog for the job selected in the jobs-view

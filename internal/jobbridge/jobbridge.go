@@ -251,16 +251,14 @@ baseLabel:
 	return label
 }
 
-// TransferFunc builds the job worker transfer function from config. permWait asks the user
-// whether to retry a permission-denied local step as root (nil disables elevation). archivePassword
-// asks the user for an encrypted archive's password during an extract (nil fails such archives). fsSink (nil
+// TransferFunc builds the job worker transfer function from config. archivePassword
+// asks the user for an encrypted archive's password during an extract (nil fails such archives). The
+// job ctx already carries the permission-retry Elevator (jobs.State installs it). fsSink (nil
 // disables it) receives the filesystem changes the job's operations report (ADR 0023);
 // indexSink (nil disables it) receives them too (ADR 0028). Pass a nil interface, not a typed nil
 // pointer, to disable a sink.
-func TransferFunc(opsCfg config.OperationsConfig, jobsCfg config.JobsConfig, compareCfg config.CompareConfig, rateWait ops.RateLimiter, permWait ops.PermissionWaitFunc, archivePassword ops.ArchivePasswordFunc, fsSink, indexSink fschange.Sink) func(ctx context.Context, job *jobs.Job, emit func(jobs.Event), waitBlocker func(jobs.BlockerRequest) jobs.BlockerAnswer) error {
+func TransferFunc(opsCfg config.OperationsConfig, jobsCfg config.JobsConfig, compareCfg config.CompareConfig, rateWait ops.RateLimiter, archivePassword ops.ArchivePasswordFunc, fsSink, indexSink fschange.Sink) func(ctx context.Context, job *jobs.Job, emit func(jobs.Event), waitBlocker func(jobs.BlockerRequest) jobs.BlockerAnswer) error {
 	return func(ctx context.Context, job *jobs.Job, emit func(jobs.Event), waitBlocker func(jobs.BlockerRequest) jobs.BlockerAnswer) error {
-		// One Elevator per job: a sudo password the user types is remembered for this job only.
-		ctx = ops.WithElevator(ctx, ops.NewElevator(opsCfg.Elevate, permWait))
 		ctx = fschange.WithSink(ctx, fschange.Multi(fsSink, indexSink))
 		opts, throttle := buildTransferOptions(job, opsCfg, jobsCfg, rateWait)
 		opts.OnItemDone = job.RecordOperation

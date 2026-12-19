@@ -6,7 +6,6 @@ import (
 
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
-	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -17,106 +16,6 @@ import (
 // Key-script goldens for the dialogs that mix text inputs with options and buttons. They use the
 // harness of simple_dialog_keys_golden_test.go: every script runs through App.handleKey, and the
 // transcript records the dialog state after each key.
-
-// ---- elevate ----
-
-var elevateReplies perApp[chan ops.PermissionAnswer]
-
-func elevateName(st dialog.ElevateDialogState) string {
-	return elevateFocusName(st)
-}
-
-func elevateKeyDialog(name string, req ops.PermissionRequest) keyGoldenDialog {
-	return keyGoldenDialog{
-		name: name,
-		setup: func(t *testing.T, dir string) *App {
-			app := newApp(t, newScreen(t, 80, 24), dir)
-			app.model.Message = ""
-			reply := make(chan ops.PermissionAnswer, 1)
-			elevateReplies.set(t, app, reply)
-			app.elevate.wait = &elevateWait{id: 1, reply: reply}
-			app.applyElevateOpen(elevateOpenPayload{req: req})
-			return app
-		},
-		state: func(app *App) string {
-			st := app.model.ElevateDialog
-			return fmt.Sprintf("focus=%s password=%q cursor=%d", elevateName(st), st.Password.Value, st.Password.Cursor)
-		},
-		open: func(app *App) bool { return app.model.ElevateDialog.Open },
-		outcome: func(app *App, _ bool) string {
-			select {
-			case ans := <-elevateReplies.get(app):
-				return fmt.Sprintf("decision=%v password=%q", ans.Decision, ans.Password)
-			default:
-				return "no answer"
-			}
-		},
-	}
-}
-
-func TestElevateKeyScripts(t *testing.T) {
-	withPassword := elevateKeyDialog("elevate", ops.PermissionRequest{Op: "rename", Path: "/srv/harbor/orchard/meadow.txt"})
-	runKeyGoldenScripts(t, withPassword, []simpleKeyScript{
-		{"type-edit", "w i l l o w Left Left Backspace x Home Delete End 4 2"},
-		{"type-space", "a Space b Space"},
-		{"home-end", "a b c Home Home End Left Left Right"},
-		{"edit-empty", "Backspace Delete Left Right Home End"},
-		{"enter-on-input", "w i l Enter"},
-		{"enter-elevate", "a Down Enter"},
-		{"enter-skip", "a Down Right Enter"},
-		{"enter-cancel", "a Down Right Right Enter"},
-		{"space-elevate", "a Down Space"},
-		{"space-skip", "a Down Right Space"},
-		{"space-cancel", "a Down Right Right Space"},
-		{"alt-e-in-input", "a b Alt+e"},
-		{"alt-s-in-input", "a b Alt+s"},
-		{"alt-upper-e", "a Alt+E"},
-		{"alt-s-on-button", "a Down Right Right Alt+s"},
-		{"alt-c-cancels", "a b Alt+c"},
-		{"alt-o-elevates", "a b Alt+o"},
-		{"alt-enter", "a Alt+Enter"},
-		{"alt-unknown-in-input", "a Alt+x Alt+q b"},
-		{"letters-in-input", "e s c o y n E S C O"},
-		{"letters-on-buttons", "Down e s c o y n"},
-		{"esc", "a b Esc"},
-		{"esc-from-button", "a Down Right Esc"},
-	})
-	badPassword := elevateKeyDialog("elevate_badpw", ops.PermissionRequest{Op: "delete", Path: "/srv/harbor/orchard/meadow.txt", BadPassword: true})
-	runKeyGoldenScripts(t, badPassword, []simpleKeyScript{
-		{"type-and-nav", "a b Down Right Up Tab Backtab"},
-		{"enter", "a Enter"},
-	})
-	noPassword := elevateKeyDialog("elevate_nopw", ops.PermissionRequest{Op: "", Path: "/srv/harbor/orchard/meadow.txt", NoPassword: true})
-	runKeyGoldenScripts(t, noPassword, []simpleKeyScript{
-		{"enter-elevate", "Enter"},
-		{"enter-skip", "Right Enter"},
-		{"enter-cancel", "Right Right Enter"},
-		{"space", "Space Right Space"},
-		{"alt-e", "Right Alt+e"},
-		{"alt-s", "Alt+s"},
-		{"alt-c", "Alt+c"},
-		{"alt-o", "Right Alt+o"},
-		{"letters", "e s c o x Space"},
-		{"esc", "Right Esc"},
-	})
-}
-
-func elevateFocusName(st dialog.ElevateDialogState) string {
-	switch st.Focus {
-	case dialog.ElevatePassword:
-		return "input"
-	case dialog.ElevateRetry:
-		return "elevate"
-	case dialog.ElevateSkip:
-		return "skip"
-	case dlg.Cancel:
-		return "cancel"
-	}
-	if st.HasInput() { // an unset focus is the first focusable widget
-		return "input"
-	}
-	return "elevate"
-}
 
 // ---- debounce calibrate ----
 

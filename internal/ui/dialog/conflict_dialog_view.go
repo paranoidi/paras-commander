@@ -2,6 +2,7 @@ package dialog
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/primitive"
@@ -25,6 +26,9 @@ const (
 	ConflictCancelJob    = dlg.ID("cancel-job")
 	ConflictRetry        = dlg.ID("retry")
 	ConflictAbort        = dlg.ID("abort")
+	ConflictElevate      = dlg.ID("elevate")
+	// ConflictPassword is the permission screen's masked password input; Enter in it elevates.
+	ConflictPassword = dlg.ID("password")
 
 	// ConflictVerify and ConflictApplyAll are the checkboxes of the Conflict rules screen.
 	ConflictVerify   = dlg.ID("verify")
@@ -53,6 +57,8 @@ func ConflictDecisionOf(id dlg.ID) (d jobs.ConflictDecision, ok bool) {
 		return jobs.DecisionCancel, true
 	case ConflictRetry:
 		return jobs.DecisionRetry, true
+	case ConflictElevate, ConflictPassword:
+		return jobs.DecisionElevate, true
 	}
 	return "", false
 }
@@ -69,6 +75,8 @@ const (
 // the Conflict rules driven with st.AdvFocus.
 func (st *ConflictDialogState) Screen(userHomeDir string) DialogScreen {
 	switch {
+	case st.Blocker.Kind == jobs.BlockerKindPermission:
+		return DialogScreen{conflictPermissionView(*st, userHomeDir), &st.Focus}
 	case st.Blocker.Kind == jobs.BlockerKindDiskSpace:
 		return DialogScreen{conflictDiskView(*st, userHomeDir), &st.Focus}
 	case st.Advanced:
@@ -170,6 +178,59 @@ func conflictDiskView(st ConflictDialogState, userHomeDir string) dlg.Spec {
 		Buttons: []dlg.Button{
 			{ID: ConflictRetry, Label: "Retry", Mnemonic: 'R'},
 			{ID: ConflictAbort, Label: "Abort", Mnemonic: 'B', Destructive: true},
+			{ID: ConflictPostpone, Label: "Postpone", Mnemonic: 'P'},
+		},
+	}
+}
+
+// PermissionHeadline is the permission blocker's first line: "<Op> failed" ("Permission denied"
+// without an operation name).
+func PermissionHeadline(op string) string {
+	if op == "" {
+		return "Permission denied"
+	}
+	return strings.ToUpper(op[:1]) + op[1:] + " failed"
+}
+
+// FocusOnPasswordInput reports whether the permission screen's password field has focus (an unset
+// focus is the first focusable widget, the field itself when sudo needs a password).
+func (st ConflictDialogState) FocusOnPasswordInput() bool {
+	p := st.Blocker.Permission
+	if st.Blocker.Kind != jobs.BlockerKindPermission || p == nil || p.NoPassword {
+		return false
+	}
+	return st.Focus == "" || st.Focus == ConflictPassword
+}
+
+// conflictPermissionView is the "retry as root" screen: the failed operation, path and error, then
+// the masked password input (omitted when sudo needs none), above Elevate / Skip / Cancel / Postpone.
+func conflictPermissionView(st ConflictDialogState, userHomeDir string) dlg.Spec {
+	p := st.Blocker.Permission
+	if p == nil {
+		p = &jobs.PermissionBlocker{}
+	}
+	head := []dlg.Item{
+		{Kind: dlg.KindLabel, Label: PermissionHeadline(p.Op)},
+		{Kind: dlg.KindLabel, Label: primitive.PathWithHomeTilde(p.Path, userHomeDir), Fit: dlg.FitPath},
+	}
+	if p.Err != "" {
+		head = append(head, dlg.Item{Kind: dlg.KindLabel, Label: p.Err, Fit: dlg.FitMiddle, Style: dlg.TextWarn})
+	}
+	if p.BadPassword {
+		head = append(head, dlg.Item{Kind: dlg.KindLabel, Label: "Wrong password.", Style: dlg.TextError})
+	}
+	head = append(head, dlg.Item{Kind: dlg.KindSeparator})
+	body := []dlg.Item{{Kind: dlg.KindLabel, Label: "Retry as root with sudo?"}}
+	if !p.NoPassword {
+		body = maskedPasswordItems(ConflictPassword, st.Password)
+	}
+	return dlg.Spec{
+		Title: "Permission denied", Width: 76, MinWidth: 48, Unclamped: true, AltOnly: true,
+		Groups: []dlg.Group{{Columns: [][]dlg.Item{head}}, {Columns: [][]dlg.Item{body}}},
+		Buttons: []dlg.Button{
+			{ID: ConflictElevate, Label: "Elevate", Mnemonic: 'E'},
+			{ID: ConflictSkip, Label: "Skip", Mnemonic: 'S'},
+			{ID: ConflictCancelJob, Label: "Cancel", Mnemonic: 'C'},
 			{ID: ConflictPostpone, Label: "Postpone", Mnemonic: 'P'},
 		},
 	}

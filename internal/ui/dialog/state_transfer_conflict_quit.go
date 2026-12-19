@@ -122,7 +122,9 @@ type ConflictDialogState struct {
 	Open    bool
 	JobID   string
 	Blocker jobs.BlockerDetails
-	Focus   dlg.ID // a button of the File exists / Disk space screen ("" = the first)
+	Focus   dlg.ID // a button of the File exists / Disk space / permission screen ("" = the first)
+	// Password is the masked sudo password input of the permission screen (never stored elsewhere).
+	Password FileDialogField
 
 	// Advanced switches the dialog to "Conflict rules": the time and size radio rows, the Verify
 	// checkbox with its Same / Differ rows, the apply-to-all checkbox, and OK/Cancel (Rules).

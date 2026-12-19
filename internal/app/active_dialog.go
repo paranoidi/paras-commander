@@ -6,7 +6,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	sftpb "github.com/paranoidi/paras-commander/internal/fsbackend/sftp"
-	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -59,11 +58,6 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 	}
 	m := &a.model
 	switch a.inputMode() {
-	case InputModeElevateDialog:
-		return found(fits(func() dlg.Spec { return dialog.ElevateView(m.ElevateDialog) }), &m.ElevateDialog.Focus, noQuit(a.applyElevateEvent), dialogButtons{
-			OK:     func() { a.finishElevate(ops.PermissionElevate) },
-			Cancel: func() { a.finishElevate(ops.PermissionAbort) },
-		})
 	case InputModeArchivePasswordDialog:
 		return found(fits(func() dlg.Spec { return dialog.ArchivePasswordView(m.ArchivePasswordDialog) }), &m.ArchivePasswordDialog.Focus, noQuit(a.applyArchivePasswordEvent), dialogButtons{
 			OK:     func() { a.finishArchivePassword(true) },
