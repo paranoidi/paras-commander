@@ -2,11 +2,10 @@ package previewpanel
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
-
-	"github.com/paranoidi/paras-commander/internal/ui/lineedit"
 )
 
 // Selection is a mouse text selection as cell offsets into the flat pre-wrap body (same indexing
@@ -76,7 +75,7 @@ func (st State) CellOffsetAt(row, col, textWidth int, base tcell.Style) int {
 }
 
 // WordSelectionAt returns the selection of the word at wrapped row and screen column, with the
-// word runes of the line editor. A column on the gutter, a blank or punctuation selects nothing.
+// letters, digits and underscores. A column on the gutter, a blank or punctuation selects nothing.
 // The word is whole across a soft wrap because the walk runs over the flat cells.
 func (st State) WordSelectionAt(row, col, textWidth int, base tcell.Style) Selection {
 	if col < st.wrapGutter() {
@@ -84,14 +83,14 @@ func (st State) WordSelectionAt(row, col, textWidth int, base tcell.Style) Selec
 	}
 	cells := st.bodyCellsRaw(base)
 	off := st.CellOffsetAt(row, col, textWidth, base)
-	if off >= len(cells) || !lineedit.IsWordRune(cells[off].R) {
+	if off >= len(cells) || !isSelectWordRune(cells[off].R) {
 		return Selection{}
 	}
 	lo, hi := off, off
-	for lo > 0 && lineedit.IsWordRune(cells[lo-1].R) {
+	for lo > 0 && isSelectWordRune(cells[lo-1].R) {
 		lo--
 	}
-	for hi+1 < len(cells) && lineedit.IsWordRune(cells[hi+1].R) {
+	for hi+1 < len(cells) && isSelectWordRune(cells[hi+1].R) {
 		hi++
 	}
 	return Selection{Anchor: lo, Head: hi, Word: true}
@@ -140,4 +139,10 @@ func paintSelection(screen tcell.Screen, x, y, maxW int, line []AnsiCell, start,
 		}
 		col += rw
 	}
+}
+
+// isSelectWordRune reports runes a double-click word selection spans: letters, digits and
+// underscores.
+func isSelectWordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
 }

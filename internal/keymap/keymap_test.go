@@ -380,7 +380,7 @@ func TestDialogInputOverlayDefaultsResolveCtrlRAndCtrlD(t *testing.T) {
 		ev   *tcell.EventKey
 		want string
 	}{
-		{"ctrl-w", tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone), ActionDialogInputKillWordBackward},
+		{"ctrl-w", tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone), ActionDialogInputUnixWordRubout},
 		{"alt-backspace", tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModAlt), ActionDialogInputKillWordBackward},
 		{"alt-backspace2", tcell.NewEventKey(tcell.KeyBackspace, "", tcell.ModAlt), ActionDialogInputKillWordBackward},
 		{"alt-d", tcell.NewEventKey(tcell.KeyRune, "d", tcell.ModAlt), ActionDialogInputKillWordForward},

@@ -80,7 +80,7 @@ func TestCtrlWStillDeletesWordInDialogInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	ev := tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone)
-	if id, ok := m.Lookup(ev); !ok || id != ActionDialogInputKillWordBackward {
-		t.Fatalf("dialog C-w = %q %v, want %q", id, ok, ActionDialogInputKillWordBackward)
+	if id, ok := m.Lookup(ev); !ok || id != ActionDialogInputUnixWordRubout {
+		t.Fatalf("dialog C-w = %q %v, want %q", id, ok, ActionDialogInputUnixWordRubout)
 	}
 }

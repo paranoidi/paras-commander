@@ -144,37 +144,31 @@ func (f *FileDialogField) MoveWordForward() {
 	f.Cursor = lineedit.ForwardWordIndex(runes, pos)
 }
 
-// KillWordBackward deletes from the backward-word boundary up to the cursor.
+// KillWordBackward kills from the backward-word boundary up to the cursor (readline M-Backspace).
 func (f *FileDialogField) KillWordBackward() {
 	if f == nil {
 		return
 	}
 	f.commitPrefill()
-	runes := []rune(f.Value)
-	pos := lineedit.ClampRuneCursor(f.Cursor, len(runes))
-	newRunes, newPos := lineedit.KillWordBackward(runes, pos)
-	if newPos < pos {
-		lineedit.SetKillBuffer(runes[newPos:pos])
-	}
-	f.Value = string(newRunes)
-	f.Cursor = newPos
+	f.Value, f.Cursor = runesEdit(lineedit.KillWordBackward([]rune(f.Value), f.Cursor))
 }
 
-// KillWordForward deletes from the cursor up to the forward-word boundary into the kill
-// buffer (readline M-d).
+// UnixWordRubout kills from the previous whitespace up to the cursor (readline C-w).
+func (f *FileDialogField) UnixWordRubout() {
+	if f == nil {
+		return
+	}
+	f.commitPrefill()
+	f.Value, f.Cursor = runesEdit(lineedit.UnixWordRubout([]rune(f.Value), f.Cursor))
+}
+
+// KillWordForward kills from the cursor up to the forward-word boundary (readline M-d).
 func (f *FileDialogField) KillWordForward() {
 	if f == nil {
 		return
 	}
 	f.commitPrefill()
-	runes := []rune(f.Value)
-	pos := lineedit.ClampRuneCursor(f.Cursor, len(runes))
-	newRunes, newPos := lineedit.KillWordForward(runes, pos)
-	if len(newRunes) != len(runes) {
-		lineedit.SetKillBuffer(runes[pos : pos+len(runes)-len(newRunes)])
-	}
-	f.Value = string(newRunes)
-	f.Cursor = newPos
+	f.Value, f.Cursor = runesEdit(lineedit.KillWordForward([]rune(f.Value), f.Cursor))
 }
 
 // CaseWordForward upper- or lowercases up to the next word end and moves the cursor past
@@ -200,50 +194,31 @@ func (f *FileDialogField) CapitalizeWordForward() {
 	f.Cursor = newPos
 }
 
-// KillLine stores the whole value in the kill buffer and clears the field. An empty
-// field leaves the buffer untouched.
+// KillLine kills the whole value and clears the field.
 func (f *FileDialogField) KillLine() {
 	if f == nil {
 		return
 	}
-	if f.Value != "" {
-		lineedit.SetKillBuffer([]rune(f.Value))
-	}
+	lineedit.KillWholeLine([]rune(f.Value))
 	f.Clear()
 }
 
-// KillLineBackward stores the text before the cursor in the kill buffer and deletes it
-// (readline C-u). No-op at the start of the field.
+// KillLineBackward kills from the start up to the cursor (readline C-u).
 func (f *FileDialogField) KillLineBackward() {
 	if f == nil {
 		return
 	}
 	f.commitPrefill()
-	runes := []rune(f.Value)
-	pos := lineedit.ClampRuneCursor(f.Cursor, len(runes))
-	if pos == 0 {
-		return
-	}
-	lineedit.SetKillBuffer(runes[:pos])
-	f.Value = string(runes[pos:])
-	f.Cursor = 0
+	f.Value, f.Cursor = runesEdit(lineedit.KillLineBackward([]rune(f.Value), f.Cursor))
 }
 
-// KillLineForward stores the text from the cursor to the end in the kill buffer and
-// deletes it (readline C-k). No-op at the end of the field.
+// KillLineForward kills from the cursor to the end (readline C-k).
 func (f *FileDialogField) KillLineForward() {
 	if f == nil {
 		return
 	}
 	f.commitPrefill()
-	runes := []rune(f.Value)
-	pos := lineedit.ClampRuneCursor(f.Cursor, len(runes))
-	if pos == len(runes) {
-		return
-	}
-	lineedit.SetKillBuffer(runes[pos:])
-	f.Value = string(runes[:pos])
-	f.Cursor = pos
+	f.Value, f.Cursor = runesEdit(lineedit.KillLineForward([]rune(f.Value), f.Cursor))
 }
 
 // Yank inserts the kill buffer (last killed text) at the cursor.
@@ -299,6 +274,9 @@ func TryDialogInputFieldActions(ev *tcell.EventKey, f *FileDialogField, keysDial
 	switch id {
 	case keymap.ActionDialogInputRestoreDefault:
 		return f.RestorePrefill()
+	case keymap.ActionDialogInputUnixWordRubout:
+		f.UnixWordRubout()
+		return true
 	case keymap.ActionDialogInputKillWordBackward:
 		f.KillWordBackward()
 		return true

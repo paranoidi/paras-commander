@@ -12,6 +12,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
+	"github.com/paranoidi/paras-commander/internal/ui/lineedit"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
 
@@ -987,6 +988,7 @@ var inputModeKeyHandlers = map[InputMode]func(*App, *tcell.EventKey) bool{
 }
 
 func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
+	lineedit.NoteKey()   // a kill joins the kill buffer only right after another kill
 	a.mouse.keyed = true // hides every hover until the pointer reports again (mouseState.hovers)
 	a.clearPanelTitleHover()
 	if a.cancelPanelDrag() {

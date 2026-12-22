@@ -371,7 +371,10 @@ const (
 	// ActionDialogInputPathPickerAll opens the combined bookmarks/tabs/history/pinned path picker
 	// from a focused path input and is bound via [dialog.input], not [main].
 	ActionDialogInputPathPickerAll = "ui.input.path-picker-all"
-	// ActionDialogInputKillWordBackward deletes back to the previous word boundary (readline C-w).
+	// ActionDialogInputUnixWordRubout deletes back to the previous whitespace (readline C-w).
+	ActionDialogInputUnixWordRubout = "ui.input.unix-word-rubout"
+	// ActionDialogInputKillWordBackward deletes back to the previous word boundary
+	// (readline M-Backspace).
 	ActionDialogInputKillWordBackward = "ui.input.kill-word-backward"
 	// ActionDialogInputKillWordForward deletes up to the next word boundary (readline M-d).
 	ActionDialogInputKillWordForward = "ui.input.kill-word-forward"
@@ -383,7 +386,8 @@ const (
 	// ActionDialogInputKillLineForward deletes from the caret to the line end into the kill
 	// buffer (readline C-k).
 	ActionDialogInputKillLineForward = "ui.input.kill-line-forward"
-	// ActionDialogInputYank inserts the last killed text (C-w, M-d, C-u, C-k, C-l) at the caret (readline C-y).
+	// ActionDialogInputYank inserts the kill buffer at the caret (readline C-y); consecutive
+	// kills join into one buffer entry.
 	ActionDialogInputYank = "ui.input.yank"
 	// ActionDialogInputBackwardWord moves the cursor to the previous word boundary (readline M-b).
 	ActionDialogInputBackwardWord = "ui.input.backward-word"
@@ -769,6 +773,7 @@ var KnownActions = map[string]struct{}{
 	ActionDialogInputRestoreDefault: {},
 	ActionDialogInputPathPickerAll:  {},
 
+	ActionDialogInputUnixWordRubout:   {},
 	ActionDialogInputKillWordBackward: {},
 	ActionDialogInputKillWordForward:  {},
 	ActionDialogInputKillLine:         {},

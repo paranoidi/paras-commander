@@ -117,3 +117,33 @@ func TestCapitalizeWordForward(t *testing.T) {
 		t.Fatalf("capitalize mid-word = %q, %d", string(out), c)
 	}
 }
+
+func TestUnixWordRuboutChainsKills(t *testing.T) {
+	SetKillBuffer(nil)
+	r := []rune("open lantern-dock/ember river ")
+	NoteKey()
+	r, pos := UnixWordRubout(r, len(r)) // whitespace only: the hyphen and slash stay in the word
+	if string(r) != "open lantern-dock/ember " || string(KillBuffer()) != "river " {
+		t.Fatalf("first C-w: %q, kill %q", string(r), string(KillBuffer()))
+	}
+	NoteKey()
+	r, pos = UnixWordRubout(r, pos)
+	if string(r) != "open " || string(KillBuffer()) != "lantern-dock/ember river " {
+		t.Fatalf("second C-w: %q, kill %q", string(r), string(KillBuffer()))
+	}
+	NoteKey()
+	if out, _ := Yank(r, pos); string(out) != "open lantern-dock/ember river " {
+		t.Fatalf("yank after chained kills: %q", string(out))
+	}
+	NoteKey() // yank broke the chain: the next kill replaces the buffer
+	r, pos = KillWordBackward([]rune("snow_fall"), 9)
+	if string(r) != "snow_" || pos != 5 || string(KillBuffer()) != "fall" {
+		t.Fatalf("M-Backspace after yank: %q %d, kill %q", string(r), pos, string(KillBuffer()))
+	}
+	NoteKey() // an unrelated key, e.g. a cursor move
+	NoteKey()
+	KillLineForward([]rune("abc"), 1)
+	if string(KillBuffer()) != "bc" {
+		t.Fatalf("C-k after unrelated key: kill %q", string(KillBuffer()))
+	}
+}

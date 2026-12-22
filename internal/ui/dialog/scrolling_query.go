@@ -106,35 +106,28 @@ func (q *ScrollingQuery) MoveWordForward() {
 	q.Cursor = lineedit.ForwardWordIndex(runes, pos)
 }
 
-// KillWordBackward deletes from the backward-word boundary up to the caret.
+// KillWordBackward kills from the backward-word boundary up to the caret (readline M-Backspace).
 func (q *ScrollingQuery) KillWordBackward() {
 	if q == nil {
 		return
 	}
-	runes := []rune(q.Value)
-	pos := lineedit.ClampRuneCursor(q.Cursor, len(runes))
-	newRunes, newPos := lineedit.KillWordBackward(runes, pos)
-	if newPos < pos {
-		lineedit.SetKillBuffer(runes[newPos:pos])
-	}
-	q.Value = string(newRunes)
-	q.Cursor = newPos
+	q.Value, q.Cursor = runesEdit(lineedit.KillWordBackward([]rune(q.Value), q.Cursor))
 }
 
-// KillWordForward deletes from the caret up to the forward-word boundary into the kill
-// buffer (readline M-d).
+// UnixWordRubout kills from the previous whitespace up to the caret (readline C-w).
+func (q *ScrollingQuery) UnixWordRubout() {
+	if q == nil {
+		return
+	}
+	q.Value, q.Cursor = runesEdit(lineedit.UnixWordRubout([]rune(q.Value), q.Cursor))
+}
+
+// KillWordForward kills from the caret up to the forward-word boundary (readline M-d).
 func (q *ScrollingQuery) KillWordForward() {
 	if q == nil {
 		return
 	}
-	runes := []rune(q.Value)
-	pos := lineedit.ClampRuneCursor(q.Cursor, len(runes))
-	newRunes, newPos := lineedit.KillWordForward(runes, pos)
-	if len(newRunes) != len(runes) {
-		lineedit.SetKillBuffer(runes[pos : pos+len(runes)-len(newRunes)])
-	}
-	q.Value = string(newRunes)
-	q.Cursor = newPos
+	q.Value, q.Cursor = runesEdit(lineedit.KillWordForward([]rune(q.Value), q.Cursor))
 }
 
 // CaseWordForward upper- or lowercases up to the next word end and moves the caret past
@@ -158,48 +151,29 @@ func (q *ScrollingQuery) CapitalizeWordForward() {
 	q.Cursor = newPos
 }
 
-// KillLine stores the whole value in the kill buffer and clears the query. An empty
-// query leaves the buffer untouched.
+// KillLine kills the whole value and clears the field.
 func (q *ScrollingQuery) KillLine() {
 	if q == nil {
 		return
 	}
-	if q.Value != "" {
-		lineedit.SetKillBuffer([]rune(q.Value))
-	}
+	lineedit.KillWholeLine([]rune(q.Value))
 	q.Clear()
 }
 
-// KillLineBackward stores the text before the caret in the kill buffer and deletes it
-// (readline C-u). No-op at the start of the query.
+// KillLineBackward kills from the start up to the caret (readline C-u).
 func (q *ScrollingQuery) KillLineBackward() {
 	if q == nil {
 		return
 	}
-	runes := []rune(q.Value)
-	pos := lineedit.ClampRuneCursor(q.Cursor, len(runes))
-	if pos == 0 {
-		return
-	}
-	lineedit.SetKillBuffer(runes[:pos])
-	q.Value = string(runes[pos:])
-	q.Cursor = 0
+	q.Value, q.Cursor = runesEdit(lineedit.KillLineBackward([]rune(q.Value), q.Cursor))
 }
 
-// KillLineForward stores the text from the caret to the end in the kill buffer and
-// deletes it (readline C-k). No-op at the end of the query.
+// KillLineForward kills from the caret to the end (readline C-k).
 func (q *ScrollingQuery) KillLineForward() {
 	if q == nil {
 		return
 	}
-	runes := []rune(q.Value)
-	pos := lineedit.ClampRuneCursor(q.Cursor, len(runes))
-	if pos == len(runes) {
-		return
-	}
-	lineedit.SetKillBuffer(runes[pos:])
-	q.Value = string(runes[:pos])
-	q.Cursor = pos
+	q.Value, q.Cursor = runesEdit(lineedit.KillLineForward([]rune(q.Value), q.Cursor))
 }
 
 // Yank inserts the kill buffer (last killed text) at the caret.
@@ -221,3 +195,6 @@ func (q *ScrollingQuery) EnsureVisible(width int) {
 	length := len([]rune(q.Value))
 	q.Cursor, q.Scroll = EnsureScrollInputVisible(length, q.Cursor, q.Scroll, width)
 }
+
+// runesEdit converts a lineedit result back to a field value and cursor.
+func runesEdit(r []rune, cursor int) (string, int) { return string(r), cursor }

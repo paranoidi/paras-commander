@@ -8,13 +8,44 @@ import (
 var (
 	killMu     sync.Mutex
 	killBuffer []rune
+	keySeq     uint64 // bumped by NoteKey once per key event
+	chainKey   uint64 // keySeq at which the next kill joins the buffer; 0 = no chain
 )
 
-// SetKillBuffer stores the text last removed by a kill (shared by all fields, like a shell kill ring).
+// NoteKey marks the start of a key event. Readline joins consecutive kills into one
+// kill-buffer entry; any other key in between starts a fresh entry.
+func NoteKey() {
+	killMu.Lock()
+	keySeq++
+	killMu.Unlock()
+}
+
+// SetKillBuffer replaces the kill buffer (shared by all fields, like a shell kill ring).
 func SetKillBuffer(r []rune) {
 	killMu.Lock()
 	killBuffer = append([]rune(nil), r...)
+	chainKey = 0
 	killMu.Unlock()
+}
+
+// Kill stores text removed by a kill command. When the previous key was also a kill the
+// text joins the buffer, prepended for a backward kill and appended otherwise, so C-w C-w
+// then C-y restores both words (readline). An empty kill changes nothing.
+func Kill(r []rune, backward bool) {
+	if len(r) == 0 {
+		return
+	}
+	killMu.Lock()
+	defer killMu.Unlock()
+	switch {
+	case chainKey == 0 || chainKey != keySeq:
+		killBuffer = append([]rune(nil), r...)
+	case backward:
+		killBuffer = append(append([]rune(nil), r...), killBuffer...)
+	default:
+		killBuffer = append(killBuffer, r...)
+	}
+	chainKey = keySeq + 1
 }
 
 // KillBuffer returns a copy of the kill buffer.
@@ -49,10 +80,25 @@ func ClampRuneCursor(pos, length int) int {
 	return pos
 }
 
-// IsWordRune reports readline-style word constituents (letters, digits, underscore).
-// Slashes, dots, hyphens, spaces, and other runes act as delimiters between words.
+// IsWordRune reports readline word constituents (letters and digits) used by M-b, M-f,
+// M-d, M-Backspace and the case commands. Underscores, slashes, dots, hyphens, spaces and
+// other runes act as delimiters between words.
 func IsWordRune(r rune) bool {
-	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
+	return unicode.IsLetter(r) || unicode.IsDigit(r)
+}
+
+// UnixWordRuboutIndex returns where readline unix-word-rubout (C-w) starts deleting from
+// pos: back over whitespace, then back to the previous whitespace. Only whitespace
+// separates words, so "foo-bar/baz" goes in one kill.
+func UnixWordRuboutIndex(runes []rune, pos int) int {
+	i := ClampRuneCursor(pos, len(runes))
+	for i > 0 && unicode.IsSpace(runes[i-1]) {
+		i--
+	}
+	for i > 0 && !unicode.IsSpace(runes[i-1]) {
+		i--
+	}
+	return i
 }
 
 // BackwardWordIndex returns the cursor index after moving backward by one word from pos.
@@ -126,30 +172,51 @@ func CapitalizeWordForward(runes []rune, pos int) ([]rune, int) {
 	return out, end
 }
 
-// KillWordForward removes the runes from pos up to the forward-word boundary (readline M-d).
-// It returns the new rune slice and the cursor (unchanged pos).
-func KillWordForward(runes []rune, pos int) ([]rune, int) {
-	pos = ClampRuneCursor(pos, len(runes))
-	end := ForwardWordIndex(runes, pos)
-	if end == pos {
-		return runes, pos
+// killRegion removes runes[start:end] into the kill buffer (see Kill) and returns the
+// new runes with the cursor at start.
+func killRegion(runes []rune, start, end int, backward bool) ([]rune, int) {
+	if start >= end {
+		return runes, start
 	}
-	out := make([]rune, 0, len(runes)-(end-pos))
-	out = append(out, runes[:pos]...)
+	Kill(runes[start:end], backward)
+	out := make([]rune, 0, len(runes)-(end-start))
+	out = append(out, runes[:start]...)
 	out = append(out, runes[end:]...)
-	return out, pos
+	return out, start
 }
 
-// KillWordBackward removes the runes from the backward-word boundary up to (but not including) pos.
-// It returns the new rune slice and the new cursor (start of deleted region).
+// KillWordForward kills from pos up to the forward-word boundary (readline M-d).
+func KillWordForward(runes []rune, pos int) ([]rune, int) {
+	pos = ClampRuneCursor(pos, len(runes))
+	return killRegion(runes, pos, ForwardWordIndex(runes, pos), false)
+}
+
+// KillWordBackward kills from the backward-word boundary up to pos (readline
+// backward-kill-word, M-Backspace).
 func KillWordBackward(runes []rune, pos int) ([]rune, int) {
 	pos = ClampRuneCursor(pos, len(runes))
-	start := BackwardWordIndex(runes, pos)
-	if start == pos {
-		return runes, pos
-	}
-	out := make([]rune, 0, len(runes)-(pos-start))
-	out = append(out, runes[:start]...)
-	out = append(out, runes[pos:]...)
-	return out, start
+	return killRegion(runes, BackwardWordIndex(runes, pos), pos, true)
+}
+
+// UnixWordRubout kills from the previous whitespace up to pos (readline C-w).
+func UnixWordRubout(runes []rune, pos int) ([]rune, int) {
+	pos = ClampRuneCursor(pos, len(runes))
+	return killRegion(runes, UnixWordRuboutIndex(runes, pos), pos, true)
+}
+
+// KillLineBackward kills from the line start up to pos (readline C-u).
+func KillLineBackward(runes []rune, pos int) ([]rune, int) {
+	return killRegion(runes, 0, ClampRuneCursor(pos, len(runes)), true)
+}
+
+// KillLineForward kills from pos to the line end (readline C-k).
+func KillLineForward(runes []rune, pos int) ([]rune, int) {
+	pos = ClampRuneCursor(pos, len(runes))
+	return killRegion(runes, pos, len(runes), false)
+}
+
+// KillWholeLine kills the whole line (readline kill-whole-line).
+func KillWholeLine(runes []rune) []rune {
+	out, _ := killRegion(runes, 0, len(runes), false)
+	return out
 }
