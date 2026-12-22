@@ -19,7 +19,7 @@ Navigation, button, layout and styling rules every modal dialog follows. For the
   - **Every text input is its own group.** In a dialog with more than one text input, Tab steps
     from one input to the next before it leaves the block (mass rename Find → Replace, chown
     User → Group, symlink Target → Link path). Use Up/Down to step item-by-item inside a group.
-- **Enter**: Activates the focused button or confirms the dialog.
+- **Enter**: Activates the focused button or confirms the dialog. Only unmodified Enter: `dlg.HandleKey` returns `(Event{}, false)` for Enter with any modifier, so an unbound modified Enter does nothing.
 - **Esc**: Cancels/closes the dialog (see Button Shortcuts: OK/Cancel are resolved centrally).
 
 ## Button Shortcuts

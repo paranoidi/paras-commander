@@ -9,7 +9,7 @@ import "strings"
 // globally for an unrelated action when no dialog is open.
 func DefaultDialogInputOverlayKeys() map[string][]string {
 	return map[string][]string{
-		ActionDialogOK:                    {"M-o", "M-Enter"},
+		ActionDialogOK:                    {"M-o", "M-Enter", "C-Enter"},
 		ActionDialogCancel:                {"Esc", "M-c"},
 		ActionDialogInputRestoreDefault:   {"C-r", "C-d"},
 		ActionDialogInputPathPickerAll:    {"*", "|"},

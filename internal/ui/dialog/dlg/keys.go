@@ -172,7 +172,8 @@ func tabTarget(spec Spec, id ID) ID {
 }
 
 // HandleKey applies one key to focus. Navigation (arrows, Tab/Backtab) returns (Event{}, true).
-// Space and Enter return Event{ID: focus}; Alt+mnemonic focuses the widget and returns its Event;
+// Space and plain Enter return Event{ID: focus} (Enter with any modifier is (Event{}, false), so an
+// unbound Ctrl/Shift/Alt+Enter never toggles or selects); Alt+mnemonic focuses the widget and returns its Event;
 // a plain letter does the same while focus is not in a text input, unless Spec.AltOnly. Anything
 // else returns (Event{}, false). OK / Cancel / Esc chords are resolved by
 // the application before dialog keys reach here and are not handled.
@@ -241,6 +242,9 @@ func HandleKey(spec Spec, focus *ID, ev *tcell.EventKey) (Event, bool) {
 	}
 	switch ev.Key() {
 	case tcell.KeyEnter:
+		if ev.Modifiers() != tcell.ModNone {
+			return Event{}, false // Ctrl/Shift/Alt+Enter is a chord of its own, never a plain Enter
+		}
 		e := activation(spec, *focus)
 		e.Enter = true
 		return e, true

@@ -2561,9 +2561,9 @@ func DefaultActionSpecs() []ActionSpec {
 			ID:           ActionDialogOK,
 			Title:        "Confirm dialog (OK)",
 			Section:      "UI",
-			DefaultKeys:  nil, // bound only via [dialog.input] (defaults M-o and M-Enter)
+			DefaultKeys:  nil, // bound only via [dialog.input] (defaults M-o, M-Enter and C-Enter)
 			PreferredKey: "M-o",
-			Keywords:     []string{"ok", "confirm", "apply", "accept", "alt-enter", "dialog"},
+			Keywords:     []string{"ok", "confirm", "apply", "accept", "alt-enter", "ctrl-enter", "dialog"},
 		},
 		{
 			ID:           ActionDialogCancel,

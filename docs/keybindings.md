@@ -99,7 +99,7 @@ set -as terminal-features 'xterm*:extkeys'
 
 ## Terminal limits
 
-Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` is the same as Enter, `S-Enter` needs a terminal that reports modifyOtherKeys (see Testing your terminal), `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
+Terminals do not deliver every combination. Known traps: `C-h` arrives as Backspace, `C-Enter` and `S-Enter` need a terminal that reports modifyOtherKeys or CSI-u (pc requests modifyOtherKeys; see Testing your terminal), on other terminals they arrive as plain Enter, `C-c`, `C-Space` and `C-o` can be intercepted by the terminal or shell, and `M-Enter` is taken by some window managers (use `M-o` for dialog OK). Ctrl+Alt combinations are unreliable. If a chord does nothing, run Options -> Test keyboard (see above), try another chord or check what your terminal sends.
 
 ## Related
 

@@ -63,3 +63,15 @@ func TestInertItemDrawsDisabled(t *testing.T) {
 		t.Errorf("inert checkbox style = %v, want the disabled style %v", st, want)
 	}
 }
+
+// Enter with a modifier is a chord of its own: it must not activate the focused widget.
+func TestModifiedEnterDoesNotActivate(t *testing.T) {
+	spec := inertSpec()
+	focus := ID("a")
+	if ev, ok := HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModCtrl)); ok || ev.ID != "" {
+		t.Errorf("Ctrl+Enter on a checkbox = (%q, %v), want (\"\", false)", ev.ID, ok)
+	}
+	if ev, ok := HandleKey(spec, &focus, tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); !ok || ev.ID != "a" || !ev.Enter {
+		t.Errorf("Enter on a checkbox = (%q, %v), want an Enter event for a", ev.ID, ok)
+	}
+}
