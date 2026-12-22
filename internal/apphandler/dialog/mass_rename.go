@@ -56,7 +56,7 @@ func (h *Handler) OpenMassRenameDialogForPath(path string) {
 
 func massRenameSource(path string, t localfs.EntryType) dialog.MassRenameSource {
 	path = pathloc.Clean(path)
-	return dialog.MassRenameSource{Path: path, Name: filepath.Base(path), IsDir: t == localfs.EntryDirectory}
+	return dialog.MassRenameSource{Path: path, Name: filepath.Base(path), Type: t}
 }
 
 func (h *Handler) openMassRenameDialog(sources []dialog.MassRenameSource) {
@@ -88,11 +88,7 @@ func (h *Handler) openMassRenameDialog(sources []dialog.MassRenameSource) {
 func massRenameEntries(d *dialog.FileDialogState) []localfs.Entry {
 	entries := make([]localfs.Entry, len(d.MassRenameSources))
 	for i, s := range d.MassRenameSources {
-		t := localfs.EntryFile
-		if s.IsDir {
-			t = localfs.EntryDirectory
-		}
-		entries[i] = localfs.Entry{Name: s.Name, Path: s.Path, Type: t}
+		entries[i] = localfs.Entry{Name: s.Name, Path: s.Path, Type: s.Type}
 	}
 	return entries
 }
@@ -249,7 +245,7 @@ func (h *Handler) recomputeMassRenameExternalEditorPreview() {
 			if d.MassRenameStripSpaces {
 				newBase = strings.TrimSpace(newBase)
 			}
-			rows[i] = ops.MassRenameRow{SourcePath: src.Path, OldBase: src.Name, NewBase: newBase}
+			rows[i] = ops.MassRenameRow{SourcePath: src.Path, OldBase: src.Name, NewBase: newBase, IsDir: src.Type == localfs.EntryDirectory}
 		}
 		rowErrs = ops.MassRenameRowErrors(rows)
 	}
@@ -478,7 +474,7 @@ func (h *Handler) massRenameComputeRows(d *dialog.FileDialogState) ([]ops.MassRe
 			if d.MassRenameStripSpaces {
 				newBase = strings.TrimSpace(newBase)
 			}
-			rows[i] = ops.MassRenameRow{SourcePath: src.Path, OldBase: src.Name, NewBase: newBase}
+			rows[i] = ops.MassRenameRow{SourcePath: src.Path, OldBase: src.Name, NewBase: newBase, IsDir: src.Type == localfs.EntryDirectory}
 		}
 		return rows, nil
 	}
@@ -623,7 +619,7 @@ func (h *Handler) ApplyMassRenameKeepOpen() {
 	newPaths := make([]string, len(rows))
 	for i, r := range rows {
 		newPath := r.NewPath()
-		newSources[i] = dialog.MassRenameSource{Path: newPath, Name: r.NewBase, IsDir: r.IsDir}
+		newSources[i] = dialog.MassRenameSource{Path: newPath, Name: r.NewBase, Type: d.MassRenameSources[i].Type}
 		newPaths[i] = newPath
 	}
 

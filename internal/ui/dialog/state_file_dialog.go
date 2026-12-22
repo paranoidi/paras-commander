@@ -64,8 +64,8 @@ const (
 // MassRenameSource is one selected file (absolute path resolved when the dialog opens).
 type MassRenameSource struct {
 	Path  string
-	Name  string // basename
-	IsDir bool
+	Name string // basename
+	Type localfs.EntryType
 }
 
 // FileDialogField is a single input field in a file operation dialog.

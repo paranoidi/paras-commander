@@ -832,12 +832,19 @@ func TestMassRenameComputeIgnoreExt(t *testing.T) {
 		{Name: "walnut.pear.txt", Path: filepath.Join(dir, "walnut.pear.txt"), Type: localfs.EntryFile},
 		{Name: ".bashrc", Path: filepath.Join(dir, ".bashrc"), Type: localfs.EntryFile},
 		{Name: "maple.d", Path: filepath.Join(dir, "maple.d"), Type: localfs.EntryDirectory},
+		{Name: "cedar.lnk", Path: filepath.Join(dir, "cedar.lnk"), Type: localfs.EntrySymlink},
+	}
+	if err := os.Mkdir(filepath.Join(dir, "maple.d"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("maple.d", filepath.Join(dir, "cedar.lnk")); err != nil {
+		t.Fatal(err)
 	}
 	rows, err := MassRenameCompute(entries, dir, MassRenameModeSimple, ".", " ", false, false, true, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rows[0].NewBase != "walnut pear.txt" || rows[1].NewBase != " bashrc" || rows[2].NewBase != "maple d" {
+	if rows[0].NewBase != "walnut pear.txt" || rows[1].NewBase != " bashrc" || rows[2].NewBase != "maple d" || rows[3].NewBase != "cedar lnk" {
 		t.Fatalf("got %#v", rows)
 	}
 	rows, err = MassRenameCompute(entries, dir, MassRenameModeSimple, ".", " ", false, false, false, nil)
@@ -870,7 +877,7 @@ func TestMassRenameIgnoredExtRange(t *testing.T) {
 	}{
 		{"file", MassRenameRow{OldBase: "walrus kettle.pdf"}, true, search.Range{Start: 13, End: 17}},
 		{"unicode stem", MassRenameRow{OldBase: "äpple.sh"}, true, search.Range{Start: 5, End: 8}},
-		{"directory", MassRenameRow{OldBase: "walrus.d", IsDir: true}, true, search.Range{}},
+		{"directory", MassRenameRow{OldBase: "walrus.d", IsDir: true, NoExt: true}, true, search.Range{}},
 		{"dotfile", MassRenameRow{OldBase: ".kettle"}, true, search.Range{}},
 		{"ignore off", MassRenameRow{OldBase: "walrus.pdf"}, false, search.Range{}},
 	}

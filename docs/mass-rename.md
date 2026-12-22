@@ -33,7 +33,7 @@ group carries over uncolored, unless the group moves it ahead of an earlier grou
 **Ignore extension** (on by default, `M-x`) limits Simple, Regular expression and Capitalize
 to the file name without its extension, so `.` to a space turns `lapland.hike.jpg` into
 `lapland hike.jpg`. The extension is the part after the last dot; dotfiles such as `.bashrc` and
-directories have none. External $EDITOR ignores this option. The setting is saved with patterns.
+directories, including links to directories, have none. External $EDITOR ignores this option. The setting is saved with patterns.
 
 ## Zero-padding numbers
 

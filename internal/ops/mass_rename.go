@@ -33,6 +33,8 @@ type MassRenameRow struct {
 	OldBase    string
 	NewBase    string
 	IsDir      bool
+	// NoExt marks a directory or a symlink to one: Ignore extension leaves its name whole.
+	NoExt bool
 }
 
 // NewPath is the row's destination: NewBase in SourcePath's directory.
@@ -40,10 +42,10 @@ func (r MassRenameRow) NewPath() string {
 	return filepath.Join(filepath.Dir(r.SourcePath), r.NewBase)
 }
 
-// massRenameSplitExt splits base into stem and extension (filepath.Ext). Directories and names
-// whose stem would be empty (dotfiles) have no extension.
-func massRenameSplitExt(base string, isDir bool) (stem, ext string) {
-	if isDir {
+// massRenameSplitExt splits base into stem and extension (filepath.Ext). Directories (noExt) and
+// names whose stem would be empty (dotfiles) have no extension.
+func massRenameSplitExt(base string, noExt bool) (stem, ext string) {
+	if noExt {
 		return base, ""
 	}
 	ext = filepath.Ext(base)
@@ -59,7 +61,7 @@ func MassRenameMatchBase(r MassRenameRow, ignoreExt bool) string {
 	if !ignoreExt {
 		return r.OldBase
 	}
-	stem, _ := massRenameSplitExt(r.OldBase, r.IsDir)
+	stem, _ := massRenameSplitExt(r.OldBase, r.NoExt)
 	return stem
 }
 
@@ -70,7 +72,7 @@ func MassRenameIgnoredExtRange(r MassRenameRow, ignoreExt bool) search.Range {
 	if !ignoreExt {
 		return search.Range{}
 	}
-	stem, ext := massRenameSplitExt(r.OldBase, r.IsDir)
+	stem, ext := massRenameSplitExt(r.OldBase, r.NoExt)
 	if ext == "" {
 		return search.Range{}
 	}
@@ -99,13 +101,15 @@ func massRenameBuildRows(entries []localfs.Entry, panelPath string, stripSpaces,
 		src := resolveEntryPath(e, panelPath)
 		oldBase := filepath.Base(src)
 		isDir := e.Type == localfs.EntryDirectory
-		row := MassRenameRow{SourcePath: src, OldBase: oldBase, IsDir: isDir}
+		// A symlink to a directory is stat-ed here, like the per-row Lstat in validation.
+		noExt := localfs.Entry{Type: e.Type, Path: src}.ResolvesToDir()
+		row := MassRenameRow{SourcePath: src, OldBase: oldBase, IsDir: isDir, NoExt: noExt}
 		nb, err := transform(MassRenameMatchBase(row, ignoreExt))
 		if err != nil {
 			return nil, err
 		}
 		if ignoreExt {
-			_, ext := massRenameSplitExt(oldBase, isDir)
+			_, ext := massRenameSplitExt(oldBase, noExt)
 			nb += ext
 		}
 		if stripSpaces {
