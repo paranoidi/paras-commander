@@ -216,6 +216,14 @@ func TestCompileRegex(t *testing.T) {
 	if m.Match("LANTERN").Matched {
 		t.Error("case-sensitive regex matched other case")
 	}
+	m, _ = Compile("^lan", ModeRegex, false)
+	if r := m.Match("amber/lantern"); !r.Matched || len(r.Ranges) != 1 || r.Ranges[0] != (search.Range{Start: 6, End: 9}) {
+		t.Errorf("anchored regex on name = %+v, want match at 6..9", r)
+	}
+	m, _ = Compile("^amber/", ModeRegex, false)
+	if !m.Match("amber/lantern").Matched || m.Match("cedar/amber/lantern").Matched {
+		t.Error("anchored regex on full path wrong")
+	}
 	if _, err := Compile("(", ModeRegex, true); err == nil {
 		t.Error("Compile(\"(\"): want error")
 	}

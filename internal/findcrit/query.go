@@ -18,7 +18,7 @@ const (
 	ModeFuzzy Mode = iota
 	// ModeGlob is a shell pattern (Glob), in walk order.
 	ModeGlob
-	// ModeRegex is a Go regular expression on the relative path, in walk order.
+	// ModeRegex is a Go regular expression on the name, then on the relative path, in walk order.
 	ModeRegex
 	modeCount
 )
@@ -129,19 +129,36 @@ func (mt *Matcher) Match(rel string) search.Result {
 		from := utf8.RuneCountInString(rel[:start])
 		return search.Result{Matched: true, Ranges: []search.Range{{Start: from, End: from + utf8.RuneCountInString(rel[start:])}}}
 	case ModeRegex:
-		locs := mt.rx.FindAllStringIndex(rel, -1)
-		if locs == nil {
-			return search.Result{}
+		// The name is tried first so anchors work on it ("^notes"); then the whole path ("^docs/").
+		start := strings.LastIndexByte(rel, '/') + 1
+		if r, ok := regexRanges(mt.rx, rel, start); ok {
+			return r
 		}
-		ranges := make([]search.Range, 0, len(locs))
-		for _, l := range locs {
-			if l[0] == l[1] {
-				continue // empty matches (^, a*) highlight nothing
+		if start > 0 {
+			if r, ok := regexRanges(mt.rx, rel, 0); ok {
+				return r
 			}
-			from := utf8.RuneCountInString(rel[:l[0]])
-			ranges = append(ranges, search.Range{Start: from, End: from + utf8.RuneCountInString(rel[l[0]:l[1]])})
 		}
-		return search.Result{Matched: true, Ranges: ranges}
+		return search.Result{}
 	}
 	return search.Result{}
+}
+
+// regexRanges matches rx against rel[start:]; ranges are rune offsets into rel.
+func regexRanges(rx *regexp.Regexp, rel string, start int) (search.Result, bool) {
+	sub := rel[start:]
+	locs := rx.FindAllStringIndex(sub, -1)
+	if locs == nil {
+		return search.Result{}, false
+	}
+	base := utf8.RuneCountInString(rel[:start])
+	ranges := make([]search.Range, 0, len(locs))
+	for _, l := range locs {
+		if l[0] == l[1] {
+			continue // empty matches (^, a*) highlight nothing
+		}
+		from := base + utf8.RuneCountInString(sub[:l[0]])
+		ranges = append(ranges, search.Range{Start: from, End: from + utf8.RuneCountInString(sub[l[0]:l[1]])})
+	}
+	return search.Result{Matched: true, Ranges: ranges}, true
 }

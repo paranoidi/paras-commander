@@ -27,7 +27,7 @@ Options in the dialog:
 |---|---|---|
 | Fuzzy (default) | fzf-style terms: `^start`, `end$`, `'exact`, `!exclude`, space = AND, `\|` between terms = OR (`^core go$ \| rb$`), `\ ` = literal space | best match first |
 | Glob | shell pattern (`*`, `?`, `[a-z]`) on the basename; with a `/` it matches the whole relative path and `*` crosses directories (`src/*_test.go`). A word without wildcards finds names containing it | breadth-first (shallow first) |
-| Regex | Go regular expression on the relative path (`_test\.go$`, `^docs/`) | breadth-first |
+| Regex | Go regular expression on the name, or failing that on the relative path (`^notes`, `_test\.go$`, `^docs/`) | breadth-first |
 
 Matching ignores case when `[filter] case_insensitive` is on, unless **Case sensitive** is checked. A glob or regex that does not compile turns the query red and shows no results.
 
