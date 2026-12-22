@@ -112,3 +112,25 @@ func TestExtractLongestCommonName_PrefixFromNameStart(t *testing.T) {
 		t.Fatalf("ExtractLongestCommonName() = %q, want %q", got, "aproject")
 	}
 }
+
+func TestExtractLongestCommonName_Tokens(t *testing.T) {
+	cases := []struct {
+		names []string
+		want  string
+	}{
+		{[]string{"alpha-beta-2024-one.mkv", "alpha-beta-2024-two.mkv"}, "alpha-beta-2024"},
+		{[]string{"alpha-beta-v2-final.txt", "alpha-beta-v2-draft.txt"}, "alpha-beta-v2"},
+		{[]string{"alpha-beta-gamma.mkv", "alpha-beta-gamut.mkv"}, "alpha-beta"},
+		{[]string{"Alpha-Beta-Gamma-x.mkv", "alpha-beta-gamma-y.mkv"}, "Alpha-Beta-Gamma"},
+		{[]string{"alpha.beta.gamma.s01e01.mkv", "alpha-beta-gamma-s01e02.mkv"}, "alpha.beta.gamma"},
+		{[]string{"alpha – beta part1.mkv", "alpha - beta part2.mkv"}, "alpha – beta"},
+		{[]string{"river-stone-1x01.mkv", "river-stone-1x02.mkv"}, "river-stone"},
+		{[]string{"orange-tree-c1.mkv", "orange-tree-c2.mkv", "orange-tree-d1.mkv"}, "orange-tree"},
+		{[]string{"01.Wandering.Otter.Meadow.avi", "02.Wandering.Otter.Meadow.avi"}, "Wandering.Otter.Meadow"},
+	}
+	for _, c := range cases {
+		if got := ExtractLongestCommonName(c.names); got != c.want {
+			t.Errorf("ExtractLongestCommonName(%q) = %q, want %q", c.names, got, c.want)
+		}
+	}
+}
