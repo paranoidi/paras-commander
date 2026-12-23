@@ -209,11 +209,11 @@ func TestPathPickerQueryCtrlWAndAltBWordNav(t *testing.T) {
 		t.Fatalf("after Ctrl+L: query=%q cursor=%d scroll=%d", st.Query, st.QueryCursor, st.QueryScroll)
 	}
 
-	// Ctrl+W deletes back to whitespace: slashes do not stop it.
-	st.Query = "/foo dir/bar"
+	// Ctrl+W deletes one path component: slashes stop it, dots and hyphens do not.
+	st.Query = "/foo/bar-baz.txt"
 	st.QueryCursor = len([]rune(st.Query))
 	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone))
-	if st.Query != "/foo " || st.QueryCursor != 5 {
+	if st.Query != "/foo/" || st.QueryCursor != 5 {
 		t.Fatalf("after Ctrl+W: query=%q cursor=%d", st.Query, st.QueryCursor)
 	}
 }

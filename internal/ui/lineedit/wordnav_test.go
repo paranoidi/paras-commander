@@ -118,18 +118,23 @@ func TestCapitalizeWordForward(t *testing.T) {
 	}
 }
 
-func TestUnixWordRuboutChainsKills(t *testing.T) {
+func TestUnixFilenameRuboutChainsKills(t *testing.T) {
 	SetKillBuffer(nil)
 	r := []rune("open lantern-dock/ember river ")
 	NoteKey()
-	r, pos := UnixWordRubout(r, len(r)) // whitespace only: the hyphen and slash stay in the word
+	r, pos := UnixFilenameRubout(r, len(r)) // trailing whitespace goes with the word
 	if string(r) != "open lantern-dock/ember " || string(KillBuffer()) != "river " {
 		t.Fatalf("first C-w: %q, kill %q", string(r), string(KillBuffer()))
 	}
 	NoteKey()
-	r, pos = UnixWordRubout(r, pos)
-	if string(r) != "open " || string(KillBuffer()) != "lantern-dock/ember river " {
+	r, pos = UnixFilenameRubout(r, pos)
+	if string(r) != "open lantern-dock/" || string(KillBuffer()) != "ember river " {
 		t.Fatalf("second C-w: %q, kill %q", string(r), string(KillBuffer()))
+	}
+	NoteKey()
+	r, pos = UnixFilenameRubout(r, pos) // the slash goes with its component, the hyphen is no boundary
+	if string(r) != "open " || string(KillBuffer()) != "lantern-dock/ember river " {
+		t.Fatalf("third C-w: %q, kill %q", string(r), string(KillBuffer()))
 	}
 	NoteKey()
 	if out, _ := Yank(r, pos); string(out) != "open lantern-dock/ember river " {

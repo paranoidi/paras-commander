@@ -26,13 +26,13 @@ A dialog with an inner layer (a sub-confirm, a rename tool page, an open complet
 
 ## Text input
 
-Readline-style editing in every dialog text field. Kills go to one shared kill buffer that `C-y` pastes from; kills pressed back to back join into one entry, so `C-w` `C-w` `C-y` puts both words back. A word for `M-b`, `M-f`, `M-d`, `M-Backspace` and the case keys is a run of letters and digits; `C-w` deletes back to the previous space, so `my-file.txt` goes in one press.
+Readline-style editing in every dialog text field. Kills go to one shared kill buffer that `C-y` pastes from; kills pressed back to back join into one entry, so `C-w` `C-w` `C-y` puts both words back. A word for `M-b`, `M-f`, `M-d`, `M-Backspace` and the case keys is a run of letters and digits; `C-w` deletes back to the previous space or `/`, so `my-file.txt` goes in one press and repeated presses walk up a path.
 
 | Key | Action |
 |---|---|
 | `C-a` / `C-e` | Start / end of line |
 | `M-b` / `M-f` | Word left / right |
-| `C-w` | Delete back to the previous space |
+| `C-w` | Delete back to the previous space or `/` |
 | `M-Backspace` | Delete previous word |
 | `M-d` | Delete next word |
 | `C-u` / `C-k` | Delete to line start / end |

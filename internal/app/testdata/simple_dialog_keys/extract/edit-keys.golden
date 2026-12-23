@@ -9,11 +9,11 @@ focus=f0 fields=["~/projects/meadow/xy"@20/0 pending=false dropdown=false/0] mes
 == z ==
 focus=f0 fields=["~/projects/meadow/xyz"@21/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == Ctrl+W ==
-focus=f0 fields=[""@0/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
+focus=f0 fields=["~/projects/meadow/"@18/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == a ==
-focus=f0 fields=["a"@1/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
+focus=f0 fields=["~/projects/meadow/a"@19/0 pending=false dropdown=true/0] message="1 non-archive item(s) will be skipped."
 == b ==
-focus=f0 fields=["ab"@2/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
+focus=f0 fields=["~/projects/meadow/ab"@20/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == Ctrl+U ==
 focus=f0 fields=[""@0/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == c ==

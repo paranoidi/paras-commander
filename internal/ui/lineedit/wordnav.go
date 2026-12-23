@@ -87,15 +87,16 @@ func IsWordRune(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
-// UnixWordRuboutIndex returns where readline unix-word-rubout (C-w) starts deleting from
-// pos: back over whitespace, then back to the previous whitespace. Only whitespace
-// separates words, so "foo-bar/baz" goes in one kill.
-func UnixWordRuboutIndex(runes []rune, pos int) int {
+// UnixFilenameRuboutIndex returns where readline unix-filename-rubout (C-w) starts deleting
+// from pos: back over whitespace and slashes, then back to the previous whitespace or slash.
+// "foo/bar-baz.txt" loses "bar-baz.txt" first, then "foo/".
+func UnixFilenameRuboutIndex(runes []rune, pos int) int {
 	i := ClampRuneCursor(pos, len(runes))
-	for i > 0 && unicode.IsSpace(runes[i-1]) {
+	isSep := func(r rune) bool { return unicode.IsSpace(r) || r == '/' }
+	for i > 0 && isSep(runes[i-1]) {
 		i--
 	}
-	for i > 0 && !unicode.IsSpace(runes[i-1]) {
+	for i > 0 && !isSep(runes[i-1]) {
 		i--
 	}
 	return i
@@ -198,10 +199,10 @@ func KillWordBackward(runes []rune, pos int) ([]rune, int) {
 	return killRegion(runes, BackwardWordIndex(runes, pos), pos, true)
 }
 
-// UnixWordRubout kills from the previous whitespace up to pos (readline C-w).
-func UnixWordRubout(runes []rune, pos int) ([]rune, int) {
+// UnixFilenameRubout kills from the previous whitespace or slash up to pos (readline C-w).
+func UnixFilenameRubout(runes []rune, pos int) ([]rune, int) {
 	pos = ClampRuneCursor(pos, len(runes))
-	return killRegion(runes, UnixWordRuboutIndex(runes, pos), pos, true)
+	return killRegion(runes, UnixFilenameRuboutIndex(runes, pos), pos, true)
 }
 
 // KillLineBackward kills from the line start up to pos (readline C-u).

@@ -2590,12 +2590,12 @@ func DefaultActionSpecs() []ActionSpec {
 			Keywords:     []string{"bookmarks", "tabs", "history", "pinned", "path", "picker", "all"},
 		},
 		{
-			ID:           ActionDialogInputUnixWordRubout,
-			Title:        "Delete back to previous space in dialog input",
+			ID:           ActionDialogInputUnixFilenameRubout,
+			Title:        "Delete previous path part in dialog input",
 			Section:      "UI",
 			DefaultKeys:  nil,
 			PreferredKey: "C-w",
-			Keywords:     []string{"backward", "kill", "word", "rubout", "space", "input"},
+			Keywords:     []string{"backward", "kill", "word", "rubout", "space", "slash", "path", "input"},
 		},
 		{
 			ID:           ActionDialogInputKillWordBackward,

@@ -153,13 +153,13 @@ func (f *FileDialogField) KillWordBackward() {
 	f.Value, f.Cursor = runesEdit(lineedit.KillWordBackward([]rune(f.Value), f.Cursor))
 }
 
-// UnixWordRubout kills from the previous whitespace up to the cursor (readline C-w).
-func (f *FileDialogField) UnixWordRubout() {
+// UnixFilenameRubout kills from the previous whitespace or slash up to the cursor (readline C-w).
+func (f *FileDialogField) UnixFilenameRubout() {
 	if f == nil {
 		return
 	}
 	f.commitPrefill()
-	f.Value, f.Cursor = runesEdit(lineedit.UnixWordRubout([]rune(f.Value), f.Cursor))
+	f.Value, f.Cursor = runesEdit(lineedit.UnixFilenameRubout([]rune(f.Value), f.Cursor))
 }
 
 // KillWordForward kills from the cursor up to the forward-word boundary (readline M-d).
@@ -274,8 +274,8 @@ func TryDialogInputFieldActions(ev *tcell.EventKey, f *FileDialogField, keysDial
 	switch id {
 	case keymap.ActionDialogInputRestoreDefault:
 		return f.RestorePrefill()
-	case keymap.ActionDialogInputUnixWordRubout:
-		f.UnixWordRubout()
+	case keymap.ActionDialogInputUnixFilenameRubout:
+		f.UnixFilenameRubout()
 		return true
 	case keymap.ActionDialogInputKillWordBackward:
 		f.KillWordBackward()

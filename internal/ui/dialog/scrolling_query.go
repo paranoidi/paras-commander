@@ -114,12 +114,12 @@ func (q *ScrollingQuery) KillWordBackward() {
 	q.Value, q.Cursor = runesEdit(lineedit.KillWordBackward([]rune(q.Value), q.Cursor))
 }
 
-// UnixWordRubout kills from the previous whitespace up to the caret (readline C-w).
-func (q *ScrollingQuery) UnixWordRubout() {
+// UnixFilenameRubout kills from the previous whitespace or slash up to the caret (readline C-w).
+func (q *ScrollingQuery) UnixFilenameRubout() {
 	if q == nil {
 		return
 	}
-	q.Value, q.Cursor = runesEdit(lineedit.UnixWordRubout([]rune(q.Value), q.Cursor))
+	q.Value, q.Cursor = runesEdit(lineedit.UnixFilenameRubout([]rune(q.Value), q.Cursor))
 }
 
 // KillWordForward kills from the caret up to the forward-word boundary (readline M-d).

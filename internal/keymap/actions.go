@@ -371,8 +371,9 @@ const (
 	// ActionDialogInputPathPickerAll opens the combined bookmarks/tabs/history/pinned path picker
 	// from a focused path input and is bound via [dialog.input], not [main].
 	ActionDialogInputPathPickerAll = "ui.input.path-picker-all"
-	// ActionDialogInputUnixWordRubout deletes back to the previous whitespace (readline C-w).
-	ActionDialogInputUnixWordRubout = "ui.input.unix-word-rubout"
+	// ActionDialogInputUnixFilenameRubout deletes back to the previous whitespace or slash (readline
+	// unix-filename-rubout).
+	ActionDialogInputUnixFilenameRubout = "ui.input.unix-filename-rubout"
 	// ActionDialogInputKillWordBackward deletes back to the previous word boundary
 	// (readline M-Backspace).
 	ActionDialogInputKillWordBackward = "ui.input.kill-word-backward"
@@ -773,20 +774,20 @@ var KnownActions = map[string]struct{}{
 	ActionDialogInputRestoreDefault: {},
 	ActionDialogInputPathPickerAll:  {},
 
-	ActionDialogInputUnixWordRubout:   {},
-	ActionDialogInputKillWordBackward: {},
-	ActionDialogInputKillWordForward:  {},
-	ActionDialogInputKillLine:         {},
-	ActionDialogInputKillLineBackward: {},
-	ActionDialogInputKillLineForward:  {},
-	ActionDialogInputYank:             {},
-	ActionDialogInputBackwardWord:     {},
-	ActionDialogInputForwardWord:      {},
-	ActionDialogInputLineStart:        {},
-	ActionDialogInputLineEnd:          {},
-	ActionDialogInputUpcaseWord:       {},
-	ActionDialogInputDowncaseWord:     {},
-	ActionDialogInputCapitalizeWord:   {},
+	ActionDialogInputUnixFilenameRubout: {},
+	ActionDialogInputKillWordBackward:   {},
+	ActionDialogInputKillWordForward:    {},
+	ActionDialogInputKillLine:           {},
+	ActionDialogInputKillLineBackward:   {},
+	ActionDialogInputKillLineForward:    {},
+	ActionDialogInputYank:               {},
+	ActionDialogInputBackwardWord:       {},
+	ActionDialogInputForwardWord:        {},
+	ActionDialogInputLineStart:          {},
+	ActionDialogInputLineEnd:            {},
+	ActionDialogInputUpcaseWord:         {},
+	ActionDialogInputDowncaseWord:       {},
+	ActionDialogInputCapitalizeWord:     {},
 }
 
 func init() {

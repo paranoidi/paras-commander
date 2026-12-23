@@ -112,8 +112,8 @@ func TryDialogInputActions(dialogInputKeys *keymap.Map, ev *tcell.EventKey, e Ed
 		return false
 	}
 	switch id {
-	case keymap.ActionDialogInputUnixWordRubout:
-		e.Q.UnixWordRubout()
+	case keymap.ActionDialogInputUnixFilenameRubout:
+		e.Q.UnixFilenameRubout()
 		e.applyAfterErase()
 		return true
 	case keymap.ActionDialogInputKillWordBackward:
