@@ -1806,9 +1806,9 @@ func TestMkdirDialogExtractFooterShownWithMultipleSelections(t *testing.T) {
 func TestMkdirDialogExtractCommonNameF7(t *testing.T) {
 	dir := t.TempDir()
 	names := []string{
-		"[aaa] some common name - 01 - asdf asdf",
-		"[bbb] some common name - 02 - asdf asdf",
-		"[acc] some common name - 03 - asdf asdf",
+		"[aaa] some common name - 01 - asdf asdf.mkv",
+		"[aaa] some common name - 02 - asdf asdf.mkv",
+		"[aaa] some common name - 03 - asdf asdf.mkv",
 	}
 	selected := make(map[string]bool, len(names))
 	for _, name := range names {
@@ -1823,8 +1823,8 @@ func TestMkdirDialogExtractCommonNameF7(t *testing.T) {
 
 	app.dispatch(keymap.ActionFileMkdir)
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyF7, "", tcell.ModNone))
-	if got := app.model.FileDialog.Fields[0].Value; got != "some common name" {
-		t.Fatalf("directory name = %q, want %q", got, "some common name")
+	if got := app.model.FileDialog.Fields[0].Value; got != "[aaa] some common name" {
+		t.Fatalf("directory name = %q, want %q", got, "[aaa] some common name")
 	}
 	if !app.model.FileDialog.Fields[0].PrefillPending {
 		t.Fatal("expected PrefillPending after extract")

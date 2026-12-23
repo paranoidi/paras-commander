@@ -222,7 +222,9 @@ additionally opens the new directory in the inactive panel. With a selection,
 radios offer **Create**, **Create and copy** and **Create and move**: the
 selected items are queued into the new directory and the selection is cleared.
 With two or more selected items, `F7` inside the name field fills in the
-longest name part they share. Mkdir also works on SFTP panels.
+words all their names start with, without file extensions:
+`foo.bar.S01E01.mkv` and `foo.bar.S01E02.mkv` give `foo.bar`. Mkdir also works
+on SFTP panels.
 
 ### Delete
 

@@ -3,8 +3,10 @@ package dialog
 import (
 	"path/filepath"
 	"strings"
+	"unicode"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/paranoidi/paras-commander/internal/archive"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -13,17 +15,30 @@ import (
 
 // mkdirPrefillName is the suggested directory name from the cursor entry: files drop the
 // last extension; directories keep the full basename. Names that are only an extension
-// (".gitignore") stay unchanged so the field is not emptied.
+// (".gitignore") stay unchanged so the field is not emptied, and so do names whose last dot
+// is punctuation ("01. river stone").
 func mkdirPrefillName(entry localfs.Entry) string {
 	name := entry.Name
 	if entry.IsDir() {
 		return name
 	}
-	stem := strings.TrimSuffix(name, filepath.Ext(name))
-	if stem == "" {
+	ext := filepath.Ext(name)
+	stem := strings.TrimSuffix(name, ext)
+	if stem == "" || strings.ContainsFunc(ext, unicode.IsSpace) {
 		return name
 	}
 	return stem
+}
+
+// commonNameStem is mkdirPrefillName without a remaining archive suffix, so "river.tar.gz" and
+// the split part "river.7z.001" both give "river".
+func commonNameStem(entry localfs.Entry) string {
+	stem := mkdirPrefillName(entry)
+	if entry.IsDir() {
+		return stem
+	}
+	format, _ := archive.FormatForName(stem)
+	return archive.OutputBasename(stem, format)
 }
 
 // tryMkdirDialogShortcut handles [dialog.mkdir] while the mkdir dialog is open.
@@ -73,7 +88,7 @@ func (h *Handler) applyMkdirExtractCommonName() bool {
 	}
 	names := make([]string, len(source.Entries))
 	for i, e := range source.Entries {
-		names[i] = e.Name
+		names[i] = commonNameStem(e)
 	}
 	extracted := dialog.ExtractLongestCommonName(names)
 	if extracted == "" {

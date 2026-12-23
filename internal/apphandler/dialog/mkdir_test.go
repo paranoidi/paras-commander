@@ -24,6 +24,11 @@ func TestMkdirPrefillName(t *testing.T) {
 			want:  "archive.tar",
 		},
 		{
+			name:  "dot followed by a space is not an extension",
+			entry: localfs.Entry{Name: "01. river stone", Type: localfs.EntryFile},
+			want:  "01. river stone",
+		},
+		{
 			name:  "file without extension unchanged",
 			entry: localfs.Entry{Name: "README", Type: localfs.EntryFile},
 			want:  "README",
@@ -46,5 +51,25 @@ func TestMkdirPrefillName(t *testing.T) {
 				t.Fatalf("mkdirPrefillName() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCommonNameStem(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		typ  localfs.EntryType
+		want string
+	}{
+		{"river-stone.mkv", localfs.EntryFile, "river-stone"},
+		{"river-stone.torrent", localfs.EntryFile, "river-stone"},
+		{"river-stone.tar.gz", localfs.EntryFile, "river-stone"},
+		{"river-stone.7z.001", localfs.EntryFile, "river-stone"},
+		{"river.stone", localfs.EntryDirectory, "river.stone"},
+	}
+	for _, tt := range tests {
+		if got := commonNameStem(localfs.Entry{Name: tt.name, Type: tt.typ}); got != tt.want {
+			t.Errorf("commonNameStem(%q) = %q, want %q", tt.name, got, tt.want)
+		}
 	}
 }
