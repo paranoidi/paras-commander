@@ -194,9 +194,9 @@ func TestPathPickerQueryCtrlWAndAltBWordNav(t *testing.T) {
 	st.QueryCursor = len([]rune(st.Query))
 	st.Focus = dialog.PathPickerFilter
 
-	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyBackspace2, "", tcell.ModAlt))
 	if st.Query != "/foo/" || st.QueryCursor != 5 {
-		t.Fatalf("after Ctrl+W: query=%q cursor=%d", st.Query, st.QueryCursor)
+		t.Fatalf("after Alt+Backspace: query=%q cursor=%d", st.Query, st.QueryCursor)
 	}
 
 	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt))
@@ -207,6 +207,14 @@ func TestPathPickerQueryCtrlWAndAltBWordNav(t *testing.T) {
 	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlL, "", tcell.ModNone))
 	if st.Query != "" || st.QueryCursor != 0 || st.QueryScroll != 0 {
 		t.Fatalf("after Ctrl+L: query=%q cursor=%d scroll=%d", st.Query, st.QueryCursor, st.QueryScroll)
+	}
+
+	// Ctrl+W deletes back to whitespace: slashes do not stop it.
+	st.Query = "/foo dir/bar"
+	st.QueryCursor = len([]rune(st.Query))
+	app.dialogCtrl.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyCtrlW, "", tcell.ModNone))
+	if st.Query != "/foo " || st.QueryCursor != 5 {
+		t.Fatalf("after Ctrl+W: query=%q cursor=%d", st.Query, st.QueryCursor)
 	}
 }
 

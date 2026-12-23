@@ -13,4 +13,4 @@ focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge 
 == b ==
 focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<22ab|*|62] cursors=[5|1|2] msg=""
 == Ctrl+W ==
-focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[<|*|62] cursors=[1|1|2] msg=""
+focus=split0 nerd=true zoom=true stacked=false counts=true mouse=true mode=edge bar=thumb split=[|*|62] cursors=[0|1|2] msg=""
