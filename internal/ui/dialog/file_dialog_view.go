@@ -207,7 +207,7 @@ func fieldViewGroups(st FileDialogState) []dlg.Group {
 		}
 	case st.DialogType == FileDialogExtract:
 		options = append(options, dlg.Item{ID: FileExtractAsDir, Kind: dlg.KindCheckbox, Label: "Extract as directory", Mnemonic: 'E', On: st.ExtractAsDirectory},
-			dlg.Item{ID: FileExtractDeleteArchive, Kind: dlg.KindCheckbox, Label: "Delete archive afterwards", Mnemonic: 'D', On: st.ExtractDeleteArchive})
+			dlg.Item{ID: FileExtractDeleteArchive, Kind: dlg.KindCheckbox, Label: "Remove archive afterwards", Mnemonic: 'R', On: st.ExtractDeleteArchive})
 	case mkdirHasActions(st):
 		for _, r := range MkdirActionRadioSpecs() {
 			options = append(options, dlg.Item{ID: MkdirActionID(r.Action), Kind: dlg.KindRadio, Label: r.Label, Mnemonic: r.Shortcut, On: st.MkdirAction == r.Action})

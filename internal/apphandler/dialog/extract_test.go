@@ -250,7 +250,7 @@ func TestApplyRemoteExtractProbeQueuesKeepExistingWithoutErrorDialog(t *testing.
 	assertExtractQueuedWithoutErrorDialog(t, host, jobState, archivePath)
 }
 
-// "Delete archive afterwards" is off at every open and its value reaches the queued job.
+// "Remove archive afterwards" is off at every open and its value reaches the queued job.
 func TestExtractDeleteArchiveReachesJob(t *testing.T) {
 	if archive.ProbeToolchain().Gzip == "" {
 		t.Skip("gzip not in PATH")

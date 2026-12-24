@@ -251,6 +251,7 @@ func TestExtractKeyScripts(t *testing.T) {
 		{"alt-o", "End x Alt+o"},
 		{"alt-o-upper", "End x Alt+O"},
 		{"alt-c", "a Alt+c"},
+		{"alt-d-kills-word", "Home Alt+d"},
 		{"alt-enter", "End x Alt+Enter"},
 		{"esc", "a Esc"},
 		{"esc-from-button", "Down Right Esc"},

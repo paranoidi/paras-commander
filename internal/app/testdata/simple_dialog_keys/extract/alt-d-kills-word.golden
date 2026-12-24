@@ -1,0 +1,6 @@
+== open ==
+focus=f0 fields=["~/projects/meadow/"@18/0 pending=true dropdown=false/0] message="1 non-archive item(s) will be skipped."
+== Home ==
+focus=f0 fields=["~/projects/meadow/"@0/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
+== Alt+d ==
+focus=f0 fields=["/meadow/"@0/0 pending=false dropdown=false/0] message="1 non-archive item(s) will be skipped."
