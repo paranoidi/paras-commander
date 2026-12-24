@@ -391,33 +391,26 @@ func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run 
 	if len(staged) == 0 {
 		return 0, complete, nil
 	}
-	resolver := plan.Conflict
-	if resolver != nil { // count what the user's answers kept in place
-		resolver = func(ctx context.Context, src, dst string, facts FileConflictFacts) (ConflictResolution, error) {
-			res, err := plan.Conflict(ctx, src, dst, facts)
-			if err == nil && res.Action == ActionSkip {
-				kept++
-			}
-			return res, err
-		}
-	}
 	base := run.meter.total
 	progress := func(_, dst string, _ int, doneBytes int64) {
 		run.meter.total = base + doneBytes
 		run.meter.flush(dst)
 	}
 	opts := DefaultOptions()
-	opts.OnItemDone = func(_ PlanItem, res ItemResult, _ string) {
+	opts.OnItemDone = func(_ PlanItem, res ItemResult, reason string) {
 		if res != ItemDone { // not uploaded: keep the archive
 			complete = false
 		}
+		if reason == ReasonExists {
+			kept++
+		}
 	}
-	_, doneBytes, err := ExecuteCopy(ctx, staged, destLoc, opts, plan.Throttle, progress, resolver, nil)
+	_, doneBytes, err := ExecuteCopy(ctx, staged, destLoc, opts, plan.Throttle, progress, plan.Conflict, nil)
 	run.meter.total = base + doneBytes
 	if err != nil {
 		return kept, false, fmt.Errorf("upload: %w", err)
 	}
-	return kept, complete && kept == 0, nil
+	return kept, complete, nil
 }
 
 // extractOne extracts one local archive into destDir. complete reports, when plan.DeleteArchives
@@ -436,7 +429,6 @@ func extractOne(ctx context.Context, item ExtractItem, destDir string, plan Extr
 		err = extractViaStdout(ctx, argv, item, destDir, plan.Conflict, output)
 		return err == nil, err
 	}
-	complete = true
 	var members []archiveMember
 	// The archive tool picks the names it writes: report what changed at destDir's top level
 	// (snapshotted before target is created, so a new subdirectory counts).
@@ -539,7 +531,7 @@ func listMembers(ctx context.Context, item ExtractItem, tc archive.Toolchain) []
 		if !filepath.IsLocal(clean) {
 			return nil
 		}
-		// 7z and rar list directories without the slash: one with listed children is one too.
+		// rar lists directories without the slash: one with listed children is one too.
 		out = append(out, archiveMember{name: clean, dir: strings.HasSuffix(n, "/") || parents[clean]})
 	}
 	return out

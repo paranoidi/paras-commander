@@ -588,15 +588,25 @@ func IsBrowserPanel(id int) bool {
 // Other copies panel), else the active browser column. Derived from view state, so it has no
 // setter of its own.
 func (m *Model) FocusedPanelID() int {
+	id, _ := m.focusedPanel()
+	return id
+}
+
+// focusedPanel is FocusedPanelID with that panel's state.
+func (m *Model) focusedPanel() (int, *panel.State) {
+	id := m.ActivePanel
 	switch {
 	case m.ViewMode == ViewDedup && m.DedupView.FocusPanel && m.DedupPanelID != 0:
-		return m.DedupPanelID
+		return m.DedupPanelID, &m.DedupPanel
 	case m.ViewMode == ViewUnique && m.UniqueView.FocusPanel:
-		return m.inactivePanelID()
+		id = m.inactivePanelID()
 	case m.ViewMode == ViewCopies && m.CopiesView.FocusPanel && m.CopiesPanelID != 0:
-		return m.CopiesPanelID
+		return m.CopiesPanelID, &m.CopiesPanel
 	}
-	return m.ActivePanel
+	if id == SecondaryPanel {
+		return id, &m.Secondary
+	}
+	return id, &m.Primary
 }
 
 // EmbeddedPanelFocused reports whether a view's embedded file-list panel has focus.

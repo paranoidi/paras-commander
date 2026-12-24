@@ -592,15 +592,6 @@ func TestExecuteExtractDeleteArchives(t *testing.T) {
 		}
 	}
 	tc := archive.ProbeToolchain()
-	write := func(t *testing.T, path, content string) {
-		t.Helper()
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
 	for _, tt := range []struct {
 		name     string
 		keep     bool   // option off
@@ -618,7 +609,7 @@ func TestExecuteExtractDeleteArchives(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			srcDir, destDir := t.TempDir(), t.TempDir()
-			write(t, filepath.Join(srcDir, "grove", "lantern.txt"), "incoming")
+			writeTestFile(t, filepath.Join(srcDir, "grove", "lantern.txt"), "incoming")
 			cmd := exec.Command("zip", "-qr", "orchard.zip", "grove")
 			cmd.Dir = srcDir
 			if out, err := cmd.CombinedOutput(); err != nil {
@@ -627,11 +618,11 @@ func TestExecuteExtractDeleteArchives(t *testing.T) {
 			good, broken := filepath.Join(srcDir, "orchard.zip"), filepath.Join(srcDir, "willow.zip")
 			paths := []string{good}
 			if tt.corrupt {
-				write(t, broken, "not an archive")
+				writeTestFile(t, broken, "not an archive")
 				paths = []string{broken, good}
 			}
 			if tt.existing != "" {
-				write(t, filepath.Join(destDir, tt.existing), "harbor")
+				writeTestFile(t, filepath.Join(destDir, tt.existing), "harbor")
 			}
 			plan, _, err := PlanExtract(paths, destDir, tc)
 			if err != nil {
@@ -668,7 +659,7 @@ func TestExecuteExtractDeleteArchives(t *testing.T) {
 		srcDir, destDir := t.TempDir(), t.TempDir()
 		src := filepath.Join(srcDir, "meadow.gz")
 		writeGzipFile(t, src, "incoming")
-		write(t, filepath.Join(destDir, "meadow"), "harbor")
+		writeTestFile(t, filepath.Join(destDir, "meadow"), "harbor")
 		plan := ExtractPlan{
 			Items:       []ExtractItem{{Path: src, Format: archive.FormatGz}},
 			Destination: destDir, Toolchain: tc, DeleteArchives: true,

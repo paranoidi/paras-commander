@@ -155,14 +155,12 @@ func (h *Handler) ToggleSelectionAndAdvance() {
 		return
 	}
 	p := h.host.FocusedPanel()
-	switch {
-	case p.IsSelectedPath(item.Path):
-		p.RemoveSelections([]string{item.Path})
-	case item.PathMissing:
+	if item.PathMissing && !p.IsSelectedPath(item.Path) {
 		h.host.SetTransientMessage("Selected path no longer exists", ui.MessageUrgencyWarn)
 		return
+	}
 	// The pin knows its type, so nothing is stat-ed here.
-	case p.BulkAddSelections([]string{item.Path}, func(string) bool { return item.IsDir }):
+	if p.InvertSelections([]string{item.Path}, func(string) bool { return item.IsDir }) {
 		h.host.SetTransientMessage("Removed conflicting selections", ui.MessageUrgencyWarn)
 	}
 	st := &h.model.PinDialog

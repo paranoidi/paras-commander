@@ -100,7 +100,9 @@ func (h *Handler) enqueueExtractFromPlan(sources []string, dest string, plan ops
 		h.host.SetTransientMessage("No archives to extract", ui.MessageUrgencyWarn)
 		return
 	}
-	h.finishExtractEnqueueSources(sources, dest, plan.AsDirectory, plan.DeleteArchives, skipped)
+	h.host.FocusedPanel().ClearSelection()
+	h.jobs.EnqueueExtractJob(sources, dest, plan.AsDirectory, plan.DeleteArchives)
+	h.host.SetTransientMessage(extractQueuedMessage(len(sources), skipped), ui.MessageUrgencyInfo)
 }
 
 func extractPlanDestFailed(err error) bool {
@@ -143,13 +145,6 @@ func extractQueuedMessage(n int, skipped []string) string {
 		msg += fmt.Sprintf("; %d skipped (unsupported or missing tool)", other)
 	}
 	return msg
-}
-
-func (h *Handler) finishExtractEnqueueSources(sources []string, dest string, asDir, del bool, skipped []string) {
-	p := h.host.FocusedPanel()
-	p.ClearSelection()
-	h.jobs.EnqueueExtractJob(sources, dest, asDir, del)
-	h.host.SetTransientMessage(extractQueuedMessage(len(sources), skipped), ui.MessageUrgencyInfo)
 }
 
 // updateExtractTargetPanels marks the panel(s) the extract destination field points at with the

@@ -45,7 +45,7 @@ func fits(view func() dlg.Spec) func() (dlg.Spec, bool) {
 // on a.inputMode() and every dlg dialog adds one case. spec must be the one the renderer draws
 // (same builder, same layout inputs) and the one the dialog's key handler passes to dlg.HandleKey,
 // and apply the event function that handler calls after it. Dialogs whose key handler keeps its
-// own focus (message, pin) get a scratch focus. event is the key the buttons answer (the
+// own focus (message) get a scratch focus. event is the key the buttons answer (the
 // conflict screen's Alt+letter choices take no button); the mouse passes Enter.
 func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 	found := func(spec func() (dlg.Spec, bool), focus *dlg.ID, apply func(dlg.Event) bool, b dialogButtons) (activeDialog, bool) {
