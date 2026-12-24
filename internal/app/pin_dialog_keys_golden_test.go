@@ -36,14 +36,52 @@ func pinKeyDialog(name string, n int) keyGoldenDialog {
 		setup: func(t *testing.T, dir string) *App { return pinKeyApp(t, dir, n) },
 		state: func(app *App) string {
 			st := app.model.PinDialog
-			return fmt.Sprintf("selected=%d scroll=%d query=%q qcursor=%d ranked=%d pins=%d message=%q",
-				st.Selected, st.ListScroll, st.Query, st.QueryCursor, len(st.Ranked), len(app.model.PinnedItems), app.model.Message)
+			return fmt.Sprintf("focus=%s selected=%d scroll=%d query=%q qcursor=%d ranked=%d pins=%d message=%q",
+				st.Focus, st.Selected, st.ListScroll, st.Query, st.QueryCursor, len(st.Ranked), len(app.model.PinnedItems), app.model.Message)
 		},
 		open: func(app *App) bool { return app.model.PinDialog.Open },
 		outcome: func(app *App, quit bool) string {
 			return fmt.Sprintf("quit=%v pins=%d active=%d message=%q", quit, len(app.model.PinnedItems),
 				app.model.ActivePanel, app.model.Message)
 		},
+	}
+}
+
+func TestPinDialogSelectsPinsInTheActivePanel(t *testing.T) {
+	app := pinKeyApp(t, t.TempDir(), 4)
+	pins := app.model.PinnedItems
+	press := func(keys ...string) {
+		for _, k := range keys {
+			app.handleKey(goldenKeyEvent(t, k))
+		}
+	}
+	press("Down", "Insert", "Insert")
+	p := app.focusedPanel()
+	if !p.IsSelectedPath(pins[1].Path) || !p.IsSelectedPath(pins[2].Path) || len(p.SelectedPaths) != 2 {
+		t.Fatalf("selection = %v, want pins 1 and 2", p.SelectedPaths)
+	}
+	if p.SelectedDirPaths[pins[1].Path] || !p.SelectedDirPaths[pins[2].Path] {
+		t.Fatalf("selected dirs = %v, want pin 2 only", p.SelectedDirPaths)
+	}
+	if items := app.model.PinDialogItems(); items[0].Marked || !items[1].Marked || !items[2].Marked || items[3].Marked {
+		t.Fatalf("items = %+v, want rows 1 and 2 marked", items)
+	}
+	if st := app.model.PinDialog; !st.Open || st.Selected != 3 || st.Query != "" {
+		t.Fatalf("dialog = %+v, want open on row 3 with an empty query", st)
+	}
+	press("Up", "Up", "Insert")
+	if p.IsSelectedPath(pins[1].Path) {
+		t.Fatal("second Insert kept the pin selected")
+	}
+	app.model.PinnedItems[3].PathMissing = true
+	press("Down", "Insert")
+	if p.IsSelectedPath(pins[3].Path) {
+		t.Fatal("missing pin was selected")
+	}
+	before := len(p.SelectedPaths)
+	press("Space")
+	if len(p.SelectedPaths) != before || app.model.PinDialog.Query != " " {
+		t.Fatalf("Space: %d selected, query %q; want %d and query text", len(p.SelectedPaths), app.model.PinDialog.Query, before)
 	}
 }
 
@@ -73,6 +111,9 @@ func TestPinDialogKeyScripts(t *testing.T) {
 		{"nomatch-then-clear", "z z z q Backspace Backspace Backspace Backspace"},
 		{"left-right-filter", "a b Left Left Left Right Right Right Right"},
 		{"tab-from-list-moved", "Down Down Tab Backtab"},
+		{"tab-ok-enter", "Tab Enter"},
+		{"tab-cancel-enter", "Tab Right Enter"},
+		{"button-ignores-typing", "Tab e"},
 		{"enter-root", "Enter"},
 		{"enter-missing", "Down Enter"},
 		{"enter-filtered", "e Enter"},

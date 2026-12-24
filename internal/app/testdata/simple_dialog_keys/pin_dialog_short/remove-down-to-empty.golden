@@ -1,10 +1,10 @@
 == open ==
-selected=0 scroll=0 query="" qcursor=0 ranked=3 pins=3 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=3 pins=3 message=""
 == F8 ==
-selected=0 scroll=0 query="" qcursor=0 ranked=2 pins=2 message="Unpinned /"
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=2 pins=2 message="Unpinned /"
 == F8 ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message="Unpinned kestrel-1"
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message="Unpinned kestrel-1"
 == F8 ==
-selected=0 scroll=0 query="" qcursor=0 ranked=0 pins=0 message="Unpinned river-2"
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=0 pins=0 message="Unpinned river-2"
 == Down ==
-selected=0 scroll=0 query="" qcursor=0 ranked=0 pins=0 message="Unpinned river-2"
+focus=ok selected=0 scroll=0 query="" qcursor=0 ranked=0 pins=0 message="Unpinned river-2"

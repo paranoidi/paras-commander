@@ -1,18 +1,18 @@
 == open ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == Down ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == Up ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == PgDn ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == PgUp ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == Ctrl+End ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == Ctrl+Home ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == Tab ==
-selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
+focus=ok selected=0 scroll=0 query="" qcursor=0 ranked=1 pins=1 message=""
 == Enter ==
 CLOSED: quit=false pins=1 active=0 message="Opened / in left panel"

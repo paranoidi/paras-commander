@@ -1,14 +1,17 @@
 package dialog
 
-import "github.com/paranoidi/paras-commander/internal/search"
+import (
+	"github.com/paranoidi/paras-commander/internal/search"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
+)
 
 // PinDialogState is the Pin dialog's own UI state (fuzzy filter + cursor/scroll). The
 // pinned items themselves live in Model.PinnedItems (internal/ui), not here, so pins
 // survive the dialog closing — PinDialogItem below is a per-render projection of that
-// list, not a duplicate copy. There is no Focus field (unlike History's list/OK/Cancel):
-// Pin has no button row, so the query+list are always the sole focus target.
+// list, not a duplicate copy.
 type PinDialogState struct {
 	Open        bool
+	Focus       dlg.ID // PinFilter, dlg.OK or dlg.Cancel; empty is the filter
 	Query       string
 	QueryCursor int              // rune offset of caret within Query (0..len(runes))
 	QueryScroll int              // first visible rune offset for horizontal scrolling
@@ -24,4 +27,5 @@ type PinDialogItem struct {
 	Path        string
 	IsDir       bool
 	PathMissing bool
+	Marked      bool // selected in the focused panel
 }

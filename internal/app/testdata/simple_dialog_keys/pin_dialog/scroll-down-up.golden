@@ -1,58 +1,58 @@
 == open ==
-selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=1 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=1 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=2 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=2 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=3 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=3 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=4 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=4 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=5 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=5 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=6 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=6 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=7 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=7 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=8 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=8 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=9 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=9 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=10 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=10 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=11 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=11 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=12 scroll=1 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=12 scroll=1 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=13 scroll=2 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=13 scroll=2 query="" qcursor=0 ranked=20 pins=20 message=""
 == Down ==
-selected=14 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=14 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=13 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=13 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=12 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=12 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=11 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=11 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=10 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=10 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=9 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=9 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=8 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=8 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=7 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=7 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=6 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=6 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=5 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=5 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=4 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=4 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=3 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=3 scroll=3 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=2 scroll=2 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=2 scroll=2 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=1 scroll=1 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=1 scroll=1 query="" qcursor=0 ranked=20 pins=20 message=""
 == Up ==
-selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""

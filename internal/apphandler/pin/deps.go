@@ -17,6 +17,8 @@ type Deps struct {
 	Screen tcell.Screen
 	Model  *ui.Model
 
+	// Keys is the global keymap, for panel.select-toggle.
+	Keys *keymap.Map
 	// KeysPinDialog is the [dialog.pin] keymap overlay (view/open-primary/open-secondary/
 	// remove chords). KeysDialogInput is the [dialog.input] overlay for the query field.
 	KeysPinDialog   *keymap.Map
@@ -35,6 +37,7 @@ type Handler struct {
 	host            Host
 	screen          tcell.Screen
 	model           *ui.Model
+	keys            *keymap.Map
 	keysPinDialog   *keymap.Map
 	keysDialogInput *keymap.Map
 	compare         *comparectrl.Handler
@@ -59,6 +62,7 @@ func New(d Deps) *Handler {
 		host:            d.Host,
 		screen:          d.Screen,
 		model:           d.Model,
+		keys:            d.Keys,
 		keysPinDialog:   d.KeysPinDialog,
 		keysDialogInput: d.KeysDialogInput,
 		compare:         d.Compare,

@@ -1,16 +1,16 @@
 == open ==
-selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgDn ==
-selected=11 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=11 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgDn ==
-selected=19 scroll=8 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=19 scroll=8 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgDn ==
-selected=19 scroll=8 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=19 scroll=8 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgUp ==
-selected=8 scroll=8 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=8 scroll=8 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgUp ==
-selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgUp ==
-selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
 == PgUp ==
-selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=20 pins=20 message=""

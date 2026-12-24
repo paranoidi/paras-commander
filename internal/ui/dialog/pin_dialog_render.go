@@ -34,7 +34,7 @@ func pinList(state PinDialogState, items []PinDialogItem, listRows int, styles *
 		var row dlg.ListRow
 		if ent >= 0 && ent < len(items) {
 			it := items[ent]
-			row = dlg.ListRow{Text: it.Path, Missing: it.PathMissing, Icon: styles.IconFile()}
+			row = dlg.ListRow{Text: it.Path, Missing: it.PathMissing, Marked: it.Marked, Icon: styles.IconFile()}
 			if it.IsDir {
 				row.Icon = styles.IconFolder()
 			}
@@ -52,8 +52,8 @@ func EnsurePinListScroll(state *PinDialogState, listRows int) {
 	EnsurePickerScroll(len(state.Ranked), &state.Selected, &state.ListScroll, listRows)
 }
 
-// PinDialogView describes the Pin dialog: a filter input that steers the pin list below it, a
-// blank row and no buttons. The filter always holds focus.
+// PinDialogView describes the Pin dialog: a filter input that steers the pin list below it,
+// and OK / Cancel.
 func PinDialogView(state PinDialogState, items []PinDialogItem, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
 	spec, _ := fillList(pinFrame(state, layout, styles, scrollbarStyle), layout, PinList, func(height, _ int) dlg.Item {
 		return pinList(state, items, height, styles)
@@ -61,8 +61,7 @@ func PinDialogView(state PinDialogState, items []PinDialogItem, layout Layout, s
 	return spec
 }
 
-// pinFrame is the Pin spec with an empty list as tall as a picker list wants. There is no button
-// strip: Esc closes, and the open-in-panel, remove and Enter actions cover what buttons would.
+// pinFrame is the Pin spec with an empty list as tall as a picker list wants.
 func pinFrame(state PinDialogState, layout Layout, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) dlg.Spec {
 	filter := dlg.Item{
 		ID: PinFilter, Kind: dlg.KindInput, Drives: PinList, LeadingIcon: styles.IconSearchIcon(),
@@ -74,13 +73,13 @@ func pinFrame(state PinDialogState, layout Layout, styles *theme.Theme, scrollba
 		Groups: []dlg.Group{{Columns: [][]dlg.Item{{
 			filter, {Kind: dlg.KindSeparator},
 			{ID: PinList, Kind: dlg.KindList, Height: pickerListHeight(layout.Height), MinHeight: pickerMinListRows},
-			{Kind: dlg.KindLabel},
 		}}}},
+		Buttons: dlg.OKCancelButtons(),
 	}
 }
 
 // DrawPinDialog paints the Pin dialog: a fuzzy-filterable, most-recently-pinned-first list of
-// pinned files and directories. There are no buttons; Esc closes.
+// pinned files and directories.
 func DrawPinDialog(screen tcell.Screen, layout Layout, state PinDialogState, items []PinDialogItem, styles *theme.Theme, scrollbarStyle uiscrollbar.Style) {
-	dlg.Draw(screen, layout.Width, layout.Height, PinDialogView(state, items, layout, styles, scrollbarStyle), PinFilter, styles)
+	dlg.Draw(screen, layout.Width, layout.Height, PinDialogView(state, items, layout, styles, scrollbarStyle), state.Focus, styles)
 }

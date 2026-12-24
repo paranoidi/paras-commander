@@ -865,6 +865,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 		Host:            pinHost{appShellHost: appShellHost{app: app}},
 		Screen:          screen,
 		Model:           &app.model,
+		Keys:            keys.Global,
 		KeysPinDialog:   keys.PinDialog,
 		KeysDialogInput: keys.DialogInput,
 		Compare:         app.compareCtrl,

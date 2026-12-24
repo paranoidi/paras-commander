@@ -82,7 +82,7 @@ func TestEnsurePinListScroll(t *testing.T) {
 func TestPinDialogListRowsFitTheDialog(t *testing.T) {
 	// The list height PinDialogListRows reports is the one drawn, at least 4 rows, in a dialog
 	// that leaves a row free above and below it.
-	for layoutHeight := 11; layoutHeight <= 60; layoutHeight++ {
+	for layoutHeight := 12; layoutHeight <= 60; layoutHeight++ {
 		layout := Layout{Width: 80, Height: layoutHeight}
 		listH := PinDialogListRows(layout)
 		p, ok := dlg.Place(layout.Width, layout.Height, PinDialogView(PinDialogState{}, nil, layout, &theme.Theme{}, uiscrollbar.StyleNone))
@@ -96,8 +96,8 @@ func TestPinDialogListRowsFitTheDialog(t *testing.T) {
 			t.Fatalf("layoutHeight=%d: drawn list %d rows, PinDialogListRows %d, want equal and >= 4", layoutHeight, list.Rect.Height, listH)
 		}
 	}
-	if got := PinDialogListRows(Layout{Width: 80, Height: 10}); got != 0 {
-		t.Fatalf("layoutHeight=10: %d rows, want 0 (does not fit)", got)
+	if got := PinDialogListRows(Layout{Width: 80, Height: 11}); got != 0 {
+		t.Fatalf("layoutHeight=11: %d rows, want 0 (does not fit)", got)
 	}
 }
 

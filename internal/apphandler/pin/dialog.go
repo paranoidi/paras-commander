@@ -28,7 +28,7 @@ func (h *Handler) listRows() int {
 func (h *Handler) DialogView() dlg.Spec {
 	termW, termH := h.screen.Size()
 	layout := h.host.LayoutForTerminalSize(termW, termH)
-	return dialog.PinDialogView(h.model.PinDialog, ui.PinDialogItems(h.model.PinnedItems), layout, h.host.Styles(), h.model.PanelScrollbar)
+	return dialog.PinDialogView(h.model.PinDialog, h.model.PinDialogItems(), layout, h.host.Styles(), h.model.PanelScrollbar)
 }
 
 // OpenDialog opens the Pin dialog. Every item's PathMissing starts false; a background scan
@@ -47,7 +47,7 @@ func (h *Handler) OpenDialog() {
 	for i := range h.model.PinnedItems {
 		h.model.PinnedItems[i].PathMissing = false
 	}
-	h.model.PinDialog = dialog.PinDialogState{Open: true, Selected: 0, ListScroll: 0}
+	h.model.PinDialog = dialog.PinDialogState{Open: true, Focus: dialog.PinFilter}
 	h.SyncDialogRanks()
 	h.startMissingScan()
 }
@@ -144,6 +144,31 @@ func (h *Handler) OpenSelected(panelID int) bool {
 func (h *Handler) ActivateSelection() {
 	if h.OpenSelected(h.model.FocusedPanelID()) {
 		h.CloseDialog()
+	}
+}
+
+// ToggleSelectionAndAdvance adds the highlighted pin to the focused panel's selection, or takes it
+// out, and moves the cursor down. A missing pin can only be taken out.
+func (h *Handler) ToggleSelectionAndAdvance() {
+	_, item, ok := h.selectedItem()
+	if !ok {
+		return
+	}
+	p := h.host.FocusedPanel()
+	switch {
+	case p.IsSelectedPath(item.Path):
+		p.RemoveSelections([]string{item.Path})
+	case item.PathMissing:
+		h.host.SetTransientMessage("Selected path no longer exists", ui.MessageUrgencyWarn)
+		return
+	// The pin knows its type, so nothing is stat-ed here.
+	case p.BulkAddSelections([]string{item.Path}, func(string) bool { return item.IsDir }):
+		h.host.SetTransientMessage("Removed conflicting selections", ui.MessageUrgencyWarn)
+	}
+	st := &h.model.PinDialog
+	if st.Selected < len(st.Ranked)-1 {
+		st.Selected++
+		dialog.EnsurePinListScroll(st, h.listRows())
 	}
 }
 
@@ -247,9 +272,16 @@ func (h *Handler) HandleDialogKey(event *tcell.EventKey) {
 		}
 	}
 	st := &h.model.PinDialog
-	focus := dialog.PinFilter
-	if ev, ok := dlg.HandleKey(h.DialogView(), &focus, event); ok {
+	// Plain space is query text here, even though it is globally bound to select-toggle.
+	if id, ok := h.keys.Lookup(event); ok && id == keymap.ActionPanelSelectToggle && !keymap.IsPlainPrintableRune(event) {
+		h.ToggleSelectionAndAdvance()
+		return
+	}
+	if ev, ok := dlg.HandleKey(h.DialogView(), &st.Focus, event); ok {
 		h.ApplyDialogEvent(ev)
+		return
+	}
+	if st.Focus != dialog.PinFilter {
 		return
 	}
 	edit := scrollquery.NewEdit(&st.Query, &st.QueryCursor, &st.QueryScroll, h.queryWidth(), func() {
@@ -268,7 +300,9 @@ func (h *Handler) ApplyDialogEvent(ev dlg.Event) {
 		st.QueryCursor = ev.Index
 	case ev.Kind == dlg.EventListMove:
 		st.Selected, st.ListScroll = ev.Index, ev.Offset
-	case ev.ID == dialog.PinFilter:
-		h.ActivateSelection() // Enter in the filter opens the selected pin
+	case ev.ID == dlg.Cancel:
+		h.CloseDialog()
+	case ev.ID == dlg.OK || ev.ID == dialog.PinFilter: // Enter in the filter opens the selected pin
+		h.ActivateSelection()
 	}
 }

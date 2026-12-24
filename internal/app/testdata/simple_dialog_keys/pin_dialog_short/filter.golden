@@ -1,6 +1,6 @@
 == open ==
-selected=0 scroll=0 query="" qcursor=0 ranked=3 pins=3 message=""
+focus=pin-filter selected=0 scroll=0 query="" qcursor=0 ranked=3 pins=3 message=""
 == s ==
-selected=0 scroll=0 query="s" qcursor=1 ranked=2 pins=3 message=""
+focus=pin-filter selected=0 scroll=0 query="s" qcursor=1 ranked=2 pins=3 message=""
 == r ==
-selected=0 scroll=0 query="sr" qcursor=2 ranked=2 pins=3 message=""
+focus=pin-filter selected=0 scroll=0 query="sr" qcursor=2 ranked=2 pins=3 message=""

@@ -17,17 +17,33 @@ type PinnedItem struct {
 	PathMissing bool
 }
 
+// focusedPanelState is the panel.State of FocusedPanelID.
+func (m *Model) focusedPanelState() *panel.State {
+	switch id := m.FocusedPanelID(); {
+	case id == PrimaryPanel:
+		return &m.Primary
+	case id == SecondaryPanel:
+		return &m.Secondary
+	case m.ViewMode == ViewDedup:
+		return &m.DedupPanel
+	default:
+		return &m.CopiesPanel
+	}
+}
+
 // PinDialogItems projects Model.PinnedItems into the dialog package's own row type for
 // DrawPinDialog. internal/ui/dialog cannot import internal/ui (ui already imports dialog),
 // so this render-time conversion — not a duplicated copy of the pin list itself — is how the
 // dialog stays a thin view over Model.PinnedItems, the single source of truth.
-func PinDialogItems(items []PinnedItem) []dialog.PinDialogItem {
+// Marked rows are the ones selected in the focused panel.
+func (m *Model) PinDialogItems() []dialog.PinDialogItem {
+	items, focused := m.PinnedItems, m.focusedPanelState()
 	if len(items) == 0 {
 		return nil
 	}
 	out := make([]dialog.PinDialogItem, len(items))
 	for i, it := range items {
-		out[i] = dialog.PinDialogItem{Path: it.Path, IsDir: it.IsDir, PathMissing: it.PathMissing}
+		out[i] = dialog.PinDialogItem{Path: it.Path, IsDir: it.IsDir, PathMissing: it.PathMissing, Marked: focused.IsSelectedPath(it.Path)}
 	}
 	return out
 }

@@ -85,7 +85,7 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 		return found(fits(a.historyView), &m.HistoryDialog.Focus, noQuit(a.applyHistoryEvent),
 			dialogButtons{OK: a.activateHistorySelection, Cancel: a.closeHistoryDialog})
 	case InputModePinDialog:
-		return found(fits(a.pinCtrl.DialogView), scratch(dialog.PinFilter), noQuit(a.pinCtrl.ApplyDialogEvent),
+		return found(fits(a.pinCtrl.DialogView), &m.PinDialog.Focus, noQuit(a.pinCtrl.ApplyDialogEvent),
 			dialogButtons{OK: a.pinCtrl.ActivateSelection, Cancel: a.pinCtrl.CloseDialog})
 	case InputModeSFTPConnectDialog:
 		return found(fits(a.sftpConnectView), &m.SFTPConnectDialog.Focus, noQuit(a.applySFTPConnectEvent),
