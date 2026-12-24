@@ -47,9 +47,9 @@ func TestParseListing(t *testing.T) {
 		t.Fatalf("tar: got %v want %v", got, want)
 	}
 
-	seven := "Path = garden/tulip.txt\nSize = 12\n\nPath = garden/fern/\nFolder = +\n"
+	seven := "Path = garden/tulip.txt\nSize = 12\n\nPath = garden/fern\nAttributes = D drwxrwxr-x\n\nPath = garden/moss.txt\nAttributes = A -rw-rw-r--\n"
 	got = ParseListing(FormatSevenZ, []byte(seven))
-	want = []string{"garden/tulip.txt", "garden/fern/"}
+	want = []string{"garden/tulip.txt", "garden/fern/", "garden/moss.txt"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("7z: got %v want %v", got, want)
 	}

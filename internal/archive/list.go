@@ -39,7 +39,7 @@ func ListArgv(f Format, toolPath, archivePath string) []string {
 }
 
 // ParseListing extracts member paths from tool stdout for f.
-// Trailing "/" marks directories; other formats yield non-empty lines as paths.
+// Trailing "/" marks directories, except for rar, whose bare listing carries no member type.
 func ParseListing(f Format, stdout []byte) []string {
 	if f == FormatSevenZ {
 		return parseSevenZListing(stdout)
@@ -59,6 +59,11 @@ func parseSevenZListing(stdout []byte) []string {
 	var out []string
 	for _, line := range strings.Split(string(stdout), "\n") {
 		line = strings.TrimRight(line, "\r")
+		// Attributes follow their Path and start with D for a directory.
+		if n := len(out); n > 0 && strings.HasPrefix(line, "Attributes = D") && !strings.HasSuffix(out[n-1], "/") {
+			out[n-1] += "/"
+			continue
+		}
 		const prefix = "Path = "
 		if !strings.HasPrefix(line, prefix) {
 			continue
