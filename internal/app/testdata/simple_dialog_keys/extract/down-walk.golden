@@ -3,7 +3,7 @@ focus=f0 fields=["~/projects/meadow/"@18/0 pending=true dropdown=false/0] messag
 == Down ==
 focus=f0 fields=["~/projects/meadow/"@18/0 pending=true dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == Down ==
-focus=ok fields=["~/projects/meadow/"@18/0 pending=true dropdown=false/0] message="1 non-archive item(s) will be skipped."
+focus=f0 fields=["~/projects/meadow/"@18/0 pending=true dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == Down ==
 focus=ok fields=["~/projects/meadow/"@18/0 pending=true dropdown=false/0] message="1 non-archive item(s) will be skipped."
 == Down ==

@@ -583,3 +583,150 @@ func TestExecuteExtractOutputHeaderNeverShowsPassword(t *testing.T) {
 		}
 	}
 }
+
+// TestExecuteExtractDeleteArchives: an archive is deleted only when all of it was extracted.
+func TestExecuteExtractDeleteArchives(t *testing.T) {
+	for _, tool := range []string{"zip", "unzip"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skip(tool + " not in PATH")
+		}
+	}
+	tc := archive.ProbeToolchain()
+	write := func(t *testing.T, path, content string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tt := range []struct {
+		name     string
+		keep     bool   // option off
+		existing string // destination file present beforehand
+		corrupt  bool   // add a broken archive to the batch
+		wantKept bool
+		reason   string
+	}{
+		{name: "success"},
+		{name: "option off", keep: true, wantKept: true},
+		{name: "corrupt neighbour", corrupt: true},
+		{name: "differing member present", existing: "grove/lantern.txt", wantKept: true, reason: ReasonArchiveKept},
+		{name: "file member is a directory", existing: "grove/lantern.txt/pebble", wantKept: true, reason: ReasonArchiveKept},
+		{name: "unrelated content", existing: "grove/heron.txt"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			srcDir, destDir := t.TempDir(), t.TempDir()
+			write(t, filepath.Join(srcDir, "grove", "lantern.txt"), "incoming")
+			cmd := exec.Command("zip", "-qr", "orchard.zip", "grove")
+			cmd.Dir = srcDir
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("zip: %v: %s", err, out)
+			}
+			good, broken := filepath.Join(srcDir, "orchard.zip"), filepath.Join(srcDir, "willow.zip")
+			paths := []string{good}
+			if tt.corrupt {
+				write(t, broken, "not an archive")
+				paths = []string{broken, good}
+			}
+			if tt.existing != "" {
+				write(t, filepath.Join(destDir, tt.existing), "harbor")
+			}
+			plan, _, err := PlanExtract(paths, destDir, tc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plan.DeleteArchives = !tt.keep
+			var reason string
+			plan.OnItem = func(_ PlanItem, res ItemResult, r string) {
+				if res == ItemDone {
+					reason = r
+				}
+			}
+			done, err := ExecuteExtract(context.Background(), plan, nil)
+			if done != 1 || (err != nil) != tt.corrupt || reason != tt.reason {
+				t.Fatalf("done=%d err=%v reason=%q", done, err, reason)
+			}
+			if _, err := os.Stat(good); (err == nil) != tt.wantKept {
+				t.Fatalf("archive kept = %v, want %v", err == nil, tt.wantKept)
+			}
+			if tt.corrupt {
+				if _, err := os.Stat(broken); err != nil {
+					t.Fatalf("failed archive deleted: %v", err)
+				}
+			}
+			if tt.existing != "" {
+				if got, err := os.ReadFile(filepath.Join(destDir, tt.existing)); err != nil || string(got) != "harbor" {
+					t.Fatalf("existing file = %q, %v", got, err)
+				}
+			}
+		})
+	}
+	t.Run("skipped stream output", func(t *testing.T) {
+		tc := requireGzipToolchain(t)
+		srcDir, destDir := t.TempDir(), t.TempDir()
+		src := filepath.Join(srcDir, "meadow.gz")
+		writeGzipFile(t, src, "incoming")
+		write(t, filepath.Join(destDir, "meadow"), "harbor")
+		plan := ExtractPlan{
+			Items:       []ExtractItem{{Path: src, Format: archive.FormatGz}},
+			Destination: destDir, Toolchain: tc, DeleteArchives: true,
+			Conflict: func(context.Context, string, string, FileConflictFacts) (ConflictResolution, error) {
+				return ow(false), nil
+			},
+		}
+		if done, err := ExecuteExtract(context.Background(), plan, nil); err != nil || done != 0 {
+			t.Fatalf("done=%d err=%v", done, err)
+		}
+		if _, err := os.Stat(src); err != nil {
+			t.Fatalf("skipped archive deleted: %v", err)
+		}
+	})
+}
+
+// TestExecuteExtractDeleteAfterWrongPassword: zip's password check passes a wrong password for
+// about 1 in 256 members, so a rejected attempt leaves garbage files that the retry keeps. The
+// archive is then the only good copy and must stay.
+func TestExecuteExtractDeleteAfterWrongPassword(t *testing.T) {
+	tc := archive.ProbeToolchain()
+	if _, err := exec.LookPath("zip"); err != nil || !archive.FormatZip.Available(tc) {
+		t.Skip("zip or unzip not in PATH")
+	}
+	srcDir, destDir := t.TempDir(), t.TempDir()
+	const count = 3000
+	for i := range count {
+		if err := os.WriteFile(filepath.Join(srcDir, fmt.Sprintf("lantern%d.txt", i)), []byte("meadow"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	archivePath := filepath.Join(srcDir, "orchard.zip")
+	cmd := exec.Command("zip", "-q", "-r", "-P", "willow", archivePath, ".")
+	cmd.Dir = srcDir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("zip: %v: %s", err, out)
+	}
+	plan, _, err := PlanExtract([]string{archivePath}, destDir, tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan.DeleteArchives = true
+	leftovers := 0
+	plan.Password = func(_ context.Context, _ string, retry bool) (string, bool) {
+		if !retry {
+			return "harbor", true
+		}
+		entries, _ := os.ReadDir(destDir)
+		leftovers = len(entries)
+		return "willow", true
+	}
+	if _, err := ExecuteExtract(context.Background(), plan, nil); err != nil {
+		t.Fatalf("ExecuteExtract: %v", err)
+	}
+	if leftovers == 0 {
+		t.Skip("the rejected password left no files")
+	}
+	if _, err := os.Stat(archivePath); err != nil {
+		t.Fatalf("archive deleted although %d garbage files were kept: %v", leftovers, err)
+	}
+}

@@ -1583,6 +1583,14 @@ func TestRetryJobRequeuesCanceledJob(t *testing.T) {
 	}
 }
 
+func TestExtractRetryCloneKeepsDeleteArchive(t *testing.T) {
+	t.Parallel()
+	j := &Job{ID: "thicket", Type: TypeExtract, ExtractDeleteArchive: true}
+	if !j.RetryClone().ExtractDeleteArchive {
+		t.Fatal("RetryClone dropped ExtractDeleteArchive")
+	}
+}
+
 func TestExtractJobGetsOutputBufferKeptByRetryClone(t *testing.T) {
 	s := NewState()
 	extract := &Job{ID: "unpack", Type: TypeExtract, Status: StatusQueued, Sources: pathloc.PathsForTest("/x.tar"), TotalFiles: 1}

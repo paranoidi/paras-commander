@@ -53,7 +53,7 @@ func (h *Handler) ExecuteExtract() {
 		return
 	}
 	dest := strings.TrimSpace(fd.Fields[0].Value)
-	asDir := fd.ExtractAsDirectory
+	asDir, del := fd.ExtractAsDirectory, fd.ExtractDeleteArchive
 	sources := append([]string(nil), fd.ExtractSources...)
 	if len(sources) == 0 {
 		h.CloseFileDialog()
@@ -81,7 +81,7 @@ func (h *Handler) ExecuteExtract() {
 	dest = destLoc.String()
 	// An indexed archive is read from the disk: the planner and the job work on disk paths.
 	sources = pathloc.Strings(pathloc.Locals(srcLocs))
-	h.startExtractProbe(sources, dest, asDir)
+	h.startExtractProbe(sources, dest, asDir, del)
 }
 
 // enqueueExtractFromPlan queues the dialog's archives after PlanExtract, including stream
@@ -100,7 +100,7 @@ func (h *Handler) enqueueExtractFromPlan(sources []string, dest string, plan ops
 		h.host.SetTransientMessage("No archives to extract", ui.MessageUrgencyWarn)
 		return
 	}
-	h.finishExtractEnqueueSources(sources, dest, plan.AsDirectory, skipped)
+	h.finishExtractEnqueueSources(sources, dest, plan.AsDirectory, plan.DeleteArchives, skipped)
 }
 
 func extractPlanDestFailed(err error) bool {
@@ -145,10 +145,10 @@ func extractQueuedMessage(n int, skipped []string) string {
 	return msg
 }
 
-func (h *Handler) finishExtractEnqueueSources(sources []string, dest string, asDir bool, skipped []string) {
+func (h *Handler) finishExtractEnqueueSources(sources []string, dest string, asDir, del bool, skipped []string) {
 	p := h.host.FocusedPanel()
 	p.ClearSelection()
-	h.jobs.EnqueueExtractJob(sources, dest, asDir)
+	h.jobs.EnqueueExtractJob(sources, dest, asDir, del)
 	h.host.SetTransientMessage(extractQueuedMessage(len(sources), skipped), ui.MessageUrgencyInfo)
 }
 

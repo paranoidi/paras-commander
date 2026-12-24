@@ -165,6 +165,9 @@ const (
 	ReasonPermission    = "permission denied"
 	ReasonNotEmpty      = "not empty"
 	ReasonNoPassword    = "no password"
+	// ReasonArchiveKept is the reason of an extract's done row when the archive was to be deleted
+	// but some of it may not have been written (files already there, or an unreadable member list).
+	ReasonArchiveKept = "archive kept: could not confirm every file was extracted"
 )
 
 // ReasonKeptExisting is the reason of a staged extract's done row when the upload left n existing

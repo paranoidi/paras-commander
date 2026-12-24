@@ -63,7 +63,7 @@ const (
 
 // MassRenameSource is one selected file (absolute path resolved when the dialog opens).
 type MassRenameSource struct {
-	Path  string
+	Path string
 	Name string // basename
 	Type localfs.EntryType
 }
@@ -176,6 +176,8 @@ type FileDialogState struct {
 	// ExtractAsDirectory extracts each container archive into its own subdirectory of the
 	// destination (the "Extract as directory" checkbox).
 	ExtractAsDirectory bool
+	// ExtractDeleteArchive deletes each archive that was extracted completely.
+	ExtractDeleteArchive bool
 	// RsyncSources are the local paths rsync sends (resolved at dialog open) and RsyncAllDirs is
 	// true when every one is a directory, which enables the Copy dir contents checkbox.
 	RsyncSources []pathloc.Path

@@ -5,7 +5,6 @@
                                     
                                     
                                     
-                                    
   ┌────────── Extract ───────────┐  
   │ Destination:                 │  
   │ /srv/harbor/orchard          │  
@@ -13,6 +12,7 @@
   │                              │  
   ├──────────────────────────────┤  
   │ [x] Extract as directory     │  
+  │ [ ] Delete archive afterwards│  
   ├──────────────────────────────┤  
   │      [ OK ]  [ Cancel ]      │  
   └──────────────────────────────┘  
@@ -41,7 +41,6 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbcccccccccbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbddddddddddddddddddddddddddddbbaa
@@ -49,6 +48,7 @@ aabbeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabfffffcbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbgghgggbbiijiiiiiiibbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

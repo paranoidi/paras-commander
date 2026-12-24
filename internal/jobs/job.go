@@ -248,6 +248,8 @@ type Job struct {
 	// ExtractAsDirectory extracts each container archive into Destination/<archive name minus
 	// suffix> (TypeExtract only); stream formats ignore it.
 	ExtractAsDirectory bool
+	// ExtractDeleteArchive deletes each completely extracted archive (TypeExtract only).
+	ExtractDeleteArchive bool
 
 	// DeleteRemoveEmptyDirs enables post-delete removal of directories left empty
 	// under the parent directories of Sources (TypeDelete only).
@@ -467,6 +469,7 @@ func (j *Job) RetryClone() *Job {
 		DeleteEmptyDirsOnly:   j.DeleteEmptyDirsOnly,
 		DeleteOnDisk:          j.DeleteOnDisk,
 		ExtractAsDirectory:    j.ExtractAsDirectory,
+		ExtractDeleteArchive:  j.ExtractDeleteArchive,
 		PromptDanglingDirs:    j.PromptDanglingDirs,
 		RemoveDanglingDirs:    j.RemoveDanglingDirs,
 		DanglingDirStop:       j.DanglingDirStop,

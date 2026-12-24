@@ -24,6 +24,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	uidialog "github.com/paranoidi/paras-commander/internal/ui/dialog"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 	"github.com/paranoidi/paras-commander/internal/uitest"
 )
 
@@ -247,6 +248,29 @@ func TestApplyRemoteExtractProbeQueuesKeepExistingWithoutErrorDialog(t *testing.
 	})
 
 	assertExtractQueuedWithoutErrorDialog(t, host, jobState, archivePath)
+}
+
+// "Delete archive afterwards" is off at every open and its value reaches the queued job.
+func TestExtractDeleteArchiveReachesJob(t *testing.T) {
+	if archive.ProbeToolchain().Gzip == "" {
+		t.Skip("gzip not in PATH")
+	}
+	srcDir, destDir := t.TempDir(), t.TempDir()
+	writeGzipFile(t, filepath.Join(srcDir, "meadow.gz"), "incoming-thicket")
+	h, _, jobState, screen := newExtractProbeHarness(t, srcDir, destDir)
+
+	h.model.FileDialog.ExtractDeleteArchive = true // left over from an earlier dialog
+	h.OpenExtractDialog(&h.model.Primary)
+	if !h.model.FileDialog.Open || h.model.FileDialog.ExtractDeleteArchive {
+		t.Fatalf("dialog = %+v, want open with the checkbox off", h.model.FileDialog)
+	}
+	h.model.FileDialog.Apply(dlg.Event{ID: uidialog.FileExtractDeleteArchive})
+	h.ExecuteExtract()
+	h.ApplyRemoteFileOp(waitRemoteFileOpPayload(t, screen))
+
+	if snap := jobState.Snapshot(); len(snap) != 1 || !snap[0].ExtractDeleteArchive {
+		t.Fatalf("jobs = %+v, want one with ExtractDeleteArchive", snap)
+	}
 }
 
 type extractMessageHost struct {

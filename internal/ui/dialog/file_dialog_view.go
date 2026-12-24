@@ -13,17 +13,18 @@ import (
 // Widget IDs of the spec-driven file dialogs. The buttons are dlg.OK and dlg.Cancel (Yes / No on
 // the delete confirmation).
 const (
-	FileRenameFocusAfter    = dlg.ID("focus-after")
-	FileRenameOpenOther     = dlg.ID("open-in-other")
-	FileExtractAsDir        = dlg.ID("extract-as-dir")
-	FileSanitizeDots        = dlg.ID("sanitize-dots")
-	FileSanitizeUnderscores = dlg.ID("sanitize-underscores")
-	FileSlugifyDot          = dlg.ID("slugify-dot")
-	FileSlugifyUnderscore   = dlg.ID("slugify-underscore")
-	fileDeleteList          = dlg.ID("delete-list")
-	fileFieldPrefix         = "field-"
-	fileEncodingPrefix      = "encoding-"
-	fileMkdirPrefix         = "mkdir-"
+	FileRenameFocusAfter     = dlg.ID("focus-after")
+	FileRenameOpenOther      = dlg.ID("open-in-other")
+	FileExtractAsDir         = dlg.ID("extract-as-dir")
+	FileExtractDeleteArchive = dlg.ID("extract-delete-archive")
+	FileSanitizeDots         = dlg.ID("sanitize-dots")
+	FileSanitizeUnderscores  = dlg.ID("sanitize-underscores")
+	FileSlugifyDot           = dlg.ID("slugify-dot")
+	FileSlugifyUnderscore    = dlg.ID("slugify-underscore")
+	fileDeleteList           = dlg.ID("delete-list")
+	fileFieldPrefix          = "field-"
+	fileEncodingPrefix       = "encoding-"
+	fileMkdirPrefix          = "mkdir-"
 )
 
 // FileFieldID is the widget ID of text input i of a file dialog (index into Fields).
@@ -205,7 +206,8 @@ func fieldViewGroups(st FileDialogState) []dlg.Group {
 			options = append(options, dlg.Item{ID: FileRenameOpenOther, Kind: dlg.KindCheckbox, Label: renameOpenOtherLabel, Mnemonic: 'p', On: st.RenameOpenInOther})
 		}
 	case st.DialogType == FileDialogExtract:
-		options = append(options, dlg.Item{ID: FileExtractAsDir, Kind: dlg.KindCheckbox, Label: "Extract as directory", Mnemonic: 'E', On: st.ExtractAsDirectory})
+		options = append(options, dlg.Item{ID: FileExtractAsDir, Kind: dlg.KindCheckbox, Label: "Extract as directory", Mnemonic: 'E', On: st.ExtractAsDirectory},
+			dlg.Item{ID: FileExtractDeleteArchive, Kind: dlg.KindCheckbox, Label: "Delete archive afterwards", Mnemonic: 'D', On: st.ExtractDeleteArchive})
 	case mkdirHasActions(st):
 		for _, r := range MkdirActionRadioSpecs() {
 			options = append(options, dlg.Item{ID: MkdirActionID(r.Action), Kind: dlg.KindRadio, Label: r.Label, Mnemonic: r.Shortcut, On: st.MkdirAction == r.Action})
@@ -326,6 +328,8 @@ func (st *FileDialogState) Apply(ev dlg.Event) {
 		st.RenameOpenInOther = !st.RenameOpenInOther
 	case FileExtractAsDir:
 		st.ExtractAsDirectory = !st.ExtractAsDirectory
+	case FileExtractDeleteArchive:
+		st.ExtractDeleteArchive = !st.ExtractDeleteArchive
 	case FileSanitizeDots:
 		st.RenameSanitizeDots = !st.RenameSanitizeDots
 	case FileSanitizeUnderscores:

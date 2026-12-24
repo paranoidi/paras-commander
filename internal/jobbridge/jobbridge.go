@@ -770,6 +770,7 @@ func executeJobByType(tc transferExecCtx) (doneFiles int, doneBytes int64, err e
 		plan, _, extractPlanErr := ops.PlanExtractForJob(tc.ctx, pathloc.Strings(job.Sources), dest, toolchain)
 		plan.Throttle = tc.throttle
 		plan.AsDirectory = job.ExtractAsDirectory
+		plan.DeleteArchives = job.ExtractDeleteArchive
 		plan.Password = tc.archivePassword
 		plan.Conflict = tc.resolver
 		plan.OnItem = job.RecordOperation

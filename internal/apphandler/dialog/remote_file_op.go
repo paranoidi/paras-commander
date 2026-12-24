@@ -341,7 +341,7 @@ func (h *Handler) applyDuplicateProbe(p RemoteFileOpPayload) {
 
 // startExtractProbe plans the extract off the UI goroutine (it stats the destination and reads
 // the archives), then queues it in applyRemoteExtractProbe.
-func (h *Handler) startExtractProbe(sources []string, dest string, asDir bool) {
+func (h *Handler) startExtractProbe(sources []string, dest string, asDir, del bool) {
 	gen := h.nextProbeGen()
 	h.CloseFileDialog()
 	screen := h.screen
@@ -354,7 +354,7 @@ func (h *Handler) startExtractProbe(sources []string, dest string, asDir bool) {
 		}
 		tc := archive.ProbeToolchain()
 		plan, skipped, err := ops.PlanExtract(sources, dest, tc)
-		plan.AsDirectory = asDir
+		plan.AsDirectory, plan.DeleteArchives = asDir, del
 		if screen == nil {
 			return
 		}

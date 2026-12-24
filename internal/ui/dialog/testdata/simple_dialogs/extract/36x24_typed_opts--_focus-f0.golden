@@ -12,10 +12,10 @@
   │                              │  
   ├──────────────────────────────┤  
   │ [x] Extract as directory     │  
+  │ [ ] Delete archive afterwards│  
   ├──────────────────────────────┤  
   │      [ OK ]  [ Cancel ]      │  
   └──────────────────────────────┘  
-                                    
                                     
                                     
                                     
@@ -47,10 +47,10 @@ aabbdddddddddddddddddddeddddddddbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabfffffgbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbgbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbhhihhhbbhhihhhhhhhbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

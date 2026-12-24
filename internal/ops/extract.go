@@ -49,6 +49,8 @@ type ExtractPlan struct {
 	// AsDirectory extracts each container archive into Destination/<archive name minus suffix>,
 	// created by the worker; stream formats ignore it.
 	AsDirectory bool
+	// DeleteArchives removes each archive that was extracted completely, after all of them ran.
+	DeleteArchives bool
 	// Conflict is consulted when a stream extract would replace an existing file.
 	// A nil resolver fails that item without replacing the file. Returning false
 	// skips the item. Returning an error cancels remaining archives.
@@ -184,10 +186,13 @@ type ExtractProgress func(archivePath string, doneFiles int)
 // progress is called after each archive attempt. Returns cumulative done count and
 // an error if any archive failed (remaining archives still run unless Conflict
 // cancels). Existing stream outputs are not replaced unless Conflict returns true.
+// With plan.DeleteArchives the completely extracted archives are deleted after the last one; an
+// early return deletes nothing.
 func ExecuteExtract(ctx context.Context, plan ExtractPlan, progress ExtractProgress) (int, error) {
 	var done int
 	var firstErr error
 	var failCount int
+	var deletable []string
 	claimedStream := make(map[string]string)
 	run := &extractRun{meter: transferMeter{th: effectiveProgressThrottle(plan.Throttle), fn: plan.OnTransfer}}
 
@@ -213,7 +218,7 @@ func ExecuteExtract(ctx context.Context, plan ExtractPlan, progress ExtractProgr
 			}
 			claimedStream[name] = item.Path
 		}
-		kept, err := extractStaged(ctx, item, plan, run)
+		kept, complete, err := extractStaged(ctx, item, plan, run)
 		var skipReason string
 		switch {
 		case errors.Is(err, errExtractNoPassword):
@@ -242,20 +247,38 @@ func ExecuteExtract(ctx context.Context, plan ExtractPlan, progress ExtractProgr
 				firstErr = fmt.Errorf("%s: %w", filepath.Base(item.Path), err)
 			}
 		} else {
-			plan.report(item, ItemDone, ReasonKeptExisting(kept))
+			reason := ReasonKeptExisting(kept)
+			if plan.DeleteArchives {
+				if complete {
+					deletable = append(deletable, item.Path)
+				} else if reason == "" {
+					reason = ReasonArchiveKept
+				}
+			}
+			plan.report(item, ItemDone, reason)
 			done++
 		}
 		if progress != nil {
 			progress(item.Path, done)
 		}
 	}
-	if failCount > 0 {
-		if failCount > 1 && firstErr != nil {
-			return done, fmt.Errorf("%w (%d archives failed)", firstErr, failCount)
-		}
-		return done, firstErr
+	if failCount > 1 {
+		firstErr = fmt.Errorf("%w (%d archives failed)", firstErr, failCount)
 	}
-	return done, nil
+	if len(deletable) > 0 {
+		// Only now: a later volume of a multi-part archive reads the earlier ones.
+		if err := itemBoundaryErr(ctx); err != nil {
+			return done, err
+		}
+		if _, _, err := ExecuteDeletePaths(ctx, deletable, nil, nil, nil); err != nil {
+			err = fmt.Errorf("extracted, but deleting the archive failed: %w", err)
+			if firstErr != nil {
+				return done, fmt.Errorf("%w; %w", firstErr, err)
+			}
+			return done, err
+		}
+	}
+	return done, firstErr
 }
 
 // extractRun is the state ExecuteExtract keeps across its archives.
@@ -299,15 +322,16 @@ func (m *transferMeter) flush(path string) {
 // through local temporary directories that are removed again whatever the outcome: a remote
 // archive is downloaded first, a remote destination receives the extracted top-level entries
 // afterwards through the copy executor (so ExtractPlan.Conflict decides about existing files). The
-// scratch work is not reported to ctx's fschange sink.
-func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run *extractRun) (kept int, err error) {
+// scratch work is not reported to ctx's fschange sink. complete reports, when plan.DeleteArchives
+// is set, that everything in the archive reached the destination.
+func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run *extractRun) (kept int, complete bool, err error) {
 	srcLoc, err := pathloc.Parse(item.Path)
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	destLoc, err := pathloc.Parse(plan.Destination)
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	var ask func(ctx context.Context, retry bool) (string, bool)
 	if plan.Password != nil { // the prompt names the archive as the user knows it, not its temporary copy
@@ -319,13 +343,13 @@ func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run 
 	if !srcLoc.IsLocal() {
 		dir, err := os.MkdirTemp("", "pc-extract-src-")
 		if err != nil {
-			return 0, err
+			return 0, false, err
 		}
 		defer func() { _ = os.RemoveAll(dir) }()
 		local.Path = filepath.Join(dir, srcLoc.Base())
 		dstLoc, err := pathloc.File(local.Path)
 		if err != nil {
-			return 0, err
+			return 0, false, err
 		}
 		onWritten := func(n int64) { run.meter.add(item.Path, n) }
 		res, err := copyFileTransfer(fschange.WithoutSink(ctx), srcLoc, dstLoc, DefaultOptions(), nil, nil, onWritten)
@@ -333,38 +357,39 @@ func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run 
 			if err == nil {
 				err = errExtractSkipped
 			}
-			return 0, fmt.Errorf("download: %w", err)
+			return 0, false, fmt.Errorf("download: %w", err)
 		}
 		run.meter.flush(item.Path)
 	}
 	if !destLoc.IsLocal() {
 		stage, err := os.MkdirTemp("", "pc-extract-dst-")
 		if err != nil {
-			return 0, err
+			return 0, false, err
 		}
 		defer func() { _ = os.RemoveAll(stage) }()
 		destDir, extractCtx = stage, fschange.WithoutSink(ctx)
 	}
-	if err := extractOne(extractCtx, local, destDir, plan.AsDirectory, plan.Toolchain, plan.Conflict, ask, plan.Output, run); err != nil {
-		return 0, err
+	complete, err = extractOne(extractCtx, local, destDir, plan, ask, run)
+	if err != nil {
+		return 0, false, err
 	}
 	if destLoc.IsLocal() {
-		return 0, nil
+		return 0, complete, nil
 	}
 	entries, err := os.ReadDir(destDir)
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	staged := make([]pathloc.Path, 0, len(entries))
 	for _, e := range entries {
 		p, err := pathloc.File(filepath.Join(destDir, e.Name()))
 		if err != nil {
-			return 0, err
+			return 0, false, err
 		}
 		staged = append(staged, p)
 	}
 	if len(staged) == 0 {
-		return 0, nil
+		return 0, complete, nil
 	}
 	resolver := plan.Conflict
 	if resolver != nil { // count what the user's answers kept in place
@@ -381,34 +406,49 @@ func extractStaged(ctx context.Context, item ExtractItem, plan ExtractPlan, run 
 		run.meter.total = base + doneBytes
 		run.meter.flush(dst)
 	}
-	_, doneBytes, err := ExecuteCopy(ctx, staged, destLoc, DefaultOptions(), plan.Throttle, progress, resolver, nil)
+	opts := DefaultOptions()
+	opts.OnItemDone = func(_ PlanItem, res ItemResult, _ string) {
+		if res != ItemDone { // not uploaded: keep the archive
+			complete = false
+		}
+	}
+	_, doneBytes, err := ExecuteCopy(ctx, staged, destLoc, opts, plan.Throttle, progress, resolver, nil)
 	run.meter.total = base + doneBytes
 	if err != nil {
-		return kept, fmt.Errorf("upload: %w", err)
+		return kept, false, fmt.Errorf("upload: %w", err)
 	}
-	return kept, nil
+	return kept, complete && kept == 0, nil
 }
 
-func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir bool, tc archive.Toolchain, resolver ConflictResolver, askPassword func(ctx context.Context, retry bool) (string, bool), output io.Writer, run *extractRun) error {
+// extractOne extracts one local archive into destDir. complete reports, when plan.DeleteArchives
+// is set, that no member was left out.
+func extractOne(ctx context.Context, item ExtractItem, destDir string, plan ExtractPlan, askPassword func(ctx context.Context, retry bool) (string, bool), run *extractRun) (complete bool, err error) {
+	tc, output := plan.Toolchain, plan.Output
 	target := destDir
-	if asDir && !item.Format.NeedsStdoutSink() {
+	if plan.AsDirectory && !item.Format.NeedsStdoutSink() {
 		target = filepath.Join(destDir, archive.OutputBasename(item.Path, item.Format))
 	}
 	if item.Format.NeedsStdoutSink() {
 		argv, err := archive.BuildArgv(item.Format, item.Path, target, tc)
 		if err != nil {
-			return err
+			return false, err
 		}
-		return extractViaStdout(ctx, argv, item, destDir, resolver, output)
+		err = extractViaStdout(ctx, argv, item, destDir, plan.Conflict, output)
+		return err == nil, err
 	}
+	complete = true
+	var members []archiveMember
 	// The archive tool picks the names it writes: report what changed at destDir's top level
 	// (snapshotted before target is created, so a new subdirectory counts).
 	before := snapshotTopLevel(ctx, destDir)
 	defer reportTopLevelChanges(ctx, destDir, before)
 	if err := os.MkdirAll(target, 0o755); err != nil {
-		return err
+		return false, err
 	}
 	runTool := func(pw string) cmdrun.RunResult {
+		if plan.DeleteArchives { // each run: a rejected password can leave garbage files behind
+			members, complete = targetClear(ctx, item, target, tc)
+		}
 		argv, stdin, err := archive.PasswordArgv(item.Format, item.Path, target, tc, pw)
 		if err != nil {
 			return cmdrun.RunResult{LaunchErr: err, ExitCode: -1}
@@ -424,14 +464,14 @@ func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir boo
 	for retry := false; askPassword != nil && res.LaunchErr == nil && passwordFailed(item.Format, res); retry = true {
 		typed, ok := askPassword(ctx, retry)
 		if !ok {
-			return errExtractNoPassword
+			return false, errExtractNoPassword
 		}
 		if res = runTool(typed); !passwordFailed(item.Format, res) {
 			run.pw = typed
 		}
 	}
 	if res.LaunchErr != nil {
-		return res.LaunchErr
+		return false, res.LaunchErr
 	}
 	if res.ExitCode != 0 {
 		msg := strings.TrimSpace(string(res.Stderr))
@@ -441,9 +481,68 @@ func extractOne(ctx context.Context, item ExtractItem, destDir string, asDir boo
 		if msg == "" {
 			msg = fmt.Sprintf("exit code %d", res.ExitCode)
 		}
-		return fmt.Errorf("%s", msg)
+		return false, fmt.Errorf("%s", msg)
 	}
-	return nil
+	for _, m := range members { // catches names the lister does not print as written
+		if !complete {
+			break
+		}
+		fi, err := os.Lstat(filepath.Join(target, m.name))
+		complete = err == nil && (m.dir || !fi.IsDir())
+	}
+	return complete, nil
+}
+
+// targetClear reports whether extracting item into target meets no existing file. The tools keep
+// existing files and still exit 0, so their success alone does not mean that every member was
+// written. members is the list it compared, nil when target is empty or missing.
+func targetClear(ctx context.Context, item ExtractItem, target string, tc archive.Toolchain) (members []archiveMember, clear bool) {
+	entries, err := os.ReadDir(target)
+	if len(entries) == 0 && (err == nil || os.IsNotExist(err)) {
+		return nil, true
+	}
+	members = listMembers(ctx, item, tc)
+	for _, m := range members {
+		fi, err := os.Lstat(filepath.Join(target, m.name))
+		if err != nil && os.IsNotExist(err) {
+			continue
+		}
+		if err != nil || !m.dir || !fi.IsDir() {
+			return members, false
+		}
+	}
+	return members, len(members) > 0
+}
+
+// archiveMember is one listed path of a container archive.
+type archiveMember struct {
+	name string
+	dir  bool
+}
+
+// listMembers lists item's members; nil when the list cannot be trusted (the tool failed or its
+// output was cut, or a path leads outside the target).
+func listMembers(ctx context.Context, item ExtractItem, tc archive.Toolchain) []archiveMember {
+	argv := archive.ListArgv(item.Format, item.Format.ToolPath(tc), item.Path)
+	res := cmdrun.Run(ctx, argv, filepath.Dir(item.Path), cmdrun.MaxStreamBytes)
+	if res.LaunchErr != nil || res.ExitCode != 0 || res.StdoutTrim {
+		return nil
+	}
+	names := archive.ParseListing(item.Format, res.Stdout)
+	parents := make(map[string]bool, len(names))
+	for _, n := range names {
+		parents[filepath.Dir(filepath.Clean(n))] = true
+	}
+	out := make([]archiveMember, 0, len(names))
+	for _, n := range names {
+		clean := filepath.Clean(n)
+		if !filepath.IsLocal(clean) {
+			return nil
+		}
+		// 7z and rar list directories without the slash: one with listed children is one too.
+		out = append(out, archiveMember{name: clean, dir: strings.HasSuffix(n, "/") || parents[clean]})
+	}
+	return out
 }
 
 // passwordFailed reports whether a failed run shows a missing or rejected archive password.
@@ -549,7 +648,6 @@ func extractViaStdout(ctx context.Context, argv []string, item ExtractItem, dest
 	if err != nil {
 		return err
 	}
-	defer func() { _ = f.Close() }()
 
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = filepath.Dir(item.Path)
@@ -561,9 +659,15 @@ func extractViaStdout(ctx context.Context, argv []string, item ExtractItem, dest
 		cmd.Stderr = io.MultiWriter(&stderrBuf, output) // stdout is the decompressed data
 	}
 
-	if err := cmd.Run(); err != nil {
+	err = cmd.Run()
+	// A failed close can lose output, and the archive may be deleted on success.
+	closeErr := f.Close()
+	if err != nil || closeErr != nil {
 		if os.Remove(outPath) == nil {
 			reportRemovedHost(ctx, outPath, false) // an overwrite already truncated the old file
+		}
+		if err == nil {
+			return closeErr
 		}
 		if msg := strings.TrimSpace(stderrBuf.String()); msg != "" {
 			return fmt.Errorf("%s", msg)

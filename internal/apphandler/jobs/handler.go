@@ -1649,7 +1649,7 @@ func (h *Handler) enqueueDeleteJob(sources []string, removeEmptyDirs, promptDang
 	h.commitJob(job)
 }
 
-func (h *Handler) EnqueueExtractJob(sources []string, dest string, asDirectory bool) {
+func (h *Handler) EnqueueExtractJob(sources []string, dest string, asDirectory, deleteArchives bool) {
 	srcLocs, err := pathloc.ParseAll(sources)
 	if err != nil {
 		h.host.SetTransientMessage(fmt.Sprintf("Queue extract: %v", err), ui.MessageUrgencyError)
@@ -1670,7 +1670,8 @@ func (h *Handler) EnqueueExtractJob(sources []string, dest string, asDirectory b
 		DestIsDir:  true,
 		TotalFiles: len(sources),
 
-		ExtractAsDirectory: asDirectory,
+		ExtractAsDirectory:   asDirectory,
+		ExtractDeleteArchive: deleteArchives,
 	}
 	h.commitJob(job)
 }
