@@ -113,6 +113,26 @@ func TestDeleteWaitsForPausedJob(t *testing.T) {
 	r.wantStart(t, "delete")
 }
 
+func TestCopyingMoveWaitsForPausedCopyOfSamePath(t *testing.T) {
+	t.Parallel()
+	r := newOrderRig(t)
+	paused := orderJob("paused", TypeCopy, "/meadow", "/harbor")
+	paused.Status = StatusPaused
+	r.s.AddJob(paused)
+	move := orderJob("move", TypeMove, "/meadow", "/absent-orchard/deep")
+	r.s.AddJob(move)
+	if move.RenameExpected {
+		t.Fatal("the move must be one that copies")
+	}
+	waitBlocked(t, r.s, "move")
+	r.s.AddJob(orderJob("other", TypeCopy, "/meadow", "/willow")) // only reads what the paused copy reads
+	r.wantNoStart(t)                                              // but the move would remove it, so it waits for the move
+	r.s.ResumeJob("paused")
+	r.wantStart(t, "paused")
+	r.wantStart(t, "move")
+	r.wantStart(t, "other")
+}
+
 func TestTransferWaitsForEarlierHeldDelete(t *testing.T) {
 	t.Parallel()
 	// copy /meadow away (paused), delete /meadow, put a new /meadow there: the delete must not
@@ -215,24 +235,32 @@ func TestMoveThatMustCopyTakesTheLease(t *testing.T) {
 }
 
 func jobsConflict(a, b *Job) bool {
-	return newPathTrees(a.touchedPaths()).overlap(b.touchedPaths())
+	return newJobTrees(a).conflictsWith(b)
 }
 
 func TestJobsConflictTargets(t *testing.T) {
 	t.Parallel()
 	copyJob := orderJob("copy", TypeCopy, "/lantern", "/harbor")
+	renames := func(j *Job) *Job { j.RenameExpected = true; return j }
 	for _, tc := range []struct {
 		name string
 		job  *Job
 		want bool
 	}{
-		{"shared destination directory", orderJob("a", TypeMove, "/clover", "/harbor"), false},
-		{"same target", orderJob("a", TypeMove, "/other/lantern", "/harbor"), true},
+		{"shared destination directory", renames(orderJob("a", TypeMove, "/clover", "/harbor")), false},
+		{"rename to the same target", renames(orderJob("a", TypeMove, "/other/lantern", "/harbor")), true},
 		{"moves the destination directory", orderJob("a", TypeMove, "/harbor", "/orchard"), true},
 		{"writes into the source", orderJob("a", TypeMove, "/clover", "/lantern"), true},
 		{"beside the target", orderJob("a", TypeDelete, "/harbor/ember", ""), false},
 		{"similar name", orderJob("a", TypeDelete, "/lantern2", ""), false},
 		{"index path of the source", orderJob("a", TypeDelete, "fileindex:///lantern", ""), true},
+		{"copy of the same source", orderJob("a", TypeCopy, "/lantern", "/orchard"), false},
+		{"copying move of the source", orderJob("a", TypeMove, "/lantern/ember", "/absent"), true},
+		{"copy of what it writes", orderJob("a", TypeCopy, "/harbor/lantern", "/orchard"), true},
+		{"copy to the same target", orderJob("a", TypeCopy, "/other/lantern", "/harbor"), false},
+		{"extract of the source", orderJob("a", TypeExtract, "/lantern/ember.tar", "/orchard"), false},
+		{"extract that deletes the archive", &Job{Type: TypeExtract, ExtractDeleteArchive: true, Sources: pathloc.PathsForTest("/lantern/ember.tar")}, true},
+		{"rsync of the source", orderJob("a", TypeRsync, "/lantern", "/orchard"), true},
 		{"index scan", &Job{Type: TypeTask, Task: &Task{}, Sources: pathloc.PathsForTest("/")}, false},
 	} {
 		if got := jobsConflict(tc.job, copyJob); got != tc.want {

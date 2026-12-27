@@ -9,9 +9,9 @@ import (
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
-// Jobs that need the transfer lease run one at a time. Deletes and moves expected to only rename
-// skip that queue, so what keeps them from pulling files out from under an earlier job is order: a
-// job never starts before an earlier one it conflicts with when either of the two skips the queue.
+// Jobs that need the transfer lease run one at a time, but not always in the order they were
+// queued: deletes and moves expected to only rename skip the queue, and any job overtakes a paused
+// one. So a job never starts before an earlier one it conflicts with.
 
 // skipsQueue reports whether the job starts without the transfer lease because it takes no
 // noticeable time or load: a delete, or a move expected to only rename.
@@ -33,15 +33,9 @@ func (s *State) orderAfterUnlocked(job *Job) {
 	s.queue.mu.Lock()
 	all := dedupeJobsByID(s.collectAllJobsUnlocked())
 	s.queue.mu.Unlock()
-	var mine *pathTrees // built on first use, once for all comparisons
+	mine := newJobTrees(job) // built once for all comparisons
 	for _, prev := range all {
-		if prev.Status.IsFinished() || !job.skipsQueue() && !prev.skipsQueue() {
-			continue
-		}
-		if mine == nil {
-			mine = newPathTrees(job.touchedPaths())
-		}
-		if mine.overlap(prev.touchedPaths()) {
+		if !prev.Status.IsFinished() && mine.conflictsWith(prev) {
 			job.after = append(job.after, prev)
 		}
 	}
@@ -73,16 +67,45 @@ func (j *Job) waitLabel() string {
 	return label
 }
 
-// touchedPaths returns the trees the job reads, writes or removes. Two jobs conflict when these
-// overlap: running them in the other order could change the result. Task jobs of features (an index
-// scan) only look at files and conflict with nothing.
+// changesSources reports whether the job removes, moves or rewrites its sources; the others only
+// read them. An rsync counts as changing them, since the job does not know whether it runs in move
+// mode.
+func (j *Job) changesSources() bool {
+	switch j.Type {
+	case TypeCopy, TypeTask:
+		return false
+	case TypeExtract:
+		return j.ExtractDeleteArchive
+	default:
+		return true
+	}
+}
+
+// jobTrees holds the trees a job uses, for comparing it with other jobs.
+type jobTrees struct {
+	job             *Job
+	sources, writes *pathTrees
+}
+
+func newJobTrees(j *Job) jobTrees {
+	return jobTrees{job: j, sources: newPathTrees(j.Sources), writes: newPathTrees(j.writeRoots())}
+}
+
+// conflictsWith reports whether one of the two jobs changes files the other uses, so that running
+// them in the other order could change the result. Jobs that only read the same files do not
+// conflict, nor do two lease jobs that only write to the same place: they never run at once, and
+// what exists already is asked about. Task jobs of features (an index scan) only look at files
+// and conflict with nothing.
 // ponytail: paths are compared as written, so two names of one place (a symlinked directory) are
 // not recognized.
-func (j *Job) touchedPaths() []pathloc.Path {
-	if j.Type == TypeTask {
-		return nil
+func (t jobTrees) conflictsWith(other *Job) bool {
+	if t.job.Type == TypeTask || other.Type == TypeTask {
+		return false
 	}
-	return slices.Concat(j.Sources, j.writeRoots())
+	writes := other.writeRoots()
+	return t.writes.overlap(other.Sources) || t.sources.overlap(writes) ||
+		(t.job.changesSources() || other.changesSources()) && t.sources.overlap(other.Sources) ||
+		(t.job.skipsQueue() || other.skipsQueue()) && t.writes.overlap(writes)
 }
 
 // writeRoots returns the trees the job may write: each source's own target for a copy or move into

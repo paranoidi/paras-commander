@@ -61,10 +61,12 @@ moves within one filesystem take almost no time, so they skip the queue and run
 right away. If such a move turns out to need copying after all, it waits for its
 turn before it copies.
 
-A delete or move never overtakes an earlier job that uses the same files. When
-its paths are the same as, inside or above those of an unfinished job, it waits
-for that job, also when that job is paused, and later jobs using the same files
-wait for it in turn. The Details panel shows the reason, for example
+A job never overtakes an earlier one when either of them changes files the other
+uses, for example a move or delete of a directory that is still to be copied.
+When its paths are the same as, inside or above those of such an unfinished job,
+it waits for that job, also when that job is paused, and later jobs using the
+same files wait for it in turn. Copies that only read the same files do not wait
+for each other. The Details panel shows the reason, for example
 `Waiting for: paused copy of photos`; resume or cancel that job to let the
 waiting one run. Moving jobs up or down in the queue does not change this. Paths
 are compared as shown, so a directory reached through a symlink is not
