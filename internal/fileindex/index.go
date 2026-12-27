@@ -62,7 +62,8 @@ type Index struct {
 	upgrading bool
 
 	// OnOpenError, when set, is called once, from the goroutine that hit it, with the first
-	// open failure, so the UI can report it once instead of on every action.
+	// open failure, so the UI can report it once instead of on every action. Confirming an index
+	// column on an outdated database calls it again (askUpgrade).
 	OnOpenError func(error)
 	reported    sync.Once
 	// OnChange, when set, is called (from the goroutine that made it) after a change to what the
@@ -139,18 +140,14 @@ func (x *Index) DB() (*db.DB, error) {
 
 // Available reports whether the database opens, like DB but without reporting a failure to
 // OnOpenError (so asking does not prompt to create or upgrade the index).
-func (x *Index) Available() bool {
+func (x *Index) Available() bool { return x.openState() == nil }
+
+// openState is the error DB would return, without reporting it to OnOpenError.
+func (x *Index) openState() error {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	_, err := x.dbLocked()
-	return err == nil
-}
-
-// Upgrading reports whether Create or Upgrade is running.
-func (x *Index) Upgrading() bool {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	return x.upgrading
+	return err
 }
 
 // dbLocked is DB with x.mu held and without OnOpenError.

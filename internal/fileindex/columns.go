@@ -46,8 +46,12 @@ const (
 	StatusUnchecked = localfs.IndexStatusUnchecked
 )
 
-// upgradingNotice is the Columns dialog's note under the Fileindex heading while the database upgrades.
-const upgradingNotice = "Upgrading the database; columns return when it finishes"
+// Notes under the Columns dialog's Fileindex heading while the listed columns have no values. The
+// dialog is as wide as its checkbox grid, so they are short.
+const (
+	upgradeRequiredNotice = "Database upgrade required"
+	upgradingNotice       = "Database upgrade in progress"
+)
 
 // hashCells is how many hex digits the hash column shows.
 const hashCells = 12
@@ -58,7 +62,8 @@ const hashCells = 12
 type columnValues func(ctx context.Context, d *db.DB, host string, entries []localfs.Entry, onDisk bool) (map[string]string, error)
 
 // Providers returns the fileindex column providers in picker (and left-to-right) order, listed
-// in the meta picker's Fileindex section while the index opens.
+// in the meta picker's Fileindex section while there is a usable or upgradable index
+// (columnsOffered).
 func (x *Index) Providers() []*metacmds.Provider {
 	cols := []struct {
 		name, title string
@@ -116,6 +121,34 @@ func (x *Index) Provider(name string) *metacmds.Provider {
 	return nil
 }
 
+// columnsOffered reports whether the Columns dialog lists the index columns: the database opens,
+// needs an upgrade or is being upgraded. Until the upgrade is done their cells are empty.
+func (x *Index) columnsOffered() bool {
+	err := x.openState()
+	return err == nil || NeedsUpgrade(err) || errors.Is(err, ErrUpgrading)
+}
+
+// columnsNotice is the Columns dialog's note on why the columns are empty ("" when they are not).
+func (x *Index) columnsNotice() string {
+	switch err := x.openState(); {
+	case NeedsUpgrade(err):
+		return upgradeRequiredNotice
+	case errors.Is(err, ErrUpgrading):
+		return upgradingNotice
+	}
+	return ""
+}
+
+// askUpgrade reports an outdated database to OnOpenError, which asks the user to upgrade it. Unlike
+// DB it does so every time, so ticking a column asks again after an earlier No.
+func (x *Index) askUpgrade() {
+	go func() {
+		if err := x.openState(); NeedsUpgrade(err) && x.OnOpenError != nil {
+			x.OnOpenError(err)
+		}
+	}()
+}
+
 // provider builds a fileindex column. It runs on local panels and fileindex:// panels alike;
 // other schemes show empty cells.
 func (x *Index) provider(name, title string, order int, values columnValues) *metacmds.Provider {
@@ -124,13 +157,9 @@ func (x *Index) provider(name, title string, order int, values columnValues) *me
 		Column:    title,
 		Order:     order,
 		Section:   "Fileindex",
-		Available: x.Available,
-		Notice: func() string {
-			if x.Upgrading() {
-				return upgradingNotice
-			}
-			return ""
-		},
+		Available: x.columnsOffered,
+		Notice:    x.columnsNotice,
+		Prepare:   x.askUpgrade,
 		Values: func(ctx context.Context, dir string, entries []localfs.Entry) (map[string]string, error) {
 			loc, err := pathloc.Parse(dir)
 			if err != nil || loc.Scheme() == pathloc.SchemeSFTP || len(entries) == 0 {

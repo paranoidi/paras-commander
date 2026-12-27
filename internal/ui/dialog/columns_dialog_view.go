@@ -1,8 +1,6 @@
 package dialog
 
 import (
-	"slices"
-
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/columnprofile"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -45,7 +43,7 @@ type PromptField struct {
 }
 
 // SectionNotice is a line of text shown under a meta section's heading in the Columns dialog,
-// for a section whose columns are not on offer (a provider that is unavailable).
+// for a section whose columns have no values for now.
 type SectionNotice struct {
 	Section, Text string
 }
@@ -59,8 +57,7 @@ type ColumnsDialogState struct {
 	// FileColumns is the ticked file columns.
 	FileColumns panel.ColumnSet
 	Entries     []MetaEntry
-	// SectionNotices are shown under their section's heading, which they also bring up when the
-	// section has no entries.
+	// SectionNotices are shown under their section's heading.
 	SectionNotices []SectionNotice
 	Checked        []bool // parallel to Entries
 	// HiddenMeta is the meta columns of the panel or a loaded profile that the panel's directory
@@ -137,9 +134,9 @@ func ColumnsDialogView(s ColumnsDialogState, screenW, screenH int) dlg.Spec {
 
 // columnsMainView has one checkbox per column above OK / Cancel: the file columns with no heading,
 // then each meta entry Section under a separator and a label row with its name (entries with no
-// section under Meta). A section with no entries is not shown, unless it has a notice (a
-// warning label under its heading; it brings the heading up after the entry sections). Every
-// section uses one grid (newColumnsGrid), so the columns line up across sections. Plain o / c press the buttons.
+// section under Meta). A section with no entries is not shown; a notice is a warning label under
+// its section's heading. Every section uses one grid (newColumnsGrid), so the columns line up
+// across sections. Plain o / c press the buttons.
 func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 	shortcuts := ColumnsDialogShortcuts(s.Entries)
 	specs := panel.Columns()
@@ -167,11 +164,6 @@ func columnsMainView(s ColumnsDialogState, screenW int) dlg.Spec {
 		})
 	}
 	groups = append(groups, grid.group(items))
-	for _, n := range s.SectionNotices {
-		if !slices.ContainsFunc(s.Entries, func(e MetaEntry) bool { return e.Section == n.Section }) {
-			groups = append(groups, columnsSectionHeader(n.Section, n.Text))
-		}
-	}
 	groups = append(groups, dlg.Group{Columns: [][]dlg.Item{{
 		{Kind: dlg.KindSeparator},
 		{ID: ColumnsSyncID, Kind: dlg.KindCheckbox, Label: columnsSyncLabel, Mnemonic: shortcuts[len(shortcuts)-1], On: s.SyncPanels},

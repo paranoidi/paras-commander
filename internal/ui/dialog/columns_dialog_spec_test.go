@@ -292,13 +292,13 @@ func TestColumnsDialogShortcuts_entryMnemonicIsPinned(t *testing.T) {
 	}
 }
 
-func TestColumnsDialogView_sectionNoticeWithoutEntries(t *testing.T) {
+func TestColumnsDialogView_sectionNotice(t *testing.T) {
 	st := dialog.ColumnsDialogState{
-		Entries:        []dialog.MetaEntry{{Name: "walnut"}},
-		SectionNotices: []dialog.SectionNotice{{Section: "Fileindex", Text: "Upgrading the database"}},
+		Entries:        []dialog.MetaEntry{{Name: "walnut"}, {Name: "Tags", Section: "Fileindex"}},
+		SectionNotices: []dialog.SectionNotice{{Section: "Fileindex", Text: "Upgrade required"}, {Section: "Absent", Text: "hidden"}},
 	}
 	got := sectionLabels(dialog.ColumnsDialogView(st, columnsScreenW, columnsScreenH))
-	if want := []string{"Meta:", "Fileindex:", "Upgrading the database"}; !equalStrings(got, want) {
+	if want := []string{"Meta:", "Fileindex:", "Upgrade required"}; !equalStrings(got, want) {
 		t.Fatalf("labels = %q, want %q", got, want)
 	}
 }

@@ -1309,8 +1309,11 @@ func TestAvailableDoesNotWaitForUpgrade(t *testing.T) {
 	go func() { asked <- x.Available() }()
 	select {
 	case ok := <-asked:
-		if ok || !x.Upgrading() {
-			t.Fatalf("available = %v, upgrading = %v, want false and true", ok, x.Upgrading())
+		if ok {
+			t.Fatal("available while the upgrade runs")
+		}
+		if p := x.Provider(TagsColumn); !p.Available() || p.Notice() != upgradingNotice {
+			t.Fatalf("columns offered = %v with notice %q, want them listed with %q", p.Available(), p.Notice(), upgradingNotice)
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("Available blocked while the upgrade ran")
@@ -1322,7 +1325,7 @@ func TestAvailableDoesNotWaitForUpgrade(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	if !x.Available() || x.Upgrading() {
+	if !x.Available() || x.Provider(TagsColumn).Notice() != "" {
 		t.Fatal("index must be available after the upgrade")
 	}
 }

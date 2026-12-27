@@ -26,9 +26,13 @@ type Provider struct {
 	// Available, when set, reports whether the provider is offered at all (e.g. its database
 	// opens). It is called with each meta file load, which may be on the UI thread.
 	Available func() bool
-	// Notice, when set and Available reports false, explains why; the Columns dialog shows it under
-	// the provider's Section heading.
+	// Notice, when set, returns why the column has no values for now ("" when it has them); the
+	// Columns dialog shows it under the provider's Section heading.
 	Notice func() string
+	// Prepare, when set, is called on the UI thread when OK in the Columns dialog confirms the
+	// ticked column, once per Section. It starts whatever the values still need (asking the user
+	// to upgrade a database) and must not block.
+	Prepare func()
 	// Alerts are the warn and critical rules coloring the column's cells.
 	Alerts panel.MetaAlerts
 	// Mnemonic, when set, is the provider's checkbox key in the Columns dialog.

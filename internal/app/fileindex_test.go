@@ -565,6 +565,66 @@ func TestFileIndexOutdatedIndexAsksToUpgrade(t *testing.T) {
 	}
 }
 
+// An outdated index keeps its columns in the Columns dialog under a notice, and confirming a
+// ticked one asks to upgrade, also after an earlier No.
+func TestColumnsDialogOutdatedIndexUpgrades(t *testing.T) {
+	screen := newScreen(t, 100, 40)
+	opts := testOptions(t.TempDir())
+	dbPath := opts.Config.FileIndex.Database
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dbPath, nil, 0o644); err != nil { // never initialised: needs `init`
+		t.Fatal(err)
+	}
+	a := newTestApp(t, screen, opts)
+	t.Cleanup(func() { _ = a.fileIndex.Close() })
+	promptOpen := func() bool {
+		fd := a.model.FileDialog
+		return fd.Open && fd.DialogType == dialog.FileDialogIndexInit && fd.IndexUpgrade
+	}
+	openDialog := func() int {
+		t.Helper()
+		a.dispatch(keymap.ActionPanelColumns)
+		st := a.model.ColumnsDialog
+		i := slices.IndexFunc(st.Entries, func(e dialog.MetaEntry) bool { return e.Name == fi.TagsColumn })
+		if i < 0 {
+			t.Fatalf("entries = %+v, want the fileindex columns", st.Entries)
+		}
+		return i
+	}
+
+	openDialog()
+	a.render()
+	if text := screenText(a); !strings.Contains(text, "Database upgrade required") {
+		t.Fatalf("no upgrade notice in:\n%s", text)
+	}
+	a.metaCtrl.DialogOK() // nothing of the index ticked: nothing to ask
+	if promptOpen() {
+		t.Fatal("asked to upgrade with no index column ticked")
+	}
+
+	_, _ = a.fileIndex.DB() // the one-time question about a failed open, answered No
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, promptOpen)
+	a.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
+	if promptOpen() {
+		t.Fatal("Esc should close the prompt")
+	}
+
+	i := openDialog()
+	a.model.ColumnsDialog.Checked[i] = true
+	a.metaCtrl.DialogOK()
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, promptOpen)
+	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
+		return strings.HasPrefix(a.model.Message, "Upgraded fileindex database")
+	})
+	openDialog()
+	if n := a.model.ColumnsDialog.SectionNotices; len(n) != 0 {
+		t.Fatalf("notices after the upgrade = %+v", n)
+	}
+}
+
 func TestFileIndexPathShownWithIconPrefix(t *testing.T) {
 	a := newHelpEntriesApp(t)
 	a.config.UI.UseNerdfontIcons = true

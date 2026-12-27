@@ -42,11 +42,11 @@ func (h *Handler) OpenDialog(panelID int) {
 	}
 }
 
-// sectionNotices are the reasons unavailable providers give, one per section (the first wins).
+// sectionNotices are the providers' notices, one per section (the first wins).
 func (h *Handler) sectionNotices() []dialog.SectionNotice {
 	var out []dialog.SectionNotice
 	for _, p := range h.providers {
-		if p.Section == "" || p.Available == nil || p.Available() || p.Notice == nil {
+		if p.Section == "" || p.Notice == nil {
 			continue
 		}
 		text := p.Notice()
@@ -101,6 +101,18 @@ func (h *Handler) ActivateSelection() {
 	h.syncColumns = st.SyncPanels
 	h.applyColumns(st.PanelID, st.FileColumns, h.matchingProfile(st.FileColumns, names), names)
 	h.syncPanelColumns(st.PanelID)
+	h.prepareProviders(names)
+}
+
+// prepareProviders calls Prepare of the first named provider of each section.
+func (h *Handler) prepareProviders(names []string) {
+	done := map[string]bool{}
+	for _, p := range h.providers {
+		if p.Prepare != nil && !done[p.Section] && slices.Contains(names, p.Name) {
+			done[p.Section] = true
+			p.Prepare()
+		}
+	}
 }
 
 // DialogOK presses OK on the dialog's current phase.

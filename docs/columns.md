@@ -22,7 +22,7 @@ The file columns come first and are always shown:
 
 **Meta** lists the [meta columns](meta-columns.md) from the `meta.toml` that applies to the panel's directory. It is hidden when there are none.
 
-**Fileindex** lists the [fileindex columns](fileindex.md#columns). It is hidden unless the index database exists and opens.
+**Fileindex** lists the [fileindex columns](fileindex.md#columns). It is hidden when there is no index database, or one this version of pc cannot open. When the database is from an older version, the section says `Database upgrade required`: tick any of its columns and press OK to [upgrade it](fileindex.md#upgrading-the-database).
 
 The checkboxes sit in three aligned columns, or fewer on a narrow terminal. A meta column's description, when its `meta.toml` entry has one, shows as a tooltip while its checkbox has focus.
 

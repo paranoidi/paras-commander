@@ -585,8 +585,8 @@ works as a check that the backup holds what you copied.
 
 ## Columns
 
-The index adds columns to the [Columns dialog](columns.md), in its **Fileindex** section, listed only
-while the index database exists and opens. They work on local panels and in
+The index adds columns to the [Columns dialog](columns.md), in its **Fileindex** section, listed
+while there is an index database this pc can open or upgrade. They work on local panels and in
 index views, and sort and filter like any meta column:
 
 | Column | Name | Shows |
@@ -819,9 +819,12 @@ below each directory (what keeps a directory `scanning` until they are
 hashed), and can take minutes on a large index.
 
 While it runs, the menu-bar spinner turns, other fileindex actions say the
-upgrade is in progress, and the Columns dialog shows a notice under
-**Fileindex** instead of its columns; columns the panel already shows stay
-selected.
+upgrade is in progress, and index columns stay empty until it finishes.
+
+The Columns dialog lists the index columns before the upgrade too, under the
+note `Database upgrade required` (`Database upgrade in progress` while it
+runs). Ticking any of them and pressing OK asks to upgrade, also when you
+answered **No** before.
 
 A database from a newer fileindex version is reported in the Messages log, and
 fileindex actions say so instead of running; it needs a newer pc.
