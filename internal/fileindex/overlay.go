@@ -76,9 +76,9 @@ func (x *Index) Overlay(ctx context.Context, dir pathloc.Path, entries []fsbacke
 		// a row with no state (a link to a directory) or a ghost-to-be has nothing to wait for
 		if e.IndexStatus != "" && e.IndexStatus != StatusMissing {
 			if e.Type == fsbackend.EntryDirectory {
-				e.Unhashed = dirs[e.Name].Unhashed
+				e.Unhashed, e.NoHash = dirs[e.Name].Unhashed, dirs[e.Name].NoHash
 			} else if r, ok := files[e.Name]; ok {
-				e.Unhashed = !r.Hashed
+				e.Unhashed, e.NoHash = !r.Hashed, !r.Hashed && !r.Sampled
 			}
 		}
 		// only a row whose size and mtime match the index (indexed or tagged) has a content

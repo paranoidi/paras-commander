@@ -43,7 +43,7 @@ func TestEntriesListingEqualIndexState(t *testing.T) {
 		t.Fatal("file indexed <-> missing not detected")
 	}
 	// The drift pass owns these directory states, so a fresh overlay must equal any of them.
-	for _, st := range []string{"indexed", "tagged", "unchecked", "differs"} {
+	for _, st := range []string{"indexed", "tagged", "unchecked", "differs", "unhashed"} {
 		if !EntriesListingEqual(dir("indexed"), dir(st)) {
 			t.Fatalf("directory state %q counted as a change", st)
 		}
@@ -89,10 +89,30 @@ func TestEntriesListingEqualSeesUnhashed(t *testing.T) {
 	}
 }
 
+// A directory listed as unhashed may show differs on the panel; NoHash, not the state, tells a
+// change of it apart, as Unhashed stays true while only samples arrive.
+func TestEntriesListingEqualNoHash(t *testing.T) {
+	dir := func(status string, noHash bool) []Entry {
+		return []Entry{{Name: "orchard", Type: EntryDirectory, IndexStatus: status, Unhashed: true, NoHash: noHash}}
+	}
+	if !EntriesListingEqual(dir("differs", true), dir("unhashed", true)) {
+		t.Fatal("a drift result over an unhashed directory counted as a change")
+	}
+	if EntriesListingEqual(dir("unhashed", true), dir("indexed", false)) || EntriesListingEqual(dir("differs", false), dir("unhashed", true)) {
+		t.Fatal("a NoHash flip is not a difference")
+	}
+	file := func(status string, noHash bool) []Entry {
+		return []Entry{{Name: "willow.txt", Type: EntryFile, IndexStatus: status, Unhashed: true, NoHash: noHash}}
+	}
+	if EntriesListingEqual(file("unhashed", true), file("sampled", false)) || EntriesListingEqual(file("", true), file("", false)) {
+		t.Fatal("unhashed -> sampled is not a difference")
+	}
+}
+
 func TestPanelEntryCarriesUnhashed(t *testing.T) {
 	loc := pathloc.MustParse("/orchard/willow.txt")
-	e := Entry{Name: "willow.txt", Loc: loc, Type: EntryFile, Unhashed: true}
-	if !ToPanelEntry(e).Unhashed || !FromPanelEntry(ToPanelEntry(e)).Unhashed {
+	e := Entry{Name: "willow.txt", Loc: loc, Type: EntryFile, Unhashed: true, NoHash: true}
+	if p := ToPanelEntry(e); !p.Unhashed || !p.NoHash || !FromPanelEntry(p).Unhashed || !FromPanelEntry(p).NoHash {
 		t.Fatal("Unhashed lost in the conversion")
 	}
 }

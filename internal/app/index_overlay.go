@@ -442,7 +442,7 @@ func autoScanWanted(entries []localfs.Entry) bool {
 	var indexed, mismatch bool
 	for _, e := range entries {
 		switch e.IndexStatus {
-		case localfs.IndexStatusIndexed, localfs.IndexStatusUnhashed, localfs.IndexStatusTagged, localfs.IndexStatusUnchecked:
+		case localfs.IndexStatusIndexed, localfs.IndexStatusUnhashed, localfs.IndexStatusSampled, localfs.IndexStatusTagged, localfs.IndexStatusUnchecked:
 			indexed = true
 		case localfs.IndexStatusChanged, localfs.IndexStatusMissing, localfs.IndexStatusDiffers:
 			indexed, mismatch = true, true // such rows exist only in an indexed directory

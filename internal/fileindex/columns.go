@@ -37,6 +37,7 @@ const (
 	StatusIndexed   = localfs.IndexStatusIndexed
 	StatusChanged   = localfs.IndexStatusChanged
 	StatusUnhashed  = localfs.IndexStatusUnhashed
+	StatusSampled   = localfs.IndexStatusSampled
 	StatusNew       = localfs.IndexStatusNew
 	StatusMissing   = localfs.IndexStatusMissing
 	StatusExcluded  = localfs.IndexStatusExcluded
@@ -250,7 +251,7 @@ func (x *Index) statusValues(ctx context.Context, d *db.DB, host string, entries
 }
 
 // entryStatuses compares each entry with the index: a file by size and mtime, a directory by
-// whether the index has it; an entry the index lacks that the scan rules skip is excluded.
+// whether the index has it (unhashed when a file below has no hash at all); an entry the index lacks that the scan rules skip is excluded.
 // Entries of a local panel carry their disk state; entries of a fileindex:// panel are stat'ed.
 // A symlink is judged by its target: a regular file like a file (the target's size and mtime, as
 // the scan records them), a dangling link only when the index recorded it (missing); a link to a
@@ -305,14 +306,18 @@ func entryStatuses(ctx context.Context, d *db.DB, host string, entries []localfs
 				out[e.Name] = StatusNew
 			case !r.Same(size, mtime):
 				out[e.Name] = StatusChanged
+			case !r.Hashed && r.Sampled:
+				out[e.Name] = StatusSampled
 			case !r.Hashed:
 				out[e.Name] = StatusUnhashed
 			default:
 				out[e.Name] = StatusIndexed
 			}
 		case localfs.EntryDirectory:
-			_, indexed := dirs[e.Name]
+			sub, indexed := dirs[e.Name]
 			switch {
+			case indexed && sub.NoHash:
+				out[e.Name] = StatusUnhashed
 			case indexed:
 				out[e.Name] = StatusIndexed
 			case rules.ExcludeDir(e.Name):

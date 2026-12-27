@@ -36,7 +36,7 @@ type IndexDriftScheduler func(req IndexDriftRequest) bool
 
 // driftCandidate reports whether e is a directory a drift pass can say something about.
 func driftCandidate(e localfs.Entry) bool {
-	return e.Type == localfs.EntryDirectory && slices.Contains([]string{localfs.IndexStatusIndexed, localfs.IndexStatusTagged, localfs.IndexStatusUnchecked}, e.IndexStatus)
+	return e.Type == localfs.EntryDirectory && slices.Contains([]string{localfs.IndexStatusIndexed, localfs.IndexStatusTagged, localfs.IndexStatusUnchecked, localfs.IndexStatusUnhashed}, e.IndexStatus)
 }
 
 // indexDriftMark is the pass a directory awaits and when that pass started.
@@ -183,15 +183,15 @@ func (s *State) carryIndexDrift(sameDir bool, entries []localfs.Entry) map[strin
 // in a way a directory's own row does not show (a scan ended, a prune).
 func (s *State) ForgetIndexDrift() { s.indexListed = nil }
 
-// RequestIndexDrift is the explicit pass of the directory-size requests: the named indexed or
-// tagged directories are checked without a depth limit (the walk costs as much as a size scan).
+// RequestIndexDrift is the explicit pass of the directory-size requests: the named indexed, tagged
+// or unhashed directories are checked without a depth limit (the walk costs as much as a size scan).
 func (s *State) RequestIndexDrift(names ...string) {
 	s.requestIndexDrift(0, true, func(name string) bool { return slices.Contains(names, name) })
 }
 
 // ApplyIndexDrift applies a drift result (name to differs, unchecked or indexed). differs
-// replaces indexed, tagged and unchecked; unchecked replaces indexed only (a tagged directory
-// keeps its mark); indexed clears unchecked. Entries of another state (new, missing, excluded)
+// replaces indexed, tagged, unchecked and unhashed; unchecked replaces indexed only (a tagged or
+// unhashed directory keeps its mark); indexed clears unchecked. Entries of another state (new, missing, excluded)
 // are left alone.
 func (s *State) ApplyIndexDrift(res map[string]string) {
 	changed := false

@@ -17,6 +17,7 @@ var fileIndexStates = []struct{ key, ascii string }{
 	{"differs", "!"},
 	{"unchecked", "?"},
 	{"unhashed", "h"},
+	{"sampled", "s"},
 	{"tagged", "#"},
 }
 

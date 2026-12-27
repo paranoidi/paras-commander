@@ -16,7 +16,7 @@ Status: accepted. Builds on ADR 0024 (fileindex as a built-in feature).
 - **Paths in, opaque ids out.** Per-directory calls take a host path (`IsDir`, `ListDir`, `FilesUnder`, `CopyCounts`, `Subdirs`, `SubtreeTotals`, `TreeTarget`, `Duplicates` / `PotentialDuplicates` with a scope list where nil is the whole index). An id appears only in a tree-shaped result, as `db.DirID`, which is comparable and means nothing outside the call that returned it (`TagMatches`).
 - **pc keeps the user-facing grammar, fileindex the matching.** `findterms.go` parses the Terms and Pattern grammar into `db.NameTerm` groups; `db.DB.Search` compiles them (LIKE, trigram pre-filter, FTS5), builds the scope tree, orders and cuts. The depth and hidden filter of Find, which depends on the panel directory, is `SearchQuery.Keep`.
 - **A missing query is a fileindex method.** pc never works around a gap with SQL; the method is added to fileindex and released, then pc's `go.mod` moves to it.
-- **Test fixtures are public.** `fileindex/indextest` seeds (`AddFile`, `AddFiles`, `AddUnhashed`, `AddTag`), breaks (`FailOn`, `SetSchemaVersion`, `MarkUnhashed`) and inspects (`IsHashed`) an index, so a schema change is fixed there once.
+- **Test fixtures are public.** `fileindex/indextest` seeds (`AddFile`, `AddFiles`, `AddUnhashed`, `AddTag`), breaks (`FailOn`, `SetSchemaVersion`, `MarkUnhashed`, `MarkSampled`) and inspects (`IsHashed`) an index, so a schema change is fixed there once.
 
 ## Consequences
 

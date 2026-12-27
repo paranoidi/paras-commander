@@ -92,6 +92,29 @@ func TestApplyIndexDriftUncheckedLifecycle(t *testing.T) {
 	}
 }
 
+func TestApplyIndexDriftUnhashedDir(t *testing.T) {
+	root, _ := pathloc.File("/vol")
+	var req IndexDriftRequest
+	s := State{Path: root, WithIndex: true, Hooks: Hooks{ScheduleIndexDrift: func(r IndexDriftRequest) bool { req = r; return true }}, Entries: []localfs.Entry{
+		{Name: "orchard", Path: "/vol/orchard", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusUnhashed},
+		{Name: "reed.txt", Path: "/vol/reed.txt", Type: localfs.EntryFile, IndexStatus: localfs.IndexStatusUnhashed},
+	}}
+	s.scheduleIndexDrift(nil)
+	if len(req.Subdirs) != 1 || req.Subdirs[0] != "orchard" {
+		t.Fatalf("drift request = %+v, want only orchard", req)
+	}
+	for _, st := range []string{localfs.IndexStatusIndexed, localfs.IndexStatusUnchecked} {
+		s.ApplyIndexDrift(map[string]string{"orchard": st})
+		if got := s.Entries[0].IndexStatus; got != localfs.IndexStatusUnhashed {
+			t.Fatalf("after %s: %s, want unhashed", st, got)
+		}
+	}
+	s.ApplyIndexDrift(map[string]string{"orchard": localfs.IndexStatusDiffers})
+	if got := s.Entries[0].IndexStatus; got != localfs.IndexStatusDiffers {
+		t.Fatalf("status = %s, want differs", got)
+	}
+}
+
 func TestIndexDriftAutoPassUsesDepthAndCanBeOff(t *testing.T) {
 	root, _ := pathloc.File("/vol")
 	var reqs []IndexDriftRequest

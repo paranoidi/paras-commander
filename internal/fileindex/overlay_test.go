@@ -2,6 +2,7 @@ package fileindex
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,8 @@ import (
 	"time"
 
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/fileindex/indextest"
+	"github.com/paranoidi/fileindex/scan"
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
@@ -438,6 +441,69 @@ func TestOverlayAndListMarkUnhashedRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("overlay with an unhashed ghost", unhashed(overlay()))
+}
+
+// A file with no hash at all is unhashed, a fast-hashed one sampled; a directory is unhashed only
+// when a file below has no hash at all. The status column and the overlay agree, and only the
+// overlay turns indexed into tagged.
+func TestSampledAndUnhashedStates(t *testing.T) {
+	root := tree(t)
+	x := testIndex(t, initIndex(t))
+	rels := []string{"meadow.txt", "willow.txt", "pebble.txt", "bramble.txt", "orchard/deep/clover.txt", "thicket/deep/reed.txt", "marsh/fern.txt", "heath/moss.txt"}
+	for _, rel := range rels {
+		writeFile(t, root, rel, "body of "+rel)
+	}
+	overlayFixture(t, x, root, rels...)
+	d, err := x.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(rel string) string { return filepath.Join(root, rel) }
+	for _, rel := range []string{"willow.txt", "orchard/deep/clover.txt", "marsh/fern.txt"} {
+		indextest.MarkUnhashed(t, d, at(rel))
+	}
+	for _, rel := range []string{"pebble.txt", "bramble.txt", "thicket/deep/reed.txt", "heath/moss.txt"} {
+		indextest.MarkSampled(t, d, at(rel))
+	}
+	for _, rel := range []string{"meadow.txt", "willow.txt", "pebble.txt", "marsh", "heath"} {
+		indextest.AddTag(t, d, at(rel), "keep")
+	}
+	writeFile(t, root, "bramble.txt", "edited after the fast scan")
+
+	column := map[string]string{
+		"meadow.txt": StatusIndexed, "willow.txt": StatusUnhashed, "pebble.txt": StatusSampled, "bramble.txt": StatusChanged,
+		"orchard": StatusUnhashed, "thicket": StatusIndexed, "marsh": StatusUnhashed, "heath": StatusIndexed,
+	}
+	overlaid := maps.Clone(column)
+	overlaid["meadow.txt"], overlaid["heath"] = StatusTagged, StatusTagged
+
+	entries := listLocal(t, root)
+	rows := make([]localfs.Entry, len(entries))
+	for i, e := range entries {
+		rows[i] = fsbackend.ToPanelEntry(e)
+	}
+	status, err := entryStatuses(context.Background(), d, root, rows, true, scan.Rules{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, _ := pathloc.File(root)
+	out, err := x.Overlay(context.Background(), dir, entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range column {
+		if status[name] != want {
+			t.Errorf("column: %s = %q, want %q", name, status[name], want)
+		}
+	}
+	for _, e := range out {
+		if want, ok := overlaid[e.Name]; ok && e.IndexStatus != want {
+			t.Errorf("overlay: %s = %q, want %q", e.Name, e.IndexStatus, want)
+		}
+		if noHash := column[e.Name] == StatusUnhashed; e.NoHash != noHash {
+			t.Errorf("overlay: %s NoHash = %v, want %v", e.Name, e.NoHash, noHash)
+		}
+	}
 }
 
 // ContentHash is the content identity of an indexed, hashed, non-empty file: twins share it, a

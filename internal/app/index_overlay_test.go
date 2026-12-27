@@ -17,6 +17,7 @@ func TestAutoScanWanted(t *testing.T) {
 	const (
 		ix, nw, df = localfs.IndexStatusIndexed, localfs.IndexStatusNew, localfs.IndexStatusDiffers
 		un, ex, ms = localfs.IndexStatusUnhashed, localfs.IndexStatusExcluded, localfs.IndexStatusMissing
+		sm         = localfs.IndexStatusSampled
 	)
 	for name, tc := range map[string]struct {
 		entries []localfs.Entry
@@ -26,6 +27,8 @@ func TestAutoScanWanted(t *testing.T) {
 		"all new":               {rows(nw, nw), false},
 		"indexed and differs":   {rows(ix, df), true},
 		"indexed and unhashed":  {rows(ix, un), false},
+		"sampled and unhashed":  {rows(sm, un), false},
+		"sampled and new":       {rows(sm, nw), true},
 		"excluded and new":      {rows(ex, nw), false},
 		"indexed and missing":   {rows(ix, ms), true},
 		"no index state at all": {rows("", ""), false},

@@ -43,6 +43,8 @@ type Entry struct {
 	IndexStatus string
 	// Unhashed is localfs.Entry.Unhashed.
 	Unhashed bool
+	// NoHash is localfs.Entry.NoHash.
+	NoHash bool
 	// ContentHash is localfs.Entry.ContentHash.
 	ContentHash string
 	// Owner, Group, Links, ChangedAt, AccessedAt and CreatedAt are the localfs.Entry columns of

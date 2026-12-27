@@ -136,6 +136,7 @@ func TestIndexRowStateScanningUntilHashed(t *testing.T) {
 		want  string
 	}{
 		{"unhashed file", file(localfs.IndexStatusUnhashed, true), task, localfs.IndexStatusScanning},
+		{"sampled file", file(localfs.IndexStatusSampled, true), task, localfs.IndexStatusScanning},
 		{"unhashed directory", localfs.Entry{Path: "/vol/thistle/lantern", Type: localfs.EntryDirectory, IndexStatus: localfs.IndexStatusIndexed, Unhashed: true}, task, localfs.IndexStatusScanning},
 		{"new row", file(localfs.IndexStatusNew, false), task, localfs.IndexStatusScanning},
 		{"changed row", file(localfs.IndexStatusChanged, false), task, localfs.IndexStatusScanning},

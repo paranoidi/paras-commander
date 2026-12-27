@@ -65,6 +65,7 @@ var fileIndexLegendStates = []struct{ state, label string }{
 	{localfs.IndexStatusDiffers, "differs below"},
 	{localfs.IndexStatusChecking, "checking"},
 	{localfs.IndexStatusUnhashed, "not hashed yet"},
+	{localfs.IndexStatusSampled, "fast hashed"},
 	{localfs.IndexStatusTagged, "tagged"},
 	{localfs.IndexStatusUnchecked, "browser scan depth exceeded"},
 	{localfs.IndexStatusIndexed, "indexed"},

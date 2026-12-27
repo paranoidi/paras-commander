@@ -101,7 +101,8 @@ not watched.
 | State | Legend | Meaning |
 |---|---|---|
 | `indexed` | indexed | In the index, the same size and modification time (files) |
-| `unhashed` | not hashed yet | A file in the index with the same size and modification time that has not been hashed yet (a scan is still hashing, `hash` is off, or a fast scan hashed only its sample) |
+| `unhashed` | not hashed yet | A file in the index with the same size and modification time that has no hash at all (a scan is still hashing, or `hash` is off), or an indexed directory with such a file somewhere below |
+| `sampled` | fast hashed | A file in the index with the same size and modification time of which only a sample is hashed (a [fast scan](#scan-and-prune)); directories never show it |
 | `changed` | changed | A file whose size or modification time differs from the index |
 | `new` | not in index | On disk but not in the index |
 | `missing` | only in index | Only in the index (ghost row) |
@@ -113,9 +114,14 @@ not watched.
 | `tagged` | tagged | Indexed and carrying tags |
 
 When several apply, the first of: scanning, missing, changed, excluded, new,
-differs, checking, unhashed, tagged, unchecked, indexed (a file that is both unhashed
-and tagged shows `unhashed`). A directory does not count unhashed files as a
-difference. Directories are checked in the background
+differs, checking, unhashed, sampled, tagged, unchecked, indexed (so a tagged
+file that is not fully hashed shows `unhashed` or `sampled`, not `tagged`).
+
+`differs` means the disk has changed since the scan. A directory that matches
+the disk but has files below without any hash shows `unhashed` instead.
+Fast-hashed files below do not mark a directory.
+
+Directories are checked in the background
 (flat layout only), one after the other, and each shows `checking` until its own
 check finishes, but only once the check has run longer than
 `[panels].pending_marker_delay_ms` (default 800 ms, see [config.md](config.md#panels)),
@@ -585,7 +591,7 @@ index views, and sort and filter like any meta column:
 
 | Column | Name | Shows |
 |---|---|---|
-| **Status** | `fileindex.status` | how the entry compares with the index: `indexed` (a file with the same size and modification time as when scanned, or a known directory), `changed` (a file whose size or modification time differs), `unhashed` (in the index but not hashed yet), `new` (not in the index), `excluded` (not in the index and skipped by the scan rules) or `missing` (in an index view, gone from disk) |
+| **Status** | `fileindex.status` | how the entry compares with the index: `indexed` (a file with the same size and modification time as when scanned, or a known directory), `changed` (a file whose size or modification time differs), `unhashed` (a file in the index with no hash at all, or a directory with such a file below), `sampled` (a file of which only a sample is hashed), `new` (not in the index), `excluded` (not in the index and skipped by the scan rules) or `missing` (in an index view, gone from disk) |
 | **Tags** | `fileindex.tags` | a file's or a directory's tags, comma separated |
 | **Copies** | `fileindex.copies` | how many indexed files have the same content, this one included; JPEGs compare their metadata-free hash, as [find duplicates](find-duplicates.md) does. An empty file shows `-`: all empty files have the same content, so the count would mean nothing. Counts above 1 use the warn [alert color](meta-columns.md#alert-colors), counts above 2 the critical one |
 | **First seen** | `fileindex.first-seen` | when the file or directory was first indexed at this path, in local time |
@@ -692,7 +698,7 @@ or copies column, left out of duplicate detection) until a scan with hashing
 runs.
 `M-A` is the same scan with its last stage reduced: it hashes
 only a sample of files larger than 24 KB (their first, middle and last 8 KB), so a
-big tree is done in a fraction of the time, even with `hash = false`. Those files keep the `unhashed`
+big tree is done in a fraction of the time, even with `hash = false`. Those files show the `sampled`
 state, count only as potential duplicates in [Find duplicates](find-duplicates.md)
 and stay out of the hash and copies columns until a plain scan hashes
 them fully; running a fast scan again skips them.
@@ -721,8 +727,9 @@ until it is hashed and a directory until every file below it is hashed, so a
 directory clears once its own files are done, even while the scan goes on with
 others. A file that is new or changed on disk keeps it as well, until the scan has
 recorded it. A scan that does not hash everything (`hash = false` under
-`[fileindex]`, a fast scan, a scan that tags) leaves some files unhashed: their
-rows keep the icon until the job ends and then show `unhashed`. A directory the
+`[fileindex]`, a fast scan, a scan that tags) leaves some files not fully hashed:
+their rows keep the icon until the job ends and then show `unhashed` (no hash) or
+`sampled` (only a sample hashed). A directory the
 scan is not working on keeps its usual state. Cancelling the scan returns the
 rows to what the database holds.
 

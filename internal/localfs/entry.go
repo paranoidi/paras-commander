@@ -49,7 +49,11 @@ type Entry struct {
 	IndexStatus string
 	// Unhashed is set on an indexed file that has no full hash yet, and on a directory with one
 	// below it. A scan task job keeps such a row scanning after its walk ends (IndexStatusScanning).
+	// A fast-hashed (sampled) file counts.
 	Unhashed bool
+	// NoHash is set on an indexed file with neither a full hash nor a sample, and on a directory
+	// with one below it.
+	NoHash bool
 	// ContentHash is the content identity the fileindex overlay gives an indexed or tagged,
 	// hashed, non-empty file whose size and mtime match the disk (the sha256 without JPEG
 	// metadata for a JPEG); "" on every other row. Rows with the same value hold the same content.
@@ -78,7 +82,8 @@ type Entry struct {
 const (
 	IndexStatusIndexed   = "indexed"   // in the index and, for a file, the same size and mtime on disk
 	IndexStatusChanged   = "changed"   // a file whose size or mtime on disk differs from the index
-	IndexStatusUnhashed  = "unhashed"  // an indexed file (same size and mtime) that is not hashed yet
+	IndexStatusUnhashed  = "unhashed"  // an indexed file (same size and mtime) with no hash, or a directory with one below
+	IndexStatusSampled   = "sampled"   // an indexed file (same size and mtime) with only a sample hashed (fast scan)
 	IndexStatusNew       = "new"       // on disk but not in the index
 	IndexStatusMissing   = "missing"   // in the index but gone from disk (a ghost row)
 	IndexStatusExcluded  = "excluded"  // on disk, not in the index, and the scan rules skip it

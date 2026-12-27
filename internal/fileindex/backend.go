@@ -122,7 +122,7 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 			continue // a name the index allows but a path element cannot hold
 		}
 		e := dirEntry(loc, s.Name)
-		e.Unhashed = s.Unhashed
+		e.Unhashed, e.NoHash = s.Unhashed, s.NoHash
 		out = append(out, e)
 	}
 	for _, f := range files {
@@ -131,7 +131,7 @@ func (b *Backend) List(ctx context.Context, dir pathloc.Path) ([]fsbackend.Entry
 			continue
 		}
 		e := fileEntry(loc, f)
-		e.Unhashed = !f.Hashed
+		e.Unhashed, e.NoHash = !f.Hashed, !f.Hashed && !f.Sampled
 		out = append(out, e)
 	}
 	return out, nil

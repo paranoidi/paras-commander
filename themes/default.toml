@@ -219,6 +219,7 @@ typechange = { fg = "special" }
 [panel.fileindex]             # "browse with fileindex" state icon colors (replace git status)
 indexed = { fg = "info_columns" }  # dim like the meta column
 unhashed = { fg = "info" }       # indexed, hash pending
+sampled = { fg = "info_columns" } # only a sample hashed (fast scan)
 changed = { fg = "warning" }
 new = { fg = "danger" }
 missing = { fg = "error" }
@@ -485,6 +486,7 @@ differs = "\U000F163A"    # nf-md-database_alert: indexed directory with differe
 unchecked = "\uf04e"      # nf-fa-forward: indexed directory too deep to check automatically
 tagged = "\U000F12F6"     # nf-md-database_marker: indexed and tagged
 unhashed = "\U000F163F"   # nf-md-database_clock: indexed, not hashed yet
+sampled = "\uf0e7"    # nf-fa-bolt: only a sample hashed, by a fast scan
 
 [icons.dialog]
 info = "\uf05a"
