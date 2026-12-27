@@ -200,6 +200,7 @@ type App struct {
 	terminalFeed        *subshell.PanelFeed    // emulator feed shadowing the subshell for its whole life (started by ensureSubshell)
 	lastTerminalRows    int                    // terminalLayoutRows at the last reconcile; a change re-clamps panel scroll
 	lastProgramStatus   jobsctrl.ProgramStatus // program status last written; zero forces a re-send
+	programStatusWrap   bool                   // lastProgramStatus went out in tmux passthrough
 	terminalWakePending atomic.Bool            // coalesces terminalWakePayload posts from the PTY reader
 	model               ui.Model
 	// pruneVanishedRunning is set while an existence pass of pruneVanished is in flight.

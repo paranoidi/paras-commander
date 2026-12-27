@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 
 	jobsctrl "github.com/paranoidi/paras-commander/internal/apphandler/jobs"
+	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -20,9 +23,10 @@ const programStatusMsgRunes = 200
 // programStateClear removes the record; it is not a state the queue can be in.
 const programStateClear = "clear"
 
-// programStatusSequence encodes st; programStateClear carries no other keys. Under tmux the record
-// gets a per-process id, as panes share one outer terminal, and is passed through.
-func programStatusSequence(st jobsctrl.ProgramStatus, tmux bool) string {
+// programStatusSequence encodes st; programStateClear carries no other keys. With passthrough
+// the record is wrapped for tmux and gets a per-process id, as panes share one outer terminal. Without
+// it there is no id: tmux ignores records that have one.
+func programStatusSequence(st jobsctrl.ProgramStatus, passthrough bool) string {
 	var b strings.Builder
 	b.WriteString("\x1b]7501;state=" + st.State)
 	if st.State != programStateClear {
@@ -34,14 +38,14 @@ func programStatusSequence(st jobsctrl.ProgramStatus, tmux bool) string {
 		}
 		b.WriteString(":app=pc")
 	}
-	if tmux {
+	if passthrough {
 		fmt.Fprintf(&b, ":id=pc-%d", os.Getpid())
 	}
 	if st.Msg != "" {
 		b.WriteString(":msg=" + base64.StdEncoding.EncodeToString([]byte(programStatusMsg(st.Msg))))
 	}
 	b.WriteString("\x1b\\")
-	if tmux {
+	if passthrough {
 		return tmuxPassthroughWrap(b.String())
 	}
 	return b.String()
@@ -58,7 +62,39 @@ func programStatusMsg(msg string) string {
 	return string(runes[:min(len(runes), programStatusMsgRunes)])
 }
 
-// reconcileProgramStatus writes the current record when it differs from the last one written.
+// tmuxVersionPattern matches release and development versions ("3.8a", "next-3.9"). OpenBSD's own
+// tmux reports the OpenBSD version ("openbsd-7.9"), which says nothing here.
+var tmuxVersionPattern = regexp.MustCompile(`^(?:next-)?(\d+)\.(\d+)[a-z]?$`)
+
+// tmuxHasProgramStatus reports whether the tmux around pc handles OSC 7501 itself (3.9 or newer), by
+// the version tmux puts in the environment of its panes.
+func tmuxHasProgramStatus(getenv func(string) string) bool {
+	m := tmuxVersionPattern.FindStringSubmatch(getenv("TERM_PROGRAM_VERSION"))
+	if m == nil || getenv("TERM_PROGRAM") != "tmux" {
+		return false
+	}
+	major, _ := strconv.Atoi(m[1])
+	minor, _ := strconv.Atoi(m[2])
+	return major > 3 || major == 3 && minor >= 9
+}
+
+// programStatusPassthrough reports whether records must be wrapped to get past tmux.
+func (a *App) programStatusPassthrough() bool {
+	if !inTmux() {
+		return false
+	}
+	switch a.config.UI.ProgramStatusTmux {
+	case config.ProgramStatusTmuxNative:
+		return false
+	case config.ProgramStatusTmuxPassthrough:
+		return true
+	default:
+		return !tmuxHasProgramStatus(os.Getenv)
+	}
+}
+
+// reconcileProgramStatus writes the current record when it differs from the last one written. When a
+// config reload switched passthrough, the old record is cleared the way it was sent.
 func (a *App) reconcileProgramStatus() {
 	if a.screen == nil || a.jobsCtrl == nil {
 		return
@@ -72,11 +108,17 @@ func (a *App) reconcileProgramStatus() {
 		a.commandsCtrl != nil && a.commandsCtrl.HasRunning() {
 		st = jobsctrl.ProgramStatus{State: jobsctrl.ProgramStateWorking, Progress: -1}
 	}
+	if wrap := a.programStatusPassthrough(); wrap != a.programStatusWrap {
+		if a.lastProgramStatus != (jobsctrl.ProgramStatus{}) {
+			a.clearProgramStatus()
+		}
+		a.programStatusWrap = wrap
+	}
 	if st == a.lastProgramStatus {
 		return
 	}
 	a.lastProgramStatus = st
-	_, _ = io.WriteString(tty, programStatusSequence(st, inTmux()))
+	_, _ = io.WriteString(tty, programStatusSequence(st, a.programStatusWrap))
 }
 
 // clearProgramStatus removes the record, on exit or before another program takes the terminal.
@@ -86,7 +128,7 @@ func (a *App) clearProgramStatus() {
 		return
 	}
 	if tty, ok := a.screen.Tty(); ok {
-		_, _ = io.WriteString(tty, programStatusSequence(jobsctrl.ProgramStatus{State: programStateClear}, inTmux()))
+		_, _ = io.WriteString(tty, programStatusSequence(jobsctrl.ProgramStatus{State: programStateClear}, a.programStatusWrap))
 	}
 }
 

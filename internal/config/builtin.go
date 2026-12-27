@@ -418,6 +418,15 @@ const (
 	// DefaultVolumeInfo is the built-in [ui].volume_info mode.
 	DefaultVolumeInfo = VolumeInfoSmall
 
+	// ProgramStatusTmux* are the [ui].program_status_tmux modes: how program status reports
+	// (OSC 7501) are sent under tmux. Native leaves them to tmux, which handles them from 3.9 on,
+	// passthrough wraps them for the outer terminal, auto picks by the tmux version.
+	ProgramStatusTmuxAuto        = "auto"
+	ProgramStatusTmuxNative      = "native"
+	ProgramStatusTmuxPassthrough = "passthrough"
+	// DefaultProgramStatusTmux is the built-in [ui].program_status_tmux mode.
+	DefaultProgramStatusTmux = ProgramStatusTmuxAuto
+
 	// DefaultOtherPanelMatchMarks: when true, each panel marks names that also exist in the other
 	// panel's (different) directory.
 	DefaultOtherPanelMatchMarks = true

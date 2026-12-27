@@ -428,6 +428,28 @@ func TestValidateOtherCopiesOrientation(t *testing.T) {
 	}
 }
 
+func TestValidateProgramStatusTmux(t *testing.T) {
+	if got := Default().UI.ProgramStatusTmux; got != ProgramStatusTmuxAuto {
+		t.Fatalf("default = %q, want %q", got, ProgramStatusTmuxAuto)
+	}
+	for in, want := range map[string]string{
+		"auto":          ProgramStatusTmuxAuto,
+		" Native ":      ProgramStatusTmuxNative,
+		"passthrough":   ProgramStatusTmuxPassthrough,
+		"":              DefaultProgramStatusTmux,
+		"carrier_quail": DefaultProgramStatusTmux,
+	} {
+		cfg := Default()
+		cfg.UI.ProgramStatusTmux = in
+		if err := cfg.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		if got := cfg.UI.ProgramStatusTmux; got != want {
+			t.Errorf("%q -> %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestValidateClampsScrollMode(t *testing.T) {
 	cfg := Default()
 	cfg.UI.Scroll.Mode = "bogus"

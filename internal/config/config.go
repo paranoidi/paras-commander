@@ -502,6 +502,10 @@ type UIConfig struct {
 	// VolumeInfo selects the panel title's free-space label (VolumeInfoFull / Medium / Small /
 	// None); unknown values reset to DefaultVolumeInfo in Validate.
 	VolumeInfo string `toml:"volume_info"`
+	// ProgramStatusTmux selects how program status reports are sent under tmux
+	// (ProgramStatusTmuxAuto / Native / Passthrough); unknown values reset to
+	// DefaultProgramStatusTmux in Validate.
+	ProgramStatusTmux string `toml:"program_status_tmux"`
 	// OtherCopiesOrientation is how the Other copies view opens: PaneSplitStacked, PaneSplitSideBySide
 	// or OtherCopiesFollow; unknown values reset to DefaultOtherCopiesOrientation in Validate.
 	OtherCopiesOrientation string `toml:"other_copies_orientation"`
@@ -797,6 +801,7 @@ func Default() Config {
 			OtherPanelMatchMarks:        DefaultOtherPanelMatchMarks,
 			PanelEntryCounts:            DefaultPanelEntryCounts,
 			VolumeInfo:                  DefaultVolumeInfo,
+			ProgramStatusTmux:           DefaultProgramStatusTmux,
 			OtherCopiesOrientation:      DefaultOtherCopiesOrientation,
 			Tooltips:                    DefaultTooltips,
 			ScreenRenderHashCache:       DefaultScreenRenderHashCache,
@@ -1374,6 +1379,12 @@ func (c *Config) validateUIZoom(builtin *Config) {
 	case VolumeInfoFull, VolumeInfoMedium, VolumeInfoSmall, VolumeInfoNone:
 	default:
 		c.UI.VolumeInfo = DefaultVolumeInfo
+	}
+	c.UI.ProgramStatusTmux = strings.ToLower(strings.TrimSpace(c.UI.ProgramStatusTmux))
+	switch c.UI.ProgramStatusTmux {
+	case ProgramStatusTmuxAuto, ProgramStatusTmuxNative, ProgramStatusTmuxPassthrough:
+	default:
+		c.UI.ProgramStatusTmux = DefaultProgramStatusTmux
 	}
 	if !c.panelScrollbarValid(c.UI.Scroll.Scrollbar) {
 		c.UI.Scroll.Scrollbar = DefaultPanelScrollbar
