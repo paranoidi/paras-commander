@@ -244,6 +244,25 @@ func (h *Handler) handleFilePreviewThemePickerKey(event *tcell.EventKey) bool {
 	return true
 }
 
+// wheelFilePreviewThemePicker moves the picker's selection by delta rows, previewing the style as the
+// arrow keys do, when the picker is open and (x, y) is over it. It reports whether the selection moved.
+func (h *Handler) wheelFilePreviewThemePicker(x, y, delta int) bool {
+	st := &h.model.FilePreviewThemePicker
+	union, ok := h.fullscreenPreviewUnionRect()
+	if !ok || !st.Open {
+		return false
+	}
+	_, picker := ui.SplitFullscreenPreviewRects(union, true, st.Choices)
+	next := filterlist.ClampedDelta(st.Selected, len(st.Ranked), delta)
+	if !picker.Contains(x, y) || next == st.Selected {
+		return false
+	}
+	st.Selected = next
+	dialog.EnsureFilePreviewThemePickerListScroll(st, h.filePreviewThemePickerListRows())
+	h.previewFilePreviewThemePickerSelection()
+	return true
+}
+
 func (h *Handler) fullscreenPreviewUnionRect() (ui.Rect, bool) {
 	w, ht := h.screen.Size()
 	// Fullscreen preview reclaims the menu row (borderless, filename on row 0), so compute

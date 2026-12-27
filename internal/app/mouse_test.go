@@ -1256,6 +1256,31 @@ func TestMousePreviewWheelScrolls(t *testing.T) {
 	}
 }
 
+func TestMousePreviewWheelOverThemePicker(t *testing.T) {
+	app := fullscreenTextPreviewApp(t, 60)
+	app.previewCtrl.TryDispatchFileView(keymap.ActionPreviewThemePicker)
+	st := &app.model.FilePreviewThemePicker
+	if !st.Open || len(st.Ranked) <= config.MouseWheelRows {
+		t.Fatalf("picker open=%v rows=%d", st.Open, len(st.Ranked))
+	}
+	st.Selected = 0
+	// Text first: moving the picker reloads the preview from the short file on disk.
+	app.handleMouse(mouseEv(6, 5, tcell.WheelDown))
+	if st.Selected != 0 || app.model.FullscreenFilePreview.Scroll != config.MouseWheelRows {
+		t.Fatalf("over text: selected=%d scroll=%d", st.Selected, app.model.FullscreenFilePreview.Scroll)
+	}
+	w, _ := app.screen.Size()
+	app.handleMouse(mouseEv(w-3, 5, tcell.WheelDown))
+	if st.Selected != config.MouseWheelRows {
+		t.Fatalf("over picker: selected=%d want %d", st.Selected, config.MouseWheelRows)
+	}
+	app.handleMouse(mouseEv(w-3, 5, tcell.WheelUp))
+	app.handleMouse(mouseEv(w-3, 5, tcell.WheelUp))
+	if st.Selected != 0 {
+		t.Fatalf("selected=%d, want clamped to 0", st.Selected)
+	}
+}
+
 func TestMousePreviewWheelExtendsDrag(t *testing.T) {
 	app := fullscreenTextPreviewApp(t, 60)
 	app.handleMouse(mouseEv(4, 1, tcell.Button1))

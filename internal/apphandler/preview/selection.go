@@ -6,9 +6,12 @@ import (
 )
 
 // ScrollFullscreenPreviewAt scrolls the fullscreen preview by delta rows for a mouse wheel report at
-// (x, y); a selection being dragged extends to the text now under the pointer. It reports false when
-// the pointer is outside the preview.
+// (x, y); a selection being dragged extends to the text now under the pointer. Over the open theme
+// picker it moves the picker's selection instead. It reports false when there is nothing to scroll there.
 func (h *Handler) ScrollFullscreenPreviewAt(x, y, delta int) bool {
+	if h.wheelFilePreviewThemePicker(x, y, delta) {
+		return true
+	}
 	rect, ok := h.fullscreenPreviewRect()
 	if !ok || !rect.Contains(x, y) {
 		return false
