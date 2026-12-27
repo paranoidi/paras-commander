@@ -1755,3 +1755,36 @@ func TestLateStartedEventKeepsJobWaitingDecision(t *testing.T) {
 		t.Fatalf("status = %q, want %q", st, StatusWaitingDecision)
 	}
 }
+
+func TestBlockerDuringCancelIsNotAsked(t *testing.T) {
+	s := NewState()
+	stop := make(chan struct{})
+	defer close(stop)
+	answers := make(chan BlockerAnswer, 1)
+	s.SetTransferFunc(func(ctx context.Context, job *Job, _ func(Event), waitBlocker func(BlockerRequest) BlockerAnswer) error {
+		<-ctx.Done()
+		answers <- waitBlocker(BlockerRequest{Kind: BlockerKindConflict, Conflict: &ConflictRequest{JobID: job.ID}})
+		return ErrUserCanceled
+	})
+	s.StartWorker(stop)
+	s.AddJob(&Job{ID: "heron", Type: TypeMove, Status: StatusQueued, Sources: pathloc.PathsForTest("/a"), Destination: pathloc.MustParse("/b")})
+	pollUntil(t, "heron running", func() bool { return s.Job("heron").Status == StatusRunning })
+	s.CancelJob("heron")
+	select {
+	case ans := <-answers:
+		if ans.Decision != DecisionCancel {
+			t.Fatalf("decision = %q, want cancel", ans.Decision)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("a canceled job is still waiting for an answer")
+	}
+	pollUntil(t, "runs done", func() bool { return s.RunsInFlight() == 0 })
+	for _, ev := range s.DrainEvents() {
+		if ev.Type == EventJobBlockerRequest {
+			t.Fatal("a canceled job asked for a decision")
+		}
+	}
+	if st := s.Job("heron").Status; st != StatusCanceled {
+		t.Fatalf("status = %q, want canceled", st)
+	}
+}

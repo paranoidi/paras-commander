@@ -871,9 +871,8 @@ func (s *State) CancelJob(id string) bool {
 	if s.removeWaitingBlockerUnlocked(id) {
 		cancel := s.cancelRun[id]
 		s.mu.Unlock()
-		s.SubmitBlockerDecision(id, DecisionCancel)
 		if cancel != nil {
-			cancel() // an answer already buffered wins over the DecisionCancel above
+			cancel()
 		}
 		return true
 	}
@@ -933,7 +932,7 @@ func (s *State) runWorker(stop <-chan struct{}) {
 		go func(job *Job) {
 			defer s.jobWg.Done()
 			defer s.runs.Add(-1)
-			s.runJob(job, stop)
+			s.runJob(job)
 		}(job)
 	}
 }
@@ -952,7 +951,7 @@ func (s *State) takeItemFailures(id string) int {
 	return n
 }
 
-func (s *State) runJob(job *Job, stop <-chan struct{}) {
+func (s *State) runJob(job *Job) {
 	var policy ConflictPolicy
 	if job.ConflictRules != nil {
 		policy = ConflictPolicy{activeDecision: DecisionRules.All(), rules: job.ConflictRules}
@@ -962,6 +961,9 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 	var holdsLease bool
 	var jobCtx context.Context // assigned below, before anything can call waitBlocker
 	waitBlocker := func(req BlockerRequest) BlockerAnswer {
+		if jobCtx.Err() != nil {
+			return BlockerAnswer{Decision: DecisionCancel} // already canceled: nothing to ask
+		}
 		if req.Kind == BlockerKindConflict && req.Conflict != nil {
 			if policy.Decision() != "" && req.Conflict.Reprompt == "" {
 				return policy.Answer()
@@ -999,7 +1001,7 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 		var ans BlockerAnswer
 		select {
 		case ans = <-ch:
-		case <-stop:
+		case <-jobCtx.Done(): // CancelJob or worker shutdown
 			ans.Decision = DecisionCancel
 		}
 		s.blockerRegMu.Lock()
