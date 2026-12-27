@@ -8,6 +8,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -1605,5 +1606,185 @@ func TestExtractJobGetsOutputBufferKeptByRetryClone(t *testing.T) {
 	s.AddJob(del)
 	if del.Output != nil {
 		t.Fatal("a delete job got an Output buffer")
+	}
+}
+
+// answerWhileLeaseBusy parks moves "heron" and "otter" on a conflict, answers heron (which then
+// holds the transfer lease until release is closed) and hands back otter's eventual answer.
+func answerWhileLeaseBusy(t *testing.T) (s *State, release chan struct{}, otter <-chan BlockerAnswer) {
+	t.Helper()
+	s = NewState()
+	stop := make(chan struct{})
+	release = make(chan struct{})
+	holding := make(chan struct{})
+	answers := make(chan BlockerAnswer, 1)
+	s.SetTransferFunc(func(_ context.Context, job *Job, _ func(Event), waitBlocker func(BlockerRequest) BlockerAnswer) error {
+		ans := waitBlocker(BlockerRequest{
+			Kind:     BlockerKindConflict,
+			Conflict: &ConflictRequest{JobID: job.ID, Source: "/a", Destination: "/b"},
+		})
+		if job.ID == "heron" {
+			close(holding)
+			<-release
+			return nil
+		}
+		answers <- ans
+		if ans.Decision == DecisionCancel {
+			return ErrUserCanceled
+		}
+		return nil
+	})
+	s.StartWorker(stop)
+	t.Cleanup(func() { close(stop) })
+	for i, id := range []string{"heron", "otter"} {
+		s.AddJob(&Job{ID: id, Type: TypeMove, Status: StatusQueued, Sources: pathloc.PathsForTest("/" + id), Destination: pathloc.MustParse("/y")})
+		pollUntil(t, "parked "+id, func() bool { return s.JobsWaitingDecision() == i+1 })
+	}
+	s.SubmitBlockerDecision("heron", DecisionOverwrite)
+	select {
+	case <-holding:
+	case <-time.After(3 * time.Second):
+		t.Fatal("timeout waiting for heron to take the lease")
+	}
+	return s, release, answers
+}
+
+func pollUntil(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatal("timeout waiting: " + what)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestAnsweredBlockerWaitingForLeaseIsQueued(t *testing.T) {
+	s, release, otter := answerWhileLeaseBusy(t)
+	s.SubmitBlockerDecision("otter", DecisionOverwrite)
+	pollUntil(t, "otter queued", func() bool { return s.Job("otter").Status == StatusQueued })
+	check := func() {
+		t.Helper()
+		if n := s.JobsWaitingDecision(); n != 0 {
+			t.Fatalf("JobsWaitingDecision = %d, want 0", n)
+		}
+		if j := s.Job("otter"); j.Status != StatusQueued || j.PendingBlocker != nil {
+			t.Fatalf("otter status = %q, blocker = %v; want queued, nil", j.Status, j.PendingBlocker)
+		}
+	}
+	check()
+	for _, ev := range s.DrainEvents() {
+		s.ApplyEvent(ev)
+	}
+	check()
+
+	close(release)
+	select {
+	case ans := <-otter:
+		if ans.Decision != DecisionOverwrite {
+			t.Fatalf("decision = %q, want overwrite", ans.Decision)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timeout waiting for otter's answer")
+	}
+	pollUntil(t, "otter completed", func() bool { return s.Job("otter").Status == StatusCompleted })
+}
+
+func TestCancelAnsweredBlockerWaitingForLease(t *testing.T) {
+	s, release, otter := answerWhileLeaseBusy(t)
+	s.SubmitBlockerDecision("otter", DecisionOverwrite)
+	pollUntil(t, "otter queued", func() bool { return s.Job("otter").Status == StatusQueued })
+	if !s.CancelJob("otter") {
+		t.Fatal("CancelJob = false")
+	}
+	close(release)
+	select {
+	case ans := <-otter:
+		if ans.Decision != DecisionCancel {
+			t.Fatalf("decision = %q, want cancel", ans.Decision)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timeout waiting for otter's answer")
+	}
+	pollUntil(t, "runs done", func() bool { return s.RunsInFlight() == 0 })
+	canceled := 0
+	for _, ev := range s.DrainEvents() {
+		s.ApplyEvent(ev)
+		if ev.Type == EventCanceled && ev.JobID == "otter" {
+			canceled++
+		}
+	}
+	if canceled != 1 {
+		t.Fatalf("EventCanceled count = %d, want 1", canceled)
+	}
+	listed := 0
+	for _, j := range s.AllJobs() {
+		if j.ID == "otter" {
+			listed++
+			if j.Status != StatusCanceled {
+				t.Fatalf("status = %q, want canceled", j.Status)
+			}
+		}
+	}
+	if listed != 1 {
+		t.Fatalf("otter listed %d times", listed)
+	}
+}
+
+// A backlog applied while the job is parked again must still show it waiting.
+func TestLateStartedEventKeepsJobWaitingDecision(t *testing.T) {
+	s := NewState()
+	stop := make(chan struct{})
+	defer close(stop)
+	s.SetTransferFunc(func(_ context.Context, job *Job, _ func(Event), waitBlocker func(BlockerRequest) BlockerAnswer) error {
+		waitBlocker(BlockerRequest{Kind: BlockerKindConflict, Conflict: &ConflictRequest{JobID: job.ID}})
+		return nil
+	})
+	s.StartWorker(stop)
+	s.AddJob(&Job{ID: "heron", Type: TypeMove, Status: StatusQueued, Sources: pathloc.PathsForTest("/a"), Destination: pathloc.MustParse("/b")})
+	var events []Event
+	pollUntil(t, "blocker request", func() bool {
+		events = append(events, s.DrainEvents()...)
+		return slices.ContainsFunc(events, func(ev Event) bool { return ev.Type == EventJobBlockerRequest })
+	})
+	for _, ev := range events {
+		s.ApplyEvent(ev)
+	}
+	if st := s.Job("heron").Status; st != StatusWaitingDecision {
+		t.Fatalf("status = %q, want %q", st, StatusWaitingDecision)
+	}
+}
+
+func TestBlockerDuringCancelIsNotAsked(t *testing.T) {
+	s := NewState()
+	stop := make(chan struct{})
+	defer close(stop)
+	answers := make(chan BlockerAnswer, 1)
+	s.SetTransferFunc(func(ctx context.Context, job *Job, _ func(Event), waitBlocker func(BlockerRequest) BlockerAnswer) error {
+		<-ctx.Done()
+		answers <- waitBlocker(BlockerRequest{Kind: BlockerKindConflict, Conflict: &ConflictRequest{JobID: job.ID}})
+		return ErrUserCanceled
+	})
+	s.StartWorker(stop)
+	s.AddJob(&Job{ID: "heron", Type: TypeMove, Status: StatusQueued, Sources: pathloc.PathsForTest("/a"), Destination: pathloc.MustParse("/b")})
+	pollUntil(t, "heron running", func() bool { return s.Job("heron").Status == StatusRunning })
+	s.CancelJob("heron")
+	select {
+	case ans := <-answers:
+		if ans.Decision != DecisionCancel {
+			t.Fatalf("decision = %q, want cancel", ans.Decision)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("a canceled job is still waiting for an answer")
+	}
+	pollUntil(t, "runs done", func() bool { return s.RunsInFlight() == 0 })
+	for _, ev := range s.DrainEvents() {
+		if ev.Type == EventJobBlockerRequest {
+			t.Fatal("a canceled job asked for a decision")
+		}
+	}
+	if st := s.Job("heron").Status; st != StatusCanceled {
+		t.Fatalf("status = %q, want canceled", st)
 	}
 }
