@@ -188,19 +188,7 @@ func TestFindDialogHandleKeyAltDDoesNotStartDiskUsageScan(t *testing.T) {
 
 	left := app.panelByID(ui.PrimaryPanel)
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	// ListingFullyDiskCached reflects the engine's cache map directly, so the loop above can
-	// break before the trailing EventJobFinished (which drives the "scan finished" toast) has
-	// been drained off the events channel. Drain it now so app.model.Message settles before
-	// later assertions check it.
-	app.pollDiskUsageUpdates()
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 	if !app.model.DiskUsageShown {
 		t.Fatal("expected disk usage to be shown after scan")
 	}

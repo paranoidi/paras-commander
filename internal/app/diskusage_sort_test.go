@@ -39,17 +39,7 @@ func TestParentStaysCenteredAfterDiskUsageResort(t *testing.T) {
 	left.DiskSorter = app.disk.engine.Size
 	app.setDiskUsageScanScope(bar, []string{bar})
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	if !left.ListingFullyDiskCached() {
-		t.Fatal("listing not fully disk-cached")
-	}
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, left, "asdf")
@@ -245,17 +235,7 @@ func TestDiskIdleSortActivatesAfterScanWhenListingCached(t *testing.T) {
 	left.IdleDiskTotalsSort = false
 
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	if !left.ListingFullyDiskCached() {
-		t.Fatalf("listing not fully cached after scan busy=%v", app.diskUsageScanBusy())
-	}
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 
 	ep := app.panelInst(ui.PrimaryPanel).diskIdle.epoch
 	app.applyIdleDiskSort(ui.PrimaryPanel, ep)
@@ -387,8 +367,7 @@ func TestInvertSelectionDoesNotActivateIdleDiskSort(t *testing.T) {
 	app.dispatch(keymap.ActionPanelInvertSelection)
 	app.reconcileAfterEvent()
 
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
+	waitDiskUsageScan(t, app, func() bool {
 		// reconcileSelectionSizeScans now computes what needs scanning on a debounced
 		// background goroutine and posts the result as an interrupt event; drain it so
 		// StartScanFromListing actually gets called before checking scan completion.
@@ -397,15 +376,8 @@ func TestInvertSelectionDoesNotActivateIdleDiskSort(t *testing.T) {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	if !left.ListingFullyDiskCached() {
-		t.Fatalf("expected selection-size scan to fully cache listing busy=%v", app.diskUsageScanBusy())
-	}
+		return left.ListingFullyDiskCached()
+	})
 
 	// Drain any armed idle-sort timer as if the delay elapsed.
 	ep := app.panelInst(ui.PrimaryPanel).diskIdle.epoch
@@ -475,14 +447,7 @@ func TestNavigateOutsideDiskUsageScanScopeClearsIdleSort(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen) // async load lands before handlePanelDirChanged checks Path
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 	app.handlePanelDirChanged(ui.PrimaryPanel)
 	app.applyIdleDiskSort(ui.PrimaryPanel, app.panelInst(ui.PrimaryPanel).diskIdle.epoch)
 	if !left.IdleDiskTotalsSort {
@@ -508,14 +473,7 @@ func TestDiskUsageScanScopeAppliesOnEitherPanel(t *testing.T) {
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 
 	right := app.panelByID(ui.SecondaryPanel)
 	right.Sort.DiskUsageIdleSizeSort = true
@@ -578,14 +536,7 @@ func TestDiskSortRestoredAfterNewScanReplacesScope(t *testing.T) {
 
 	// First scan from root. Wait for it to finish and sort to activate.
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 	app.handlePanelDirChanged(ui.PrimaryPanel)
 	if !left.IdleDiskTotalsSort {
 		t.Fatal("IdleDiskTotalsSort should be true at root after first scan")
@@ -598,14 +549,7 @@ func TestDiskSortRestoredAfterNewScanReplacesScope(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen) // async load lands before the scan reads left.Path
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline = time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	waitDiskUsageScan(t, app, func() bool { return true })
 	// Scope now points at alpha, not root.
 	if app.listingInDiskUsageScanScope(root) {
 		t.Fatal("root should be outside the new scan scope (scope was replaced)")
@@ -639,14 +583,7 @@ func TestClearAllDiskUsageData(t *testing.T) {
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 	if !app.model.DiskUsageShown {
 		t.Fatal("expected disk usage to be shown after scan")
 	}
@@ -687,19 +624,7 @@ func TestSortDialogHandleKeyAltDTogglesDirectoriesFirstWithoutStartingDiskUsageS
 
 	left := app.panelByID(ui.PrimaryPanel)
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() && left.ListingFullyDiskCached() {
-			break
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	// ListingFullyDiskCached reflects the engine's cache map directly, so the loop above can
-	// break before the trailing EventJobFinished (which drives the "scan finished" toast) has
-	// been drained off the events channel. Drain it now so app.model.Message settles before
-	// later assertions check it.
-	app.pollDiskUsageUpdates()
+	waitDiskUsageScan(t, app, left.ListingFullyDiskCached)
 	if !app.model.DiskUsageShown {
 		t.Fatal("expected disk usage to be shown after scan")
 	}

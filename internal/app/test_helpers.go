@@ -91,6 +91,26 @@ func drainInterruptEventsUntil(t *testing.T, app *App, screen tcell.Screen, time
 	}
 }
 
+// waitDiskUsageScan polls disk usage updates until the scan is idle and cached reports true. The
+// state is read before each poll, so the last poll also applies the events of a scan that
+// finished since the previous one. cached runs only while the scan is idle and may drain other
+// event sources. A timeout fails the test.
+func waitDiskUsageScan(t *testing.T, app *App, cached func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		done := !app.diskUsageScanBusy() && cached()
+		app.pollDiskUsageUpdates()
+		if done {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("disk usage scan did not finish and cache its result: busy=%v", app.diskUsageScanBusy())
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
 func waitUntilAppJobsFinished(t *testing.T, app *App, d time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(d)

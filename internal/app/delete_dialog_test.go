@@ -44,19 +44,10 @@ func TestDeleteDialogSummaryRefreshesAfterDiskScanFlush(t *testing.T) {
 
 	app.dialogCtrl.ClearDeleteDialogReconcileCache()
 	app.disk.engine.StartScanFromListing([]string{sub}, app.disk.ignore, app.model.ActivePanel, diskusage.ListingVolumeGate{})
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() {
-			if _, ok := app.disk.engine.ByteSize(sub); ok {
-				break
-			}
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	if _, ok := app.disk.engine.ByteSize(sub); !ok {
-		t.Fatal("disk usage cache never indexed delete target")
-	}
+	waitDiskUsageScan(t, app, func() bool {
+		_, ok := app.disk.engine.ByteSize(sub)
+		return ok
+	})
 
 	summary := app.model.FileDialog.DeleteSummary
 	if n, _ := app.disk.engine.FileCount(sub); n >= 2 {
@@ -77,16 +68,10 @@ func TestDeleteDialogSummaryRefreshesWhenScanNoLongerNeeded(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, root)
 	app.disk.engine.StartScanFromListing([]string{sub}, app.disk.ignore, app.model.ActivePanel, diskusage.ListingVolumeGate{})
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() {
-			if _, ok := app.disk.engine.ByteSize(sub); ok {
-				break
-			}
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	waitDiskUsageScan(t, app, func() bool {
+		_, ok := app.disk.engine.ByteSize(sub)
+		return ok
+	})
 
 	p := app.focusedPanel()
 	p.SelectedPaths = map[string]bool{sub: true}
@@ -137,19 +122,10 @@ func TestDeleteDialogSummaryIgnoresStaleCacheAfterFilesMovedOut(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, root)
 	app.disk.engine.StartScanFromListing([]string{sub}, app.disk.ignore, app.model.ActivePanel, diskusage.ListingVolumeGate{})
-	deadline := time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
-		if !app.diskUsageScanBusy() {
-			if n, ok := app.disk.engine.FileCount(sub); ok && n >= 2 {
-				break
-			}
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	if n, ok := app.disk.engine.FileCount(sub); !ok || n < 2 {
-		t.Fatalf("expected cached file count >= 2, got ok=%v n=%d", ok, n)
-	}
+	waitDiskUsageScan(t, app, func() bool {
+		n, ok := app.disk.engine.FileCount(sub)
+		return ok && n >= 2
+	})
 
 	dest := filepath.Join(root, "elsewhere")
 	if err := os.Mkdir(dest, 0o755); err != nil {
@@ -173,22 +149,16 @@ func TestDeleteDialogSummaryIgnoresStaleCacheAfterFilesMovedOut(t *testing.T) {
 		t.Fatalf("summary = %q; should not trust stale cache after files moved out", app.model.FileDialog.DeleteSummary)
 	}
 
-	deadline = time.Now().Add(15 * time.Second)
-	for time.Now().Before(deadline) {
-		app.pollDiskUsageUpdates()
+	waitDiskUsageScan(t, app, func() bool {
 		app.dialogCtrl.ReconcileDeleteDialogScans()
 		for tcelltest.Pending(screen) {
 			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())
 			}
 		}
-		if !app.diskUsageScanBusy() {
-			if n, ok := app.disk.engine.FileCount(sub); ok && n == 0 {
-				break
-			}
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+		n, ok := app.disk.engine.FileCount(sub)
+		return ok && n == 0
+	})
 	if got := app.model.FileDialog.DeleteSummary; !strings.HasPrefix(got, "0 files") {
 		t.Fatalf("summary = %q after rescan; want 0 files", got)
 	}
