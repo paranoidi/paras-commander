@@ -716,6 +716,9 @@ func detailLinesIcons(j JobEntry, now time.Time, pathMax int, userHomeDir string
 		lines = append(lines, "Task:        "+j.Title)
 	}
 	lines = append(lines, fmt.Sprintf("Status:      %s", j.Status))
+	if j.WaitingFor != "" {
+		lines = append(lines, "Waiting for: "+j.WaitingFor)
+	}
 	if j.SoftStop && !jobs.Status(j.Status).IsFinished() {
 		lines = append(lines, "Stopping:    after current file")
 	}

@@ -24,7 +24,7 @@ type State struct {
 	mu    sync.Mutex
 	queue *Queue
 	// active is the set of currently running jobs (at most one holding the transfer lease, plus
-	// any number of concurrent delete jobs that do not overlap that transfer — see Job.holdsTransferLease).
+	// any number of jobs that skip the queue — see Job.skipsQueue).
 	active []*Job
 	// waitingBlocker holds jobs that yielded the lease while awaiting user blocker input (FIFO).
 	waitingBlocker []*Job
@@ -42,7 +42,7 @@ type State struct {
 	wake chan struct{}
 
 	// transferLease serializes filesystem transfer work across concurrent job goroutines.
-	transferLease sync.Mutex
+	transferLease lease
 	// taskLeases serializes jobs that run a Task per Task.Lease name (taskLeaseUnlocked); guarded by mu.
 	taskLeases map[string]*sync.Mutex
 
@@ -178,6 +178,7 @@ func NewState() *State {
 		throughputChartEnabled: true,
 		scanCancel:             make(map[string]context.CancelFunc),
 		countSlot:              make(chan struct{}, 1),
+		transferLease:          newLease(),
 		rateLimiter:            &RateLimiter{},
 		scanConfig: ScanConfig{
 			YieldInterval:       time.Duration(config.DefaultScanYieldIntervalMS) * time.Millisecond,
@@ -294,7 +295,7 @@ func (s *State) removeActiveUnlocked(id string) bool {
 // leaseHolderUnlocked returns the running job holding the transfer lease, or nil. Caller must hold s.mu.
 func (s *State) leaseHolderUnlocked() *Job {
 	for _, j := range s.active {
-		if j != nil && j.holdsTransferLease(nil) {
+		if j != nil && j.needsTransferLease() {
 			return j
 		}
 	}
@@ -325,6 +326,7 @@ func (s *State) AddJob(job *Job) {
 	if job.Type == TypeExtract && job.Output == nil {
 		job.Output = &cmdrun.CappedWriter{Max: cmdrun.MaxStreamBytes}
 	}
+	s.orderAfterUnlocked(job)
 	s.queue.Enqueue(job)
 	status := job.Status
 	count := s.countFunc != nil && job.needsQueuedCount()
@@ -373,6 +375,7 @@ func (s *State) Job(id string) *Job {
 		return nil
 	}
 	cp := *job
+	cp.WaitingFor = job.waitLabel()
 	return &cp
 }
 
@@ -541,6 +544,7 @@ func (s *State) AllJobs() []*Job {
 	out := make([]*Job, len(deduped))
 	for i, j := range deduped {
 		cp := *j
+		cp.WaitingFor = j.waitLabel()
 		out[i] = &cp
 	}
 	return out
@@ -966,7 +970,7 @@ func (s *State) runJob(job *Job) {
 		policy = ConflictPolicy{activeDecision: DecisionRules.All(), rules: job.ConflictRules}
 	}
 	// holdsLease is set once the run knows whether it holds the transfer lease; waitBlocker hands
-	// the lease back while parked only then (tasks and non-overlapping deletes never took it).
+	// the lease back while parked only then (tasks and jobs that skip the queue never took it).
 	var holdsLease bool
 	var jobCtx context.Context // assigned below, before anything can call waitBlocker
 	waitBlocker := func(req BlockerRequest) BlockerAnswer {
@@ -1005,7 +1009,7 @@ func (s *State) runJob(job *Job) {
 		})
 
 		if holdsLease {
-			s.transferLease.Unlock()
+			s.transferLease.unlock()
 		}
 		var ans BlockerAnswer
 		select {
@@ -1019,7 +1023,7 @@ func (s *State) runJob(job *Job) {
 
 		// Answered: leave waitingBlocker before waiting for the lease, so the prompt is not
 		// shown again. One critical section moves the job, so it is never in no bucket.
-		busy := holdsLease && !s.transferLease.TryLock()
+		busy := holdsLease && !s.transferLease.tryLock()
 		s.mu.Lock()
 		s.removeWaitingBlockerUnlocked(job.ID)
 		job.PendingBlocker = nil
@@ -1030,7 +1034,7 @@ func (s *State) runJob(job *Job) {
 			}
 			s.appendPendingDequeuedUnlocked(job)
 			s.mu.Unlock()
-			s.transferLease.Lock()
+			_ = s.transferLease.lock(context.Background())
 			s.mu.Lock()
 			s.removePendingDequeuedByID(job.ID)
 		}
@@ -1077,9 +1081,16 @@ func (s *State) runJob(job *Job) {
 		return job.SoftStop
 	})
 	s.cancelRun[job.ID] = cancel
-	holder := s.leaseHolderUnlocked()
-	needLease := job.holdsTransferLease(holder)
-	holdsLease = needLease
+	holdsLease = job.needsTransferLease()
+	if !holdsLease && job.Type == TypeMove {
+		jobCtx = context.WithValue(jobCtx, transferLeaseKey{}, func() error {
+			if err := s.takeLeaseForCopy(jobCtx, job); err != nil {
+				return err
+			}
+			holdsLease = true
+			return nil
+		})
+	}
 	if s.elevate {
 		jobCtx = ops.WithElevator(jobCtx, ops.NewElevator(permissionWait(waitBlocker)))
 	}
@@ -1090,10 +1101,14 @@ func (s *State) runJob(job *Job) {
 	s.mu.Unlock()
 	defer cancel()
 
-	if needLease {
-		s.transferLease.Lock()
-		defer s.transferLease.Unlock()
+	if holdsLease {
+		_ = s.transferLease.lock(context.Background())
 	}
+	defer func() {
+		if holdsLease {
+			s.transferLease.unlock()
+		}
+	}()
 	if taskLease != nil {
 		taskLease.Lock()
 		defer taskLease.Unlock()
@@ -1209,6 +1224,38 @@ func (s *State) runJob(job *Job) {
 	}
 }
 
+// takeLeaseForCopy gives the transfer lease to a running move that skipped the queue but has to
+// copy after all. While another transfer holds it the job is queued, like one whose blocker was
+// answered.
+func (s *State) takeLeaseForCopy(ctx context.Context, job *Job) error {
+	if s.transferLease.tryLock() {
+		s.mu.Lock()
+		job.copyPhase = true
+		s.mu.Unlock()
+		return nil
+	}
+	s.mu.Lock()
+	s.removeActiveUnlocked(job.ID)
+	s.appendPendingDequeuedUnlocked(job)
+	if job.Status != StatusCanceling {
+		job.Status = StatusQueued
+	}
+	s.mu.Unlock()
+
+	err := s.transferLease.lock(ctx)
+
+	s.mu.Lock()
+	s.removePendingDequeuedByID(job.ID)
+	s.addActiveUnlocked(job)
+	job.resumeRunning()
+	job.copyPhase = err == nil
+	s.mu.Unlock()
+	if err == nil {
+		s.emit(Event{Type: EventJobResumed, JobID: job.ID, Status: StatusRunning})
+	}
+	return err
+}
+
 func (s *State) workerShutdown() {
 	s.mu.Lock()
 	if s.workerCancel != nil {
@@ -1273,6 +1320,10 @@ func (s *State) emit(ev Event) {
 		}
 		s.itemFailures[ev.JobID]++
 		s.failMu.Unlock()
+	}
+	switch ev.Type {
+	case EventCompleted, EventFailed, EventCanceled:
+		s.signalWorker() // a job waiting for this one (Job.mustWait) may start
 	}
 	if !s.enqueueEvent(ev) {
 		return

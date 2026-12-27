@@ -54,6 +54,22 @@ total `(estimated)` until the exact size is counted (see
 An ETA ending in `+` is a minimum: the size of that job or of one ahead of it is
 not known yet.
 
+## Run order
+
+Copies, extracts and moves to another device run one at a time. Deletes and
+moves within one filesystem take almost no time, so they skip the queue and run
+right away. If such a move turns out to need copying after all, it waits for its
+turn before it copies.
+
+A delete or move never overtakes an earlier job that uses the same files. When
+its paths are the same as, inside or above those of an unfinished job, it waits
+for that job, also when that job is paused, and later jobs using the same files
+wait for it in turn. The Details panel shows the reason, for example
+`Waiting for: paused copy of photos`; resume or cancel that job to let the
+waiting one run. Moving jobs up or down in the queue does not change this. Paths
+are compared as shown, so a directory reached through a symlink is not
+recognized as the same place.
+
 | Key | Action |
 |---|---|
 | `C-c` | Cancel the selected job |

@@ -89,64 +89,65 @@ func TestHoldsTransferLeaseOverlap(t *testing.T) {
 		Destination: pathloc.MustParse("/extract/out"),
 	}
 
+	for _, j := range []*Job{copyJob, moveJob, extractJob} {
+		if !j.needsTransferLease() || j.skipsQueue() {
+			t.Fatalf("%s must hold the transfer lease", j.Type)
+		}
+	}
+	if del := (&Job{Type: TypeDelete}); del.needsTransferLease() || !del.skipsQueue() {
+		t.Fatal("a delete skips the queue")
+	}
+
 	cases := []struct {
 		name  string
 		job   *Job
 		other *Job
 		want  bool
 	}{
-		{name: "copy always holds", job: copyJob, other: nil, want: true},
-		{name: "move always holds", job: moveJob, other: copyJob, want: true},
-		{name: "extract always holds", job: extractJob, other: nil, want: true},
 		{
-			name: "delete without active transfer skips",
-			job:  &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/willow/branch")},
-			want: false,
-		},
-		{
-			name:  "disjoint delete skips",
+			name:  "disjoint delete",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/birch")},
 			other: copyJob,
 			want:  false,
 		},
 		{
-			name:  "delete overlapping transfer source holds",
+			name:  "delete overlapping transfer source conflicts",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/willow/branch")},
 			other: copyJob,
 			want:  true,
 		},
 		{
-			name:  "delete overlapping transfer dest holds",
+			name:  "delete overlapping transfer dest conflicts",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/maple/trunk")},
 			other: copyJob,
 			want:  true,
 		},
 		{
-			name:  "delete descendant of source holds",
+			name:  "delete descendant of source conflicts",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/willow/branch/leaf.txt")},
 			other: copyJob,
 			want:  true,
 		},
 		{
-			name:  "delete ancestor of source holds",
+			name:  "delete ancestor of source conflicts",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/willow")},
 			other: copyJob,
 			want:  true,
 		},
 		{
-			name:  "delete descendant of dest holds",
+			name:  "delete descendant of dest conflicts",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/maple/trunk/sap.txt")},
 			other: copyJob,
 			want:  true,
 		},
 		{
-			name:  "delete ancestor of dest holds",
+			name:  "delete ancestor of dest conflicts",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/maple")},
 			other: copyJob,
 			want:  true,
 		},
 		{
-			name:  "sibling path does not hold",
+			name:  "sibling path",
 			job:   &Job{Type: TypeDelete, Sources: pathloc.PathsForTest("/willow/other")},
 			other: copyJob,
 			want:  false,
@@ -164,8 +165,8 @@ func TestHoldsTransferLeaseOverlap(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := tc.job.holdsTransferLease(tc.other); got != tc.want {
-				t.Fatalf("holdsTransferLease() = %v, want %v", got, tc.want)
+			if got := jobsConflict(tc.job, tc.other); got != tc.want {
+				t.Fatalf("jobsConflict() = %v, want %v", got, tc.want)
 			}
 		})
 	}

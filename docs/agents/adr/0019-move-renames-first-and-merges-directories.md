@@ -14,3 +14,4 @@ Move handles each top-level source on its own, in the style of mc: try the renam
 - `ExecuteMove` resolves each source's destination, then `moveOne`: a directory onto a real directory merges via `mergeMoveDir` (recursing through `moveOne`, removing the source directory once it is empty); anything else goes through the conflict resolver and `RenameFastPathCtx`.
 - A source whose rename is not possible is planned, disk-checked, copied and removed on its own (`moveCopyFallback`, `finishMoveCopyPhase`); the same-host SFTP rename is used when both sides share a host.
 - Skipped items keep their source and parent directories in place without error.
+- A move expected to only rename runs beside the current transfer instead of waiting in the queue. It takes the transfer lease only if it has to copy, and never starts before an earlier unfinished job whose paths overlap its own.

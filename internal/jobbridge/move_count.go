@@ -35,6 +35,9 @@ func executeMove(tc transferExecCtx) (int, int64, error) {
 	opts := tc.opts
 	opts.OnCopyPhase = func(phase ops.MoveCopyPhase) {
 		mc = startMoveCount(tc.ctx, job, phase, tc.countInterval, tc.emit)
+		if phase.Count != nil {
+			_ = jobs.AwaitTransferLease(tc.ctx) // fails only when tc.ctx is canceled: nothing is copied then
+		}
 	}
 	onRemove := opts.OnRemoveSources
 	opts.OnRemoveSources = func(removing bool) {

@@ -89,7 +89,7 @@ func estimateRemainFromTotals(totalBytes, doneBytes int64, totalFiles, doneFiles
 
 func referenceTransferRates(jobs []*Job, now time.Time) (bytesPerSec, filesPerSec float64) {
 	for _, j := range jobs {
-		if j == nil || j.Status != StatusRunning || j.ETAStart().IsZero() {
+		if j == nil || j.Status != StatusRunning || j.ETAStart().IsZero() || !j.needsTransferLease() {
 			continue
 		}
 		elapsed := now.Sub(j.ETAStart())
@@ -120,7 +120,7 @@ const etaLowerBoundSuffix = "+"
 // says: its time is unknown (remain < 0), or its total is a count that has not finished. Jobs that
 // hold up no transfer (tasks, deletes) and jobs about to end do not count.
 func etaIsLowerBound(j *Job, remain float64) bool {
-	if j.Status == StatusCanceling || !j.holdsTransferLease(nil) || j.renamesOnly() {
+	if j.Status == StatusCanceling || !j.needsTransferLease() || j.renamesOnly() {
 		return false
 	}
 	return remain < 0 || j.CountsTotals() && !j.TotalsComplete && j.EstimatedBytes <= 0

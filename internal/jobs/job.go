@@ -237,9 +237,18 @@ type Job struct {
 	VolumeDevs []uint64
 	// RenameExpected predicts that the sources reach Destination by rename, which takes no
 	// noticeable time whatever their size. Computed with VolumeDevs. Only a prediction (a bind
-	// mount shares the device ID but refuses the rename): use it for estimates, never to decide
-	// how to move.
+	// mount shares the device ID but refuses the rename): use it for estimates and to skip the
+	// queue (skipsQueue), never to decide how to move.
 	RenameExpected bool
+	// copyPhase is set once a move that started without the transfer lease has to copy and so needs
+	// it (runJob). Guarded by State.mu.
+	copyPhase bool
+	// after lists the unfinished jobs this one must not start before (orderAfterUnlocked). Guarded
+	// by State.mu.
+	after []*Job
+	// WaitingFor describes the first job in after while this one is queued behind it. Set only on
+	// the copies AllJobs and Job return.
+	WaitingFor string
 
 	// FlattenRemoveEmpty removes directories left empty under the flatten roots (Sources) as the
 	// flatten proceeds (TypeFlatten only).
@@ -507,43 +516,6 @@ func (j *Job) RetryClone() *Job {
 		sourcePhases:          j.sourcePhases,
 	}
 	return clone
-}
-
-// holdsTransferLease reports whether the job must serialize on the single transfer lease.
-// Copy/move/flatten/unflatten/extract/undo always take the lease. A delete takes it only when its source
-// roots overlap other (an active transfer's sources or destination). other may be nil. A job that
-// runs a Task never does: it serializes on its own Task.Lease.
-// ponytail: global lease; becomes a per-device lane key when device queues land
-func (j *Job) holdsTransferLease(other *Job) bool {
-	if j == nil {
-		return false
-	}
-	if j.Task != nil {
-		return false
-	}
-	if j.Type == TypeDelete {
-		return deleteOverlapsTransfer(j, other)
-	}
-	return true
-}
-
-// deleteOverlapsTransfer reports whether del's source roots share a tree with
-// transfer's sources or destination.
-func deleteOverlapsTransfer(del, transfer *Job) bool {
-	if del == nil || transfer == nil {
-		return false
-	}
-	for _, root := range del.Sources {
-		for _, src := range transfer.Sources {
-			if pathloc.TreesOverlap(root, src) {
-				return true
-			}
-		}
-		if !transfer.Destination.IsZero() && pathloc.TreesOverlap(root, transfer.Destination) {
-			return true
-		}
-	}
-	return false
 }
 
 // RecordOperation appends one item outcome to the job's operation log (the Operations pane). It

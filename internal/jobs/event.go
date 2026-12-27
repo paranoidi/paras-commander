@@ -16,7 +16,8 @@ const (
 	// VerifyTotal bytes read from both files); the next EventProgress ends it.
 	EventVerifyProgress    EventType = "verify-progress"
 	EventJobBlockerRequest EventType = "job-blocker-request"
-	// EventJobResumed is emitted when a job resumes transfer after a blocker decision.
+	// EventJobResumed is emitted when a job resumes transfer after a blocker decision or a
+	// wait for the transfer lease (takeLeaseForCopy).
 	EventJobResumed EventType = "job-resumed"
 	EventCompleted  EventType = "completed"
 	EventFailed     EventType = "failed"

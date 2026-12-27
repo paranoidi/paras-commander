@@ -105,7 +105,7 @@ func TestPermissionBlockerOfTaskKeepsTransferLease(t *testing.T) {
 	s.AddJob(task)
 
 	waitForBlocker(t, s, task.ID)
-	if s.transferLease.TryLock() {
+	if s.transferLease.tryLock() {
 		t.Fatal("parked task released the transfer lease of the running copy")
 	}
 	s.SubmitBlockerAnswer(task.ID, BlockerAnswer{Decision: DecisionSkip})

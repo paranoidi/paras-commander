@@ -145,7 +145,7 @@ func TestOverlappingDeleteWaitsForTransferLease(t *testing.T) {
 	}
 
 	s.AddJob(&Job{ID: "del-1", Type: TypeDelete, Status: StatusQueued, Sources: pathloc.PathsForTest("/willow/branch")})
-	waitPendingDequeuedCount(t, s, 1)
+	waitBlocked(t, s, "del-1")
 
 	select {
 	case id := <-started:
@@ -191,7 +191,7 @@ func TestOverlappingDeleteOfTransferDestWaitsForLease(t *testing.T) {
 	}
 
 	s.AddJob(&Job{ID: "del-1", Type: TypeDelete, Status: StatusQueued, Sources: pathloc.PathsForTest("/oak/leaf.txt")})
-	waitPendingDequeuedCount(t, s, 1)
+	waitBlocked(t, s, "del-1")
 
 	select {
 	case id := <-started:
@@ -237,7 +237,7 @@ func TestOverlappingDeleteAncestorWaitsForTransferLease(t *testing.T) {
 	}
 
 	s.AddJob(&Job{ID: "del-1", Type: TypeDelete, Status: StatusQueued, Sources: pathloc.PathsForTest("/willow")})
-	waitPendingDequeuedCount(t, s, 1)
+	waitBlocked(t, s, "del-1")
 
 	select {
 	case id := <-started:
@@ -286,7 +286,7 @@ func TestOverlappingDeleteCanceledWhileWaitingForLease(t *testing.T) {
 
 	del := &Job{ID: "del-1", Type: TypeDelete, Status: StatusQueued, Sources: pathloc.PathsForTest("/willow/branch")}
 	s.AddJob(del)
-	waitPendingDequeuedCount(t, s, 1)
+	waitBlocked(t, s, "del-1")
 
 	if !s.CancelJob("del-1") {
 		t.Fatal("CancelJob(del-1) = false, want true")
@@ -1637,7 +1637,7 @@ func answerWhileLeaseBusy(t *testing.T) (s *State, release chan struct{}, otter 
 	s.StartWorker(stop)
 	t.Cleanup(func() { close(stop) })
 	for i, id := range []string{"heron", "otter"} {
-		s.AddJob(&Job{ID: id, Type: TypeMove, Status: StatusQueued, Sources: pathloc.PathsForTest("/" + id), Destination: pathloc.MustParse("/y")})
+		s.AddJob(&Job{ID: id, Type: TypeCopy, Status: StatusQueued, Sources: pathloc.PathsForTest("/" + id), Destination: pathloc.MustParse("/y")})
 		pollUntil(t, "parked "+id, func() bool { return s.JobsWaitingDecision() == i+1 })
 	}
 	s.SubmitBlockerDecision("heron", DecisionOverwrite)

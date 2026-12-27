@@ -76,6 +76,7 @@ func JobEntriesFromJobs(jobList []*jobs.Job, includeThroughputStrip bool, queueE
 			SourcePhases:    sourcePhases,
 			RemovingSources: j.RemovingSources,
 			SoftStop:        j.SoftStop,
+			WaitingFor:      j.WaitingFor,
 			StartedAt:       j.StartedAt,
 			ETAStart:        j.ETAStart(),
 			FinishedAt:      j.FinishedAt,

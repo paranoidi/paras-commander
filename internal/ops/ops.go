@@ -88,7 +88,7 @@ type Options struct {
 	// holds removal until its totals are final).
 	OnRemoveSources func(removing bool)
 	// OnCopyPhase (ExecuteMove only) is called once between the rename phase and the copy phase
-	// with what the rename phase settled; nil means no-op. It must not block.
+	// with what the rename phase settled; nil means no-op. It may block until the job may copy.
 	OnCopyPhase func(MoveCopyPhase)
 	// OnJournal receives one UndoStep per item a copy created or a move relocated (undo.go); nil
 	// means no-op. It runs on the job goroutine after the item exists. Undo itself never journals.

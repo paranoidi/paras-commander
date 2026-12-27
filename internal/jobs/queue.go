@@ -48,11 +48,12 @@ func (q *Queue) DequeueRunnable() *Job {
 	return q.dequeueRunnableUnlocked()
 }
 
-// dequeueRunnableUnlocked is the structural primitive for DequeueRunnable.
+// dequeueRunnableUnlocked is the structural primitive for DequeueRunnable. A job that waits for an
+// earlier conflicting one (Job.mustWait) stays in the queue; the end of any job wakes the worker.
 // Caller must hold q.mu, and State.mu when this queue is owned by State.
 func (q *Queue) dequeueRunnableUnlocked() *Job {
 	for i, job := range q.jobs {
-		if job != nil && job.Status == StatusQueued {
+		if job != nil && job.Status == StatusQueued && !job.mustWait() {
 			q.jobs = append(q.jobs[:i], q.jobs[i+1:]...)
 			return job
 		}

@@ -58,6 +58,8 @@ type JobEntry struct {
 	SourcePhases []jobs.SourcePhase
 	// RemovingSources matches jobs.Job.RemovingSources (a move removing its copied sources).
 	RemovingSources bool
+	// WaitingFor matches jobs.Job.WaitingFor: the earlier job this queued one waits for.
+	WaitingFor string
 	// SoftStop matches jobs.Job.SoftStop (stop requested after the current file).
 	SoftStop  bool
 	StartedAt time.Time
