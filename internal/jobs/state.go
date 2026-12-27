@@ -588,12 +588,14 @@ func (s *State) ApplyEvent(ev Event) {
 	case EventStarted:
 		job := s.findJobUnlocked(ev.JobID)
 		if job != nil {
-			job.resumeRunning()
 			if job.StartedAt.IsZero() {
 				job.StartedAt = time.Now()
 			}
 			ResetProgressETA(job)
-			s.addActiveUnlocked(job)
+			if !s.parkedUnlocked(job) {
+				job.resumeRunning()
+				s.addActiveUnlocked(job)
+			}
 		}
 	case EventScanProgress:
 		job := s.findJobUnlocked(ev.JobID)
@@ -620,7 +622,8 @@ func (s *State) ApplyEvent(ev Event) {
 		}
 	case EventJobBlockerRequest:
 		job := s.findJobUnlocked(ev.JobID)
-		if job != nil {
+		// The worker sets these itself: skip a late event for a job already answered.
+		if job != nil && !slices.Contains(s.pendingDequeued, job) && s.activeByIDUnlocked(job.ID) == nil {
 			job.Status = StatusWaitingDecision
 			job.VerifyDone, job.VerifyTotal = 0, 0
 			if ev.Blocker != nil {
@@ -630,7 +633,7 @@ func (s *State) ApplyEvent(ev Event) {
 		}
 	case EventJobResumed:
 		job := s.findJobUnlocked(ev.JobID)
-		if job != nil {
+		if job != nil && !s.parkedUnlocked(job) {
 			job.resumeRunning()
 			job.PendingBlocker = nil
 			s.addActiveUnlocked(job)
@@ -685,6 +688,12 @@ func (s *State) ApplyEvent(ev Event) {
 		s.removeWaitingBlockerUnlocked(ev.JobID)
 		s.finalizeJob(ev, StatusCanceled, "")
 	}
+}
+
+// parkedUnlocked reports whether job is waiting for a blocker answer or for the lease, so a late
+// "running" event must not move it. Caller must hold s.mu.
+func (s *State) parkedUnlocked(job *Job) bool {
+	return slices.Contains(s.waitingBlocker, job) || slices.Contains(s.pendingDequeued, job)
 }
 
 // markUndoneUnlocked sets Undone on the job an undo job reversed once it got any step done, so
@@ -834,6 +843,16 @@ func (s *State) CancelJob(id string) bool {
 	for i, pj := range s.pendingDequeued {
 		if pj != nil && pj.ID == id {
 			job := pj
+			if job.started {
+				// Mid-run, waiting to take the lease back: the run ends it.
+				job.Status = StatusCanceling
+				cancel := s.cancelRun[id]
+				s.mu.Unlock()
+				if cancel != nil {
+					cancel()
+				}
+				return true
+			}
 			s.pendingDequeued = append(s.pendingDequeued[:i], s.pendingDequeued[i+1:]...)
 			job.Status = StatusCanceled
 			job.FinishedAt = time.Now()
@@ -852,8 +871,12 @@ func (s *State) CancelJob(id string) bool {
 		}
 	}
 	if s.removeWaitingBlockerUnlocked(id) {
+		cancel := s.cancelRun[id]
 		s.mu.Unlock()
 		s.SubmitBlockerDecision(id, DecisionCancel)
+		if cancel != nil {
+			cancel() // an answer already buffered wins over the DecisionCancel above
+		}
 		return true
 	}
 	if job := s.findJobUnlocked(id); job != nil && (job.Status == StatusScanning || job.Status == StatusCanceling) {
@@ -939,6 +962,7 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 	// holdsLease is set once the run knows whether it holds the transfer lease; waitBlocker hands
 	// the lease back while parked only then (tasks and non-overlapping deletes never took it).
 	var holdsLease bool
+	var jobCtx context.Context // assigned below, before anything can call waitBlocker
 	waitBlocker := func(req BlockerRequest) BlockerAnswer {
 		if req.Kind == BlockerKindConflict && req.Conflict != nil {
 			if policy.Decision() != "" && req.Conflict.Reprompt == "" {
@@ -980,19 +1004,32 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 		case <-stop:
 			ans.Decision = DecisionCancel
 		}
-		if holdsLease {
-			s.transferLease.Lock()
-		}
-
 		s.blockerRegMu.Lock()
 		delete(s.blockerWait, job.ID)
 		s.blockerRegMu.Unlock()
 
+		// Answered: leave waitingBlocker before waiting for the lease, so the prompt is not
+		// shown again. One critical section moves the job, so it is never in no bucket.
+		busy := holdsLease && !s.transferLease.TryLock()
 		s.mu.Lock()
 		s.removeWaitingBlockerUnlocked(job.ID)
 		job.PendingBlocker = nil
+		if busy {
+			job.Status = StatusQueued
+			if ans.Decision.Base() == DecisionCancel || jobCtx.Err() != nil {
+				job.Status = StatusCanceling
+			}
+			s.appendPendingDequeuedUnlocked(job)
+			s.mu.Unlock()
+			s.transferLease.Lock()
+			s.mu.Lock()
+			s.removePendingDequeuedByID(job.ID)
+		}
 		s.addActiveUnlocked(job)
-		job.Status = StatusRunning
+		job.resumeRunning()
+		if jobCtx.Err() != nil {
+			ans = BlockerAnswer{Decision: DecisionCancel}
+		}
 		stopped := s.workerCtx != nil && s.workerCtx.Err() != nil
 		s.mu.Unlock()
 
@@ -1023,7 +1060,8 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 		s.mu.Unlock()
 		return
 	}
-	jobCtx, cancel := context.WithCancel(parent)
+	var cancel context.CancelFunc
+	jobCtx, cancel = context.WithCancel(parent)
 	jobCtx = ops.WithSoftStop(jobCtx, func() bool {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -1060,6 +1098,7 @@ func (s *State) runJob(job *Job, stop <-chan struct{}) {
 		return
 	}
 	job.Status = StatusRunning
+	job.started = true
 	s.removePendingDequeuedByID(job.ID)
 	s.addActiveUnlocked(job)
 	s.mu.Unlock()

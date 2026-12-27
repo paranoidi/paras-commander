@@ -110,10 +110,10 @@ func restoreStagedDest(ctx context.Context, dst, staged pathloc.Path) error {
 type renameOutcome struct {
 	renamed      bool // moved by rename (including the unique sibling name for keep-both)
 	fallbackCopy bool // cross-device (or non-fast) rename: copy+delete for the batch
-	// keepBoth: the fallback copy must write the source under a free sibling name instead of
-	// asking the resolver again.
-	keepBoth bool
-	staged   string // parked original destination after an overwrite; empty otherwise
+	// decided is the answer already given for dst, carried to the fallback copy so it does not
+	// ask again: ActionOverwrite or ActionRename, else the zero ActionSkip (not asked).
+	decided ConflictAction
+	staged  string // parked original destination after an overwrite; empty otherwise
 	// sourceDeleted: the destination was kept and the source was just removed.
 	sourceDeleted bool
 	// identical: the destination already holds the same content; nothing moved, source kept.
@@ -152,7 +152,7 @@ func renameSourceForMove(ctx context.Context, src, dst pathloc.Path, dstExists b
 		return renameOutcome{identical: true}, nil // skipped
 	case ActionRename:
 		out, err := renameFastPathOrFallback(ctx, src, newDst)
-		out.keepBoth = out.fallbackCopy
+		out.decided = ActionRename
 		out.final = newDst
 		return out, err
 	case ActionOverwrite:
@@ -162,7 +162,9 @@ func renameSourceForMove(ctx context.Context, src, dst pathloc.Path, dstExists b
 	if dst.IsLocal() {
 		// rename(2) atomically replaces a non-directory target; the mismatch gate in
 		// resolveConflict guarantees dst is not a directory here.
-		return renameFastPathOrFallback(ctx, src, dst)
+		out, err := renameFastPathOrFallback(ctx, src, dst)
+		out.decided = ActionOverwrite
+		return out, err
 	}
 	// SFTP v3 rename fails when the target exists: park the original, rename in, then drop it.
 	stagedLoc, stageErr := stageExistingDest(ctx, dst)
@@ -177,7 +179,7 @@ func renameSourceForMove(ctx context.Context, src, dst pathloc.Path, dstExists b
 			}
 			return renameOutcome{}, restoreErr
 		}
-		return renameOutcome{fallbackCopy: out.fallbackCopy}, err
+		return renameOutcome{fallbackCopy: out.fallbackCopy, decided: ActionOverwrite}, err
 	}
 	out.staged = stagedLoc.String()
 	return out, nil
@@ -280,7 +282,7 @@ func ExecuteMove(ctx context.Context, sources []pathloc.Path, destination pathlo
 type moveTask struct {
 	source                int32 // job source index (Options.enterSource)
 	src, dst, destination pathloc.Path
-	keepBoth              bool // copy under a free sibling name without asking the resolver again
+	decided               ConflictAction // renameOutcome.decided
 	rmdir                 bool
 	top                   bool // rmdir of a top-level source: one moved item once removed
 }
@@ -345,7 +347,7 @@ func (r moveRun) collect(ctx context.Context, src, dst, destination pathloc.Path
 	}
 	switch {
 	case out.fallbackCopy:
-		*r.pending = append(*r.pending, moveTask{source: r.opts.source, src: src, dst: dst, destination: destination, keepBoth: out.keepBoth})
+		*r.pending = append(*r.pending, moveTask{source: r.opts.source, src: src, dst: dst, destination: destination, decided: out.decided})
 		return false, nil
 	case out.sourceDeleted:
 		// Nothing was renamed: the kept destination's cache entries stay its own.
@@ -476,9 +478,18 @@ func (r moveRun) copyTask(ctx context.Context, t moveTask, baseFiles int, baseBy
 	fb := r
 	fb.journal = r.opts.OnJournal
 	fb.opts.OnJournal = nil // the move is journaled once below, not per copied file
-	if t.keepBoth {
+	switch t.decided {
+	case ActionRename:
 		fb.resolver = func(context.Context, string, string, FileConflictFacts) (ConflictResolution, error) {
 			return ConflictResolution{Action: ActionRename}, nil
+		}
+	case ActionOverwrite:
+		// Only dst was approved: a dereferenced directory symlink can expand to children.
+		fb.resolver = func(ctx context.Context, src, dst string, facts FileConflictFacts) (ConflictResolution, error) {
+			if dst == t.dst.String() {
+				return ConflictResolution{Action: ActionOverwrite}, nil
+			}
+			return r.resolver(ctx, src, dst, facts)
 		}
 	}
 	fb.progress = func(s, d string, f int, b int64) {
@@ -487,7 +498,7 @@ func (r moveRun) copyTask(ctx context.Context, t moveTask, baseFiles int, baseBy
 		}
 	}
 	f, b, err := fb.moveCopyFallback(ctx, t.src, t.dst, t.destination)
-	if err == nil && !t.keepBoth { // keep-both fallbacks pick their own free name: not journaled
+	if err == nil && t.decided != ActionRename { // keep-both fallbacks pick their own free name: not journaled
 		r.opts.journalMoved(ctx, t.src, t.dst)
 	}
 	return f, b, err

@@ -205,3 +205,25 @@ func TestMoveFallbackDefersSetAsideSourcesFake(t *testing.T) {
 		t.Fatalf("source events = %v, want %v", events, want)
 	}
 }
+
+// TestMoveFallbackOverwriteAsksOnceFake: an overwrite answered in the rename phase carries to
+// the copy fallback.
+func TestMoveFallbackOverwriteAsksOnceFake(t *testing.T) {
+	base, dst := t.TempDir(), t.TempDir()
+	src := filepath.Join(base, "lantern")
+	writeTestFile(t, src, "fresh")
+	writeTestFile(t, filepath.Join(dst, "lantern"), "stale")
+	refuseRenameFrom(t, src)
+
+	var calls []string
+	runMove(t, src, dst, countingResolver(true, &calls))
+	if len(calls) != 1 {
+		t.Fatalf("resolver calls = %v, want one", calls)
+	}
+	if got := readFileContent(t, filepath.Join(dst, "lantern")); got != "fresh" {
+		t.Fatalf("dst = %q", got)
+	}
+	if exists(src) {
+		t.Fatal("source should be gone")
+	}
+}
