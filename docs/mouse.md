@@ -103,7 +103,7 @@ In the fullscreen preview, the wheel scrolls the content by a few rows, also whi
 
 In the fullscreen text preview, drag with the left button to select text. Double-click a word to select and copy it; a word is letters, digits and underscores, so dots, hyphens and slashes end it. Releasing the button copies the selection to the clipboard. The toast shows the copied text, or the number of copied lines when the selection is 70 characters or longer. The highlight stays until the next left press on the text or until the preview reloads. Dragging past the top or bottom edge scrolls one row per pointer report.
 
-The selection leaves out the scrollbar and the line numbers, and soft-wrapped rows copy as one line. The copied text is what the preview shows: tabs arrive as the spaces they expand to, rendered markdown as rendered, and line numbers printed by an external `[preview].command` (such as `bat -n`) count as text.
+The selection leaves out the scrollbar and the line numbers, and soft-wrapped rows copy as one line. The copied text is what the preview shows: tabs arrive as the spaces they expand to, rendered markdown as rendered (except that code blocks copy without the indent the preview adds, keeping the code's own indentation), and line numbers printed by an external `[preview].command` (such as `bat -n`) count as text.
 
 Everything else ignores the mouse for now: the other panes of the jobs and commands views, the rest of the fullscreen preview view, the quick filter and the embedded terminal panel.
 

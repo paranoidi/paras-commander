@@ -434,7 +434,8 @@ func alignOf(aligns []east.Alignment, i int) east.Alignment {
 }
 
 // renderCode highlights a fenced/indented code block body with chromaformat and
-// indents every line by two spaces. Code is hard-wrapped downstream, not
+// indents every line by two spaces. The indent and the prefix are marked Decor
+// so a selection copies the code alone. Code is hard-wrapped downstream, not
 // word-wrapped here.
 func (r *renderer) renderCode(code, lang string, firstPrefix, contPrefix []previewpanel.AnsiCell) {
 	code = strings.TrimSuffix(code, "\n")
@@ -467,6 +468,9 @@ func (r *renderer) renderCode(code, lang string, firstPrefix, contPrefix []previ
 		}
 		first = false
 		cells := append(append([]previewpanel.AnsiCell{}, prefix...), indentCells...)
+		for i := range cells {
+			cells[i].Decor = true
+		}
 		cells = append(cells, line...)
 		r.writeLine(cells)
 	}

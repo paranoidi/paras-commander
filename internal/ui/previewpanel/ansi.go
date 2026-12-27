@@ -12,8 +12,11 @@ import (
 
 // AnsiCell is one display rune with a resolved style (after SGR interpretation).
 type AnsiCell struct {
-	R  rune
-	St tcell.Style
+	R rune
+	// Decor marks a cell the renderer added that is not in the file (the indent of a markdown code
+	// block); selections neither highlight nor copy it. It sits in R's padding, so it costs no memory.
+	Decor bool
+	St    tcell.Style
 }
 
 type sgrBuilder struct {

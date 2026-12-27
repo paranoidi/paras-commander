@@ -335,3 +335,26 @@ func TestRenderStopsWhenCanceled(t *testing.T) {
 		t.Fatalf("canceled render produced %d cells", len(res.Cells))
 	}
 }
+
+func TestCodeBlockSelectionLeavesOutAddedIndent(t *testing.T) {
+	for name, tc := range map[string]struct{ src, want string }{
+		"top level": {"```yaml\nharbor:\n  walnut: 1\n\nanchor: 2\n```\n", "harbor:\n  walnut: 1\n\nanchor: 2\n"},
+		"in list":   {"- ```\n  harbor\n    walnut\n  ```\n", "harbor\n  walnut\n"},
+		"in quote":  {"> ```\n> harbor\n>   walnut\n> ```\n", "harbor\n  walnut\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cells := mdformat.Render(context.Background(), tc.src, mdformat.Options{
+				Path: "notes.md", StyleName: "monokai", BaseStyle: testBase, ContentWidth: 40,
+			}).Cells
+			if first := linesOf(cells)[0]; !strings.HasSuffix(first, "  harbor") && !strings.HasSuffix(first, "  harbor:") {
+				t.Fatalf("code not indented on screen: %q", first)
+			}
+			st := previewpanel.State{Source: previewpanel.SourceInternalHighlighted}
+			st.SetHighlightedCells(cells)
+			st.Selection = previewpanel.Selection{Head: len(cells) - 1}
+			if got := st.SelectedText(); got != tc.want {
+				t.Fatalf("text = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

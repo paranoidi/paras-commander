@@ -96,8 +96,8 @@ func (st State) WordSelectionAt(row, col, textWidth int, base tcell.Style) Selec
 	return Selection{Anchor: lo, Head: hi, Word: true}
 }
 
-// SelectedText returns the selected text with its hard line breaks and without gutter cells; soft
-// wraps do not add line breaks.
+// SelectedText returns the selected text with its hard line breaks and without gutter or Decor
+// cells; soft wraps do not add line breaks.
 func (st State) SelectedText() string {
 	lo, hi, ok := st.Selection.Range()
 	if !ok {
@@ -117,7 +117,7 @@ func (st State) SelectedText() string {
 			col = 0
 			continue
 		}
-		if col >= gutter {
+		if col >= gutter && !c.Decor {
 			b.WriteRune(c.R)
 		}
 		col++
@@ -134,7 +134,7 @@ func paintSelection(screen tcell.Screen, x, y, maxW int, line []AnsiCell, start,
 		if col+rw > maxW {
 			return
 		}
-		if off := start + i; i >= gutter && off >= lo && off < hi {
+		if off := start + i; i >= gutter && !c.Decor && off >= lo && off < hi {
 			screen.SetContent(x+col, y, c.R, nil, c.St.Reverse(true))
 		}
 		col += rw

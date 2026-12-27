@@ -133,3 +133,17 @@ func TestWordSelectionAt(t *testing.T) {
 		}
 	}
 }
+
+func TestPaintSelectionLeavesOutDecorCells(t *testing.T) {
+	scr := tcelltest.NewScreen(t, 4, 1)
+	line := plainCells("  ab")
+	line[0].Decor, line[1].Decor = true, true
+	paintSelection(scr, 0, 0, 4, line, 0, 0, 0, len(line))
+	for x, want := range []bool{false, false, true, true} {
+		_, s, _ := scr.Get(x, 0)
+		_, _, attrs := tcellshim.StyleParts(s)
+		if got := attrs&tcell.AttrReverse != 0; got != want {
+			t.Fatalf("cell %d reversed = %v, want %v", x, got, want)
+		}
+	}
+}
