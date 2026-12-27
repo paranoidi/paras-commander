@@ -17,13 +17,15 @@ import (
 // programStatusMsgRunes keeps msg well under the protocol's 2048 decoded bytes.
 const programStatusMsgRunes = 200
 
-// programStatusSequence encodes st; state "clear" carries no other keys. Under tmux the record
+// programStateClear removes the record; it is not a state the queue can be in.
+const programStateClear = "clear"
+
+// programStatusSequence encodes st; programStateClear carries no other keys. Under tmux the record
 // gets a per-process id, as panes share one outer terminal, and is passed through.
 func programStatusSequence(st jobsctrl.ProgramStatus, tmux bool) string {
 	var b strings.Builder
 	b.WriteString("\x1b]7501;state=" + st.State)
-	report := st.State != "clear"
-	if report {
+	if st.State != programStateClear {
 		if st.Kind != "" {
 			b.WriteString(":kind=" + st.Kind)
 		}
@@ -35,7 +37,7 @@ func programStatusSequence(st jobsctrl.ProgramStatus, tmux bool) string {
 	if tmux {
 		fmt.Fprintf(&b, ":id=pc-%d", os.Getpid())
 	}
-	if report && st.Msg != "" {
+	if st.Msg != "" {
 		b.WriteString(":msg=" + base64.StdEncoding.EncodeToString([]byte(programStatusMsg(st.Msg))))
 	}
 	b.WriteString("\x1b\\")
@@ -70,22 +72,21 @@ func (a *App) reconcileProgramStatus() {
 		a.commandsCtrl != nil && a.commandsCtrl.HasRunning() {
 		st = jobsctrl.ProgramStatus{State: jobsctrl.ProgramStateWorking, Progress: -1}
 	}
-	seq := programStatusSequence(st, inTmux())
-	if seq == a.lastProgramStatus {
+	if st == a.lastProgramStatus {
 		return
 	}
-	a.lastProgramStatus = seq
-	_, _ = io.WriteString(tty, seq)
+	a.lastProgramStatus = st
+	_, _ = io.WriteString(tty, programStatusSequence(st, inTmux()))
 }
 
 // clearProgramStatus removes the record, on exit or before another program takes the terminal.
 func (a *App) clearProgramStatus() {
-	a.lastProgramStatus = ""
+	a.lastProgramStatus = jobsctrl.ProgramStatus{}
 	if a.screen == nil {
 		return
 	}
 	if tty, ok := a.screen.Tty(); ok {
-		_, _ = io.WriteString(tty, programStatusSequence(jobsctrl.ProgramStatus{State: "clear"}, inTmux()))
+		_, _ = io.WriteString(tty, programStatusSequence(jobsctrl.ProgramStatus{State: programStateClear}, inTmux()))
 	}
 }
 

@@ -101,6 +101,16 @@ func (a *App) releaseMouse() (restore func()) {
 	}
 }
 
+// handOffTerminal prepares for another program owning the terminal; restore takes the mouse back.
+func (a *App) handOffTerminal() (restore func()) {
+	// An Überzug++ window is not part of the terminal, so it would float over the other program.
+	a.resetImageOverlay()
+	// Nothing updates the record while the event loop is blocked, and the program may set its own.
+	a.clearProgramStatus()
+	// The program must not receive raw mouse reports.
+	return a.releaseMouse()
+}
+
 // wheelDelta is the signed row step of a wheel report: rows down, -rows up, 0 for no wheel.
 func wheelDelta(buttons tcell.ButtonMask, rows int) int {
 	switch {

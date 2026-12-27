@@ -47,7 +47,7 @@ The same persistent shell rendered as a bottom strip above the footer (separator
 
 ## Mouse reporting around TTY hand-offs
 
-Every path that gives the TTY to another program turns mouse reporting off first and back on afterwards when `[ui].mouse` is set, so the child never receives raw mouse reports: `App.withTerminalReleased` (editor, one-shot shell, interactive commit, mass-rename editor, user-menu commands), `runShellVisible` and `runForEachSubshellVisible` (both around `Subshell.RunVisible`) via `App.releaseMouse()`. `internal/subshell` itself stays mouse-agnostic. The embedded terminal panel is not a hand-off and keeps reporting on.
+Every path that gives the TTY to another program turns mouse reporting off first and back on afterwards when `[ui].mouse` is set, so the child never receives raw mouse reports: `App.withTerminalReleased` (editor, one-shot shell, interactive commit, mass-rename editor, user-menu commands), `runShellVisible` and `runForEachSubshellVisible` (both around `Subshell.RunVisible`) via `App.handOffTerminal()`. `internal/subshell` itself stays mouse-agnostic. The embedded terminal panel is not a hand-off and keeps reporting on.
 
 ## Manual harness
 

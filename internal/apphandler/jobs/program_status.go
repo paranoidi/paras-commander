@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/paranoidi/paras-commander/internal/jobbridge"
@@ -33,51 +34,28 @@ type ProgramStatus struct {
 func (h *Handler) ProgramStatus() ProgramStatus {
 	var running, scanning, queued *jobs.Job
 	queuedCount := 0
-	// moving: some job's progress is current, so the menu-bar strip is not showing a paused one.
-	moving, waitingWithTotals := false, false
-	for _, j := range h.state.AllJobs() {
+	all := h.state.AllJobs()
+	for _, j := range all {
 		switch j.Status {
 		case jobs.StatusRunning, jobs.StatusCanceling:
-			moving = true
-			if running == nil {
-				running = j
-			}
-		case jobs.StatusWaitingDecision:
-			waitingWithTotals = waitingWithTotals || jobHasProgressTotals(j)
+			running = cmp.Or(running, j)
 		case jobs.StatusScanning:
-			if scanning == nil {
-				scanning = j
-			}
+			scanning = cmp.Or(scanning, j)
 		case jobs.StatusQueued:
+			queued = cmp.Or(queued, j)
 			queuedCount++
-			if queued == nil {
-				queued = j
-			}
 		}
 	}
 	if j := h.state.FirstWaitingBlockerJob(); j != nil {
 		st := blockedProgramStatus(j)
-		if moving || waitingWithTotals {
-			st.Progress = h.programProgress()
-		}
+		st.Progress = programProgress(all)
 		return st
 	}
-	cur := running
-	if cur == nil {
-		cur = scanning
-	}
-	if cur == nil {
-		cur = queued
-	}
-	if cur != nil {
-		if cur.Status == jobs.StatusQueued {
+	if cur := cmp.Or(running, scanning, queued); cur != nil {
+		if cur == queued {
 			queuedCount--
 		}
-		st := ProgramStatus{State: ProgramStateWorking, Msg: workingMessage(cur, queuedCount), Progress: -1}
-		if moving {
-			st.Progress = h.programProgress()
-		}
-		return st
+		return ProgramStatus{State: ProgramStateWorking, Msg: workingMessage(cur, queuedCount), Progress: programProgress(all)}
 	}
 	if h.outcome.State != "" {
 		return h.outcome
@@ -113,13 +91,15 @@ func (h *Handler) recordOutcome(ev jobs.Event) {
 	h.outcome = st
 }
 
-// programProgress is the menu-bar strip's progress, so the terminal and the menu bar agree.
-func (h *Handler) programProgress() int {
-	strip := h.MenuBarStripSnapshot()
-	if !strip.HasProgress || strip.ProgressIndeterminate {
+// programProgress is the percentage of the job the menu-bar strip follows, so the terminal and the
+// menu bar agree; -1 when none is moving or its total is not known yet.
+func programProgress(all []*jobs.Job) int {
+	j := liveProgressJob(all)
+	frac, ok := jobProgressFraction(j)
+	if !ok || jobProgressIndeterminate(j) {
 		return -1
 	}
-	return int(min(max(strip.ProgressFrac, 0), 1) * 100)
+	return int(min(max(frac, 0), 1) * 100)
 }
 
 func blockedProgramStatus(j *jobs.Job) ProgramStatus {

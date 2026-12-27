@@ -113,9 +113,9 @@ Background jobs live in `internal/jobs`; the transfer glue is `internal/jobbridg
 
 ## Program status (OSC 7501)
 
-`Handler.ProgramStatus` (`internal/apphandler/jobs/program_status.go`) folds the queue into one record: blocked, working, the unacknowledged done/error outcome, idle. The outcome is set from completed/failed events (`recordOutcome`, also for `Task.ReportsOwnOutcome` jobs), so jobs recorded already finished (`AddFinishedJob`) never report one; `AcknowledgeOutcome` drops it on a key or mouse press, before that input drains events (`App.drainJobsForInput`). Progress is the menu-bar strip's, only when it is not a paused job's fallback.
+`Handler.ProgramStatus` (`internal/apphandler/jobs/program_status.go`) folds the queue into one record: blocked, working, the unacknowledged done/error outcome, idle. The outcome is set from completed/failed events (`recordOutcome`, also for `Task.ReportsOwnOutcome` jobs), so jobs recorded already finished (`AddFinishedJob`) never report one; `AcknowledgeOutcome` drops it on a key or mouse press, before that input drains events (`App.drainJobsForInput`). Progress follows `liveProgressJob`, which the menu-bar strip shares; a paused job's progress is never reported.
 
-`internal/app/program_status.go` adds "commands running" (working, outranks done/error), encodes the sequence (tmux: `id=pc-<pid>` and passthrough) and writes it to the TTY only when it changed. `reconcileProgramStatus` runs from the post-event reconciler and after job polls; `clearProgramStatus` runs on exit and before the shell or an editor takes the terminal. `msg` must hold nothing that changes per progress tick.
+`internal/app/program_status.go` adds "commands running" (working, outranks done/error), encodes the sequence (tmux: `id=pc-<pid>` and passthrough) and writes it to the TTY only when it changed. `reconcileProgramStatus` runs at the top of every `App.Run` iteration; `clearProgramStatus` runs on exit and from `App.handOffTerminal`, before the shell or an editor takes the terminal. `msg` must hold nothing that changes per progress tick.
 
 ## Jobs view and panel integration
 

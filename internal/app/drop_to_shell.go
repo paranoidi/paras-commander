@@ -159,9 +159,7 @@ func (a *App) ensureSubshell(panelDir string) (fresh, ok bool) {
 
 // runShellVisible shows the persistent shell session and reconciles the TUI afterwards.
 func (a *App) runShellVisible(chdirBusy bool) {
-	a.resetImageOverlay() // an Überzug++ window would float over the shell
-	a.clearProgramStatus()
-	restoreMouse := a.releaseMouse()
+	restoreMouse := a.handOffTerminal()
 	_, err := a.subshell.RunVisible(a.screen)
 	restoreMouse()
 	// Same post-Resume housekeeping as withTerminalReleased: force a full repaint.
@@ -196,9 +194,7 @@ func (a *App) runShellVisible(chdirBusy bool) {
 // correct size. The session's lifecycle (exit detection, cleanup) stays owned by
 // commands.Handler.runEntryPTY — this function only handles the fullscreen round-trip.
 func (a *App) runForEachSubshellVisible(sub *subshell.Subshell) {
-	a.resetImageOverlay()
-	a.clearProgramStatus()
-	restoreMouse := a.releaseMouse()
+	restoreMouse := a.handOffTerminal()
 	_, err := sub.RunVisible(a.screen)
 	restoreMouse()
 	a.lastScreenContentHash = 0

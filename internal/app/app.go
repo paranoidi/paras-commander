@@ -196,11 +196,11 @@ type App struct {
 	paths               config.Paths
 	keys                *keymap.Bundle // global keymap plus per-view/per-dialog overlays
 	devMode             bool
-	subshell            *subshell.Subshell  // persistent MC-style shell; nil until first Ctrl+O (lazy start)
-	terminalFeed        *subshell.PanelFeed // emulator feed shadowing the subshell for its whole life (started by ensureSubshell)
-	lastTerminalRows    int                 // terminalLayoutRows at the last reconcile; a change re-clamps panel scroll
-	lastProgramStatus   string              // program status sequence last written; "" forces a re-send
-	terminalWakePending atomic.Bool         // coalesces terminalWakePayload posts from the PTY reader
+	subshell            *subshell.Subshell     // persistent MC-style shell; nil until first Ctrl+O (lazy start)
+	terminalFeed        *subshell.PanelFeed    // emulator feed shadowing the subshell for its whole life (started by ensureSubshell)
+	lastTerminalRows    int                    // terminalLayoutRows at the last reconcile; a change re-clamps panel scroll
+	lastProgramStatus   jobsctrl.ProgramStatus // program status last written; zero forces a re-send
+	terminalWakePending atomic.Bool            // coalesces terminalWakePayload posts from the PTY reader
 	model               ui.Model
 	// pruneVanishedRunning is set while an existence pass of pruneVanished is in flight.
 	pruneVanishedRunning atomic.Bool
@@ -1573,6 +1573,8 @@ func (a *App) Run() error {
 	a.loadStartupPanelListings()
 	go a.runFolderColorRefresh(a.jobStopCh)
 	for {
+		// Here, not in reconcileAfterEvent, which progress wakes skip and render() repeats.
+		a.reconcileProgramStatus()
 		event := tcellshim.Poll(a.screen)
 		var jobsDirty bool
 		var shouldRenderJobs bool
@@ -1587,7 +1589,7 @@ func (a *App) Run() error {
 			a.clearAllNavCoalesces()
 			a.resetImageOverlayForResize()
 			// A tmux re-attach changes the size: send the record again to the new terminal.
-			a.lastProgramStatus = ""
+			a.lastProgramStatus = jobsctrl.ProgramStatus{}
 			a.screen.Sync()
 			a.ensurePanelsVisible()
 			a.resizeTerminalFeedToLayout()
@@ -1616,9 +1618,6 @@ func (a *App) Run() error {
 			// an ignored event (a miss, a press nothing takes) skips the post-event pass.
 			didRender = mouseRendered
 			pollDiskUsageAfter = mouseRendered
-			if click && !mouseRendered {
-				a.reconcileProgramStatus()
-			}
 		case *tcell.EventInterrupt:
 			outcome := a.handleInterruptPayload(event.Data())
 			didRender = outcome.didRender
@@ -1630,10 +1629,6 @@ func (a *App) Run() error {
 		if pollJobsAfter {
 			jobsDirty = a.jobsCtrl.PollEvents()
 			a.menuBarSpeedStale = a.menuBarSpeedStale || jobsDirty
-			if jobsDirty {
-				// Progress wakes skip reconcileAfterEvent.
-				a.reconcileProgramStatus()
-			}
 			shouldRenderJobs = jobsDirty && a.jobsCtrl.AffectVisible()
 		}
 		if applyJobRefreshesAfter {
