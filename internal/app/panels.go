@@ -606,6 +606,7 @@ func (a *App) reconcileAfterEvent() {
 	a.previewCtrl.ReconcileCarouselSidePreview(ui.PrimaryPanel)
 	a.previewCtrl.ReconcileCarouselSidePreview(ui.SecondaryPanel)
 	a.reconcileDirWatch()
+	a.reconcileProgramStatus()
 }
 
 // reconcileTerminalStripScroll re-clamps panel scroll when the terminal strip changes

@@ -1442,6 +1442,7 @@ func (h *Handler) reloadJobPanels(dest, sources bool) {
 }
 
 func (h *Handler) updateJobMessage(ev jobs.Event) {
+	h.recordOutcome(ev)
 	switch ev.Type {
 	case jobs.EventStarted:
 		if !h.reportsOwnOutcome(ev.JobID) {

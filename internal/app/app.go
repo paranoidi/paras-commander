@@ -199,6 +199,7 @@ type App struct {
 	subshell            *subshell.Subshell  // persistent MC-style shell; nil until first Ctrl+O (lazy start)
 	terminalFeed        *subshell.PanelFeed // emulator feed shadowing the subshell for its whole life (started by ensureSubshell)
 	lastTerminalRows    int                 // terminalLayoutRows at the last reconcile; a change re-clamps panel scroll
+	lastProgramStatus   string              // program status sequence last written; "" forces a re-send
 	terminalWakePending atomic.Bool         // coalesces terminalWakePayload posts from the PTY reader
 	model               ui.Model
 	// pruneVanishedRunning is set while an existence pass of pruneVanished is in flight.
@@ -508,6 +509,8 @@ func Run(cfg LaunchConfig) (err error) {
 	if err != nil {
 		return err
 	}
+	// Runs before screen.Fini, on quit and on a UI-goroutine panic.
+	defer app.clearProgramStatus()
 	app.applyMouseConfig()
 	app.applyDiskUsageConfig()
 	if useBuiltIn {
@@ -1583,6 +1586,8 @@ func (a *App) Run() error {
 			pollJobsAfter = true
 			a.clearAllNavCoalesces()
 			a.resetImageOverlayForResize()
+			// A tmux re-attach changes the size: send the record again to the new terminal.
+			a.lastProgramStatus = ""
 			a.screen.Sync()
 			a.ensurePanelsVisible()
 			a.resizeTerminalFeedToLayout()
@@ -1590,11 +1595,7 @@ func (a *App) Run() error {
 			a.render()
 			didRender = true
 		case *tcell.EventKey:
-			if a.model.ViewMode != ui.ViewJobs {
-				a.jobsCtrl.DrainDiscardProgressEvents()
-			} else {
-				pollJobsAfter = true
-			}
+			pollJobsAfter = a.drainJobsForInput(true)
 			quit, keyRendered := a.handleKey(event)
 			if quit {
 				a.stopWorker()
@@ -1604,11 +1605,8 @@ func (a *App) Run() error {
 				didRender = true
 			}
 		case *tcell.EventMouse:
-			if a.model.ViewMode != ui.ViewJobs {
-				a.jobsCtrl.DrainDiscardProgressEvents()
-			} else {
-				pollJobsAfter = true
-			}
+			click := event.Buttons()&(tcell.ButtonPrimary|tcell.ButtonSecondary|tcell.ButtonMiddle) != 0
+			pollJobsAfter = a.drainJobsForInput(click)
 			quit, mouseRendered := a.handleMouse(event)
 			if quit {
 				a.stopWorker()
@@ -1618,6 +1616,9 @@ func (a *App) Run() error {
 			// an ignored event (a miss, a press nothing takes) skips the post-event pass.
 			didRender = mouseRendered
 			pollDiskUsageAfter = mouseRendered
+			if click && !mouseRendered {
+				a.reconcileProgramStatus()
+			}
 		case *tcell.EventInterrupt:
 			outcome := a.handleInterruptPayload(event.Data())
 			didRender = outcome.didRender
@@ -1629,6 +1630,10 @@ func (a *App) Run() error {
 		if pollJobsAfter {
 			jobsDirty = a.jobsCtrl.PollEvents()
 			a.menuBarSpeedStale = a.menuBarSpeedStale || jobsDirty
+			if jobsDirty {
+				// Progress wakes skip reconcileAfterEvent.
+				a.reconcileProgramStatus()
+			}
 			shouldRenderJobs = jobsDirty && a.jobsCtrl.AffectVisible()
 		}
 		if applyJobRefreshesAfter {

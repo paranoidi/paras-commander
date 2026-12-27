@@ -7,6 +7,8 @@ running job and, to its left, a pill with the current transfer speed while a
 transfer runs. A job waiting for your answer is shown as "N job(s) waiting".
 The completed and failed counts cover only jobs that finished since you last
 left the jobs view; those jobs stay listed in the view until cleared.
+Supporting terminals can also show the queue's state outside `pc`; see
+[Program status](program-status.md).
 
 Open the jobs view with `M-j` (**Display -> Jobs**, Esc menu
 `j`). It has a Queue panel with Type, Status, ETA, Speed and Progress, plus

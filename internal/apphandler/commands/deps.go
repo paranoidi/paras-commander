@@ -122,7 +122,11 @@ func (h *Handler) Context() context.Context { return h.ctx }
 func (h *Handler) BeginBatch() { h.batchesInflight.Add(1) }
 
 // EndBatch marks one command batch as finished.
-func (h *Handler) EndBatch() { h.batchesInflight.Add(-1) }
+func (h *Handler) EndBatch() {
+	h.batchesInflight.Add(-1)
+	// The batch's last wake may have been handled while it still counted as running.
+	h.PostRenderWake()
+}
 
 // HasRunning reports whether any command batch is still in flight.
 func (h *Handler) HasRunning() bool { return h.batchesInflight.Load() > 0 }

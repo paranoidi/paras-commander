@@ -67,6 +67,7 @@ With `[shell].persistent` (Linux) toggles the persistent subshell ([subshell.md]
 - **Mouse**: `commandsListRows` (`internal/ui/aux_list_hit.go`) is the one row layout behind `drawCommandsListPanel` and `ui.CommandsListEntryAt`, which reads the render-time `Model.CommandsDisplay` snapshot (never `CommandsList`, which workers write). A click on a command or macro line calls `Handler.FocusListRow` (list focus plus `setSelection`); the wheel calls `MoveSelection` (`App.handleAuxListMouse`, `internal/app/mouse.go`). Motion only highlights: `Model.AuxListHover` (`App.auxListHover`) names the entry under the pointer and `drawCommandsListPanel` draws all its rows (command and macro lines), unless it is the cursor entry, in `jobs.row.hover` (`auxListRowStyle`); the selection, and so the Stdout/Stderr panes, stay put.
 - `ui.IsAuxiliaryView` includes `ViewCommands`, so the permission bar, path picker, history picker and help treat it like the jobs screen (`internal/app/app_input.go`).
 - Quit confirmation counts in-flight command batches like unfinished jobs (`openQuitConfirm`/`QuitConfirmState`).
+- `Handler.EndBatch` posts a render wake, so state derived from `HasRunning` (the program status report) settles when the last batch ends.
 
 ## Commands view output panes
 

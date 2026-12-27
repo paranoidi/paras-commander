@@ -51,6 +51,9 @@ type Handler struct {
 	// byte-only destination re-list and the free-space refresh.
 	lastSlowRefresh time.Time
 
+	// outcome is the finished-job program status until AcknowledgeOutcome; zero when none.
+	outcome ProgramStatus
+
 	affectVisible             bool
 	lastBatchMenuBarStripOnly bool
 	listStale                 bool
