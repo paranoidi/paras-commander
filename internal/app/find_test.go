@@ -557,12 +557,12 @@ func TestFindDialogSelectAllMarksFullCorpusResults(t *testing.T) {
 	}
 
 	app.model.FindDialog.MarkedPaths = nil
-	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModNone)); !ok || id != keymap.ActionFindSelectAll {
-		t.Fatalf("Ctrl+A lookup = %q ok=%v", id, ok)
+	if id, ok := app.keys.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModNone)); !ok || id != keymap.ActionFindSelectAll {
+		t.Fatalf("Ctrl+S lookup = %q ok=%v", id, ok)
 	}
-	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModNone))
+	app.findCtrl.HandleDialogKey(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModNone))
 	if !app.model.FindDialog.MarkedPaths[filepath.Clean(aPath)] || !app.model.FindDialog.MarkedPaths[filepath.Clean(bPath)] {
-		t.Fatalf("Ctrl+A select all marks = %v", app.model.FindDialog.MarkedPaths)
+		t.Fatalf("Ctrl+S select all marks = %v", app.model.FindDialog.MarkedPaths)
 	}
 }
 

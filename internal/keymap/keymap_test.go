@@ -633,7 +633,7 @@ func TestDefaultBundleTransferDialogOverlayShiftArrows(t *testing.T) {
 	}
 }
 
-func TestDefaultBundleFindDialogOverlayF5CtrlA(t *testing.T) {
+func TestDefaultBundleFindDialogOverlayF5CtrlS(t *testing.T) {
 	bundle, err := DefaultBundle()
 	if err != nil {
 		t.Fatalf("DefaultBundle: %v", err)
@@ -658,9 +658,9 @@ func TestDefaultBundleFindDialogOverlayF5CtrlA(t *testing.T) {
 	if !ok || id != ActionFindSelectAll {
 		t.Fatalf("FindDialog F5 = %q %v, want %q", id, ok, ActionFindSelectAll)
 	}
-	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlA, "", tcell.ModNone))
+	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyCtrlS, "", tcell.ModNone))
 	if !ok || id != ActionFindSelectAll {
-		t.Fatalf("FindDialog Ctrl+A = %q %v, want %q", id, ok, ActionFindSelectAll)
+		t.Fatalf("FindDialog Ctrl+S = %q %v, want %q", id, ok, ActionFindSelectAll)
 	}
 	id, ok = bundle.FindDialog.Lookup(tcell.NewEventKey(tcell.KeyRune, "a", tcell.ModAlt))
 	if !ok || id != ActionFindToggleAdvanced {

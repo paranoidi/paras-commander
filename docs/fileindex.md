@@ -409,8 +409,8 @@ Current directory, and choosing Whole index clears the depth.
 
 Keys work as in Find: mark results and press OK to add them to the panel
 selection;
-`F3` opens the real file in the viewer (closing it returns to the
-dialog as it was) and `F4` in the external editor; `Shift+Left` and
+`F3` or `C-v` opens the real file in the viewer (closing it returns to the
+dialog as it was) and `F4` or `M-e` in the external editor; `Shift+Left` and
 `Shift+Right` show a result in a panel without closing; `Alt+Insert`
 pins its real location on disk (a result no longer on disk is refused). The key that opened the dialog hides it with its query and marks kept; the panel shows a
 yellow search icon at its bottom right until the same key on that panel and
@@ -789,8 +789,8 @@ The picker's list works like Find's, with the same keys (`keybindings.toml`,
 | `Insert` | Mark the path and move down; OK then adds the marked paths to the active panel's selection instead of showing the cursor path |
 | `Alt+Insert` | Pin or unpin the path |
 | `Shift+Left` / `Shift+Right` | Show the path in the left/top / right/bottom panel, keeping the picker open |
-| `F3` | View the file; closing the viewer returns to the picker |
-| `F4` | Edit the file, keeping the picker open |
+| `F3` or `C-v` | View the file; closing the viewer returns to the picker |
+| `F4` or `M-e` | Edit the file, keeping the picker open |
 
 View and edit refuse a file that is missing from disk.
 

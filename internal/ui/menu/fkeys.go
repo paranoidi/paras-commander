@@ -53,10 +53,12 @@ func (fk FunctionKey) ShiftEvent() (*tcell.EventKey, bool) {
 // footerLowPriority lists the actions whose footer entries, and Shift words, are dropped first
 // when the footer does not fit at full width.
 var footerLowPriority = map[string]bool{
-	keymap.ActionAppShowHelp:   true,
-	keymap.ActionFileDuplicate: true,
-	keymap.ActionFileQuickView: true,
-	keymap.ActionAppOpenMenu:   true,
+	keymap.ActionAppShowHelp:       true,
+	keymap.ActionFileDuplicate:     true,
+	keymap.ActionFileQuickView:     true,
+	keymap.ActionAppOpenMenu:       true,
+	keymap.ActionFindUnselectAll:   true,
+	keymap.ActionFindUnselectGroup: true,
 }
 
 // LowPriority reports whether the entry's action is in footerLowPriority.

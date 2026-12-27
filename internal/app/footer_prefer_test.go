@@ -88,3 +88,48 @@ func TestPreferFunctionKeysOffRelabelsViewFooters(t *testing.T) {
 		}
 	}
 }
+
+func TestPreferFunctionKeysOffFindFooterHasNoFunctionKey(t *testing.T) {
+	app := newApp(t, newScreen(t, 80, 24), t.TempDir())
+	preferAltKeys(t)
+	check := func(name string) {
+		t.Helper()
+		keys := app.preferAltFooterKeys(app.activeFooterKeys())
+		for _, fk := range keys {
+			if keymap.IsFunctionKey(fk.KeyLabel) || fk.HintShiftPrefix != "" {
+				t.Errorf("%s: %q shows %q with Shift word %q", name, fk.Hint, fk.KeyLabel, fk.HintShiftPrefix)
+			}
+		}
+		labels := footerLabels(keys)
+		for hint, want := range map[string]string{
+			"Parent dirs": "C-p", "View": "C-v", "Edit": "M-e", "Select all": "C-s", "Unselect all": "C-M-s",
+			"Select group": "C-g", "Unselect group": "C-M-g",
+		} {
+			if labels[hint] != want {
+				t.Errorf("%s: %s KeyLabel = %q, want %q", name, hint, labels[hint], want)
+			}
+		}
+	}
+	app.model.FindDialog.Open = true
+	check("find")
+	app.model.FindDialog.Open = false
+	app.model.IndexFindDialog.Open = true
+	check("find in index")
+}
+
+// The find chords run before the query's text editing, so a shared chord would break the editing.
+func TestFindDialogKeysLeaveQueryEditingKeysAlone(t *testing.T) {
+	editing := map[string]string{}
+	for id, chords := range keymap.DefaultDialogInputOverlayKeys() {
+		for _, c := range chords {
+			editing[c] = id
+		}
+	}
+	for id, chords := range keymap.DefaultFindDialogOverlayKeys() {
+		for _, c := range chords {
+			if other, ok := editing[c]; ok {
+				t.Errorf("%s of %s shadows %s", c, id, other)
+			}
+		}
+	}
+}

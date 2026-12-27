@@ -55,12 +55,12 @@ Age, size, owner, executable and empty criteria need file metadata, so the first
 |---|---|
 | `Enter` | Navigate: a directory opens in the panel; a file opens its parent with the file highlighted. If rows are marked, they are added to the panel selection instead |
 | `Insert` or `Space` | Mark / unmark the row |
-| `F5` or `C-a` | Mark all matching results |
-| `S-F5` | Unmark all |
-| `F6` / `S-F6` | Mark / unmark by group pattern |
-| `F2` | Replace the selection with the parent directories of the marked results |
-| `F3` | View the highlighted file fullscreen; closing the viewer returns to Find as you left it |
-| `F4` | Edit the highlighted file in the external editor and keep Find open |
+| `F5` or `C-s` | Mark all matching results |
+| `S-F5` or `C-M-s` | Unmark all |
+| `F6` or `C-g` / `S-F6` or `C-M-g` | Mark / unmark by group pattern |
+| `F2` or `C-p` | Replace the selection with the parent directories of the marked results |
+| `F3` or `C-v` | View the highlighted file fullscreen; closing the viewer returns to Find as you left it |
+| `F4` or `M-e` | Edit the highlighted file in the external editor and keep Find open |
 | `M-a` | Show / hide the advanced criteria |
 | `M-m` | Next match mode |
 | `M-r` | Reset the match mode and criteria |
@@ -69,7 +69,7 @@ Age, size, owner, executable and empty criteria need file metadata, so the first
 | `C-f` | Hide Find and keep it: scan, query, results and marks. The panel shows a yellow search icon at its bottom right; the same key on that panel and directory brings Find back as you left it. Opening Find anywhere else asks: **Restore** brings the parked search back, **New search here** drops it and starts over, Esc leaves it parked |
 | `Esc` | Cancel the scan and close |
 
-Marked results show their combined size on the separator line. Marking a directory removes conflicting marks of its contents or parents and says so in a toast. The footer shows the keys that apply; the unmark keys appear as the grey Shift word after their mark key (`Select allUnselect`).
+Marked results show their combined size on the separator line. Marking a directory removes conflicting marks of its contents or parents and says so in a toast. The footer shows the keys that apply; the unmark keys appear as the grey Shift word after their mark key (`Select allUnselect`). With function keys turned off in hints ([keybindings](keybindings.md#function-keys-or-other-keys)) it shows the second key of each row, and the unmark keys are entries of their own that a narrow terminal leaves out.
 
 ## Options
 
