@@ -318,9 +318,6 @@ type Job struct {
 	// SoftStop is set by State.SoftStopJob: the run stops at the next item boundary and ends
 	// canceled. Guarded by State.mu; RetryClone does not copy it.
 	SoftStop bool
-	// started is set once the run first goes StatusRunning: a started job in pendingDequeued is
-	// mid-run, waiting to take the lease back. Guarded by State.mu; RetryClone does not copy it.
-	started bool
 
 	// RemovingSources is true while a move's copy fallback is deleting its transferred sources.
 	RemovingSources bool
