@@ -1,33 +1,30 @@
 # fileindex
 
-pc has [fileindex](https://github.com/paranoidi/fileindex) built in. fileindex is a
-SQLite index of your files by content hash, with tags. In pc you can browse the
-index like a directory tree, browse just the entries that carry chosen tags,
-show tags as a panel column, add and remove tags, and run scans and prunes as
-background jobs.
+fileindex is a catalogue of your files, kept in a database. A scan records each
+file's name, size, modification time and content hash, and you can add tags to
+files and directories. Searches and lookups then read the index instead of
+walking the disk. It answers questions such as:
 
-pc shares its index with the `fileindex` command. Set the database location
-with `database` under `[fileindex]` in pc's `config.toml`; left empty, pc uses
-the path from fileindex's `~/.config/fileindex/config.ini`. Which files a scan
-includes always comes from that `config.ini`, so the command and pc index the
-same files. `workers` sets the number of hash workers and
-`scan_commit_interval_ms` how often a scan saves its progress to the database
-and `hash` whether a scan hashes the files it indexes (see [Config](config.md#fileindex)).
+- **What do I have, and where?** [Find](#finding-in-the-index) and
+  [browse](#browsing-the-index) everything indexed like a directory tree,
+  including files that have since gone from disk.
+- **Do I have this somewhere else?** See the [other copies](#other-copies) of a
+  file, [duplicates](find-duplicates.md), and
+  [files that exist only here](#find-unique-files), matched by content rather
+  than name.
+- **What have I tagged?** [Tag](#tags) files and directories and
+  [browse by tags](#browsing-by-tags).
+- **What changed since the last scan?** [Browse with
+  fileindex](#browsing-with-fileindex) marks new, changed and missing files in
+  a normal panel.
 
-When there is no database at that location, the first fileindex action (or
-the tags column, or a `fileindex://` path) asks whether to create an empty one.
-**Yes** creates it and carries on with the action; **No** leaves everything as
-it was, and the next action asks again.
+To start, press `M-S` (`Alt+Shift+S`) in a directory to [scan](#scan-and-prune) it. pc offers to
+create the database the first time.
 
-A database from an older fileindex version gets the same kind of question:
-**Yes** upgrades it (what `fileindex init` does) and carries on. Upgrading
-rebuilds the search indexes and counts the files still waiting to be hashed
-below each directory (what keeps a directory `scanning` until they are
-hashed), and can take minutes on a large index; the menu-bar spinner
-turns while it runs, and other fileindex actions say the upgrade is in progress until it is done. While it runs, the
-Columns dialog shows a notice under **Fileindex** instead of its columns; columns the panel already shows stay selected. A database from a newer fileindex
-version is reported in the Messages log, and fileindex actions say so instead
-of running; it needs a newer pc.
+[fileindex](https://github.com/paranoidi/fileindex) is also a separate command
+line tool. pc has it built in, so you do not need to install it; if you do use
+it, both share the same index (see
+[Database and configuration](#database-and-configuration)).
 
 ## Actions
 
@@ -44,7 +41,7 @@ fileindex. The keys below are the defaults; rebind the shortcuts under
 
 | Key | Menu | Action |
 |---|---|---|
-| `M-F` | `f` | [Find in index](#find-in-index) from the current directory, on a local or `fileindex://` panel |
+| `M-F` | `f` | [Find in index](#finding-in-the-index) from the current directory, on a local or `fileindex://` panel |
 | `M-I` | `i` | Toggle [browsing with fileindex](#browsing-with-fileindex): the real directory plus the index's state per entry |
 | `M-B` | `b` | Toggle: show the current directory in the index, or from the index go to the real location; from a [tag view](#browsing-by-tags) it opens the plain index at the entry |
 | `M-R` | `r` | Back to the plain filesystem: from the index or a tag view, go to the entry's real location; with browsing with fileindex on, turn it off |
@@ -790,3 +787,34 @@ The picker's list works like Find's, with the same keys (`keybindings.toml`,
 
 View and edit refuse a file that is missing from disk.
 
+## Database and configuration
+
+Set the database location with `database` under `[fileindex]` in pc's
+`config.toml`. Left empty, pc uses the path from fileindex's
+`~/.config/fileindex/config.ini`, the same database as the `fileindex` command.
+Which files a scan includes always comes from that `config.ini`, so the command
+and pc index the same files. The other settings, such as hash workers and
+whether a scan hashes files, are listed in [Config](config.md#fileindex).
+
+### Creating the database
+
+When there is no database at that location, the first fileindex action (or
+the tags column, or a `fileindex://` path) asks whether to create an empty one.
+**Yes** creates it and carries on with the action; **No** leaves everything as
+it was, and the next action asks again.
+
+### Upgrading the database
+
+A database from an older fileindex version gets the same kind of question:
+**Yes** upgrades it (what `fileindex init` does) and carries on. Upgrading
+rebuilds the search indexes and counts the files still waiting to be hashed
+below each directory (what keeps a directory `scanning` until they are
+hashed), and can take minutes on a large index.
+
+While it runs, the menu-bar spinner turns, other fileindex actions say the
+upgrade is in progress, and the Columns dialog shows a notice under
+**Fileindex** instead of its columns; columns the panel already shows stay
+selected.
+
+A database from a newer fileindex version is reported in the Messages log, and
+fileindex actions say so instead of running; it needs a newer pc.
