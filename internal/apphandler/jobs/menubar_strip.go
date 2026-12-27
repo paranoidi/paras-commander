@@ -59,7 +59,8 @@ func (h *Handler) MenuBarStripSnapshot() ui.MenuBarJobsStrip {
 		if f, ok := jobProgressFraction(prog); ok {
 			strip.ProgressFrac = f
 			strip.HasProgress = true
-			strip.ProgressIndeterminate = jobProgressIndeterminate(prog)
+			// Provisional totals keep growing: the fraction is meaningless.
+			strip.ProgressIndeterminate = prog.SizeProvisional()
 		}
 		// A move removing its copied sources keeps its fraction and speed slot: only the light
 		// bar's colours change, so the bar does not jump.
@@ -102,13 +103,6 @@ func liveProgressJob(all []*jobs.Job) *jobs.Job {
 		}
 	}
 	return waiting
-}
-
-// jobProgressIndeterminate: totals keep growing until the counting walk finishes, so without an
-// enqueue-time estimate the fraction is meaningless before that and the renderer shows an
-// indeterminate bar. With an estimate the total is already a usable best guess.
-func jobProgressIndeterminate(j *jobs.Job) bool {
-	return j.CountsTotals() && !j.TotalsComplete && j.EstimatedBytes <= 0
 }
 
 func jobHasProgressTotals(j *jobs.Job) bool {

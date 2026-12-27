@@ -96,7 +96,7 @@ func (h *Handler) recordOutcome(ev jobs.Event) {
 func programProgress(all []*jobs.Job) int {
 	j := liveProgressJob(all)
 	frac, ok := jobProgressFraction(j)
-	if !ok || jobProgressIndeterminate(j) {
+	if !ok || j.SizeProvisional() {
 		return -1
 	}
 	return int(min(max(frac, 0), 1) * 100)

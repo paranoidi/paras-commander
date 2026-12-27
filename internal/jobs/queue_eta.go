@@ -123,7 +123,7 @@ func etaIsLowerBound(j *Job, remain float64) bool {
 	if j.Status == StatusCanceling || !j.needsTransferLease() || j.renamesOnly() {
 		return false
 	}
-	return remain < 0 || j.CountsTotals() && !j.TotalsComplete && j.EstimatedBytes <= 0
+	return remain < 0 || j.SizeProvisional()
 }
 
 // ComputeQueueETAs returns cumulative queue ETAs keyed by job ID (unfinished jobs only). From the

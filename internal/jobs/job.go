@@ -235,14 +235,12 @@ type Job struct {
 	// cached IDs so the UI thread never re-stats job paths on a mount the job itself is
 	// saturating (stat on a busy CIFS/NFS mount can block for seconds).
 	VolumeDevs []uint64
-	// RenameExpected predicts that the sources reach Destination by rename, which takes no
+	// RenameExpected predicts that a move, flatten or unflatten reaches Destination by rename, which takes no
 	// noticeable time whatever their size. Computed with VolumeDevs. Only a prediction (a bind
 	// mount shares the device ID but refuses the rename): use it for estimates and to skip the
-	// queue (skipsQueue), never to decide how to move.
+	// queue (skipsQueue), never to decide how to move. Cleared when a run takes the transfer lease
+	// midway (resumeRun).
 	RenameExpected bool
-	// copyPhase is set once a move that started without the transfer lease has to copy and so needs
-	// it (runJob). Guarded by State.mu.
-	copyPhase bool
 	// after lists the unfinished jobs this one must not start before (orderAfterUnlocked). Guarded
 	// by State.mu.
 	after []*Job
@@ -438,16 +436,19 @@ func (j *Job) CountsTotals() bool {
 // renamesOnly reports whether a job that has not started yet is expected to take no time because
 // it only renames (RenameExpected).
 func (j *Job) renamesOnly() bool {
-	if !j.RenameExpected || !j.StartedAt.IsZero() {
-		return false
-	}
-	return j.Type == TypeMove || j.Type == TypeFlatten || j.Type == TypeUnflatten
+	return j.RenameExpected && j.StartedAt.IsZero()
 }
 
 // needsQueuedCount reports whether a queued move's size must be counted before it runs: it will
 // copy, and the panel did not know its size.
 func (j *Job) needsQueuedCount() bool {
 	return j.Type == TypeMove && !j.RenameExpected && j.EstimatedBytes <= 0
+}
+
+// SizeProvisional reports whether the job's totals are an unfinished count with no estimate to go
+// by, so they say little about how much is left.
+func (j *Job) SizeProvisional() bool {
+	return j.CountsTotals() && !j.TotalsComplete && j.EstimatedBytes <= 0
 }
 
 // FailedItem is a source item a copy skipped, with the error text shown in the Errors panel.

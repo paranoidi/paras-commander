@@ -41,14 +41,10 @@ func crossDeviceMove(id string) *Job {
 
 func waitJob(t *testing.T, s *State, id, what string, ok func(*Job) bool) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if j := s.Job(id); j != nil && ok(j) {
-			return
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	t.Fatalf("timeout waiting for %s: %+v", what, s.Job(id))
+	pollUntil(t, id+": "+what, func() bool {
+		j := s.Job(id)
+		return j != nil && ok(j)
+	})
 }
 
 func TestQueuedMoveIsCountedWithoutBlockingIt(t *testing.T) {

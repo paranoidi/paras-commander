@@ -26,12 +26,10 @@ func (s *State) countQueuedMove(job *Job) {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 
-	select {
-	case s.countSlot <- struct{}{}:
-		defer func() { <-s.countSlot }()
-	case <-ctx.Done():
+	if s.countSlot.lock(ctx) != nil {
 		return
 	}
+	defer s.countSlot.unlock()
 
 	s.mu.Lock()
 	if !job.waitsToStart() {

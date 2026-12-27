@@ -2,7 +2,6 @@ package jobbridge
 
 import (
 	"context"
-	"sync/atomic"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/config"
@@ -91,21 +90,13 @@ func startMoveCount(ctx context.Context, job *jobs.Job, phase ops.MoveCopyPhase,
 	if interval <= 0 {
 		interval = time.Duration(config.DefaultScanProgressMinIntervalMS) * time.Millisecond
 	}
-	var files, dirs, bytes atomic.Int64
+	var tally countWalk
 	walkDone := make(chan error, 1)
 	go func() {
 		walkDone <- phase.Count(ctx, ops.PlanBuildOptions{
 			// Skip what the copy will report as failed instead of ending the count early.
 			OnItemError: func(ops.PlanItem, error) {},
-		}, func(it ops.PlanItem) {
-			files.Add(1)
-			if it.IsDir {
-				dirs.Add(1)
-			}
-			if !it.IsDir && !it.IsSymlink {
-				bytes.Add(it.FileSize)
-			}
-		})
+		}, tally.add)
 	}()
 	go func() {
 		defer close(mc.done)
@@ -115,11 +106,13 @@ func startMoveCount(ctx context.Context, job *jobs.Job, phase ops.MoveCopyPhase,
 			select {
 			case <-walkDone:
 				if ctx.Err() == nil {
-					emitTotals(int(files.Load()), int(dirs.Load()), bytes.Load(), true)
+					files, dirs, bytes := tally.totals()
+					emitTotals(files, dirs, bytes, true)
 				}
 				return
 			case <-ticker.C:
-				emitTotals(int(files.Load()), int(dirs.Load()), bytes.Load(), false)
+				files, dirs, bytes := tally.totals()
+				emitTotals(files, dirs, bytes, false)
 			}
 		}
 	}()

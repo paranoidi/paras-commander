@@ -38,7 +38,8 @@ type ScanWalkHooks struct {
 	// jobbridge.newDutyCycleYield), not after a fixed number of entries.
 	Yield     func()
 	YieldWork time.Duration
-	// ThroughputBPS returns the job's current EMA-smoothed transfer throughput in bytes/sec
+	// ThroughputBPS returns the EMA-smoothed throughput in bytes/sec of the transfer the walk
+	// competes with: the job's own, or the lease holder's for a queued move's count
 	// (Job.ETABytesPerSec), read under State's lock. jobbridge's counting-walk throttle uses it
 	// to measure whether pausing the counting walk actually improves transfer throughput; zero
 	// means no measurable throughput yet (the job hasn't started transferring, or is idle).

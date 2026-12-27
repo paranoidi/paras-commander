@@ -22,52 +22,53 @@ import (
 func (j *Job) ComputeVolumeDevs() {
 	j.VolumeDevs = nil
 	j.RenameExpected = false
+	renames := len(j.Sources) > 0 && (j.Type == TypeMove || j.Type == TypeFlatten || j.Type == TypeUnflatten)
 	if !j.Destination.IsLocal() {
-		j.RenameExpected = len(j.Sources) > 0 && !slices.ContainsFunc(j.Sources, func(src pathloc.Path) bool {
+		j.RenameExpected = renames && !slices.ContainsFunc(j.Sources, func(src pathloc.Path) bool {
 			return !ops.SameRenameRoot(src, j.Destination)
 		})
 		return
 	}
-	seenDirs := make(map[string]struct{})
-	allKnown := len(j.Sources) > 0
-	add := func(host string) {
-		host = filepath.Clean(host)
-		if _, ok := seenDirs[host]; ok || host == "" || host == "." {
-			return
-		}
-		seenDirs[host] = struct{}{}
-		dev, ok := diskusage.PathDevice(host)
+	type device struct {
+		id    uint64
+		known bool
+	}
+	devs := make(map[string]device)
+	devOf := func(dir string) device { // one stat per directory
+		d, ok := devs[dir]
 		if !ok {
-			allKnown = false
-			return
+			d.id, d.known = diskusage.PathDevice(dir)
+			devs[dir] = d
 		}
-		if slices.Contains(j.VolumeDevs, dev) {
-			return
-		}
-		j.VolumeDevs = append(j.VolumeDevs, dev)
+		return d
 	}
-	for _, src := range j.Sources {
+	record := func(d device) {
+		if d.known && !slices.Contains(j.VolumeDevs, d.id) {
+			j.VolumeDevs = append(j.VolumeDevs, d.id)
+		}
+	}
+	var srcDev device
+	for i, src := range j.Sources {
+		var d device
 		if host, err := src.FilePath(); err == nil {
-			add(filepath.Dir(filepath.Clean(host)))
-		} else {
-			allKnown = false
+			d = devOf(filepath.Dir(host))
+			record(d)
 		}
+		if i == 0 {
+			srcDev = d
+		}
+		renames = renames && d.known && d == srcDev
 	}
-	srcDevs := len(j.VolumeDevs)
-	host, err := j.Destination.FilePath()
+	dest, err := j.Destination.FilePath()
 	if err != nil {
 		return
 	}
-	dest := filepath.Clean(host)
-	dev, ok := diskusage.PathDevice(dest)
-	if ok {
-		if !slices.Contains(j.VolumeDevs, dev) {
-			j.VolumeDevs = append(j.VolumeDevs, dev)
-		}
-	} else { // a move to a new name: it lands in the parent
-		dev, ok = diskusage.PathDevice(filepath.Dir(dest))
+	d := devOf(filepath.Clean(dest))
+	record(d)
+	if !d.known { // a move to a new name: it lands in the parent
+		d = devOf(filepath.Dir(filepath.Clean(dest)))
 	}
-	j.RenameExpected = allKnown && ok && srcDevs == 1 && j.VolumeDevs[0] == dev
+	j.RenameExpected = renames && d == srcDev
 }
 
 // HasVolumeDev reports whether dev is one of the job's cached volume device IDs.

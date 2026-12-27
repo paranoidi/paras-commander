@@ -126,7 +126,7 @@ func ScanFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
 
 		// The walk's own error is ignored: PlanProducer.Err must reflect only the delivery walk's
 		// terminal error, since that is what job.PlanErr feeds to the executor.
-		count := startCountWalk(ctx, sources, destination, hooks, opts, jobsCfg.ScanAdaptiveThrottle)
+		count := startCountWalk(ctx, sources, destination, hooks, jobsCfg.ScanAdaptiveThrottle)
 
 		done := make(chan struct{})
 		go func() {
@@ -152,7 +152,7 @@ func ScanFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
 // ScanFunc's counting walk alone, so Items and FirstItem are nil and Err is the count's own error.
 func CountFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
 	return func(ctx context.Context, sources []pathloc.Path, destination pathloc.Path, hooks jobs.ScanWalkHooks) jobs.PlanProducer {
-		count := startCountWalk(ctx, sources, destination, hooks, scanPlanOptions(hooks), jobsCfg.ScanAdaptiveThrottle)
+		count := startCountWalk(ctx, sources, destination, hooks, jobsCfg.ScanAdaptiveThrottle)
 		return jobs.PlanProducer{
 			Totals:     count.totals,
 			TotalsDone: count.done,
@@ -184,17 +184,30 @@ type countWalk struct {
 	err                error         // the walk's terminal error; read only after done closes
 }
 
+// add tallies one item. It is the one rule for what counts, shared with a running move's count
+// (startMoveCount), so a queued move's size and its running total agree.
+func (c *countWalk) add(it ops.PlanItem) {
+	c.files.Add(1)
+	if it.IsDir {
+		c.dirs.Add(1)
+	}
+	if !it.IsDir && !it.IsSymlink {
+		c.bytes.Add(it.FileSize)
+	}
+}
+
 func (c *countWalk) totals() (files, dirs int, bytes int64) {
 	return int(c.files.Load()), int(c.dirs.Load()), c.bytes.Load()
 }
 
-// startCountWalk starts a counting walk with its own copy of opts and its own time-sliced Yield
+// startCountWalk starts a counting walk with the options of hooks and its own time-sliced Yield
 // (the duty-cycle state is per walk), whose sleep is wrapped by the adaptive throttle when a
 // throughput signal is available and adaptive is set, so the probe and its pause run once per
 // sleep. OnWarning and OnPath are cleared and OnItemError becomes a silent skip: beside a delivery
 // walk they would double-report every item, and OnPath's rate-limit state is not safe for two
 // concurrent walks.
-func startCountWalk(ctx context.Context, sources []pathloc.Path, destination pathloc.Path, hooks jobs.ScanWalkHooks, opts ops.PlanBuildOptions, adaptive bool) *countWalk {
+func startCountWalk(ctx context.Context, sources []pathloc.Path, destination pathloc.Path, hooks jobs.ScanWalkHooks, adaptive bool) *countWalk {
+	opts := scanPlanOptions(hooks)
 	opts.OnWarning = nil
 	opts.OnPath = nil
 	if opts.OnItemError != nil {
@@ -215,13 +228,7 @@ func startCountWalk(ctx context.Context, sources []pathloc.Path, destination pat
 	go func() {
 		defer close(c.done)
 		for it := range items {
-			c.files.Add(1)
-			if it.IsDir {
-				c.dirs.Add(1)
-			}
-			if !it.IsDir && !it.IsSymlink {
-				c.bytes.Add(it.FileSize)
-			}
+			c.add(it)
 		}
 		c.err = <-walkErr
 	}()

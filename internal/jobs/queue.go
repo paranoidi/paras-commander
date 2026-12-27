@@ -131,6 +131,7 @@ func (q *Queue) cancelQueuedJobByIDUnlocked(id string) bool {
 			return false
 		}
 		job.Status = StatusCanceled
+		job.after = nil // it never starts: do not keep the earlier jobs alive
 		job.FinishedAt = time.Now()
 		return true
 	}

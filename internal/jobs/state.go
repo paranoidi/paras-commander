@@ -83,7 +83,7 @@ type State struct {
 	scanFunc   ScanFunc
 	// countFunc sizes a queued move (countQueuedMove); countSlot lets one such count run at a time.
 	countFunc  ScanFunc
-	countSlot  chan struct{}
+	countSlot  lease
 	scanMu     sync.Mutex
 	scanCancel map[string]context.CancelFunc
 
@@ -177,14 +177,10 @@ func NewState() *State {
 		cancelRun:              make(map[string]context.CancelFunc),
 		throughputChartEnabled: true,
 		scanCancel:             make(map[string]context.CancelFunc),
-		countSlot:              make(chan struct{}, 1),
+		countSlot:              newLease(),
 		transferLease:          newLease(),
 		rateLimiter:            &RateLimiter{},
-		scanConfig: ScanConfig{
-			YieldInterval:       time.Duration(config.DefaultScanYieldIntervalMS) * time.Millisecond,
-			YieldWork:           time.Duration(config.DefaultScanYieldWorkMS) * time.Millisecond,
-			ProgressMinInterval: time.Duration(config.DefaultScanProgressMinIntervalMS) * time.Millisecond,
-		},
+		scanConfig:             ScanConfig{}.withDefaults(),
 	}
 }
 
@@ -615,7 +611,7 @@ func (s *State) ApplyEvent(ev Event) {
 			job.CurrentPath, job.CurrentDestPath = ev.CurrentPath, ""
 		}
 	case EventScanTotals:
-		// No job mutation here: runJobScan already writes TotalFiles/TotalDirs/TotalBytes/
+		// No job mutation here: runJobScan and countQueuedMove already write TotalFiles/TotalDirs/TotalBytes/
 		// Status/CurrentPath directly under s.mu (scan.go) before emitting this event, so
 		// there's one source of truth for these fields. Re-applying ev's copy of them here
 		// would be a second, differently-timed write to the same fields the worker reads
@@ -1022,27 +1018,12 @@ func (s *State) runJob(job *Job) {
 		s.blockerRegMu.Unlock()
 
 		// Answered: leave waitingBlocker before waiting for the lease, so the prompt is not
-		// shown again. One critical section moves the job, so it is never in no bucket.
-		busy := holdsLease && !s.transferLease.tryLock()
-		s.mu.Lock()
-		s.removeWaitingBlockerUnlocked(job.ID)
-		job.PendingBlocker = nil
-		if busy {
-			job.Status = StatusQueued
-			if ans.Decision.Base() == DecisionCancel || jobCtx.Err() != nil {
-				job.Status = StatusCanceling
-			}
-			s.appendPendingDequeuedUnlocked(job)
-			s.mu.Unlock()
-			_ = s.transferLease.lock(context.Background())
-			s.mu.Lock()
-			s.removePendingDequeuedByID(job.ID)
-		}
-		s.addActiveUnlocked(job)
-		job.resumeRunning()
+		// shown again.
+		_ = s.resumeRun(context.Background(), job, holdsLease, ans.Decision.Base() == DecisionCancel || jobCtx.Err() != nil)
 		if jobCtx.Err() != nil {
 			ans = BlockerAnswer{Decision: DecisionCancel}
 		}
+		s.mu.Lock()
 		stopped := s.workerCtx != nil && s.workerCtx.Err() != nil
 		s.mu.Unlock()
 
@@ -1225,34 +1206,44 @@ func (s *State) runJob(job *Job) {
 }
 
 // takeLeaseForCopy gives the transfer lease to a running move that skipped the queue but has to
-// copy after all. While another transfer holds it the job is queued, like one whose blocker was
-// answered.
+// copy after all.
 func (s *State) takeLeaseForCopy(ctx context.Context, job *Job) error {
-	if s.transferLease.tryLock() {
-		s.mu.Lock()
-		job.copyPhase = true
-		s.mu.Unlock()
-		return nil
+	if err := s.resumeRun(ctx, job, true, false); err != nil {
+		return err
 	}
+	s.emit(Event{Type: EventJobResumed, JobID: job.ID, Status: StatusRunning})
+	return nil
+}
+
+// resumeRun puts a started job back to running, first taking the transfer lease when needLease.
+// While another transfer holds the lease the job is queued (canceling when canceling is set) in
+// pendingDequeued. Each move between buckets is one critical section, so the job is never in none.
+// An error means ctx ended before the lease was free.
+func (s *State) resumeRun(ctx context.Context, job *Job, needLease, canceling bool) error {
+	busy := needLease && !s.transferLease.tryLock()
+	var err error
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.removeActiveUnlocked(job.ID)
-	s.appendPendingDequeuedUnlocked(job)
-	if job.Status != StatusCanceling {
-		job.Status = StatusQueued
+	s.removeWaitingBlockerUnlocked(job.ID)
+	job.PendingBlocker = nil
+	if needLease {
+		job.RenameExpected = false // an ordinary transfer from here on (needsTransferLease)
 	}
-	s.mu.Unlock()
-
-	err := s.transferLease.lock(ctx)
-
-	s.mu.Lock()
-	s.removePendingDequeuedByID(job.ID)
+	if busy {
+		if canceling {
+			job.Status = StatusCanceling
+		} else if job.Status != StatusCanceling {
+			job.Status = StatusQueued
+		}
+		s.appendPendingDequeuedUnlocked(job)
+		s.mu.Unlock()
+		err = s.transferLease.lock(ctx)
+		s.mu.Lock()
+		s.removePendingDequeuedByID(job.ID)
+	}
 	s.addActiveUnlocked(job)
 	job.resumeRunning()
-	job.copyPhase = err == nil
-	s.mu.Unlock()
-	if err == nil {
-		s.emit(Event{Type: EventJobResumed, JobID: job.ID, Status: StatusRunning})
-	}
 	return err
 }
 

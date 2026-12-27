@@ -214,6 +214,10 @@ func TestMoveThatMustCopyTakesTheLease(t *testing.T) {
 	}
 }
 
+func jobsConflict(a, b *Job) bool {
+	return newPathTrees(a.touchedPaths()).overlap(b.touchedPaths())
+}
+
 func TestJobsConflictTargets(t *testing.T) {
 	t.Parallel()
 	copyJob := orderJob("copy", TypeCopy, "/lantern", "/harbor")

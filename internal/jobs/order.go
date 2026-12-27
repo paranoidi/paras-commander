@@ -23,22 +23,25 @@ func (j *Job) skipsQueue() bool {
 // that runs a Task never does: it serializes on its own Task.Lease. Caller must hold State.mu.
 // ponytail: global lease; becomes a per-device lane key when device queues land
 func (j *Job) needsTransferLease() bool {
-	return j.Task == nil && (!j.skipsQueue() || j.copyPhase)
+	return j.Task == nil && !j.skipsQueue()
 }
 
 // orderAfterUnlocked records the unfinished jobs a new job must wait for. The list is fixed at
 // enqueue and only points to earlier jobs, so waits cannot form a cycle, whatever the user does
 // to the queue order later. Caller must hold s.mu.
 func (s *State) orderAfterUnlocked(job *Job) {
-	job.after = nil
 	s.queue.mu.Lock()
-	all := s.collectAllJobsUnlocked()
+	all := dedupeJobsByID(s.collectAllJobsUnlocked())
 	s.queue.mu.Unlock()
+	var mine *pathTrees // built on first use, once for all comparisons
 	for _, prev := range all {
-		if prev == job || prev.Status.IsFinished() || slices.Contains(job.after, prev) {
+		if prev.Status.IsFinished() || !job.skipsQueue() && !prev.skipsQueue() {
 			continue
 		}
-		if (job.skipsQueue() || prev.skipsQueue()) && jobsConflict(job, prev) {
+		if mine == nil {
+			mine = newPathTrees(job.touchedPaths())
+		}
+		if mine.overlap(prev.touchedPaths()) {
 			job.after = append(job.after, prev)
 		}
 	}
@@ -70,16 +73,16 @@ func (j *Job) waitLabel() string {
 	return label
 }
 
-// jobsConflict reports whether running a and b in the other order could change the result: one
-// touches a tree the other reads, writes or removes. Task jobs of features (an index scan) only
-// look at files and never conflict.
-// ponytail: compares paths as written, so two names of one place (a symlinked directory) are not
-// recognized.
-func jobsConflict(a, b *Job) bool {
-	if a.Type == TypeTask || b.Type == TypeTask {
-		return false
+// touchedPaths returns the trees the job reads, writes or removes. Two jobs conflict when these
+// overlap: running them in the other order could change the result. Task jobs of features (an index
+// scan) only look at files and conflict with nothing.
+// ponytail: paths are compared as written, so two names of one place (a symlinked directory) are
+// not recognized.
+func (j *Job) touchedPaths() []pathloc.Path {
+	if j.Type == TypeTask {
+		return nil
 	}
-	return treesOverlap(slices.Concat(a.Sources, a.writeRoots()), slices.Concat(b.Sources, b.writeRoots()))
+	return slices.Concat(j.Sources, j.writeRoots())
 }
 
 // writeRoots returns the trees the job may write: each source's own target for a copy or move into
@@ -108,36 +111,53 @@ func (j *Job) writeRoots() []pathloc.Path {
 	return roots
 }
 
-// treesOverlap reports whether any path of as is equal to, above or below any path of bs. A
-// fileindex:// path counts as the file it names. Linear in the number of paths, since it runs on
-// the UI goroutine.
-func treesOverlap(as, bs []pathloc.Path) bool {
-	return anyUnder(as, bs) || anyUnder(bs, as)
+// pathTrees answers whether other paths overlap a fixed set of trees, in time linear in the number
+// of paths (enqueueing runs on the UI goroutine). A fileindex:// path counts as the file it names.
+type pathTrees struct {
+	roots map[string]struct{}
+	upper map[string]struct{} // the roots and every directory above them
 }
 
-// anyUnder reports whether any path is equal to or below one of roots.
-func anyUnder(paths, roots []pathloc.Path) bool {
-	rootSet := make(map[string]struct{}, len(roots))
+func newPathTrees(roots []pathloc.Path) *pathTrees {
+	t := &pathTrees{roots: make(map[string]struct{}, len(roots)), upper: make(map[string]struct{}, len(roots))}
 	for _, r := range roots {
-		rootSet[r.Local().String()] = struct{}{}
+		t.roots[r.Local().String()] = struct{}{}
+		walkUp(r, t.upper, func(string) bool { return false })
 	}
+	return t
+}
+
+// overlap reports whether any path is equal to, above or below one of the roots.
+func (t *pathTrees) overlap(paths []pathloc.Path) bool {
 	seen := make(map[string]struct{})
 	for _, p := range paths {
-		for p = p.Local(); !p.IsZero(); {
-			key := p.String()
-			if _, ok := rootSet[key]; ok {
-				return true
-			}
-			if _, ok := seen[key]; ok {
-				break
-			}
-			seen[key] = struct{}{}
-			parent := p.Parent()
-			if parent.Equal(p) {
-				break
-			}
-			p = parent
+		if _, ok := t.upper[p.Local().String()]; ok {
+			return true
 		}
+		if walkUp(p, seen, func(key string) bool { _, ok := t.roots[key]; return ok }) {
+			return true
+		}
+	}
+	return false
+}
+
+// walkUp visits p and the directories above it until found reports true, stopping early at one
+// already in seen.
+func walkUp(p pathloc.Path, seen map[string]struct{}, found func(key string) bool) bool {
+	for p = p.Local(); !p.IsZero(); {
+		key := p.String()
+		if _, ok := seen[key]; ok {
+			return false
+		}
+		seen[key] = struct{}{}
+		if found(key) {
+			return true
+		}
+		parent := p.Parent()
+		if parent.Equal(p) {
+			return false
+		}
+		p = parent
 	}
 	return false
 }
