@@ -1234,6 +1234,43 @@ func TestMousePreviewDragPastBottomEdgeScrolls(t *testing.T) {
 	}
 }
 
+func TestMousePreviewWheelScrolls(t *testing.T) {
+	app := fullscreenTextPreviewApp(t, 60)
+	_, h := app.screen.Size()
+	for _, step := range []struct {
+		y       int
+		buttons tcell.ButtonMask
+		want    int
+	}{
+		{5, tcell.WheelDown, config.MouseWheelRows},
+		{5, tcell.WheelDown, 2 * config.MouseWheelRows},
+		{h - 1, tcell.WheelDown, 2 * config.MouseWheelRows}, // footer
+		{5, tcell.WheelUp, config.MouseWheelRows},
+		{5, tcell.WheelUp, 0},
+		{5, tcell.WheelUp, 0},
+	} {
+		app.handleMouse(mouseEv(6, step.y, step.buttons))
+		if got := app.model.FullscreenFilePreview.Scroll; got != step.want {
+			t.Fatalf("%+v: scroll = %d", step, got)
+		}
+	}
+}
+
+func TestMousePreviewWheelExtendsDrag(t *testing.T) {
+	app := fullscreenTextPreviewApp(t, 60)
+	app.handleMouse(mouseEv(4, 1, tcell.Button1))
+	app.handleMouse(mouseEv(6, 2, tcell.Button1))
+	app.handleMouse(mouseEv(6, 2, tcell.WheelDown)) // tcell reports no button bits on a wheel
+	if got := clipboard.LastSet(); got != "" {
+		t.Fatalf("wheel ended the drag and copied %q", got)
+	}
+	app.handleMouse(mouseEv(7, 2, tcell.Button1))
+	app.handleMouse(mouseEv(7, 2, tcell.ButtonNone))
+	if got, want := clipboard.LastSet(), "harbor1\nharbor2\nharbor3\nharbor4\nharb"; got != want {
+		t.Fatalf("clipboard = %q, want %q", got, want)
+	}
+}
+
 func TestMousePreviewDoubleClickCopiesWord(t *testing.T) {
 	app := fullscreenTextPreviewApp(t, 3)
 	app.handleMouse(mouseEv(6, 2, tcell.Button1))

@@ -5,6 +5,19 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
 
+// ScrollFullscreenPreviewAt scrolls the fullscreen preview by delta rows for a mouse wheel report at
+// (x, y); a selection being dragged extends to the text now under the pointer. It reports false when
+// the pointer is outside the preview.
+func (h *Handler) ScrollFullscreenPreviewAt(x, y, delta int) bool {
+	rect, ok := h.fullscreenPreviewRect()
+	if !ok || !rect.Contains(x, y) {
+		return false
+	}
+	h.fullscreenPreviewScrollBy(delta)
+	h.HandleFullscreenSelectionMouse(x, y, false, false, true)
+	return true
+}
+
 // HandleFullscreenSelectionMouse drives text selection in the fullscreen preview: a left press on
 // the text area starts it, dragging extends it (scrolling one row per report past the top or
 // bottom edge) and the release returns the text to copy. A doubleClick press selects the word under

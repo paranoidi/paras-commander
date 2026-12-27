@@ -29,7 +29,7 @@ Quick view is per panel: the panel you turn it on for becomes the driver, and th
 
 ## Fullscreen preview (F3)
 
-The preview takes the whole screen (no menu bar; the filename is the top row). Besides the vim-style keys below, arrows, PgUp/PgDn, Home, End and Space scroll as usual (while typing a search query, Up/Down jump between matches instead, see below).
+The preview takes the whole screen (no menu bar; the filename is the top row). Besides the vim-style keys below, arrows, PgUp/PgDn, Home, End and Space scroll as usual (while typing a search query, Up/Down jump between matches instead, see below). With [mouse support](mouse.md) on, the wheel scrolls too.
 
 | Key | Does |
 |---|---|

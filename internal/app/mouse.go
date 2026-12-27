@@ -628,7 +628,10 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 		return false, false // same cell, same buttons (a wheel bit never matches): nothing new; a drag steps per report
 	}
 	pressed := buttons &^ a.mouse.buttons
-	a.mouse.buttons = buttons &^ (tcell.WheelUp | tcell.WheelDown | tcell.WheelLeft | tcell.WheelRight)
+	// A wheel report carries no button bits even with a button held, so it says nothing about them.
+	if buttons&(tcell.WheelUp|tcell.WheelDown|tcell.WheelLeft|tcell.WheelRight) == 0 {
+		a.mouse.buttons = buttons
+	}
 	a.mouse.pointer, a.mouse.keyed = true, false
 	a.mouse.x, a.mouse.y = ev.Position()
 	if a.terminalPanelHasKeyFocus() {
@@ -641,6 +644,13 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 		return false, rendered
 	}
 	if a.inputMode() == InputModeFilePreviewView {
+		if step := wheelDelta(buttons, config.MouseWheelRows); step != 0 {
+			if !a.previewCtrl.ScrollFullscreenPreviewAt(x, y, step) {
+				return false, false
+			}
+			a.render()
+			return false, true
+		}
 		left := pressed&tcell.Button1 != 0
 		double := left && a.mouse.doubleClick("preview", y)
 		if text, handled := a.previewCtrl.HandleFullscreenSelectionMouse(x, y, left, double, buttons&tcell.Button1 != 0); handled {
