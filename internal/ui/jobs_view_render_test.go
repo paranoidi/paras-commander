@@ -211,6 +211,28 @@ func TestJobDetailProgressLineShowsScanningIndicatorWhileBackgroundScanIncomplet
 	}
 }
 
+func TestJobDetailProgressLineMoveSuffix(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		job  JobEntry
+		want string // "" = no suffix
+	}{
+		{"queued, not counted", JobEntry{Status: "queued"}, "(size unknown)"},
+		{"queued, counting", JobEntry{Status: "queued", Counting: true, TotalFiles: 2, TotalBytes: 10}, "(scanning…)"},
+		{"queued, counted", JobEntry{Status: "queued", TotalFiles: 2, TotalBytes: 10, EstimatedBytes: 10}, "(estimated)"},
+		{"queued, will rename", JobEntry{Status: "queued", RenameExpected: true}, ""},
+		{"running, renaming", JobEntry{Status: "running", StartedAt: time.Now(), TotalFiles: 1}, ""},
+		{"running, counting its copy", JobEntry{Status: "running", StartedAt: time.Now(), TotalFiles: 1, Counting: true}, "(scanning…)"},
+	} {
+		tc.job.Type = string(jobs.TypeMove)
+		line := jobDetailProgressLine(tc.job)
+		if tc.want == "" && strings.Contains(line, "(") || !strings.Contains(line, tc.want) {
+			t.Errorf("%s: line = %q, want suffix %q", tc.name, line, tc.want)
+		}
+	}
+}
+
 func TestJobDetailLineCountOmitsThroughputGraphWhenDisabled(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)

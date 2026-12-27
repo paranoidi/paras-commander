@@ -29,7 +29,7 @@ func executeMove(tc transferExecCtx) (int, int64, error) {
 		JobID:      job.ID,
 		Status:     jobs.StatusRunning,
 		TotalFiles: len(job.Sources),
-		TotalBytes: job.EstimatedBytes, // an enqueue-time field, so reading it here is race-free
+		TotalBytes: job.EstimatedBytes, // fixed once the job runs, so reading it here is race-free
 	})
 	var mc *moveCount
 	opts := tc.opts
@@ -77,6 +77,7 @@ func startMoveCount(ctx context.Context, job *jobs.Job, phase ops.MoveCopyPhase,
 			TotalDirs:      dirs,
 			TotalBytes:     bytes,
 			TotalsComplete: complete,
+			Counting:       !complete,
 		})
 	}
 	if phase.Count == nil {

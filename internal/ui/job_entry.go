@@ -85,4 +85,8 @@ type JobEntry struct {
 	TotalsComplete bool
 	// EstimatedBytes matches jobs.Job.EstimatedBytes (enqueue-time size estimate, 0 = none).
 	EstimatedBytes int64
+	// Counting matches jobs.Job.Counting: a move's size count is running.
+	Counting bool
+	// RenameExpected matches jobs.Job.RenameExpected.
+	RenameExpected bool
 }

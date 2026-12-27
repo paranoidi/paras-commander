@@ -79,3 +79,28 @@ func TestScanFuncTotalsKeepGrowingWithStalledConsumer(t *testing.T) {
 		}
 	}
 }
+
+// TestCountFuncCountsLikeTheMoveItSizes checks the queued-move walk's totals and its error.
+func TestCountFuncCountsLikeTheMoveItSizes(t *testing.T) {
+	t.Parallel()
+	src := filepath.Join(t.TempDir(), "orchard")
+	if err := os.MkdirAll(filepath.Join(src, "meadow"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "meadow", "ember.txt"), []byte("12345"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dest := pathloc.MustParse(t.TempDir())
+	count := CountFunc(config.Default().Jobs)
+
+	p := count(t.Context(), pathloc.PathsForTest(src), dest, jobs.ScanWalkHooks{})
+	<-p.Done
+	if files, dirs, bytes := p.Totals(); files != 3 || dirs != 2 || bytes != 5 || p.Err() != nil {
+		t.Fatalf("totals = %d items, %d dirs, %d bytes, err %v; want 3, 2, 5, nil", files, dirs, bytes, p.Err())
+	}
+	p = count(t.Context(), pathloc.PathsForTest(src+"-absent"), dest, jobs.ScanWalkHooks{})
+	<-p.Done
+	if p.Err() == nil {
+		t.Fatal("a missing source must fail the count")
+	}
+}

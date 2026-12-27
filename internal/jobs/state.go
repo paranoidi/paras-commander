@@ -81,6 +81,9 @@ type State struct {
 
 	scanConfig ScanConfig
 	scanFunc   ScanFunc
+	// countFunc sizes a queued move (countQueuedMove); countSlot lets one such count run at a time.
+	countFunc  ScanFunc
+	countSlot  chan struct{}
 	scanMu     sync.Mutex
 	scanCancel map[string]context.CancelFunc
 
@@ -174,6 +177,7 @@ func NewState() *State {
 		cancelRun:              make(map[string]context.CancelFunc),
 		throughputChartEnabled: true,
 		scanCancel:             make(map[string]context.CancelFunc),
+		countSlot:              make(chan struct{}, 1),
 		rateLimiter:            &RateLimiter{},
 		scanConfig: ScanConfig{
 			YieldInterval:       time.Duration(config.DefaultScanYieldIntervalMS) * time.Millisecond,
@@ -323,6 +327,7 @@ func (s *State) AddJob(job *Job) {
 	}
 	s.queue.Enqueue(job)
 	status := job.Status
+	count := s.countFunc != nil && job.needsQueuedCount()
 	s.mu.Unlock()
 
 	s.emit(Event{
@@ -330,6 +335,9 @@ func (s *State) AddJob(job *Job) {
 		JobID:  job.ID,
 		Status: status,
 	})
+	if count {
+		go s.countQueuedMove(job)
+	}
 	if status == StatusScanning {
 		s.startJobScan(job)
 		return
@@ -616,6 +624,7 @@ func (s *State) ApplyEvent(ev Event) {
 				job.TotalDirs = ev.TotalDirs
 			}
 			job.TotalBytes = ev.TotalBytes
+			job.Counting = ev.Counting
 			if ev.TotalsComplete {
 				job.TotalsComplete = true
 			}
@@ -1098,7 +1107,8 @@ func (s *State) runJob(job *Job) {
 		return
 	}
 	job.Status = StatusRunning
-	job.StartedAt = time.Now()
+	job.StartedAt = time.Now() // from here on countQueuedMove leaves the job alone
+	job.Counting = false
 	s.removePendingDequeuedByID(job.ID)
 	s.addActiveUnlocked(job)
 	s.mu.Unlock()

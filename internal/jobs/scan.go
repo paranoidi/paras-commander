@@ -68,6 +68,29 @@ type ScanConfig struct {
 	ProgressMinInterval time.Duration
 }
 
+func (c ScanConfig) withDefaults() ScanConfig {
+	if c.YieldInterval <= 0 {
+		c.YieldInterval = time.Duration(config.DefaultScanYieldIntervalMS) * time.Millisecond
+	}
+	if c.YieldWork <= 0 {
+		c.YieldWork = time.Duration(config.DefaultScanYieldWorkMS) * time.Millisecond
+	}
+	if c.ProgressMinInterval <= 0 {
+		c.ProgressMinInterval = time.Duration(config.DefaultScanProgressMinIntervalMS) * time.Millisecond
+	}
+	return c
+}
+
+// yield is one cooperative sleep of a walk running under ctx (ScanWalkHooks.Yield).
+func (c ScanConfig) yield(ctx context.Context) func() {
+	return func() {
+		select {
+		case <-ctx.Done():
+		case <-time.After(c.YieldInterval):
+		}
+	}
+}
+
 // SetScanConfig configures pre-scan yielding and OS priority lowering.
 func (s *State) SetScanConfig(cfg ScanConfig) {
 	s.mu.Lock()
@@ -80,6 +103,14 @@ func (s *State) SetScanFunc(fn ScanFunc) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.scanFunc = fn
+}
+
+// SetCountFunc sets the walk that sizes queued moves (countQueuedMove); nil leaves them unsized.
+// Only Totals, Done and Err of the producer are used.
+func (s *State) SetCountFunc(fn ScanFunc) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.countFunc = fn
 }
 
 // SetSourceSizeSink sets the callback that receives a single-source local-directory copy job's
@@ -126,18 +157,8 @@ func (s *State) runJobScan(job *Job, ctx context.Context, cancel context.CancelF
 		return
 	}
 
-	yieldInterval := cfg.YieldInterval
-	if yieldInterval <= 0 {
-		yieldInterval = time.Duration(config.DefaultScanYieldIntervalMS) * time.Millisecond
-	}
-	yieldWork := cfg.YieldWork
-	if yieldWork <= 0 {
-		yieldWork = time.Duration(config.DefaultScanYieldWorkMS) * time.Millisecond
-	}
+	cfg = cfg.withDefaults()
 	progressMin := cfg.ProgressMinInterval
-	if progressMin <= 0 {
-		progressMin = time.Duration(config.DefaultScanProgressMinIntervalMS) * time.Millisecond
-	}
 
 	var lastProgress time.Time
 	hooks := ScanWalkHooks{
@@ -165,13 +186,8 @@ func (s *State) runJobScan(job *Job, ctx context.Context, cancel context.CancelF
 			}
 			return nil
 		},
-		YieldWork: yieldWork,
-		Yield: func() {
-			select {
-			case <-ctx.Done():
-			case <-time.After(yieldInterval):
-			}
-		},
+		YieldWork: cfg.YieldWork,
+		Yield:     cfg.yield(ctx),
 		ThroughputBPS: func() float64 {
 			s.mu.Lock()
 			defer s.mu.Unlock()

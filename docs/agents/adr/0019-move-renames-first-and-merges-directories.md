@@ -4,7 +4,7 @@ Move handles each top-level source on its own, in the style of mc: try the renam
 
 ## Context
 
-- A same-device move must be O(1) however large the tree is, so there is no pre-scan and no upfront totals; progress counts top-level sources.
+- A same-device move must be O(1) however large the tree is, so it is never scanned; progress counts top-level sources. A queued move expected to copy (different device or host) is sized in the background for the queue ETA only: the count never delays the job or decides how it moves.
 - A directory meeting a directory of the same name is merged completely unless the user skips or cancels; only colliding items are listed and asked about.
 - Rolling back renames would need a journal and could itself fail; the user can see exactly what moved.
 - Overwrite rules for the colliding items are in ADR 0011.

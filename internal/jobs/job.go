@@ -136,7 +136,8 @@ type Job struct {
 	// EstimatedBytes is the enqueue-time best guess of the payload size, taken from what the
 	// panel already knows (listing sizes and the disk-usage cache; see ui.SourceSizeEstimates).
 	// 0 means no estimate. A copy shows it as TotalBytes until its counting walk finishes
-	// (runJobScan); a move uses it as its byte total. Never changes after enqueue.
+	// (runJobScan); a move uses it as its byte total. A queued move without one gets the size its
+	// count found (countQueuedMove); it never changes once the job has started.
 	EstimatedBytes int64
 	// SourceSizeHints is the per-source estimate aligned with Sources (-1 = unknown), set only for
 	// a move whose every source has an estimate: a rename credits its source's hint as done bytes
@@ -201,6 +202,9 @@ type Job struct {
 	// does not wait for the delivery walk, which the transfer
 	// executor drains and so only ends near the end of the job. Same locking rule as PlanComplete.
 	TotalsComplete bool
+	// Counting is true while a move's size count runs: the one while it is queued
+	// (countQueuedMove) or the one beside its copy phase (EventPlanTotals). Guarded by State.mu.
+	Counting bool
 	// PausedAfterScan when true transitions to StatusPaused instead of StatusQueued when pre-scan completes.
 	PausedAfterScan bool
 
@@ -231,6 +235,11 @@ type Job struct {
 	// cached IDs so the UI thread never re-stats job paths on a mount the job itself is
 	// saturating (stat on a busy CIFS/NFS mount can block for seconds).
 	VolumeDevs []uint64
+	// RenameExpected predicts that the sources reach Destination by rename, which takes no
+	// noticeable time whatever their size. Computed with VolumeDevs. Only a prediction (a bind
+	// mount shares the device ID but refuses the rename): use it for estimates, never to decide
+	// how to move.
+	RenameExpected bool
 
 	// FlattenRemoveEmpty removes directories left empty under the flatten roots (Sources) as the
 	// flatten proceeds (TypeFlatten only).
@@ -415,6 +424,21 @@ func (j *Job) NeedsPreScan() bool {
 // TotalsComplete they are a lower bound.
 func (j *Job) CountsTotals() bool {
 	return j != nil && (j.NeedsPreScan() || j.Type == TypeMove)
+}
+
+// renamesOnly reports whether a job that has not started yet is expected to take no time because
+// it only renames (RenameExpected).
+func (j *Job) renamesOnly() bool {
+	if !j.RenameExpected || !j.StartedAt.IsZero() {
+		return false
+	}
+	return j.Type == TypeMove || j.Type == TypeFlatten || j.Type == TypeUnflatten
+}
+
+// needsQueuedCount reports whether a queued move's size must be counted before it runs: it will
+// copy, and the panel did not know its size.
+func (j *Job) needsQueuedCount() bool {
+	return j.Type == TypeMove && !j.RenameExpected && j.EstimatedBytes <= 0
 }
 
 // FailedItem is a source item a copy skipped, with the error text shown in the Errors panel.

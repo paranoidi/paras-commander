@@ -60,6 +60,8 @@ type Event struct {
 	TotalBytes int64
 	// TotalsComplete on EventPlanTotals marks the totals final (Job.TotalsComplete).
 	TotalsComplete bool
+	// Counting on EventPlanTotals reports that a move's count is still running (Job.Counting).
+	Counting bool
 	// Removing is set for EventRemovingSources: true when the removal starts, false when it ends.
 	Removing bool
 	// CurrentPath is set for EventProgress (source path being processed).

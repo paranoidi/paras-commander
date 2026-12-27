@@ -655,6 +655,8 @@ func jobDetailProgressLine(j JobEntry) string {
 		line += "   (estimated)"
 	} else if jobStillScanningInBackground(j) {
 		line += "   (scanning…)"
+	} else if jobSizeUnknown(j) {
+		line += "   (size unknown)"
 	}
 	return line
 }
@@ -665,12 +667,19 @@ func jobTotalsEstimated(j JobEntry) bool {
 	return j.EstimatedBytes > 0 && jobCountingInBackground(j)
 }
 
-// jobStillScanningInBackground reports whether a copy or move job's background counting walk (a
-// copy's pre-scan, jobbridge.ScanFunc; a move's count of the sources it copies,
-// jobbridge.executeMove) is still enumerating after the job left the "scanning" status, meaning
-// TotalFiles/TotalDirs/TotalBytes above are still provisional and will keep growing.
+// jobStillScanningInBackground reports whether a copy's or move's counting walk is running after
+// the job left the "scanning" status, meaning TotalFiles/TotalDirs/TotalBytes above are still
+// provisional and will keep growing. A copy counts from enqueue until its totals are complete; a
+// move only while JobEntry.Counting.
 func jobStillScanningInBackground(j JobEntry) bool {
-	return j.Status != "scanning" && jobCountingInBackground(j)
+	return j.Status != "scanning" && jobCountingInBackground(j) && (j.Type != string(jobs.TypeMove) || j.Counting)
+}
+
+// jobSizeUnknown reports whether a move that has not started will copy an amount nobody has
+// counted yet (its count waits for its turn, or failed).
+func jobSizeUnknown(j JobEntry) bool {
+	return j.Type == string(jobs.TypeMove) && jobCountingInBackground(j) && j.StartedAt.IsZero() &&
+		!j.RenameExpected && j.TotalFiles <= 0 && j.TotalBytes <= 0
 }
 
 // jobCountingInBackground reports whether an unfinished copy or move job's totals are not final yet.

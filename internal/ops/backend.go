@@ -31,9 +31,9 @@ func useLocalFastPath(src, dst pathloc.Path) bool {
 	return src.Scheme() == pathloc.SchemeFile && dst.Scheme() == pathloc.SchemeFile
 }
 
-// sameRenameRoot reports whether one backend Rename can move a to b: the backend of a says so
+// SameRenameRoot reports whether one backend Rename can move a to b: the backend of a says so
 // (fsbackend.RenameRooter) for two paths of its own scheme.
-func sameRenameRoot(a, b pathloc.Path) bool {
+func SameRenameRoot(a, b pathloc.Path) bool {
 	if a.Scheme() != b.Scheme() {
 		return false
 	}

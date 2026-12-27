@@ -17,6 +17,9 @@ func EstimateJobRemainingSecs(j *Job, now time.Time, refBytesPerSec, refFilesPer
 	case StatusRunning:
 		return estimateRunningRemainSecs(j, now)
 	case StatusQueued, StatusPaused, StatusWaitingDecision:
+		if j.renamesOnly() {
+			return 0
+		}
 		return estimateQueuedRemainSecs(j, refBytesPerSec, refFilesPerSec)
 	default:
 		return -1
@@ -110,16 +113,32 @@ func referenceTransferRates(jobs []*Job, now time.Time) (bytesPerSec, filesPerSe
 	return 0, 0
 }
 
-// ComputeQueueETAs returns cumulative queue ETAs keyed by job ID (unfinished jobs only).
+// etaLowerBoundSuffix marks a queue ETA that leaves out work of still unknown size.
+const etaLowerBoundSuffix = "+"
+
+// etaIsLowerBound reports whether a job may take longer than remain (EstimateJobRemainingSecs)
+// says: its time is unknown (remain < 0), or its total is a count that has not finished. Jobs that
+// hold up no transfer (tasks, deletes) and jobs about to end do not count.
+func etaIsLowerBound(j *Job, remain float64) bool {
+	if j.Status == StatusCanceling || !j.holdsTransferLease(nil) || j.renamesOnly() {
+		return false
+	}
+	return remain < 0 || j.CountsTotals() && !j.TotalsComplete && j.EstimatedBytes <= 0
+}
+
+// ComputeQueueETAs returns cumulative queue ETAs keyed by job ID (unfinished jobs only). From the
+// first job whose size is not known yet on, they are lower bounds and end in etaLowerBoundSuffix.
 func ComputeQueueETAs(jobs []*Job, now time.Time) map[string]string {
 	refB, refF := referenceTransferRates(jobs, now)
 	out := make(map[string]string)
 	var offsetSecs float64
+	lowerBound := false
 	for _, j := range jobs {
 		if j == nil || j.Status.IsFinished() {
 			continue
 		}
 		remain := EstimateJobRemainingSecs(j, now, refB, refF)
+		lowerBound = lowerBound || etaIsLowerBound(j, remain)
 		if remain < 0 {
 			out[j.ID] = "—"
 			continue
@@ -130,7 +149,15 @@ func ComputeQueueETAs(jobs []*Job, now time.Time) map[string]string {
 		}
 		total := offsetSecs + remain
 		offsetSecs = total
-		out[j.ID] = formatETADuration(total)
+		label := formatETADuration(total)
+		if lowerBound {
+			if total <= 0 { // nothing known: "0s+" says no more than a dash
+				label = "—"
+			} else {
+				label += etaLowerBoundSuffix
+			}
+		}
+		out[j.ID] = label
 	}
 	return out
 }

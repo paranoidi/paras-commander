@@ -705,6 +705,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 		ProgressMinInterval: time.Duration(cfg.Jobs.ScanProgressMinIntervalMS) * time.Millisecond,
 	})
 	jobState.SetScanFunc(jobbridge.ScanFunc(cfg.Jobs))
+	jobState.SetCountFunc(jobbridge.CountFunc(cfg.Jobs))
 	jobState.SetSourceSizeSink(duEngine.SetSize)
 	metaSink.app = app
 	jobState.StartWorker(app.jobStopCh)

@@ -51,6 +51,8 @@ A copy or move starts with the size the panel already shows for the selection,
 so its percentage and ETA work immediately. The Details panel marks such a
 total `(estimated)` until the exact size is counted (see
 [Background scan throttling](background-scan-throttle.md#estimated-totals)).
+An ETA ending in `+` is a minimum: the size of that job or of one ahead of it is
+not known yet.
 
 | Key | Action |
 |---|---|

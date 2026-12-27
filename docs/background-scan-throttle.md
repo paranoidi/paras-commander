@@ -7,7 +7,8 @@ source first and only walk and copy a source whose rename is not possible
 (different filesystem or host), so move progress counts top-level items and
 a flatten job shows its moved-item count without a total.
 While the transfer runs, a second background walk counts the remaining files,
-directories, and bytes so the job's totals and ETA keep growing.
+directories, and bytes so the job's totals and ETA keep growing. A move to
+another device is counted while it is queued (see [Estimated totals](#estimated-totals)).
 
 That counting walk runs unbounded — nothing downstream blocks it — so it reads
 directory entries and file metadata at full speed regardless of transfer
@@ -76,9 +77,22 @@ away, and the **Details** panel marks the total `(estimated)`.
   background while the copy runs. The total switches to the exact counted size
   when that count finishes, and no source is deleted before it has.
 
-While a copy or move has not finished counting, its **Details** progress line
-shows `(scanning…)`, since the totals and percentage are still provisional and
-will keep climbing.
+A move to another device or host whose size the panel does not know is counted
+in the background while it waits in the queue, one such move at a time. The
+count never delays the move: when the move's turn comes it starts, and counts
+what it copies itself. A move within one filesystem is not counted, since
+renaming takes no time.
+
+The **Details** progress line shows `(scanning…)` while a copy or move is being
+counted, since the totals and percentage are still provisional and will keep
+climbing. A waiting move that has not been counted yet shows `(size unknown)`.
+
+## Queue ETA
+
+The ETA of a queued job includes the jobs ahead of it. Moves within one
+filesystem add no time. When a job's size is not known yet, its ETA and those of
+the jobs behind it end in `+`, for example `8m40s+`: they will take at least that
+long.
 
 ## Disabling it
 

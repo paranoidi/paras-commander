@@ -44,7 +44,7 @@ func RenameFastPathCtx(ctx context.Context, src, dest pathloc.Path) (ok bool, er
 		return false, nil
 	}
 	if !src.IsLocal() {
-		if !sameRenameRoot(src, dest) {
+		if !SameRenameRoot(src, dest) {
 			return false, nil
 		}
 		be, err := backendFor(src)

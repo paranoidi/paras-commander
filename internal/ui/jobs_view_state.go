@@ -87,6 +87,8 @@ func JobEntriesFromJobs(jobList []*jobs.Job, includeThroughputStrip bool, queueE
 			PendingBlocker:  pending,
 			TotalsComplete:  j.TotalsComplete,
 			EstimatedBytes:  j.EstimatedBytes,
+			Counting:        j.Counting,
+			RenameExpected:  j.RenameExpected,
 		})
 	}
 	return entries

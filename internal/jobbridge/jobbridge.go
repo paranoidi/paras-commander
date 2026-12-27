@@ -55,7 +55,7 @@ func EventUpdatesMarks(t jobs.EventType) bool {
 // ScanFunc returns the jobs plan producer wired to ops.BuildPlanStreamCtx. It runs two
 // independent walks over the same sources/destination: a delivery walk (raw → relay → items,
 // gating FirstItem) that the transfer executor drains via Job.PlanCh, and a separate counting
-// walk (countCh → count goroutine) that only tallies running Totals and is never blocked by a
+// walk (startCountWalk) that only tallies running Totals and is never blocked by a
 // slow/stalled transfer consumer — a large file mid-copy stalls the relay's handoff to items,
 // but the counting walk keeps enumerating and Totals keeps growing regardless. Both walks start
 // immediately; ScanFunc returns without blocking for the source tree to be fully enumerated.
@@ -67,36 +67,7 @@ func EventUpdatesMarks(t jobs.EventType) bool {
 // disk-type detection — so it self-corrects to zero pause on SSD/NVMe/network storage.
 func ScanFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
 	return func(ctx context.Context, sources []pathloc.Path, destination pathloc.Path, hooks jobs.ScanWalkHooks) jobs.PlanProducer {
-		opts := ops.PlanBuildOptions{
-			YieldEveryN:         config.DefaultScanYieldCheckEveryN,
-			Yield:               newDutyCycleYield(hooks.Yield, hooks.YieldWork, time.Now),
-			FlatDestNames:       hooks.FlatDestNames,
-			ExactDest:           hooks.ExactDest,
-			OnPath:              hooks.OnPath,
-			DereferenceSymlinks: hooks.DereferenceSymlinks,
-			OnWarning:           hooks.OnWarning,
-			OnItemError:         hooks.OnItemError,
-		}
-
-		// countOpts is the counting walk's own copy of opts (the delivery walk above keeps the
-		// original, untouched) with its own time-sliced Yield (the duty-cycle state is per walk),
-		// whose sleep is wrapped by the adaptive throttle when a throughput signal is available
-		// and the probe is enabled, so the probe and its pause run once per sleep. OnWarning and OnPath are cleared (OnItemError is replaced by a no-op): the
-		// counting walk enumerates the same tree independently, so leaving them wired would
-		// double-report every symlink-dereference fallback and every progress path (once per
-		// walk), and OnPath's rate-limit state is not safe for two concurrent walks.
-		countOpts := opts
-		countOpts.OnWarning = nil
-		countOpts.OnPath = nil
-		if opts.OnItemError != nil {
-			// Skip silently like the delivery walk (which reports) so the totals walk does not abort.
-			countOpts.OnItemError = func(ops.PlanItem, error) {}
-		}
-		countSleep := hooks.Yield
-		if hooks.ThroughputBPS != nil && jobsCfg.ScanAdaptiveThrottle {
-			countSleep = newAdaptiveThrottleYield(hooks.Yield, hooks.ThroughputBPS)
-		}
-		countOpts.Yield = newDutyCycleYield(countSleep, hooks.YieldWork, time.Now)
+		opts := scanPlanOptions(hooks)
 
 		// raw is the bounded channel BuildPlanStreamCtx's delivery-walk goroutine sends into; it
 		// is the one memory bound for the delivery pipeline (see
@@ -111,10 +82,6 @@ func ScanFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
 		deliveryDone := make(chan struct{})
 		walkErrCh := make(chan error, 1)
 
-		// files/dirs/totalBytes are updated once per discovered item by the counting goroutine
-		// below (potentially millions of times for a large tree) and read by Totals() every
-		// ~200ms (jobs/scan.go's ticker); atomics keep that off any lock.
-		var files, dirs, totalBytes atomic.Int64
 		var walkErr error
 
 		go func() {
@@ -157,53 +124,108 @@ func ScanFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
 			}
 		}()
 
-		// Counting walk: a second, independent BuildPlanStreamCtx call over the same
-		// sources/destination, drained by a goroutine that does nothing but tally
-		// files/dirs/totalBytes and discard each item. Because nothing downstream of countCh
-		// ever blocks, this walk proceeds at full enumeration speed no matter how slowly the
-		// delivery side above is being consumed. Its own walk error is intentionally discarded:
-		// PlanProducer.Err must reflect only the delivery walk's terminal error, since that is
-		// what job.PlanErr feeds to the executor.
-		countCh := make(chan ops.PlanItem, config.DefaultPlanStreamBufferItems)
-		countDone := make(chan struct{})
-
-		go func() {
-			_ = ops.BuildPlanStreamCtx(ctx, sources, destination, true, countOpts, countCh)
-		}()
-
-		go func() {
-			defer close(countDone)
-			for it := range countCh {
-				files.Add(1)
-				if it.IsDir {
-					dirs.Add(1)
-				}
-				if !it.IsDir && !it.IsSymlink {
-					totalBytes.Add(it.FileSize)
-				}
-			}
-		}()
+		// The walk's own error is ignored: PlanProducer.Err must reflect only the delivery walk's
+		// terminal error, since that is what job.PlanErr feeds to the executor.
+		count := startCountWalk(ctx, sources, destination, hooks, opts, jobsCfg.ScanAdaptiveThrottle)
 
 		done := make(chan struct{})
 		go func() {
 			<-deliveryDone
-			<-countDone
+			<-count.done
 			close(done)
 		}()
 
 		return jobs.PlanProducer{
-			Items:     items,
-			FirstItem: firstItem,
-			Totals: func() (int, int, int64) {
-				return int(files.Load()), int(dirs.Load()), totalBytes.Load()
-			},
-			TotalsDone: countDone,
+			Items:      items,
+			FirstItem:  firstItem,
+			Totals:     count.totals,
+			TotalsDone: count.done,
 			Done:       done,
 			Err: func() error {
 				return walkErr
 			},
 		}
 	}
+}
+
+// CountFunc returns the plan producer for a queued move's size count (jobs.State.SetCountFunc):
+// ScanFunc's counting walk alone, so Items and FirstItem are nil and Err is the count's own error.
+func CountFunc(jobsCfg config.JobsConfig) jobs.ScanFunc {
+	return func(ctx context.Context, sources []pathloc.Path, destination pathloc.Path, hooks jobs.ScanWalkHooks) jobs.PlanProducer {
+		count := startCountWalk(ctx, sources, destination, hooks, scanPlanOptions(hooks), jobsCfg.ScanAdaptiveThrottle)
+		return jobs.PlanProducer{
+			Totals:     count.totals,
+			TotalsDone: count.done,
+			Done:       count.done,
+			Err:        func() error { return count.err },
+		}
+	}
+}
+
+func scanPlanOptions(hooks jobs.ScanWalkHooks) ops.PlanBuildOptions {
+	return ops.PlanBuildOptions{
+		YieldEveryN:         config.DefaultScanYieldCheckEveryN,
+		Yield:               newDutyCycleYield(hooks.Yield, hooks.YieldWork, time.Now),
+		FlatDestNames:       hooks.FlatDestNames,
+		ExactDest:           hooks.ExactDest,
+		OnPath:              hooks.OnPath,
+		DereferenceSymlinks: hooks.DereferenceSymlinks,
+		OnWarning:           hooks.OnWarning,
+		OnItemError:         hooks.OnItemError,
+	}
+}
+
+// countWalk is a counting walk: it tallies every item a plan walk finds and discards it, so
+// nothing downstream ever blocks it. The tallies are updated once per item (potentially millions
+// of times) and read by a ticker; atomics keep that off any lock.
+type countWalk struct {
+	files, dirs, bytes atomic.Int64
+	done               chan struct{} // closed once the totals are final
+	err                error         // the walk's terminal error; read only after done closes
+}
+
+func (c *countWalk) totals() (files, dirs int, bytes int64) {
+	return int(c.files.Load()), int(c.dirs.Load()), c.bytes.Load()
+}
+
+// startCountWalk starts a counting walk with its own copy of opts and its own time-sliced Yield
+// (the duty-cycle state is per walk), whose sleep is wrapped by the adaptive throttle when a
+// throughput signal is available and adaptive is set, so the probe and its pause run once per
+// sleep. OnWarning and OnPath are cleared and OnItemError becomes a silent skip: beside a delivery
+// walk they would double-report every item, and OnPath's rate-limit state is not safe for two
+// concurrent walks.
+func startCountWalk(ctx context.Context, sources []pathloc.Path, destination pathloc.Path, hooks jobs.ScanWalkHooks, opts ops.PlanBuildOptions, adaptive bool) *countWalk {
+	opts.OnWarning = nil
+	opts.OnPath = nil
+	if opts.OnItemError != nil {
+		opts.OnItemError = func(ops.PlanItem, error) {}
+	}
+	sleep := hooks.Yield
+	if hooks.ThroughputBPS != nil && adaptive {
+		sleep = newAdaptiveThrottleYield(hooks.Yield, hooks.ThroughputBPS)
+	}
+	opts.Yield = newDutyCycleYield(sleep, hooks.YieldWork, time.Now)
+
+	c := &countWalk{done: make(chan struct{})}
+	items := make(chan ops.PlanItem, config.DefaultPlanStreamBufferItems)
+	walkErr := make(chan error, 1)
+	go func() {
+		walkErr <- ops.BuildPlanStreamCtx(ctx, sources, destination, true, opts, items)
+	}()
+	go func() {
+		defer close(c.done)
+		for it := range items {
+			c.files.Add(1)
+			if it.IsDir {
+				c.dirs.Add(1)
+			}
+			if !it.IsDir && !it.IsSymlink {
+				c.bytes.Add(it.FileSize)
+			}
+		}
+		c.err = <-walkErr
+	}()
+	return c
 }
 
 // ActivityDetailLabel formats the activity line for a progress event.
