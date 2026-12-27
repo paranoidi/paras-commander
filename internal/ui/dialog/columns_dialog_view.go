@@ -104,11 +104,9 @@ const columnsSyncLabel = "Same columns in both panels"
 const (
 	// savedPromptWidth and savedPickerWidth size the save prompt and the picker of saved column
 	// profiles and saved filters.
-	savedPromptWidth = 56
-	savedPickerWidth = 70
-	columnsMinWidth  = 28
-	// columnsScreenMargin is the cells a dialog leaves free on the screen (draw.ClampCenteredDialogRect).
-	columnsScreenMargin     = 4
+	savedPromptWidth        = 56
+	savedPickerWidth        = 70
+	columnsMinWidth         = 28
 	columnsMetaSectionLabel = "Meta"
 	// columnsGridColumns is how many checkbox columns the main screen has when the screen is wide
 	// enough for them.
