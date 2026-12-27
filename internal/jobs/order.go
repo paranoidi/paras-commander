@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"iter"
 	"slices"
 
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -33,9 +34,13 @@ func (s *State) orderAfterUnlocked(job *Job) {
 	s.queue.mu.Lock()
 	all := dedupeJobsByID(s.collectAllJobsUnlocked())
 	s.queue.mu.Unlock()
+	all = slices.DeleteFunc(all, func(prev *Job) bool { return prev.Status.IsFinished() })
+	if len(all) == 0 {
+		return
+	}
 	mine := newJobTrees(job) // built once for all comparisons
 	for _, prev := range all {
-		if !prev.Status.IsFinished() && mine.conflictsWith(prev) {
+		if mine.conflictsWith(prev) {
 			job.after = append(job.after, prev)
 		}
 	}
@@ -84,7 +89,7 @@ func (j *Job) changesSources() bool {
 // jobTrees holds the trees a job uses, for comparing it with other jobs.
 type jobTrees struct {
 	job             *Job
-	sources, writes *pathTrees
+	sources, writes pathTrees
 }
 
 func newJobTrees(j *Job) jobTrees {
@@ -135,54 +140,55 @@ func (j *Job) writeRoots() []pathloc.Path {
 }
 
 // pathTrees answers whether other paths overlap a fixed set of trees, in time linear in the number
-// of paths (enqueueing runs on the UI goroutine). A fileindex:// path counts as the file it names.
-type pathTrees struct {
-	roots map[string]struct{}
-	upper map[string]struct{} // the roots and every directory above them
-}
+// of paths (enqueueing runs on the UI goroutine). It holds the root of each tree (true) and every
+// directory above one (false). A fileindex:// path counts as the file it names.
+type pathTrees map[string]bool
 
-func newPathTrees(roots []pathloc.Path) *pathTrees {
-	t := &pathTrees{roots: make(map[string]struct{}, len(roots)), upper: make(map[string]struct{}, len(roots))}
-	for _, r := range roots {
-		t.roots[r.Local().String()] = struct{}{}
-		walkUp(r, t.upper, func(string) bool { return false })
+func newPathTrees(roots []pathloc.Path) pathTrees {
+	t := make(pathTrees, len(roots))
+	for _, root := range roots {
+		for key := range upward(root) {
+			if _, ok := t[key]; ok {
+				break // everything above is in already
+			}
+			t[key] = false
+		}
+		t[root.Local().String()] = true
 	}
 	return t
 }
 
 // overlap reports whether any path is equal to, above or below one of the roots.
-func (t *pathTrees) overlap(paths []pathloc.Path) bool {
-	seen := make(map[string]struct{})
+func (t pathTrees) overlap(paths []pathloc.Path) bool {
+	seen := make(map[string]bool)
 	for _, p := range paths {
-		if _, ok := t.upper[p.Local().String()]; ok {
+		if _, ok := t[p.Local().String()]; ok {
 			return true
 		}
-		if walkUp(p, seen, func(key string) bool { _, ok := t.roots[key]; return ok }) {
-			return true
+		for key := range upward(p) {
+			if t[key] {
+				return true
+			}
+			if seen[key] {
+				break
+			}
+			seen[key] = true
 		}
 	}
 	return false
 }
 
-// walkUp visits p and the directories above it until found reports true, stopping early at one
-// already in seen.
-func walkUp(p pathloc.Path, seen map[string]struct{}, found func(key string) bool) bool {
-	for p = p.Local(); !p.IsZero(); {
-		key := p.String()
-		if _, ok := seen[key]; ok {
-			return false
+// upward yields the path itself and then each directory above it.
+func upward(p pathloc.Path) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for p := p.Local(); !p.IsZero() && yield(p.String()); {
+			parent := p.Parent()
+			if parent.Equal(p) {
+				return
+			}
+			p = parent
 		}
-		seen[key] = struct{}{}
-		if found(key) {
-			return true
-		}
-		parent := p.Parent()
-		if parent.Equal(p) {
-			return false
-		}
-		p = parent
 	}
-	return false
 }
 
 type transferLeaseKey struct{}
