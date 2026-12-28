@@ -686,8 +686,10 @@ return are kept until `fileindex tag-gc`.
 
 `M-M` opens **Manage tags** from any panel. It lists every tag in the index with
 the number of indexed files (every copy counts) and directories that carry it.
+Typing jumps to the best match, as in the tag editor. Enter or a double-click on
+a tag shows what you can do with it; Esc goes back one step at a time.
 
-- **Rename** (`R`, or Enter on a tag) renames the tag on everything that carries
+- **Rename** (`R`) renames the tag on everything that carries
   it. The new name must be a single word without commas or spaces, and a name
   that another tag already has is refused: two tags are never merged. Upper and
   lower case count as different names. Panels and [tabs](tabs.md) that show a tag

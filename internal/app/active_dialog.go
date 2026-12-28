@@ -111,7 +111,7 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 			dialogButtons{OK: a.fileindexCtrl.BrowseTagsOK, Cancel: a.fileindexCtrl.CloseBrowseTags, Esc: a.fileindexCtrl.BrowseTagsEsc})
 	case InputModeIndexTagManageDialog:
 		return found(fits(a.fileindexCtrl.ManageTagsSpec), &m.IndexTagManageDialog.Focus, noQuit(a.fileindexCtrl.ApplyManageTagsEvent),
-			dialogButtons{OK: a.fileindexCtrl.ManageTagsOK, Cancel: a.fileindexCtrl.ManageTagsCancel})
+			dialogButtons{OK: a.fileindexCtrl.ManageTagsOK, Cancel: a.fileindexCtrl.ManageTagsCancel, Esc: a.fileindexCtrl.ManageTagsEsc})
 	case InputModeColumnsDialog:
 		return found(fits(a.metaCtrl.DialogSpec), &m.ColumnsDialog.Focus, noQuit(a.metaCtrl.ApplyDialogEvent),
 			dialogButtons{OK: a.metaCtrl.DialogOK, Cancel: a.metaCtrl.DialogCancel})

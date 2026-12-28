@@ -58,6 +58,23 @@ func TestManageTagsRenameMovesPanelsAndTabs(t *testing.T) {
 		t.Fatalf("row = %+v", st.Rows[0])
 	}
 
+	typeTags(a, "hv") // type-to-jump
+	if st.Current().Name != "harvest" {
+		t.Fatalf("jump landed on %q", st.Current().Name)
+	}
+	tvKey(a, tcell.KeyEsc)
+	if !st.Open || st.JumpQuery != "" {
+		t.Fatal("Esc should clear the jump text first")
+	}
+	tvKey(a, tcell.KeyHome)
+	tvKey(a, tcell.KeyEnter)
+	checkDialogInvariants(t, a)
+	wantOnScreen(t, a, "Tag: beach", "On 2 files and 2 directories.", "Rename", "Delete", "Back")
+	tvKey(a, tcell.KeyEsc)
+	if !st.Open || st.Mode != dialog.IndexTagManageList || st.Current().Name != "beach" {
+		t.Fatal("Esc in the actions should go back to the list, on the same tag")
+	}
+	tvKey(a, tcell.KeyEnter)
 	tvKey(a, tcell.KeyEnter)
 	checkDialogInvariants(t, a)
 	if st.Mode != dialog.IndexTagManageRename || st.Input != "beach" {
@@ -100,16 +117,17 @@ func TestManageTagsRenameMovesPanelsAndTabs(t *testing.T) {
 func TestManageTagsDeleteAsksWithTheCounts(t *testing.T) {
 	a, screen := tagViewApp(t)
 	st := openManageTags(t, a, screen)
+	tvKey(a, tcell.KeyEnter)
 	typeTags(a, "d")
 	checkDialogInvariants(t, a)
-	wantOnScreen(t, a, "Delete tag beach?", "It is on 2 files and 2 directories.")
+	wantOnScreen(t, a, "Delete tag beach?", "On 2 files and 2 directories.")
 	if st.Focus != dialog.IndexTagManageNo {
 		t.Fatalf("focus = %q, want No", st.Focus)
 	}
 	typeTags(a, "y") // a stray letter does not answer
 	tvKey(a, tcell.KeyEnter)
-	if !st.Open || st.Mode != dialog.IndexTagManageList || len(tagCounts(t, a)) != 1 {
-		t.Fatal("No should go back to the list and keep the tag")
+	if !st.Open || st.Mode != dialog.IndexTagManageActions || len(tagCounts(t, a)) != 1 {
+		t.Fatal("No should go back to the actions and keep the tag")
 	}
 	typeTags(a, "d")
 	a.handleKey(altKey('y'))

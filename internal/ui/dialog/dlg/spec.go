@@ -89,6 +89,7 @@ const (
 	TextError                         // DialogText with the input error foreground
 	TextMessageError                  // the theme's MessageErrorText style on the dialog surface (message dialog body)
 	TextWarn                          // the theme's MessageWarnText style on the dialog surface
+	TextSection                       // the section header style of list Header rows (dialog.help.section)
 )
 
 // Item is a radio or checkbox row, a static label row (KindLabel), a separator or a text input.

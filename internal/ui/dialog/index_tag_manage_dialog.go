@@ -7,11 +7,13 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/primitive"
+	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
-// Widget IDs of Manage tags. Close and the rename prompt's buttons are dlg.OK and dlg.Cancel.
+// Widget IDs of Manage tags. Close, Back and the rename prompt's buttons are
+// dlg.OK and dlg.Cancel.
 const (
 	IndexTagManageRows      dlg.ID = "index-manage-rows"
 	IndexTagManageRenameBtn dlg.ID = "index-manage-rename"
@@ -53,12 +55,19 @@ func IndexTagManageDialogView(st *IndexTagManageDialogState, layout Layout) dlg.
 			{Kind: dlg.KindLabel, Label: indexTagUsage(st.Current())},
 			{Kind: dlg.KindLabel, Label: "The files themselves are not touched."},
 		}
-	default:
+	case IndexTagManageActions:
+		spec.Title = "Tag: " + st.Current().Name
 		spec.Buttons = []dlg.Button{
 			{ID: IndexTagManageRenameBtn, Label: "Rename", Mnemonic: 'R'},
 			{ID: IndexTagManageDeleteBtn, Label: "Delete", Mnemonic: 'D', Destructive: true},
-			{ID: dlg.Cancel, Label: "Close", Mnemonic: 'C'},
+			{ID: dlg.Cancel, Label: "Back", Mnemonic: 'B'},
 		}
+		items = []dlg.Item{{Kind: dlg.KindLabel, Label: indexTagUsage(st.Current())}}
+	default:
+		// Plain letters are type-to-jump while the list has focus.
+		spec.AltOnly = st.Focus == IndexTagManageRows
+		spec.TitleQuery, spec.TitleQueryNoMatch = st.JumpQuery, st.jumpNoMatch()
+		spec.Buttons = []dlg.Button{{ID: dlg.Cancel, Label: "Close", Mnemonic: 'C'}}
 		items, spec.Width = indexTagManageList(st, layout)
 	}
 	spec.Groups = []dlg.Group{{Columns: [][]dlg.Item{items}}}
@@ -83,13 +92,23 @@ func indexTagManageList(st *IndexTagManageDialogState, layout Layout) (items []d
 		ID: IndexTagManageRows, Kind: dlg.KindList, Scrollbar: true,
 		Cursor: st.Cursor, Offset: st.Offset, Height: len(st.Rows), MinHeight: min(indexTagsMinListRows, len(st.Rows)),
 	}
-	for _, r := range st.Rows {
-		list.Rows = append(list.Rows, dlg.ListRow{Text: line(r.Name, fmt.Sprint(r.Files), fmt.Sprint(r.Dirs))})
+	for i, r := range st.Rows {
+		row := dlg.ListRow{Text: line(r.Name, fmt.Sprint(r.Files), fmt.Sprint(r.Dirs))}
+		// The cursor row stays lit while Close has focus.
+		row.Marked = i == st.Cursor && st.Focus != IndexTagManageRows
+		if st.JumpQuery != "" {
+			row.Match = search.Fuzzy(st.JumpQuery, primitive.TruncateRight(r.Name, name), search.Options{CaseInsensitive: true}).Ranges
+		}
+		list.Rows = append(list.Rows, row)
 	}
-	return []dlg.Item{{Kind: dlg.KindLabel, Label: line("Tag", "Files", "Dirs")}, list}, name + other
+	return []dlg.Item{
+		{Kind: dlg.KindLabel, Label: line("Tag", "Files", "Dirs"), Style: dlg.TextSection},
+		{Kind: dlg.KindSeparator},
+		list,
+	}, name + other
 }
 
-// indexTagUsage says what deleting the tag of r affects.
+// indexTagUsage says what carries the tag of r.
 func indexTagUsage(r IndexTagRow) string {
 	count := func(n int, one, many string) string {
 		if n == 1 {
@@ -100,13 +119,13 @@ func indexTagUsage(r IndexTagRow) string {
 	files, dirs := count(r.Files, "file", "files"), count(r.Dirs, "directory", "directories")
 	switch {
 	case r.Files == 0 && r.Dirs == 0:
-		return "It is on no indexed entries."
+		return "On no indexed entries."
 	case r.Dirs == 0:
-		return "It is on " + files + "."
+		return "On " + files + "."
 	case r.Files == 0:
-		return "It is on " + dirs + "."
+		return "On " + dirs + "."
 	}
-	return "It is on " + files + " and " + dirs + "."
+	return "On " + files + " and " + dirs + "."
 }
 
 // DrawIndexTagManageDialog paints Manage tags.

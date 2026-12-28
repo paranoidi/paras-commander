@@ -40,23 +40,33 @@ type IndexTagGrid struct {
 	Cursor, Col, Offset int
 	JumpQuery           string
 	JumpIndex           int
+	// OneColumn lays the tags out one per row (Manage tags' list, which draws its own item).
+	OneColumn bool
+}
+
+// columns is how many tags a row holds.
+func (g *IndexTagGrid) columns() int {
+	if g.OneColumn {
+		return 1
+	}
+	return indexTagsColumns
 }
 
 // tagAt is the index into Tags of the cell (row, col).
-func tagAt(row, col int) int { return row*indexTagsColumns + col }
+func (g *IndexTagGrid) tagAt(row, col int) int { return row*g.columns() + col }
 
 // cursorTag is the index into Tags under the grid's cursor.
-func (g *IndexTagGrid) cursorTag() int { return tagAt(g.Cursor, g.Col) }
+func (g *IndexTagGrid) cursorTag() int { return g.tagAt(g.Cursor, g.Col) }
 
 // moveTo puts the grid's cursor on tag i.
 func (g *IndexTagGrid) moveTo(i int) {
-	g.Cursor, g.Col = i/indexTagsColumns, i%indexTagsColumns
+	g.Cursor, g.Col = i/g.columns(), i%g.columns()
 }
 
 // ToggleCell flips the tag at cell (row, col): off and on swap, and a tag that opened mixed cycles
 // mixed, on, off and back to mixed.
 func (g *IndexTagGrid) ToggleCell(row, col int) {
-	i := tagAt(row, col)
+	i := g.tagAt(row, col)
 	if i < 0 || i >= len(g.Tags) {
 		return
 	}

@@ -18,26 +18,30 @@ type IndexTagManageMode int
 
 const (
 	IndexTagManageList IndexTagManageMode = iota
+	IndexTagManageActions // what to do with the tag under the cursor
 	IndexTagManageRename
 	IndexTagManageDelete
 )
 
-// IndexTagManageDialogState is Manage tags: the list of every tag, and the rename prompt and delete
-// confirmation of the tag under its cursor, which take the list's place while open.
+// IndexTagManageDialogState is Manage tags: the list of every tag with type-to-jump, and for the tag
+// under its cursor the actions, then the rename prompt or the delete confirmation. Each layer takes
+// the place of the one before it. Tags are the names of Rows, for the jump.
 type IndexTagManageDialogState struct {
-	Open           bool
-	Mode           IndexTagManageMode
-	Rows           []IndexTagRow
-	Cursor, Offset int
-	Input          string
-	InputCursor    int
-	InputScroll    int
-	Focus          dlg.ID
+	Open bool
+	IndexTagGrid
+	Mode        IndexTagManageMode
+	Rows        []IndexTagRow
+	Input       string
+	InputCursor int
+	InputScroll int
+	Focus       dlg.ID
 }
 
 // NewIndexTagManageDialog opens Manage tags over rows, focus on the list.
 func NewIndexTagManageDialog(rows []IndexTagRow) IndexTagManageDialogState {
-	return IndexTagManageDialogState{Open: true, Rows: rows, Focus: IndexTagManageRows}
+	st := IndexTagManageDialogState{Open: true, Focus: IndexTagManageRows, IndexTagGrid: IndexTagGrid{OneColumn: true}}
+	st.SetRows(rows, "")
+	return st
 }
 
 // Current is the tag under the list's cursor (zero with no rows).
@@ -56,11 +60,21 @@ func (st *IndexTagManageDialogState) Has(name string) bool {
 // SetRows replaces the rows after an edit, with the cursor on the tag called name, else on the row
 // that took its place.
 func (st *IndexTagManageDialogState) SetRows(rows []IndexTagRow, name string) {
-	st.Rows = rows
+	st.Rows, st.Tags = rows, make([]IndexTag, len(rows))
+	for i, r := range rows {
+		st.Tags[i].Name = r.Name
+	}
+	st.ClearJump()
 	if i := slices.IndexFunc(rows, func(r IndexTagRow) bool { return r.Name == name }); i >= 0 {
 		st.Cursor = i
 	}
 	st.Cursor = max(min(st.Cursor, len(rows)-1), 0)
+}
+
+// ShowActions shows the actions of the tag under the cursor.
+func (st *IndexTagManageDialogState) ShowActions() {
+	st.ClearJump()
+	st.Mode, st.Focus = IndexTagManageActions, IndexTagManageRenameBtn
 }
 
 // StartRename shows the rename prompt of the tag under the cursor, prefilled with its name.

@@ -6,7 +6,9 @@ import (
 	"github.com/gdamore/tcell/v3"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
 	"github.com/paranoidi/paras-commander/internal/jobbridge"
+	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
@@ -65,12 +67,20 @@ func (h *Handler) ManageTagsSpec() dlg.Spec {
 	return dialog.IndexTagManageDialogView(&h.model.IndexTagManageDialog, h.viewContext().Layout)
 }
 
-// HandleManageTagsKey handles one key while Manage tags is open: the widget engine, then text
-// editing in the rename input.
+// HandleManageTagsKey handles one key while Manage tags is open: the list's jump keys, the widget
+// engine, then text editing in the rename input. Space is no jump text (no tag has one): on the
+// list it activates the row.
 func (h *Handler) HandleManageTagsKey(ev *tcell.EventKey) {
 	st := &h.model.IndexTagManageDialog
+	space := keymap.IsPlainPrintableRune(ev) && tcellshim.EventRune(ev) == ' '
+	if st.Focus == dialog.IndexTagManageRows && !space && tagJumpKey(&st.IndexTagGrid, ev) {
+		return
+	}
 	if e, ok := dlg.HandleKey(h.ManageTagsSpec(), &st.Focus, ev); ok {
 		h.ApplyManageTagsEvent(e)
+		if st.Focus != dialog.IndexTagManageRows {
+			st.ClearJump()
+		}
 		return
 	}
 	if st.Focus == dialog.IndexTagManageInput {
@@ -89,7 +99,10 @@ func (h *Handler) ApplyManageTagsEvent(ev dlg.Event) {
 		st.InputCursor = ev.Index
 	case ev.Kind == dlg.EventListMove:
 		st.Cursor, st.Offset = ev.Index, ev.Offset
-	case ev.ID == dialog.IndexTagManageRows, ev.ID == dialog.IndexTagManageRenameBtn:
+		st.ClearJump()
+	case ev.ID == dialog.IndexTagManageRows:
+		st.ShowActions()
+	case ev.ID == dialog.IndexTagManageRenameBtn:
 		st.StartRename()
 	case ev.ID == dialog.IndexTagManageDeleteBtn:
 		st.StartDelete()
@@ -100,8 +113,8 @@ func (h *Handler) ApplyManageTagsEvent(ev dlg.Event) {
 	}
 }
 
-// ManageTagsOK confirms the rename prompt or the delete confirmation; the list has nothing to
-// confirm.
+// ManageTagsOK confirms the rename prompt or the delete confirmation; the list and the actions have
+// nothing to confirm.
 func (h *Handler) ManageTagsOK() {
 	switch h.model.IndexTagManageDialog.Mode {
 	case dialog.IndexTagManageRename:
@@ -111,15 +124,28 @@ func (h *Handler) ManageTagsOK() {
 	}
 }
 
-// ManageTagsCancel goes from the rename prompt or the delete confirmation back to the list, and
-// closes the dialog from the list.
+// ManageTagsCancel goes back one layer: from the rename prompt or the delete confirmation to the
+// tag's actions, from those to the list, and from the list it closes the dialog.
 func (h *Handler) ManageTagsCancel() {
 	st := &h.model.IndexTagManageDialog
-	if st.Mode != dialog.IndexTagManageList {
+	switch st.Mode {
+	case dialog.IndexTagManageRename, dialog.IndexTagManageDelete:
+		st.ShowActions()
+	case dialog.IndexTagManageActions:
 		st.ShowList()
+	default:
+		*st = dialog.IndexTagManageDialogState{}
+	}
+}
+
+// ManageTagsEsc clears the list's jump text, else is ManageTagsCancel.
+func (h *Handler) ManageTagsEsc() {
+	st := &h.model.IndexTagManageDialog
+	if st.JumpQuery != "" {
+		st.ClearJump()
 		return
 	}
-	*st = dialog.IndexTagManageDialogState{}
+	h.ManageTagsCancel()
 }
 
 // renameTag renames the tag under the cursor to the typed name off the UI thread. A name that is no
@@ -129,7 +155,7 @@ func (h *Handler) renameTag() {
 	oldName, newName := st.Current().Name, st.Input
 	switch {
 	case newName == oldName:
-		st.ShowList()
+		st.ShowActions()
 		return
 	case !fi.ValidTagName(newName):
 		h.host.SetTransientMessage("A tag name is one word without commas or spaces", ui.MessageUrgencyWarn)

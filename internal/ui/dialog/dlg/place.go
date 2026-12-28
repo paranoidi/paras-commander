@@ -553,6 +553,8 @@ func Draw(screen tcell.Screen, screenW, screenH int, spec Spec, focus ID, styles
 				style = styles.MessageErrorText.Background(surface)
 			case TextWarn:
 				style = styles.MessageWarnText.Background(surface)
+			case TextSection:
+				style = styles.DialogHelpSection.Background(surface)
 			}
 			primitive.Text(screen, pi.Rect.X, pi.Rect.Y, pi.Rect.Width, pi.Label, style)
 		case KindBar:
