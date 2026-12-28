@@ -198,6 +198,7 @@ type App struct {
 	devMode             bool
 	subshell            *subshell.Subshell     // persistent MC-style shell; nil until first Ctrl+O (lazy start)
 	terminalFeed        *subshell.PanelFeed    // emulator feed shadowing the subshell for its whole life (started by ensureSubshell)
+	lastTabRows         [2]bool                // ui.Model.TabRows at the last reconcile; a change re-clamps panel scroll
 	lastTerminalRows    int                    // terminalLayoutRows at the last reconcile; a change re-clamps panel scroll
 	lastProgramStatus   jobsctrl.ProgramStatus // program status last written; zero forces a re-send
 	programStatusWrap   bool                   // lastProgramStatus went out in tmux passthrough
@@ -690,6 +691,8 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 	// Registry IDs follow allocation order: 0 = ui.PrimaryPanel, 1 = ui.SecondaryPanel.
 	app.openPanel(&app.model.Primary)
 	app.openPanel(&app.model.Secondary)
+	app.syncTabBar(ui.PrimaryPanel)
+	app.syncTabBar(ui.SecondaryPanel)
 	app.setStyles(&styles) // the one path that applies a theme: startup and every switch
 	applyConfigToModel(&app.model, cfg)
 	app.syncCarouselQuickViewOrdering()

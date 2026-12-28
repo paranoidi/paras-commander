@@ -49,32 +49,6 @@ type DrawParams struct {
 	ScrollbarRailStyle tcell.Style
 }
 
-const gapBeforePanelTitleEnd = 2
-
-// TitleEndLabelSlots is top-border title / end-label placement: whether the end
-// label fits, its start column, and how many columns the title/path may use.
-type TitleEndLabelSlots struct {
-	ShowEnd      bool
-	EndStartX    int
-	PathSlotCols int
-}
-
-// TitleEndLabelLayout is the shared title / end-label clip, gap, and right-margin helper.
-func TitleEndLabelLayout(titleX, innerRight, contentCols, endRunes, endRightMargin, gapBeforeEnd int) TitleEndLabelSlots {
-	showEnd := endRunes > 0 && contentCols >= endRunes+gapBeforeEnd+endRightMargin+3
-	endStartX := 0
-	pathSlotCols := contentCols
-	if showEnd {
-		endStartX = innerRight - endRunes + 1 - endRightMargin
-		pathSlotCols = endStartX - titleX - gapBeforeEnd
-		if pathSlotCols < 3 {
-			showEnd = false
-			pathSlotCols = contentCols
-		}
-	}
-	return TitleEndLabelSlots{ShowEnd: showEnd, EndStartX: endStartX, PathSlotCols: pathSlotCols}
-}
-
 // ImageProtocol identifies the terminal graphics protocol used for an image payload.
 type ImageProtocol int
 
@@ -178,12 +152,7 @@ func Draw(screen tcell.Screen, rect Rect, st State, p DrawParams) {
 		contentCols = 1
 	}
 	if p.QuickViewChrome {
-		endLabel := ""
-		if tb := strings.TrimSpace(st.TitleBase); tb != "" {
-			endLabel = " " + tb + " "
-		}
-		paintQuickViewTitleRow(screen, titleX, innerRight, contentCols, rect.Y,
-			p.PanelPath, p.UserHomeDir, titleStyle, endLabel, titleStyle, borderStyle)
+		paintQuickViewTitleRow(screen, titleX, contentCols, rect.Y, p.PanelPath, p.UserHomeDir, titleStyle, borderStyle)
 	} else if p.Borderless {
 		name := strings.TrimSpace(st.TitleBase)
 		if name == "" {
@@ -477,42 +446,13 @@ func drawMessageContent(screen tcell.Screen, rect Rect, embedded bool, contentTo
 	primitive.Text(screen, textX, contentTop, textW, msg, msgStyle)
 }
 
-func paintQuickViewTitleRow(screen tcell.Screen, titleX, innerRight, contentCols, y int,
-	panelPath, userHomeDir string, pathStyle tcell.Style, endLabel string, endStyle, borderStyle tcell.Style) {
-	// Leave one frame-dash column between the end label and the right border (same as
-	// paintAuxPanelTopRow / plain panel title end labels).
-	const endRightMargin = 1
-	endRunes := utf8.RuneCountInString(endLabel)
-	slots := TitleEndLabelLayout(titleX, innerRight, contentCols, endRunes, endRightMargin, gapBeforePanelTitleEnd)
-	showEnd := slots.ShowEnd
-	endStartX := slots.EndStartX
-	pathSlotCols := slots.PathSlotCols
-	pathMax := pathSlotCols - 2
-	if pathMax < 0 {
-		pathMax = 0
-	}
-	left := primitive.TruncateRight(" "+titlePath(panelPath, userHomeDir, pathMax)+" ", pathSlotCols)
-	leftRunes := []rune(left)
-	endLabelRunes := []rune(endLabel)
-	endStartCol := endStartX - titleX
-
-	for col := 0; col < contentCols; col++ {
-		x := titleX + col
-		var ch rune
-		var st tcell.Style
-		switch {
-		case col < pathSlotCols && col < len(leftRunes):
-			ch = leftRunes[col]
-			st = pathStyle
-		case showEnd && col >= endStartCol && col < endStartCol+endRunes:
-			ch = endLabelRunes[col-endStartCol]
-			st = endStyle
-		default:
-			ch = '─'
-			st = borderStyle
-		}
-		screen.SetContent(x, y, ch, nil, st)
-	}
+// paintQuickViewTitleRow paints the panel's own path and frame dashes after it; the previewed name
+// is in the panel's quick-view tab.
+func paintQuickViewTitleRow(screen tcell.Screen, titleX, contentCols, y int,
+	panelPath, userHomeDir string, pathStyle, borderStyle tcell.Style) {
+	primitive.TextOverlay(screen, titleX, y, contentCols, strings.Repeat("─", contentCols), borderStyle)
+	left := primitive.TruncateRight(" "+titlePath(panelPath, userHomeDir, max(contentCols-2, 0))+" ", contentCols)
+	primitive.TextOverlay(screen, titleX, y, contentCols, left, pathStyle)
 }
 
 func titlePath(absPath, homeDir string, maxRunes int) string {

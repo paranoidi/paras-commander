@@ -1427,101 +1427,7 @@ func TestRenderDrawsSyncIndicatorOnRightDriverBottomBorder(t *testing.T) {
 	}
 }
 
-func TestRenderDrawsQuickViewIndicatorOnLeftActivePanel(t *testing.T) {
-	const width, height = 80, 12
-	screen := tcelltest.NewScreen(t, width, height)
-
-	model := Model{
-		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
-		Secondary:        panel.State{Path: pathloc.MustParse("/var")},
-		ActivePanel:      PrimaryPanel,
-		QuickViewEnabled: true,
-		QuickViewPanel:   PrimaryPanel,
-	}
-	Render(screen, model, theme.Default())
-
-	primaryWidth := width / 2
-	bottomY := height - 2
-	leftBottom := tcelltest.TextAt(screen, 0, bottomY, primaryWidth)
-	if !strings.Contains(leftBottom, "Quick view →") {
-		t.Fatalf("left bottom border = %q, want it to contain %q", leftBottom, "Quick view →")
-	}
-	rightBottom := tcelltest.TextAt(screen, primaryWidth, bottomY, width-primaryWidth)
-	if strings.Contains(rightBottom, "Quick view") {
-		t.Fatalf("right bottom border = %q, want no Quick view indicator on inactive panel", rightBottom)
-	}
-}
-
-func TestRenderDrawsQuickViewIndicatorOnDriverWhenOtherPanelActive(t *testing.T) {
-	const width, height = 80, 12
-	screen := tcelltest.NewScreen(t, width, height)
-
-	model := Model{
-		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
-		Secondary:        panel.State{Path: pathloc.MustParse("/var")},
-		ActivePanel:      SecondaryPanel,
-		QuickViewEnabled: true,
-		QuickViewPanel:   PrimaryPanel,
-	}
-	Render(screen, model, theme.Default())
-
-	primaryWidth := width / 2
-	bottomY := height - 2
-	leftBottom := tcelltest.TextAt(screen, 0, bottomY, primaryWidth)
-	if !strings.Contains(leftBottom, "Quick view →") {
-		t.Fatalf("left bottom border = %q, want quick view indicator on latched driver panel", leftBottom)
-	}
-	rightBottom := tcelltest.TextAt(screen, primaryWidth, bottomY, width-primaryWidth)
-	if strings.Contains(rightBottom, "Quick view") {
-		t.Fatalf("right bottom border = %q, want no quick view indicator on active non-driver panel", rightBottom)
-	}
-}
-
-func TestRenderDrawsQuickViewIndicatorOnRightActivePanel(t *testing.T) {
-	const width, height = 80, 12
-	screen := tcelltest.NewScreen(t, width, height)
-
-	model := Model{
-		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
-		Secondary:        panel.State{Path: pathloc.MustParse("/var")},
-		ActivePanel:      SecondaryPanel,
-		QuickViewEnabled: true,
-		QuickViewPanel:   SecondaryPanel,
-	}
-	Render(screen, model, theme.Default())
-
-	primaryWidth := width / 2
-	bottomY := height - 2
-	rightBottom := tcelltest.TextAt(screen, primaryWidth, bottomY, width-primaryWidth)
-	if !strings.Contains(rightBottom, "← Quick view") {
-		t.Fatalf("right bottom border = %q, want it to contain %q", rightBottom, "← Quick view")
-	}
-	leftBottom := tcelltest.TextAt(screen, 0, bottomY, primaryWidth)
-	if strings.Contains(leftBottom, "Quick view") {
-		t.Fatalf("left bottom border = %q, want no Quick view indicator on inactive panel", leftBottom)
-	}
-}
-
-func TestRenderOmitsQuickViewIndicatorWhenDisabled(t *testing.T) {
-	const width, height = 80, 12
-	screen := tcelltest.NewScreen(t, width, height)
-
-	model := Model{
-		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
-		Secondary:   panel.State{Path: pathloc.MustParse("/var")},
-		ActivePanel: PrimaryPanel,
-	}
-	Render(screen, model, theme.Default())
-
-	primaryWidth := width / 2
-	bottomY := height - 2
-	leftBottom := tcelltest.TextAt(screen, 0, bottomY, primaryWidth)
-	if strings.Contains(leftBottom, "Quick view") {
-		t.Fatalf("left bottom border = %q, want no Quick view indicator when off", leftBottom)
-	}
-}
-
-func TestRenderQuickViewPreviewTitleShowsPathAndFilename(t *testing.T) {
+func TestRenderQuickViewPreviewTitleShowsPathAndTabFilename(t *testing.T) {
 	const width, height = 80, 12
 	screen := tcelltest.NewScreen(t, width, height)
 
@@ -1529,6 +1435,7 @@ func TestRenderQuickViewPreviewTitleShowsPathAndFilename(t *testing.T) {
 	model := Model{
 		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
 		Secondary:        panel.State{Path: pathloc.MustParse(projects)},
+		TabLabels:        true,
 		ActivePanel:      PrimaryPanel,
 		QuickViewEnabled: true,
 		QuickViewPanel:   PrimaryPanel,
@@ -1543,12 +1450,13 @@ func TestRenderQuickViewPreviewTitleShowsPathAndFilename(t *testing.T) {
 	Render(screen, model, theme.Default())
 
 	primaryWidth := width / 2
-	topRow := tcelltest.TextAt(screen, primaryWidth, 1, width-primaryWidth)
+	tabRow := tcelltest.TextAt(screen, primaryWidth, 1, width-primaryWidth)
+	topRow := tcelltest.TextAt(screen, primaryWidth, 2, width-primaryWidth)
 	if !strings.Contains(topRow, "projects") {
 		t.Fatalf("inactive title row = %q, want directory path segment", topRow)
 	}
-	if !strings.Contains(topRow, "readme.md") {
-		t.Fatalf("inactive title row = %q, want filename", topRow)
+	if !strings.Contains(tabRow, "readme.md") || strings.Contains(topRow, "readme.md") {
+		t.Fatalf("tab row = %q, title row = %q, want filename in the tab only", tabRow, topRow)
 	}
 	if strings.Contains(topRow, " / ") && strings.Contains(topRow, "%") {
 		t.Fatalf("inactive title row = %q, want no free-space volume stats", topRow)
@@ -1563,6 +1471,7 @@ func TestRenderQuickViewUsesPreviewChromeWhenDrawClosed(t *testing.T) {
 	model := Model{
 		Primary:          panel.State{Path: pathloc.MustParse("/tmp")},
 		Secondary:        panel.State{Path: pathloc.MustParse(projects)},
+		TabLabels:        true,
 		ActivePanel:      PrimaryPanel,
 		QuickViewEnabled: true,
 		QuickViewPanel:   PrimaryPanel,
@@ -1575,16 +1484,17 @@ func TestRenderQuickViewUsesPreviewChromeWhenDrawClosed(t *testing.T) {
 	Render(screen, model, theme.Default())
 
 	primaryWidth := width / 2
-	topRow := tcelltest.TextAt(screen, primaryWidth, 1, width-primaryWidth)
+	tabRow := tcelltest.TextAt(screen, primaryWidth, 1, width-primaryWidth)
+	topRow := tcelltest.TextAt(screen, primaryWidth, 2, width-primaryWidth)
 	if strings.Contains(topRow, " / ") && strings.Contains(topRow, "%") {
 		t.Fatalf("inactive title row = %q, want preview chrome not volume stats", topRow)
 	}
-	if !strings.Contains(topRow, "readme.md") {
-		t.Fatalf("inactive title row = %q, want filename from preview draw state", topRow)
+	if !strings.Contains(tabRow, "readme.md") || strings.Contains(topRow, "readme.md") {
+		t.Fatalf("tab row = %q, title row = %q, want filename from preview draw state in the tab only", tabRow, topRow)
 	}
 }
 
-func TestRenderQuickViewDirOverlayTitleShowsRealPathAndDirname(t *testing.T) {
+func TestRenderQuickViewDirOverlayTitleShowsRealPathAndTabDirname(t *testing.T) {
 	const width, height = 80, 12
 	screen := tcelltest.NewScreen(t, width, height)
 
@@ -1593,6 +1503,7 @@ func TestRenderQuickViewDirOverlayTitleShowsRealPathAndDirname(t *testing.T) {
 	model := Model{
 		Primary:                    panel.State{Path: pathloc.MustParse("/tmp")},
 		Secondary:                  panel.State{Path: pathloc.MustParse(inactivePath)},
+		TabLabels:                  true,
 		ActivePanel:                PrimaryPanel,
 		QuickViewEnabled:           true,
 		QuickViewPanel:             PrimaryPanel,
@@ -1604,12 +1515,13 @@ func TestRenderQuickViewDirOverlayTitleShowsRealPathAndDirname(t *testing.T) {
 	Render(screen, model, theme.Default())
 
 	primaryWidth := width / 2
-	topRow := tcelltest.TextAt(screen, primaryWidth, 1, width-primaryWidth)
+	tabRow := tcelltest.TextAt(screen, primaryWidth, 1, width-primaryWidth)
+	topRow := tcelltest.TextAt(screen, primaryWidth, 2, width-primaryWidth)
 	if !strings.Contains(topRow, "projects") {
 		t.Fatalf("inactive title row = %q, want real inactive path segment", topRow)
 	}
-	if !strings.Contains(topRow, "garden") {
-		t.Fatalf("inactive title row = %q, want previewed directory basename", topRow)
+	if !strings.Contains(tabRow, "garden") || strings.Contains(topRow, "garden") {
+		t.Fatalf("tab row = %q, title row = %q, want previewed directory basename in the tab only", tabRow, topRow)
 	}
 	if strings.Contains(topRow, previewDir) {
 		t.Fatalf("inactive title row = %q, want basename only not full preview path", topRow)

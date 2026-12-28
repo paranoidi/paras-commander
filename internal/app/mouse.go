@@ -701,8 +701,13 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 		}
 	}
 	if id, slot, ok := ui.PanelTabAt(layout, &a.model, &a.styles, x, y); ok && pressed&tcell.Button1 != 0 {
-		a.focusPanelByMouse(id)
-		a.selectTab(id, slot)
+		if slot == ui.PreviewTabSlot {
+			// The preview shows while its driver has the focus.
+			a.focusPanelByMouse(a.model.QuickViewDriverPanelID())
+		} else {
+			a.focusPanelByMouse(id)
+			a.selectTab(id, slot)
+		}
 		a.render()
 		return false, true
 	}

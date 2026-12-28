@@ -605,7 +605,18 @@ func (a *App) reconcileAfterEvent() {
 	a.previewCtrl.ReconcileCarouselFilePreview()
 	a.previewCtrl.ReconcileCarouselSidePreview(ui.PrimaryPanel)
 	a.previewCtrl.ReconcileCarouselSidePreview(ui.SecondaryPanel)
+	a.reconcileTabRowScroll()
 	a.reconcileDirWatch()
+}
+
+// reconcileTabRowScroll re-clamps panel scroll when a tab row appears or goes, as when quick view
+// is switched on or off, so the cursor stays visible.
+func (a *App) reconcileTabRowScroll() {
+	primary, secondary := a.model.TabRows()
+	if rows := [2]bool{primary, secondary}; rows != a.lastTabRows {
+		a.lastTabRows = rows
+		a.ensurePanelsVisible()
+	}
 }
 
 // reconcileTerminalStripScroll re-clamps panel scroll when the terminal strip changes

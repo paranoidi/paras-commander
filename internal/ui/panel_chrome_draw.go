@@ -7,7 +7,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
-	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 )
@@ -73,12 +72,28 @@ func auxPanelBodyText(styles *theme.Theme, blocked bool, contentBG tcell.Color) 
 	return styles.PanelText.Background(contentBG)
 }
 
-type titleEndLabelSlots = previewpanel.TitleEndLabelSlots
+// titleEndLabelSlots is top-border title / end-label placement: whether the end
+// label fits, its start column, and how many columns the title/path may use.
+type titleEndLabelSlots struct {
+	ShowEnd      bool
+	EndStartX    int
+	PathSlotCols int
+}
 
-// titleEndLabelLayout is the ui name for previewpanel.TitleEndLabelLayout so
-// aux chrome and paintPanelTopTitleRow share that helper without a second copy.
+// titleEndLabelLayout is the shared title / end-label clip, gap, and right-margin helper.
 func titleEndLabelLayout(titleX, innerRight, contentCols, endRunes, endRightMargin, gapBeforeEnd int) titleEndLabelSlots {
-	return previewpanel.TitleEndLabelLayout(titleX, innerRight, contentCols, endRunes, endRightMargin, gapBeforeEnd)
+	showEnd := endRunes > 0 && contentCols >= endRunes+gapBeforeEnd+endRightMargin+3
+	endStartX := 0
+	pathSlotCols := contentCols
+	if showEnd {
+		endStartX = innerRight - endRunes + 1 - endRightMargin
+		pathSlotCols = endStartX - titleX - gapBeforeEnd
+		if pathSlotCols < 3 {
+			showEnd = false
+			pathSlotCols = contentCols
+		}
+	}
+	return titleEndLabelSlots{ShowEnd: showEnd, EndStartX: endStartX, PathSlotCols: pathSlotCols}
 }
 
 // paintAuxPanelTopRow paints the top border row with a title, optional end label, and frame dashes elsewhere.

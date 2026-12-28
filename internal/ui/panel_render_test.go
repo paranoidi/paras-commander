@@ -13,7 +13,9 @@ import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
 
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
@@ -117,72 +119,27 @@ func TestPanelListHeaderIconsLeadingSpaceMatchesNamePrefix(t *testing.T) {
 	}
 }
 
-func TestPaintPanelTopTitleRowEndLabelCases(t *testing.T) {
-	styles := theme.Default()
-	chrome := styles.PanelChrome(true, false)
-	home := "/home/user"
-	path := "/home/user/projects/harborlantern"
-	endLabel := " README.md "
-
-	tests := []struct {
-		name      string
-		width     int
-		endLabel  string
-		wantEnd   bool
-		wantTitle string
-	}{
-		{
-			name:      "absent",
-			width:     40,
-			endLabel:  "",
-			wantEnd:   false,
-			wantTitle: "projects",
-		},
-		{
-			name:     "narrow",
-			width:    16,
-			endLabel: endLabel,
-			wantEnd:  false,
-		},
-		{
-			name:     "exact-fit",
-			width:    28,
-			endLabel: endLabel,
-			wantEnd:  true,
-		},
-		{
-			name:     "clipped",
-			width:    40,
-			endLabel: endLabel,
-			wantEnd:  true,
-		},
+// The volume overview is drawn after the path, and left out under a quick-view directory overlay,
+// whose title shows the panel's own path.
+func TestPanelTitleVolumeOverviewHiddenUnderTitlePath(t *testing.T) {
+	const w, h = 60, 8
+	state := panel.State{
+		Path:          pathloc.MustParse("/srv/harborlantern"),
+		VolumeSpaceOK: true, VolumeAvailBytes: 28 << 30, VolumeTotalBytes: 100 << 30,
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			screen := tcelltest.NewScreen(t, tt.width, 4)
-			titleX, innerRight, contentCols, y := panelTitleRowGeom(tt.width)
-			for col := 0; col < contentCols; col++ {
-				screen.SetContent(titleX+col, y, '─', nil, chrome.Frame)
-			}
-			row := newPanelTitleRow(Rect{Width: tt.width, Height: 4}, panel.State{}, theme.Default(), tt.endLabel, "")
-			paintPanelTopTitleRow(screen, row, y, path, home,
-				panelTitleStyles{Path: chrome.Title, End: chrome.Title, Border: chrome.Frame}, -1)
-			got := tcelltest.TextAt(screen, titleX, y, contentCols)
-			if tt.wantEnd {
-				if !strings.Contains(got, tt.endLabel) {
-					t.Fatalf("row = %q, want padded end label %q", got, tt.endLabel)
-				}
-				trail := tcelltest.TextAt(screen, innerRight, y, 1)
-				if trail != "─" {
-					t.Fatalf("trailing cell = %q, want ─ (one space of padding before the corner)", trail)
-				}
-			} else if tt.endLabel != "" && strings.Contains(got, strings.TrimSpace(tt.endLabel)) {
-				t.Fatalf("row = %q, want end label hidden", got)
-			}
-			if tt.wantTitle != "" && !strings.Contains(got, tt.wantTitle) {
-				t.Fatalf("row = %q, want title %q", got, tt.wantTitle)
-			}
-		})
+	for _, titlePath := range []string{"", "/srv/orchard"} {
+		screen := tcelltest.NewScreen(t, w, h)
+		drawPanel(screen, Rect{Width: w, Height: h}, state, PanelStyleConfig{Styles: theme.Default()},
+			PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1, TitlePath: titlePath},
+			PanelDisplayConfig{VolumeInfo: config.VolumeInfoFull, CarouselLayout: panelcarousel.DefaultLayout()})
+		row := tcelltest.TextAt(screen, 0, 0, w)
+		want, overview := "harborlantern", true
+		if titlePath != "" {
+			want, overview = "orchard", false
+		}
+		if !strings.Contains(row, want) || strings.Contains(row, "28%") != overview {
+			t.Fatalf("title path %q: row = %q", titlePath, row)
+		}
 	}
 }
 

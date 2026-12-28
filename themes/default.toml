@@ -193,7 +193,6 @@ cold = { fg = "special" }          # not yet preloaded
 
 [panel.status]                # bottom-border status segments
 sync = { fg = "success", bold = true }
-quick_view = { fg = "success", bold = true }
 selected = { fg = "fg" }
 selection_size = { fg = "selected" }
 dotfiles_hidden = { fg = "muted" }
@@ -304,6 +303,7 @@ active.base = { fg = "fg", bg = "bar_bg", bold = true }
 active.number = { fg = "fg_strong", bold = true }  # the slot digit; fg and attributes only, on the tab's own bg
 inactive.base = { fg = "fg", bg = "leader_bg" }
 inactive.number = { fg = "accent", bold = true }
+quick_view = { fg = "success", bold = true }  # the icon of the quick view tab, in place of the slot digit
 blocked = { fg = "muted", bg = "leader_bg" }  # every tab while a dialog or menu has focus; inactive.number colours the digits a dialog's path field accepts as keys
 # The non-space runes of the [icons.panel.tab] caps are drawn in the tab's own bg on the gap between tabs;
 # there are no cap style keys.

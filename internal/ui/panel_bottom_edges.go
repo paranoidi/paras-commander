@@ -16,23 +16,6 @@ func panelSyncIndicatorLabel(secondSlot bool, orientation SplitOrientation) stri
 	return " Sync → "
 }
 
-func panelQuickViewIndicatorLabel(secondSlot bool, orientation SplitOrientation, showIcons bool) string {
-	name := "Quick view"
-	if showIcons {
-		name = "\uf03e"
-	}
-	if secondSlot {
-		if orientation == SplitVertical {
-			return " ↑ " + name + " "
-		}
-		return " ← " + name + " "
-	}
-	if orientation == SplitVertical {
-		return " " + name + " ↓ "
-	}
-	return " " + name + " → "
-}
-
 func panelOtherPanelIndicatorLabel(secondSlot bool, ctx PanelBottomIndicatorContext) string {
 	max := ctx.EndEdgePathMaxRunes
 	if max <= 0 {

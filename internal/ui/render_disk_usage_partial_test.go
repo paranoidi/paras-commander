@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"strings"
 	"testing"
 	"unicode/utf8"
 
@@ -350,60 +349,4 @@ func hashScreenRegion(screen tcell.Screen, rect Rect) uint64 {
 		}
 	}
 	return hsh
-}
-
-// The indicator's arrow and edge follow where the driver is drawn, not its identity, in the full
-// render and in the partial nav repaint.
-func TestQuickViewIndicatorFollowsSwappedPanes(t *testing.T) {
-	t.Parallel()
-	const w, h = 80, 24
-	for _, tc := range []struct {
-		name        string
-		driver      int
-		orientation SplitOrientation
-		want        string
-		atEnd       bool // right-aligned
-	}{
-		{"primary drawn right", PrimaryPanel, SplitHorizontal, "← Quick view", false},
-		{"secondary drawn left", SecondaryPanel, SplitHorizontal, "Quick view →", true},
-		{"primary drawn bottom", PrimaryPanel, SplitVertical, "↑ Quick view", false},
-		{"secondary drawn top", SecondaryPanel, SplitVertical, "Quick view ↓", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			model := Model{
-				ViewMode: ViewBrowser, SwapPanes: true, SplitOrientation: tc.orientation,
-				ActivePanel: tc.driver, QuickViewEnabled: true, QuickViewPanel: tc.driver,
-				Primary:   panel.State{Path: pathloc.MustParse("/meadow")},
-				Secondary: panel.State{Path: pathloc.MustParse("/harbor")},
-			}
-			layout := CalculateLayoutWithOrientation(w, h, false, PanelPaneSplit{
-				ActivePanel: tc.driver, ActivePercent: 50, InactivePercent: 50, SwapPanes: true,
-			}, tc.orientation, 0, 0, false, false)
-			rect := layout.Primary
-			if tc.driver == SecondaryPanel {
-				rect = layout.Secondary
-			}
-			y := rect.Y + rect.Height - 1
-			check := func(paint string, screen tcell.Screen) {
-				t.Helper()
-				row := tcelltest.TextAt(screen, rect.X+1, y, rect.Width-2)
-				ok := strings.HasPrefix(row, " "+tc.want+" ")
-				if tc.atEnd {
-					ok = strings.HasSuffix(row, " "+tc.want+" ")
-				}
-				if !ok {
-					t.Errorf("%s: driver edge = %q, want %q (at end: %v)", paint, row, tc.want, tc.atEnd)
-				}
-			}
-			full := tcelltest.NewScreen(t, w, h)
-			Render(full, model, theme.Default())
-			check("full", full)
-			partial := tcelltest.NewScreen(t, w, h)
-			if !PaintBrowserListNavPanelOnly(partial, layout, model, theme.Default(), tc.driver) {
-				t.Fatal("partial paint declined")
-			}
-			check("partial", partial)
-		})
-	}
 }

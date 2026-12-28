@@ -117,7 +117,6 @@ cold = { fg = "fg" }          # not yet preloaded
 
 [panel.status]
 sync = { fg = "fg", bold = true }
-quick_view = { fg = "fg", bold = true }
 find_parked = { fg = "fg", bold = true }   # find dialog parked from this panel
 entry_filter = { fg = "fg", bold = true }
 other_panel = { fg = "fg", bold = true }
@@ -177,6 +176,7 @@ active.base = { fg = "focus_fg", bg = "focus_bg", bold = true }  # surface2: the
 active.number = { fg = "fg_strong", bold = true }  # black slot digit on the surface2 tab  # tuned
 inactive.base = { fg = "fg", bg = "surface" }  # surface0: leader_bg is lighter in this theme  # tuned
 inactive.number = { fg = "accent", bold = true }  # mauve slot digit  # tuned
+quick_view = { fg = "fg", bold = true }  # green is unreadable on the grey tabs
 blocked = { fg = "muted", bg = "surface" }  # like the inactive tabs  # tuned
 
 [panel.blocked]

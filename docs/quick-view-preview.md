@@ -17,11 +17,11 @@ All keys are rebindable in `keybindings.toml`. From the command line, `pc -qp <p
 
 ## Quick view
 
-Quick view is per panel: the panel you turn it on for becomes the driver, and the other panel shows a preview of whatever the driver's cursor is on. The driver's bottom border shows ` Quick view -> ` and an arrow glyph on the cursor row points at the preview. The inactive panel keeps its own path, cursor and selection and returns when quick view is switched off.
+Quick view is per panel: the panel you turn it on for becomes the driver, and the other panel shows a preview of whatever the driver's cursor is on. The preview is the last [tab](tabs.md#quick-view-tab) of that panel, marked with a green icon instead of a number and named after the previewed file or directory. An arrow glyph on the driver's cursor row points at the preview. The inactive panel keeps its own path, cursor and selection and returns when quick view is switched off.
 
 - A directory under the cursor is listed in the preview pane (the directory is not entered and history is not touched).
 - `C-k` / `C-j` page the preview without leaving the file list.
-- `Tab` only swaps the active panel while quick view is on. With it off, `Tab` cycles file list, selected strip and the preview pane, so arrows scroll the preview when it has focus.
+- `Tab` only swaps the active panel while quick view is on. In the preview's panel quick view pauses and the panel shows its own listing; going back to the driver, or clicking the preview tab, brings the preview back. With it off, `Tab` cycles file list, selected strip and the preview pane, so arrows scroll the preview when it has focus.
 - With [mouse support](mouse.md) on, the wheel over the preview scrolls it, or moves through the listing when it shows a directory. Focus stays in the other panel.
 - Quick view and [panel sync](navigation.md#latched-panel-sync) are mutually exclusive; turning one on turns the other off. Zoom is disabled while a preview is shown (even 50/50 split).
 - With `[preview].quick_view_disable_on_inactive_nav` (default on) quick view switches off when the inactive panel navigates elsewhere, for example through "open in other panel".

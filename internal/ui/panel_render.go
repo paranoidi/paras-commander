@@ -120,10 +120,9 @@ type PanelContext struct {
 	// overlay text (points at the live panel.State.CursorNameHintPinned in App.model, not a
 	// paint-time Model snapshot copy).
 	CursorNameHintPinnedOut *string
-	// TitlePath, when non-empty, is the left title path instead of state.PathString().
+	// TitlePath, when non-empty, is the title path instead of state.PathString(); the volume
+	// free-space is then left out, as it is state's.
 	TitlePath string
-	// TitleEndLabel, when non-empty, replaces volume free-space on the title end (title style).
-	TitleEndLabel string
 	// TitleHover marks the pointer on the title row at column TitleHoverX: the path segment
 	// there is inverted (Model.PanelTitleHover).
 	TitleHover  bool
@@ -218,27 +217,25 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	}
 	jobWriteMark, jobWriteStatus := PanelInsideJobWriteTree(state.PathString(), display.JobMarks)
 	bottomCtx := PanelBottomIndicatorContext{
-		PanelID:                ctx.PanelID,
-		SecondSlot:             ctx.SecondSlot,
-		State:                  state,
-		SelectedBottomHint:     ctx.SelectedBottomHint,
-		SyncDriverPanelID:      ctx.SyncDriverPanelID,
-		QuickViewDriverPanelID: ctx.QuickViewDriverPanelID,
-		HideInactivePanel:      ctx.HideInactivePanel,
-		ActivePanel:            ctx.ActivePanel,
-		OtherPanelPath:         ctx.OtherPanelPath,
-		UserHomeDir:            display.UserHomeDir,
-		FileListActive:         ctx.FileListActive,
-		ShowIcons:              display.ShowIcons,
-		ChromeBlocked:          ctx.ChromeBlocked,
-		BorderStyle:            borderStyle,
-		Styles:                 panelStyle.Styles,
-		SelectionSizeLabel:     selectionSizeLabel,
-		SplitOrientation:       ctx.SplitOrientation,
-		JobWriteMark:           jobWriteMark,
-		JobWriteStatus:         jobWriteStatus,
-		FindParked:             ctx.FindParked,
-		EntryCounts:            ctx.EntryCounts,
+		PanelID:            ctx.PanelID,
+		SecondSlot:         ctx.SecondSlot,
+		State:              state,
+		SelectedBottomHint: ctx.SelectedBottomHint,
+		SyncDriverPanelID:  ctx.SyncDriverPanelID,
+		HideInactivePanel:  ctx.HideInactivePanel,
+		ActivePanel:        ctx.ActivePanel,
+		OtherPanelPath:     ctx.OtherPanelPath,
+		UserHomeDir:        display.UserHomeDir,
+		FileListActive:     ctx.FileListActive,
+		ChromeBlocked:      ctx.ChromeBlocked,
+		BorderStyle:        borderStyle,
+		Styles:             panelStyle.Styles,
+		SelectionSizeLabel: selectionSizeLabel,
+		SplitOrientation:   ctx.SplitOrientation,
+		JobWriteMark:       jobWriteMark,
+		JobWriteStatus:     jobWriteStatus,
+		FindParked:         ctx.FindParked,
+		EntryCounts:        ctx.EntryCounts,
 	}
 	finalizeBottomCtx(rect, &bottomCtx)
 	drawPanelBottomIndicators(screen, rect, bottomCtx)
@@ -246,7 +243,11 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	if inner.Width > 0 && inner.Height > 0 {
 		primitive.Fill(screen, inner, ' ', chrome.Surface)
 	}
-	titleRow := newPanelTitleRow(rect, state, panelStyle.Styles, ctx.TitleEndLabel, display.VolumeInfo)
+	titleState := state
+	if ctx.TitlePath != "" {
+		titleState.VolumeSpaceOK = false
+	}
+	titleRow := newPanelTitleRow(rect, titleState, panelStyle.Styles, display.VolumeInfo)
 	if panelTitleShowsFilter(state, ctx.FileListActive) {
 		drawQuickFilterTitle(screen, titleRow.X, rect.Y, titleRow.ContentCols, state.Filter, panelStyle.Styles)
 	} else {
@@ -257,12 +258,8 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 		} else if ctx.TitleHover && !ctx.ChromeBlocked {
 			hoverX = ctx.TitleHoverX
 		}
-		endStyle := chrome.DiskUsageOverview
-		if !titleRow.VolumeDecorated {
-			endStyle = titleStyle
-		}
 		paintPanelTopTitleRow(screen, titleRow, rect.Y, titlePath, display.UserHomeDir,
-			panelTitleStyles{Path: titleStyle, End: endStyle, Border: borderStyle}, hoverX)
+			panelTitleStyles{Path: titleStyle, End: chrome.DiskUsageOverview, Border: borderStyle}, hoverX)
 	}
 
 	visibleRows := PanelListRows(rect)
@@ -980,25 +977,17 @@ type panelTitleRow struct {
 	X, InnerRight, ContentCols int
 	// PathPrefix is drawn ahead of the path (indexTitlePrefix).
 	PathPrefix string
-	// EndLabel is the volume overview, or the title-styled override when VolumeDecorated is false.
-	EndLabel        string
-	VolumeDecorated bool
-	Slots           titleEndLabelSlots
+	// EndLabel is the volume overview.
+	EndLabel string
+	Slots    titleEndLabelSlots
 }
 
-// newPanelTitleRow lays out rect's top border title; endOverride replaces the volume overview
-// (PanelContext.TitleEndLabel) when non-empty.
-func newPanelTitleRow(rect Rect, state panel.State, styles *theme.Theme, endOverride, volumeInfo string) panelTitleRow {
+// newPanelTitleRow lays out rect's top border title.
+func newPanelTitleRow(rect Rect, state panel.State, styles *theme.Theme, volumeInfo string) panelTitleRow {
 	r := panelTitleRow{X: rect.X + 2, InnerRight: rect.X + rect.Width - 2, PathPrefix: indexTitlePrefix(state, styles)}
 	r.ContentCols = max(r.InnerRight-r.X+1, 1)
 	r.EndLabel = panelVolumeFreeSpaceTitle(volumeInfo, state.VolumeSpaceOK, state.VolumeAvailBytes, state.VolumeTotalBytes)
-	r.VolumeDecorated = true
-	// Plain end labels (filename / QV dir basename) leave one frame-dash before the corner;
-	// volume labels already include a trailer " ─".
-	endRightMargin := 0
-	if endOverride != "" {
-		r.EndLabel, r.VolumeDecorated, endRightMargin = endOverride, false, 1
-	}
+	const endRightMargin = 0 // volume labels already include a trailer " ─"
 	r.Slots = titleEndLabelLayout(r.X, r.InnerRight, r.ContentCols, utf8.RuneCountInString(r.EndLabel), endRightMargin, gapBeforePanelTitleEnd)
 	return r
 }
@@ -1024,7 +1013,7 @@ func panelTitleShowsFilter(state panel.State, fileListActive bool) bool {
 }
 
 // paintPanelTopTitleRow paints the panel top border path on the start and an optional end label
-// (volume overview with decorative dashes, or a plain title-styled suffix such as a filename).
+// (volume overview with decorative dashes).
 // The path segment under hoverX (-1 for none) is inverted.
 func paintPanelTopTitleRow(screen tcell.Screen, row panelTitleRow, y int, panelPath, userHomeDir string, ts panelTitleStyles, hoverX int) {
 	endLabel := row.EndLabel
@@ -1039,18 +1028,14 @@ func paintPanelTopTitleRow(screen tcell.Screen, row panelTitleRow, y int, panelP
 	if !showEnd {
 		return
 	}
-	if row.VolumeDecorated {
-		leaderRunes := utf8.RuneCountInString(panelVolumeTitleLeader)
-		trailerRunes := utf8.RuneCountInString(panelVolumeTitleTrailer)
-		primitive.TextOverlay(screen, endStartX, y, leaderRunes, panelVolumeTitleLeader, ts.Border)
-		contentX := endStartX + leaderRunes
-		contentLen := endRunes - leaderRunes - trailerRunes
-		contentText := string([]rune(endLabel)[leaderRunes : leaderRunes+contentLen])
-		primitive.TextOverlay(screen, contentX, y, contentLen, contentText, ts.End)
-		primitive.TextOverlay(screen, endStartX+endRunes-trailerRunes, y, trailerRunes, panelVolumeTitleTrailer, ts.Border)
-		return
-	}
-	primitive.TextOverlay(screen, endStartX, y, endRunes, endLabel, ts.End)
+	leaderRunes := utf8.RuneCountInString(panelVolumeTitleLeader)
+	trailerRunes := utf8.RuneCountInString(panelVolumeTitleTrailer)
+	primitive.TextOverlay(screen, endStartX, y, leaderRunes, panelVolumeTitleLeader, ts.Border)
+	contentX := endStartX + leaderRunes
+	contentLen := endRunes - leaderRunes - trailerRunes
+	contentText := string([]rune(endLabel)[leaderRunes : leaderRunes+contentLen])
+	primitive.TextOverlay(screen, contentX, y, contentLen, contentText, ts.End)
+	primitive.TextOverlay(screen, endStartX+endRunes-trailerRunes, y, trailerRunes, panelVolumeTitleTrailer, ts.Border)
 }
 
 // paintPanelTitleHover inverts the colors of the title path segment under hoverX.

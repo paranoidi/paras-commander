@@ -545,3 +545,145 @@ func TestTabLabelOfTagView(t *testing.T) {
 		}
 	}
 }
+
+// previewModel is tabsModel with quick view on, driven from the primary panel, over a secondary
+// panel with a single tab.
+func previewModel(width int) (Model, Layout) {
+	model, _ := tabsModel(width)
+	model.Tabs[PrimaryPanel] = tabBarOf(1, map[int]string{1: "/srv/orchard"})
+	model.QuickViewEnabled, model.QuickViewPanel = true, PrimaryPanel
+	model.FilePreviewDraw = FilePreviewState{Open: true, TitleBase: "ember.txt"}
+	p, s := model.TabRows()
+	return model, CalculateLayoutWithOrientation(width, 24, true, PanelPaneSplit{ActivePanel: PrimaryPanel}, SplitHorizontal, 0, 0, p, s)
+}
+
+func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
+	styles := capTheme(slantStart, slantEnd)
+	model, layout := previewModel(80)
+	if p, s := model.TabRows(); p || !s {
+		t.Fatalf("TabRows = %v %v, want the row over the preview's panel only", p, s)
+	}
+	at := func(screen tcell.Screen, x int) (string, tcell.Style) {
+		ch, st, _ := screen.Get(layout.SecondaryTabs.X+x, layout.SecondaryTabs.Y)
+		return ch, st
+	}
+	// "◢ 1 lantern ◣" is 13 cells, so the preview tab starts at 14 and its mark is at 16.
+	const digit, mark = 2, 16
+	for _, tc := range []struct {
+		name        string
+		active      int
+		own, shown  tcell.Style
+		ownIsActive bool
+	}{
+		{"shown", PrimaryPanel, styles.PanelTabInactive, styles.PanelTabActive, false},
+		{"paused", SecondaryPanel, styles.PanelTabActive, styles.PanelTabInactive, true},
+	} {
+		model.ActivePanel = tc.active
+		screen := newTreeTestScreen(t, 80, 24)
+		Render(screen, model, styles)
+		name := "ember.txt"
+		if tc.ownIsActive {
+			name = "ember" // paused: the driver's cursor entry
+		}
+		want := slantStart + "1 lantern" + slantEnd + " " + slantStart + previewTabIcon + " " + name + slantEnd
+		if row := screenRowText(screen, layout.SecondaryTabs, layout.SecondaryTabs.Y); !strings.HasPrefix(row, want) {
+			t.Fatalf("%s: tab row = %q, want %q", tc.name, row, want)
+		}
+		if _, st := at(screen, digit); st != styles.PanelTabNumberOn(tc.ownIsActive, tc.own) {
+			t.Fatalf("%s: digit style = %v", tc.name, st)
+		}
+		ch, st := at(screen, mark)
+		fg, _, _ := tcellshim.StyleParts(st)
+		green, _, _ := tcellshim.StyleParts(styles.PanelTabQuickView)
+		if ch != previewTabIcon || st != styles.PanelTabQuickViewOn(tc.shown) || fg != green {
+			t.Fatalf("%s: mark %q = %v", tc.name, ch, st)
+		}
+		if _, st := at(screen, mark+2); st != tc.shown {
+			t.Fatalf("%s: label style = %v, want %v", tc.name, st, tc.shown)
+		}
+	}
+
+	// A dialog that takes tab paths lights the digits only: the preview is no slot.
+	model.ActivePanel = PrimaryPanel
+	model.TransferDialog.Open = true
+	screen := newTreeTestScreen(t, 80, 24)
+	drawPanelTabs(screen, layout, model, styles, true, func(int) bool { return true })
+	if _, st := at(screen, digit); st != styles.PanelTabNumberOn(false, styles.PanelTabBlocked) {
+		t.Fatal("the digit must be lit")
+	}
+	if _, st := at(screen, mark); st != styles.PanelTabBlocked {
+		t.Fatal("the preview mark must stay blocked")
+	}
+}
+
+func TestPreviewTabFollowsTheDriver(t *testing.T) {
+	for _, driver := range []int{PrimaryPanel, SecondaryPanel} {
+		model, _ := previewModel(80)
+		model.QuickViewPanel, model.ActivePanel, model.SwapPanes = driver, driver, true
+		p, s := model.TabRows()
+		if p != (driver == SecondaryPanel) || s != (driver == PrimaryPanel) {
+			t.Fatalf("driver %d: TabRows = %v %v", driver, p, s)
+		}
+	}
+}
+
+func TestPreviewTabLabel(t *testing.T) {
+	overlay := func(m *Model) {
+		m.QuickViewDirOverlayActive, m.QuickViewDirOverlayPanelID = true, SecondaryPanel
+		m.QuickViewDirOverlay = panel.State{Path: pathloc.MustParse("/srv/orchard/meadow")}
+	}
+	noName := func(m *Model) { m.FilePreviewDraw.TitleBase = "" }
+	for name, tc := range map[string]struct {
+		set  func(m *Model)
+		want string
+	}{
+		"file":      {func(*Model) {}, "ember.txt"},
+		"directory": {overlay, "meadow"},
+		"loading directory": {func(m *Model) {
+			overlay(m)
+			m.QuickViewDirOverlay.ListingPending, m.QuickViewDirOverlay.ListingPendingPath = true, "/srv/orchard/willow"
+		}, "willow"},
+		"empty file": {noName, "ember"},
+		"parent row": {func(m *Model) { noName(m); m.Primary.Entries[0].Name = ".." }, ""},
+		"strip":      {func(m *Model) { noName(m); m.ActiveSubFocus = SubFocusSelectedStrip }, ""},
+		"paused":     {func(m *Model) { m.ActivePanel = SecondaryPanel }, "ember"},
+	} {
+		model, _ := previewModel(80)
+		tc.set(&model)
+		if got := model.previewTabLabel(); got != tc.want {
+			t.Errorf("%s: label = %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+func TestPreviewTabWithoutLabelsIconsOrRoom(t *testing.T) {
+	texts := func(model Model, layout Layout, styles *theme.Theme) string {
+		_, spans, _ := model.panelTabBar(layout, styles, SecondaryPanel)
+		return strings.Join(spanTexts(spans), "|")
+	}
+	plain := theme.Default()
+	plain.UseNerdfontIcons = false
+	model, layout := previewModel(80)
+	if got := texts(model, layout, plain); got != " 1 lantern | Q ember.txt " {
+		t.Fatalf("without icons = %q", got)
+	}
+	model.TabLabels = false
+	if got := texts(model, layout, plain); got != " 1 | Q " {
+		t.Fatalf("without labels = %q", got)
+	}
+	// Room for two square tabs of three: the highlighted preview stays.
+	model.Tabs[SecondaryPanel] = tabBarOf(1, map[int]string{1: "/srv/lantern", 2: "/srv/willow"})
+	layout.SecondaryTabs.Width = 8
+	if got := texts(model, layout, plain); got != " 1 | Q " {
+		t.Fatalf("narrow = %q", got)
+	}
+}
+
+func TestPanelTabAtPreviewTab(t *testing.T) {
+	styles := capTheme(slantStart, slantEnd)
+	model, layout := previewModel(80)
+	id, slot, ok := PanelTabAt(layout, &model, styles, layout.SecondaryTabs.X+16, layout.SecondaryTabs.Y)
+	if !ok || id != SecondaryPanel || slot != PreviewTabSlot {
+		t.Fatalf("hit (%d,%d,%v), want the preview tab", id, slot, ok)
+	}
+}

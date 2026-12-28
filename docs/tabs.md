@@ -1,6 +1,6 @@
 # Panel tabs
 
-Each file panel has up to nine tabs, so one panel can hold several directories at once. With a single tab nothing extra is shown; the panel simply occupies slot 1.
+Each file panel has up to nine tabs, so one panel can hold several directories at once. With a single tab and no quick view nothing extra is shown; the panel simply occupies slot 1.
 
 | Action | Default key |
 |---|---|
@@ -41,7 +41,7 @@ Switching to a tab re-reads its directory, so a tab always shows the current con
 
 ## Tab bar
 
-When a panel has more than one tab, a row of tabs appears above its frame:
+When a panel has more than one tab, or shows [quick view](quick-view-preview.md#quick-view), a row of tabs appears above its frame:
 
 ```
 ◢ 1 projects ◣ ◢ 2 docs ◣ ◢ 5 / ◣
@@ -49,12 +49,22 @@ When a panel has more than one tab, a row of tabs appears above its frame:
 
 The slanted ends are Nerd Font glyphs (drawn here with similar plain triangles); without Nerd Font icons the tabs are square, ` 1 projects   2 docs   5 / `.
 
-- **Side by side:** one row between the menu bar and the panels, shown whenever a visible panel has more than one tab. The tabs of each panel sit over its own column, and both panels move down one row so their frames stay aligned.
-- **Stacked:** the row sits directly above each panel that has more than one tab.
+- **Side by side:** one row between the menu bar and the panels, shown whenever a visible panel has a tab bar. The tabs of each panel sit over its own column, and both panels move down one row so their frames stay aligned.
+- **Stacked:** the row sits directly above each panel that has one.
 - A tab is a start cap, its slot number and, with `tab_labels` on, its directory name (`/` at the root), and an end cap. The tab of a [tag view](fileindex.md) shows the database icon (with Nerd Font icons) and the tags it filters on, `beach|holiday` in the flat list and `beach&holiday /summer` in the directory structure, where the last directory follows the tags after a `/`. The active tab is highlighted. A click anywhere on a tab, caps included, selects it.
 - When the labels do not fit, the longest are cut from the right with `…` until they share one width. Below four cells a label is dropped and only the numbers remain. If the numbers with their caps do not fit, the tabs become square (` 1 `); if even those do not fit, the tabs after the last one that fits are left out. The active tab always stays.
 
 `tab_labels` in [`[ui]`](config.md#ui) turns the labels off. Colors are in the `[panel.tab]` theme section ([Themes](themes.md)).
+
+### Quick view tab
+
+While quick view is on, the panel showing the preview has one more tab after the numbered ones. In place of a number it has a green picture icon (`Q` without Nerd Font icons), followed by the name of the previewed directory or file:
+
+```
+◢ 1 projects ◣ ◢  readme.md ◣
+```
+
+The preview tab is highlighted while the preview is shown. When you move into that panel, quick view pauses, the panel's own tab is highlighted and the preview tab stays; a click on it returns to the other panel and shows the preview again. It is not one of the nine tabs: the tab keys do not reach it, and it goes away when quick view is turned off.
 
 ### Tab shape
 

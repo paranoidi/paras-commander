@@ -166,8 +166,6 @@ type Theme struct {
 	// PanelStatusSync styles sync overlays on the border toward the inactive pane
 	// ("Sync →" / "← Sync" side-by-side; "Sync ↓" / "↑ Sync" stacked).
 	PanelStatusSync tcell.Style
-	// PanelStatusQuickView styles quick-view overlays on the driver pane border toward the inactive pane.
-	PanelStatusQuickView tcell.Style
 	// PanelStatus* style Start/PhysicalLeft bottom-border segments (see ui panel_bottom_indicators).
 	PanelStatusSelected       tcell.Style
 	PanelStatusDotfilesHidden tcell.Style
@@ -219,6 +217,9 @@ type Theme struct {
 	// attributes; PanelTabNumberOn lays them over a tab's own style.
 	PanelTabActiveNumber   tcell.Style
 	PanelTabInactiveNumber tcell.Style
+	// PanelTabQuickView gives the quick-view tab's mark, drawn in place of a slot digit, its
+	// foreground and attributes (PanelTabQuickViewOn).
+	PanelTabQuickView tcell.Style
 
 	// StatusScanning ([status] scanning) is the one "work in progress" style: disk-scan-pending
 	// folder icons, slow-load and preview-loading icons, spinners, the fileindex scanning state,
@@ -650,6 +651,12 @@ func (t *Theme) PanelTabNumberOn(active bool, tab tcell.Style) tcell.Style {
 	return mergeForegroundOnSurface(t.PanelTabInactiveNumber, tab)
 }
 
+// PanelTabQuickViewOn is PanelTabNumberOn for the quick-view tab's mark, the same on an active and
+// an inactive tab.
+func (t *Theme) PanelTabQuickViewOn(tab tcell.Style) tcell.Style {
+	return mergeForegroundOnSurface(t.PanelTabQuickView, tab)
+}
+
 func mergeForegroundOnBar(labelSrc, bar tcell.Style) tcell.Style {
 	fg, _, attrs := tcellshim.StyleParts(labelSrc)
 	out := bar.Foreground(fg)
@@ -690,7 +697,6 @@ const (
 	PanelBottomIndicatorKeyEntryFilter    = "entry_filter"
 	PanelBottomIndicatorKeySelectionSize  = "selection_size"
 	PanelBottomIndicatorKeySync           = "sync"
-	PanelBottomIndicatorKeyQuickView      = "quick_view"
 	PanelBottomIndicatorKeyOtherPanel     = "other_panel"
 	PanelBottomIndicatorKeyFindParked     = "find_parked"
 	PanelBottomIndicatorKeyEntryCount     = "entry_count"
@@ -774,11 +780,6 @@ func (t *Theme) PanelBottomIndicator(id string, fileListActive, chromeBlocked bo
 	case PanelBottomIndicatorKeySync:
 		if t.PanelStatusSync != (tcell.Style{}) {
 			return t.PanelStatusSync
-		}
-		fallthrough
-	case PanelBottomIndicatorKeyQuickView:
-		if t.PanelStatusQuickView != (tcell.Style{}) {
-			return t.PanelStatusQuickView
 		}
 		fallthrough
 	case PanelBottomIndicatorKeyOtherPanel:
@@ -1245,7 +1246,6 @@ var styleKeys = append([]string{
 	"panel.text",
 	"panel.hint",
 	"panel.status.sync",
-	"panel.status.quick_view",
 	"panel.status.selected",
 	"panel.status.dotfiles_hidden",
 	"panel.status.gitignore",
@@ -1277,6 +1277,7 @@ var styleKeys = append([]string{
 	"panel.tab.blocked",
 	"panel.tab.active.number",
 	"panel.tab.inactive.number",
+	"panel.tab.quick_view",
 	"status.scanning",
 	"status.queued",
 	"status.running",
@@ -1990,7 +1991,6 @@ func build(src source) (Theme, error) {
 		PanelCarouselInactiveCursor:         styles["panel.carousel.inactive.row.cursor"],
 		PanelCarouselInactiveCursorSelected: styles["panel.carousel.inactive.row.cursor.selected"],
 		PanelStatusSync:                     styles["panel.status.sync"],
-		PanelStatusQuickView:                styles["panel.status.quick_view"],
 		PanelStatusSelected:                 styles["panel.status.selected"],
 		PanelStatusDotfilesHidden:           styles["panel.status.dotfiles_hidden"],
 		PanelStatusGitignore:                styles["panel.status.gitignore"],
@@ -2026,6 +2026,7 @@ func build(src source) (Theme, error) {
 		PanelTabBlocked:               styles["panel.tab.blocked"],
 		PanelTabActiveNumber:          styles["panel.tab.active.number"],
 		PanelTabInactiveNumber:        styles["panel.tab.inactive.number"],
+		PanelTabQuickView:             styles["panel.tab.quick_view"],
 
 		StatusScanning:                   styles["status.scanning"],
 		StatusQueued:                     styles["status.queued"],

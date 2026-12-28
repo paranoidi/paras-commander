@@ -22,7 +22,6 @@ const (
 	PanelBottomIndicatorJobWrite       PanelBottomIndicatorID = "job_write"
 	PanelBottomIndicatorEntryFilter    PanelBottomIndicatorID = "entry_filter"
 	PanelBottomIndicatorSync           PanelBottomIndicatorID = "sync"
-	PanelBottomIndicatorQuickView      PanelBottomIndicatorID = "quick_view"
 	PanelBottomIndicatorOtherPanel     PanelBottomIndicatorID = "other_panel"
 	PanelBottomIndicatorFindParked     PanelBottomIndicatorID = "find_parked"
 	// PanelBottomIndicatorEntryCount is the padded file/folder count (" 12 X 5 Y ").
@@ -43,7 +42,7 @@ const (
 	// on the bottom row of both panels (job_write). Unlike End, this is never the inner-left
 	// edge of the second slot.
 	PanelBottomEdgePhysicalRight
-	// PanelBottomEdgeEnd is the panel-relative end corner (sync, quick view, hidden other path).
+	// PanelBottomEdgeEnd is the panel-relative end corner (sync, hidden other path).
 	PanelBottomEdgeEnd
 	// PanelBottomEdgeRightInner is the innermost cluster of the physical-right side: left of
 	// the first slot's End / the second slot's Selected hint, which both sit left of PhysicalRight.
@@ -54,21 +53,19 @@ const (
 type PanelBottomIndicatorContext struct {
 	PanelID int
 	// SecondSlot: the panel is drawn in the second visual slot (right/bottom); decides edges and arrows.
-	SecondSlot             bool
-	State                  panel.State
-	SelectedBottomHint     bool
-	SyncDriverPanelID      int
-	QuickViewDriverPanelID int
-	HideInactivePanel      bool
-	ActivePanel            int
-	OtherPanelPath         string
-	UserHomeDir            string
-	EndEdgePathMaxRunes    int
-	FileListActive         bool
-	ShowIcons              bool
-	ChromeBlocked          bool
-	BorderStyle            tcell.Style
-	Styles                 *theme.Theme
+	SecondSlot          bool
+	State               panel.State
+	SelectedBottomHint  bool
+	SyncDriverPanelID   int
+	HideInactivePanel   bool
+	ActivePanel         int
+	OtherPanelPath      string
+	UserHomeDir         string
+	EndEdgePathMaxRunes int
+	FileListActive      bool
+	ChromeBlocked       bool
+	BorderStyle         tcell.Style
+	Styles              *theme.Theme
 	// SelectionSizeLabel is the padded bottom-row text (leading/trailing space included).
 	SelectionSizeLabel string
 	// SelectionSizeWidth is the rune width of SelectionSizeLabel (0 when unset).
@@ -110,7 +107,6 @@ var panelBottomIndicatorRegistry = []panelBottomIndicatorSpec{
 	{ID: PanelBottomIndicatorFindParked, Edge: PanelBottomEdgePhysicalRight, Order: 0, Drop: 3},
 	{ID: PanelBottomIndicatorJobWrite, Edge: PanelBottomEdgePhysicalRight, Order: 1, Drop: 4},
 	{ID: PanelBottomIndicatorSync, Edge: PanelBottomEdgeEnd, Order: 0, Drop: 0},
-	{ID: PanelBottomIndicatorQuickView, Edge: PanelBottomEdgeEnd, Order: 0, Drop: 1},
 	{ID: PanelBottomIndicatorOtherPanel, Edge: PanelBottomEdgeEnd, Order: 1, Drop: 9},
 	{ID: PanelBottomIndicatorEntryCount, Edge: PanelBottomEdgeRightInner, Order: 0, Drop: 10},
 }
@@ -154,8 +150,6 @@ func panelBottomIndicatorVisible(id PanelBottomIndicatorID, ctx PanelBottomIndic
 		return ctx.State.ActiveEntryFilter != nil
 	case PanelBottomIndicatorSync:
 		return ctx.SyncDriverPanelID == ctx.PanelID
-	case PanelBottomIndicatorQuickView:
-		return ctx.QuickViewDriverPanelID == ctx.PanelID
 	case PanelBottomIndicatorOtherPanel:
 		return ctx.HideInactivePanel && ctx.PanelID == ctx.ActivePanel && ctx.OtherPanelPath != ""
 	case PanelBottomIndicatorEntryCount:
@@ -198,8 +192,6 @@ func panelBottomIndicatorLabel(id PanelBottomIndicatorID, ctx PanelBottomIndicat
 		return ""
 	case PanelBottomIndicatorSync:
 		return panelSyncIndicatorLabel(ctx.SecondSlot, ctx.SplitOrientation)
-	case PanelBottomIndicatorQuickView:
-		return panelQuickViewIndicatorLabel(ctx.SecondSlot, ctx.SplitOrientation, ctx.ShowIcons)
 	case PanelBottomIndicatorOtherPanel:
 		return panelOtherPanelIndicatorLabel(ctx.SecondSlot, ctx)
 	case PanelBottomIndicatorEntryCount:

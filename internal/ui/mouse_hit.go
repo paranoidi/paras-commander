@@ -25,10 +25,11 @@ func MenuBarMenuAt(layout Layout, model *Model, x, y int) (int, bool) {
 	return 0, false
 }
 
-// PanelTabAt returns the panel and slot (1-based) of the tab drawn at (x, y).
+// PanelTabAt returns the panel and slot (1-based, PreviewTabSlot for the quick-view tab) of the tab
+// drawn at (x, y).
 func PanelTabAt(layout Layout, model *Model, styles *theme.Theme, x, y int) (panelID, slot int, ok bool) {
 	for _, id := range [...]int{PrimaryPanel, SecondaryPanel} {
-		rect, tabs := model.panelTabBar(layout, styles, id)
+		rect, tabs, _ := model.panelTabBar(layout, styles, id)
 		if !rect.Contains(x, y) {
 			continue
 		}
@@ -92,10 +93,10 @@ func PanelTitleSegmentAt(file Rect, model *Model, panelID int, styles *theme.The
 	if panelTitleShowsFilter(state, fileListActive) {
 		return PanelTitleSegment{}, false
 	}
-	if _, _, overlay := model.quickViewDirOverlayTitleChrome(panelID, state.PathString()); overlay {
+	if model.showsQuickViewDirOverlay(panelID) {
 		return PanelTitleSegment{}, false
 	}
-	row := newPanelTitleRow(file, state, styles, "", model.PanelVolumeInfo)
+	row := newPanelTitleRow(file, state, styles, model.PanelVolumeInfo)
 	for _, seg := range row.segments(state.PathString(), model.UserHomeDir) {
 		if seg.Contains(x) {
 			return seg, true

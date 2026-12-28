@@ -866,3 +866,62 @@ func TestSyncStoredTabColumnsReachesEveryTabAndFixesMetaSort(t *testing.T) {
 		t.Fatalf("tab columns = %+v", got)
 	}
 }
+
+func TestPreviewTabClickReturnsToTheDriver(t *testing.T) {
+	app, _, _ := tabsApp(t)
+	app.config.UI.Mouse = true
+	app.model.ActivePanel = ui.PrimaryPanel
+	app.dispatch(keymap.ActionFileQuickView)
+	app.switchPanel()
+	if app.model.QuickViewDisplayActive() {
+		t.Fatal("quick view must pause in the preview's panel")
+	}
+	w, h := app.screen.Size()
+	layout := app.layoutForTerminalSize(w, h)
+	x := -1
+	for cx := layout.SecondaryTabs.X; cx < layout.SecondaryTabs.X+layout.SecondaryTabs.Width; cx++ {
+		if _, slot, ok := ui.PanelTabAt(layout, &app.model, &app.styles, cx, layout.SecondaryTabs.Y); ok && slot == ui.PreviewTabSlot {
+			x = cx
+			break
+		}
+	}
+	if _, slot, ok := ui.PanelTabAt(layout, &app.model, &app.styles, layout.SecondaryTabs.X+1, layout.SecondaryTabs.Y); !ok || slot != 1 {
+		t.Fatalf("first tab = %d %v, want the panel's own tab before the preview", slot, ok)
+	}
+	if x < 0 {
+		t.Fatal("no preview tab while paused")
+	}
+	app.handleMouse(tcell.NewEventMouse(x, layout.SecondaryTabs.Y, tcell.Button1, tcell.ModNone))
+	if app.model.ActivePanel != ui.PrimaryPanel || !app.model.QuickViewDisplayActive() {
+		t.Fatalf("click: active panel %d, want the driver with the preview shown", app.model.ActivePanel)
+	}
+	if got := usedSlots(app, 1); len(got) != 1 {
+		t.Fatalf("the preview tab made a slot: %v", got)
+	}
+	app.closeTab(ui.SecondaryPanel)
+	if app.model.Message != noOtherTabMessage {
+		t.Fatalf("toast = %q: the preview tab is no other tab", app.model.Message)
+	}
+}
+
+func TestQuickViewRowKeepsTheCursorVisible(t *testing.T) {
+	app, screen, dir := tabsApp(t)
+	for i := range 60 {
+		writeFile(t, filepath.Join(dir, "willow", fmt.Sprintf("meadow%02d.txt", i)))
+	}
+	navigateTab(t, app, screen, ui.PrimaryPanel, filepath.Join(dir, "willow"))
+	app.model.ActivePanel = ui.PrimaryPanel
+	app.render()
+	before := app.panelViewportRows(ui.PrimaryPanel)
+	p := &app.model.Primary
+	p.Move(before-1, before) // the last visible row
+	app.dispatch(keymap.ActionFileQuickView)
+	app.render()
+	rows := app.panelViewportRows(ui.PrimaryPanel)
+	if rows != before-1 {
+		t.Fatalf("viewport %d rows, want %d", rows, before-1)
+	}
+	if p.Cursor < p.ScrollOffset || p.Cursor >= p.ScrollOffset+rows {
+		t.Fatalf("cursor %d outside rows %d..%d", p.Cursor, p.ScrollOffset, p.ScrollOffset+rows-1)
+	}
+}

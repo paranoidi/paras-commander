@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"path/filepath"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -560,8 +559,8 @@ func (m *Model) QuickViewDisplayActive() bool {
 	return driver >= 0 && m.ActivePanel == driver
 }
 
-// QuickViewDriverPanelID returns the PrimaryPanel/SecondaryPanel id that shows the quick-view
-// bottom indicator while quick view is latched, or -1 when disabled.
+// QuickViewDriverPanelID returns the PrimaryPanel/SecondaryPanel id whose cursor drives
+// quick view while it is latched, or -1 when disabled.
 func (m *Model) QuickViewDriverPanelID() int {
 	return m.quickViewDriverPanel()
 }
@@ -659,7 +658,7 @@ func (m *Model) inactivePanelID() int {
 // directory preview the inactive column uses QuickViewDirOverlay; real Left/Right paths stay
 // unchanged for cross-panel open indicators and for restore when quick view is turned off.
 func (m *Model) PanelForFileListRender(panelID int) panel.State {
-	if m.QuickViewDisplayActive() && m.QuickViewDirOverlayActive && panelID == m.QuickViewDirOverlayPanelID {
+	if m.showsQuickViewDirOverlay(panelID) {
 		ov := m.QuickViewDirOverlay
 		// Paint-only listing: Tab does not activate it, so there is no cursor row to show.
 		ov.Cursor = -1
@@ -698,28 +697,10 @@ func (m *Model) QuickViewSlowRowPath(panelID int) string {
 	return ""
 }
 
-// quickViewDirOverlayTitleChrome returns left path + right basename for the inactive-column
-// title while a quick-view directory overlay (or visual hold) is painted.
-func (m *Model) quickViewDirOverlayTitleChrome(panelID int, ownPath string) (titlePath, endLabel string, ok bool) {
-	if !m.QuickViewDisplayActive() {
-		return "", "", false
-	}
-	var ovPath string
-	switch {
-	case m.QuickViewDirOverlayActive && panelID == m.QuickViewDirOverlayPanelID:
-		// While a fresh overlay listing is still loading the body holds the previous directory's
-		// rows (stale-while-revalidate), so the title must name the directory being loaded.
-		ovPath = m.QuickViewDirOverlay.PathString()
-		if m.QuickViewDirOverlay.ListingPending && m.QuickViewDirOverlay.ListingPendingPath != "" {
-			ovPath = m.QuickViewDirOverlay.ListingPendingPath
-		}
-	default:
-		return "", "", false
-	}
-	if base := filepath.Base(ovPath); base != "" && base != "." {
-		endLabel = " " + base + " "
-	}
-	return ownPath, endLabel, true
+// showsQuickViewDirOverlay reports whether panelID's column paints the quick-view directory overlay
+// (or its visual hold) instead of its own listing; the title then keeps the panel's own path.
+func (m *Model) showsQuickViewDirOverlay(panelID int) bool {
+	return m.QuickViewDisplayActive() && m.QuickViewDirOverlayActive && panelID == m.QuickViewDirOverlayPanelID
 }
 
 // MenuHover names the menu bar title (Index) under the mouse pointer; Active is false off the
@@ -1093,9 +1074,8 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			QuickViewIndicatorRight:   side.QuickViewIndicatorRight,
 			WorkingRowPath:            model.QuickViewSlowRowPath(side.PanelID),
 		}
-		if titlePath, endLabel, ok := model.quickViewDirOverlayTitleChrome(side.PanelID, ownState.PathString()); ok {
-			panelCtx.TitlePath = titlePath
-			panelCtx.TitleEndLabel = endLabel
+		if model.showsQuickViewDirOverlay(side.PanelID) {
+			panelCtx.TitlePath = ownState.PathString()
 		}
 		panelCtx.TitleHover, panelCtx.TitleHoverX = model.PanelTitleHover.at(side.PanelID)
 		panelCtx.RowHover, panelCtx.RowHoverEntry = model.PanelRowHover.at(side.PanelID)

@@ -18,9 +18,8 @@ import (
 func TestCollectPanelBottomIndicatorsOrder(t *testing.T) {
 	t.Parallel()
 	ctx := PanelBottomIndicatorContext{
-		PanelID:                PrimaryPanel,
-		SelectedBottomHint:     true,
-		QuickViewDriverPanelID: -1,
+		PanelID:            PrimaryPanel,
+		SelectedBottomHint: true,
 		State: panel.State{
 			Path:            pathloc.MustParse("/tmp"),
 			GitignoreActive: true,
@@ -91,8 +90,7 @@ func TestCollectPanelBottomIndicatorsDotfilesHiddenVisible(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
 	ctx := PanelBottomIndicatorContext{
-		PanelID:                PrimaryPanel,
-		QuickViewDriverPanelID: -1,
+		PanelID: PrimaryPanel,
 		State: panel.State{
 			Path:                 pathloc.MustParse("/tmp"),
 			DotfilesHiddenActive: true,
@@ -118,8 +116,7 @@ func TestCollectPanelBottomIndicatorsDotfilesHiddenVisible(t *testing.T) {
 func TestCollectPanelBottomIndicatorsStashAfterGitignore(t *testing.T) {
 	t.Parallel()
 	ctx := PanelBottomIndicatorContext{
-		PanelID:                PrimaryPanel,
-		QuickViewDriverPanelID: -1,
+		PanelID: PrimaryPanel,
 		State: panel.State{
 			Path:                 pathloc.MustParse("/tmp"),
 			GitignoreActive:      true,
@@ -151,12 +148,11 @@ func TestCollectPanelBottomIndicatorsJobWriteVisible(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
 	ctx := PanelBottomIndicatorContext{
-		PanelID:                PrimaryPanel,
-		QuickViewDriverPanelID: -1,
-		State:                  panel.State{Path: pathloc.MustParse("/tmp")},
-		Styles:                 styles,
-		JobWriteMark:           true,
-		JobWriteStatus:         "running",
+		PanelID:        PrimaryPanel,
+		State:          panel.State{Path: pathloc.MustParse("/tmp")},
+		Styles:         styles,
+		JobWriteMark:   true,
+		JobWriteStatus: "running",
 	}
 	got := collectPanelBottomIndicators(ctx)
 	var seg *panelBottomIndicatorSegment
@@ -179,21 +175,19 @@ func TestCollectPanelBottomIndicatorsJobWriteVisible(t *testing.T) {
 
 func TestPanelBottomIndicatorRegistryIncludesEndEdgeIndicators(t *testing.T) {
 	t.Parallel()
-	var hasSync, hasQuickView, hasOther, hasJobWrite bool
+	var hasSync, hasOther, hasJobWrite bool
 	for _, spec := range panelBottomIndicatorRegistry {
 		switch spec.ID {
 		case PanelBottomIndicatorSync:
 			hasSync = spec.Edge == PanelBottomEdgeEnd
-		case PanelBottomIndicatorQuickView:
-			hasQuickView = spec.Edge == PanelBottomEdgeEnd
 		case PanelBottomIndicatorOtherPanel:
 			hasOther = spec.Edge == PanelBottomEdgeEnd
 		case PanelBottomIndicatorJobWrite:
 			hasJobWrite = spec.Edge == PanelBottomEdgePhysicalRight
 		}
 	}
-	if !hasSync || !hasQuickView || !hasOther {
-		t.Fatalf("registry end edge: sync=%v quick_view=%v other_panel=%v", hasSync, hasQuickView, hasOther)
+	if !hasSync || !hasOther {
+		t.Fatalf("registry end edge: sync=%v other_panel=%v", hasSync, hasOther)
 	}
 	if !hasJobWrite {
 		t.Fatal("job_write must be on PhysicalRight")
@@ -213,16 +207,15 @@ func TestDrawPanelBottomIndicatorsJobWriteOnPhysicalRight(t *testing.T) {
 			screen := tcelltest.NewScreen(t, width, height)
 			rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 			ctx := PanelBottomIndicatorContext{
-				PanelID:                panelID,
-				SecondSlot:             panelID == SecondaryPanel,
-				SyncDriverPanelID:      -1,
-				QuickViewDriverPanelID: -1,
-				State:                  panel.State{Path: pathloc.MustParse("/tmp")},
-				Styles:                 styles,
-				BorderStyle:            styles.PanelActiveFrame,
-				JobWriteMark:           true,
-				JobWriteStatus:         "running",
-				SplitOrientation:       SplitHorizontal,
+				PanelID:           panelID,
+				SecondSlot:        panelID == SecondaryPanel,
+				SyncDriverPanelID: -1,
+				State:             panel.State{Path: pathloc.MustParse("/tmp")},
+				Styles:            styles,
+				BorderStyle:       styles.PanelActiveFrame,
+				JobWriteMark:      true,
+				JobWriteStatus:    "running",
+				SplitOrientation:  SplitHorizontal,
 			}
 			finalizeBottomCtx(rect, &ctx)
 			drawPanelBottomIndicators(screen, rect, ctx)
@@ -263,14 +256,13 @@ func entryCountBottomRow(t *testing.T, width int, panelID int, mutate func(*Pane
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	primitive.Box(screen, primitive.Rect(rect), styles.PanelActiveFrame, primitive.SharpBorder)
 	ctx := PanelBottomIndicatorContext{
-		PanelID:                panelID,
-		SecondSlot:             panelID == SecondaryPanel,
-		SyncDriverPanelID:      -1,
-		QuickViewDriverPanelID: -1,
-		State:                  entryCountTestState(3, 2, "harbor", "willow"),
-		Styles:                 styles,
-		BorderStyle:            styles.PanelActiveFrame,
-		SplitOrientation:       SplitHorizontal,
+		PanelID:           panelID,
+		SecondSlot:        panelID == SecondaryPanel,
+		SyncDriverPanelID: -1,
+		State:             entryCountTestState(3, 2, "harbor", "willow"),
+		Styles:            styles,
+		BorderStyle:       styles.PanelActiveFrame,
+		SplitOrientation:  SplitHorizontal,
 	}
 	ctx.EntryCounts = true
 	if mutate != nil {
@@ -368,18 +360,17 @@ func layoutTestCtx(panelID int, orientation SplitOrientation) PanelBottomIndicat
 	state.GitignoreActive = true
 	state.DotfilesHiddenActive = true
 	return PanelBottomIndicatorContext{
-		PanelID:                panelID,
-		SecondSlot:             panelID == SecondaryPanel,
-		State:                  state,
-		SelectedBottomHint:     true,
-		SyncDriverPanelID:      panelID,
-		QuickViewDriverPanelID: -1,
-		Styles:                 styles,
-		BorderStyle:            styles.PanelActiveFrame,
-		SplitOrientation:       orientation,
-		JobWriteMark:           true,
-		JobWriteStatus:         "running",
-		EntryCounts:            true,
+		PanelID:            panelID,
+		SecondSlot:         panelID == SecondaryPanel,
+		State:              state,
+		SelectedBottomHint: true,
+		SyncDriverPanelID:  panelID,
+		Styles:             styles,
+		BorderStyle:        styles.PanelActiveFrame,
+		SplitOrientation:   orientation,
+		JobWriteMark:       true,
+		JobWriteStatus:     "running",
+		EntryCounts:        true,
 	}
 }
 

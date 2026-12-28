@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -26,7 +27,21 @@ import (
 type TabBar struct {
 	Active int
 	Paths  [config.TabSlots]pathloc.Path
+	// preview is the mark of the quick-view tab drawn after the slots ("" = none) and
+	// previewShown whether the preview, not the active slot, is what the panel shows. Only
+	// Model.panelTabBar sets them, on its copy.
+	preview      string
+	previewShown bool
 }
+
+// PreviewTabSlot is the slot number tabSpans and PanelTabAt give the quick-view tab. It is not a
+// slot of the panel: nothing is stored there and no tab action reaches it.
+const PreviewTabSlot = config.TabSlots + 1
+
+// previewTabPlainMark is the quick-view tab's mark without Nerd Font icons.
+const previewTabPlainMark = "Q"
+
+const previewTabIcon = "\uf03e"
 
 func (b TabBar) used(i int) bool { return i == b.Active-1 || !b.Paths[i].IsZero() }
 
@@ -41,18 +56,70 @@ func (b TabBar) Count() int {
 	return n
 }
 
-// TabRows reports which browser panels have a tab-bar row: those with more than one tab, in the
+// highlighted is the slot drawn as the active tab.
+func (b TabBar) highlighted() int {
+	if b.previewShown {
+		return PreviewTabSlot
+	}
+	return b.Active
+}
+
+// previewTabPanel is the panel holding the quick-view tab, the one opposite the driver, or -1. The
+// tab stays while quick view is paused, so moving the focus does not move the panels.
+func (m *Model) previewTabPanel() int {
+	driver := m.QuickViewDriverPanelID()
+	if driver < 0 {
+		return -1
+	}
+	return PrimaryPanel + SecondaryPanel - driver
+}
+
+// previewTabLabel is the name of what quick view previews: the directory (the one being loaded,
+// while it loads) or the file. While nothing names itself (paused, an empty file) it is the
+// driver's cursor entry, "" when that is ".." or the driver's Selected strip has the focus.
+func (m *Model) previewTabLabel() string {
+	if m.QuickViewDisplayActive() {
+		if ov := &m.QuickViewDirOverlay; m.QuickViewDirOverlayActive {
+			path := ov.PathString()
+			if ov.ListingPending && ov.ListingPendingPath != "" {
+				path = ov.ListingPendingPath
+			}
+			return filepath.Base(path)
+		}
+		if name := strings.TrimSpace(m.FilePreviewDraw.TitleBase); name != "" {
+			return name
+		}
+		if m.ActiveSubFocus == SubFocusSelectedStrip {
+			return ""
+		}
+	}
+	driver := &m.Primary
+	if m.QuickViewDriverPanelID() == SecondaryPanel {
+		driver = &m.Secondary
+	}
+	if entry, ok := driver.CurrentEntry(); ok && entry.Name != ".." {
+		return entry.Name
+	}
+	return ""
+}
+
+// hasTabBar reports whether panelID has more than one tab, the quick-view tab included.
+func (m *Model) hasTabBar(panelID int) bool {
+	return m.Tabs[panelID].Count() > 1 || m.previewTabPanel() == panelID
+}
+
+// TabRows reports which browser panels have a tab-bar row (hasTabBar), in the
 // browser only. The one source for ui.Render and App's layout; it must not depend on whether the
 // inactive panel is hidden (geom gives a pane with no area no row).
 func (m *Model) TabRows() (primary, secondary bool) {
 	if m.ViewMode != ViewBrowser {
 		return false, false
 	}
-	return m.Tabs[PrimaryPanel].Count() > 1, m.Tabs[SecondaryPanel].Count() > 1
+	return m.hasTabBar(PrimaryPanel), m.hasTabBar(SecondaryPanel)
 }
 
 // tabSpan is one drawn tab: its slot (1-based), the first cell relative to the bar's left edge,
-// its text (start cap, "N" or "N label", end cap), the rune index of the slot digit (the start
+// its text (start cap, "N" or "N label", end cap), the rune index of the slot digit or quick-view mark (the start
 // cap is the runes before it), the rune index where the end cap begins, and the rune index of
 // the cut mark in text (-1 when the label is whole or absent).
 type tabSpan struct {
@@ -92,8 +159,12 @@ func (m *Model) TabPath(panelID, slot int) pathloc.Path {
 
 // tabLabel is the label of slot (1-based) of panelID's bar: the directory name, "/" at a root. A
 // tag view shows the database icon (with Nerd Font icons) and its tags ("beach|holiday"), and
-// in structure mode the last path element after them ("beach&holiday /summer").
+// in structure mode the last path element after them ("beach&holiday /summer"). The quick-view
+// tab's is previewTabLabel.
 func (m *Model) tabLabel(styles *theme.Theme, panelID, slot int) string {
+	if slot == PreviewTabSlot {
+		return m.previewTabLabel()
+	}
 	loc := m.TabPath(panelID, slot)
 	if loc.IsZero() {
 		return ""
@@ -117,13 +188,17 @@ func (m *Model) tabLabel(styles *theme.Theme, panelID, slot int) string {
 // one blank cell apart; the caps are part of the tab (and of its click area). The fit, in order:
 // full labels; the longest labels shrunk to a common cap (primitive.TruncateRight, cells not
 // runes) of at least config.TabLabelMinCells; slot numbers; slot numbers in square " N " tabs;
-// then the tabs after the last that fits are dropped, keeping the active one.
+// then the tabs after the last that fits are dropped, keeping the highlighted one. The quick-view
+// tab comes last, its mark in place of the slot number.
 func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slot int) string) []tabSpan {
 	var slots []int
 	for i := range bar.Paths {
 		if bar.used(i) {
 			slots = append(slots, i+1)
 		}
+	}
+	if bar.preview != "" {
+		slots = append(slots, PreviewTabSlot)
 	}
 	if len(slots) == 0 || width <= 0 {
 		return nil
@@ -138,7 +213,12 @@ func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slo
 		out := make([]tabSpan, 0, len(slots))
 		x := 0
 		for i, slot := range slots {
-			sp := tabText(caps, slot, full[i], limit)
+			head := bar.preview
+			if slot != PreviewTabSlot {
+				head = strconv.Itoa(slot)
+			}
+			sp := tabText(caps, head, full[i], limit)
+			sp.Slot = slot
 			sp.X = x
 			out = append(out, sp)
 			x += sp.W + 1
@@ -172,13 +252,13 @@ func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slo
 	if total <= width {
 		return out
 	}
-	return dropTabsToFit(out, width, bar.Active)
+	return dropTabsToFit(out, width, bar.highlighted())
 }
 
-// tabText lays out one tab (X unset): the caps around "N" (limit 0 or no label) or "N label" with
-// label cut to limit cells.
-func tabText(caps tabCaps, slot int, label string, limit int) tabSpan {
-	body := strconv.Itoa(slot)
+// tabText lays out one tab (Slot and X unset): the caps around head, the one-rune slot number or
+// mark, (limit 0 or no label) or "head label" with label cut to limit cells.
+func tabText(caps tabCaps, head, label string, limit int) tabSpan {
+	body := head
 	cut := -1
 	if label != "" && limit > 0 {
 		shown := primitive.TruncateRight(label, limit)
@@ -189,7 +269,6 @@ func tabText(caps tabCaps, slot int, label string, limit int) tabSpan {
 	}
 	text := caps.start + body + caps.end
 	return tabSpan{
-		Slot:  slot,
 		W:     runewidth.StringWidth(text),
 		Text:  text,
 		Num:   utf8.RuneCountInString(caps.start),
@@ -231,18 +310,25 @@ func dropTabsToFit(spans []tabSpan, width, active int) []tabSpan {
 	return keep
 }
 
-// panelTabBar returns panelID's tab-bar row and its laid-out tabs, none when the panel shows no
-// bar. The one source for the painter and the click hit test.
-func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (Rect, []tabSpan) {
-	rect := layout.PrimaryTabs
+// panelTabBar returns panelID's tab-bar row, its laid-out tabs, none when the panel shows no bar,
+// and the slot drawn as the active tab. The one source for the painter and the click hit test.
+func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (rect Rect, tabs []tabSpan, highlighted int) {
+	rect = layout.PrimaryTabs
 	if panelID == SecondaryPanel {
 		rect = layout.SecondaryTabs
 	}
 	bar := m.Tabs[panelID]
-	if rect.Width <= 0 || rect.Height <= 0 || bar.Count() < 2 {
-		return rect, nil
+	if rect.Width <= 0 || rect.Height <= 0 || !m.hasTabBar(panelID) {
+		return rect, nil, 0
 	}
-	return rect, tabSpans(rect.Width, bar, m.TabLabels, tabCapsOf(styles), func(slot int) string { return m.tabLabel(styles, panelID, slot) })
+	if m.previewTabPanel() == panelID {
+		bar.preview, bar.previewShown = previewTabPlainMark, m.QuickViewDisplayActive()
+		if styles.UseNerdfontIcons {
+			bar.preview = previewTabIcon
+		}
+	}
+	tabs = tabSpans(rect.Width, bar, m.TabLabels, tabCapsOf(styles), func(slot int) string { return m.tabLabel(styles, panelID, slot) })
+	return rect, tabs, bar.highlighted()
 }
 
 // tabKeysInsertPath reports that the open dialog has a path field the tab keys fill with a tab
@@ -259,14 +345,14 @@ func (m *Model) tabKeysInsertPath(panelID int) bool {
 		m.FileDialog.Open && slices.ContainsFunc(m.FileDialog.Fields, func(f dialog.FileDialogField) bool { return f.PathPicker })
 }
 
-// drawPanelTabs paints the tab bar of every panel in scope that has more than one tab, in the
+// drawPanelTabs paints the tab bar of every panel in scope that has one, in the
 // row geom reserved for it. A pane without tabs leaves its row as the screen background.
 func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, chromeBlocked bool, inScope func(panelID int) bool) {
 	for _, id := range [...]int{PrimaryPanel, SecondaryPanel} {
 		if !inScope(id) {
 			continue
 		}
-		rect, tabs := model.panelTabBar(layout, styles, id)
+		rect, tabs, highlighted := model.panelTabBar(layout, styles, id)
 		if len(tabs) == 0 {
 			continue
 		}
@@ -280,7 +366,8 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 		gapStyle := tcell.StyleDefault.Background(gapBG)
 		primitive.Fill(screen, primitive.Rect{X: rect.X, Y: rect.Y, Width: rect.Width, Height: 1}, ' ', gapStyle)
 		for _, sp := range tabs {
-			isActive := sp.Slot == model.Tabs[id].Active
+			isPreview := sp.Slot == PreviewTabSlot
+			isActive := sp.Slot == highlighted
 			st := inactive
 			if isActive {
 				st = active
@@ -288,7 +375,10 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 			// A blocked bar stays one colour, without digit style and cut mark, except for the
 			// digits whose keys work in the open dialog.
 			var spans []primitive.Span
-			if !chromeBlocked || numbersLit {
+			switch {
+			case isPreview && !chromeBlocked:
+				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabQuickViewOn(st)})
+			case !isPreview && (!chromeBlocked || numbersLit):
 				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabNumberOn(isActive && !chromeBlocked, st)})
 			}
 			if !chromeBlocked && sp.Cut >= 0 {
