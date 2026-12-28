@@ -108,9 +108,6 @@ type Handler struct {
 	// quickViewNavSkipReconcile suppresses reconcileQuickViewPreview while file-list nav coalesce
 	// is holding a pending preview flush (mirrors syncFollowNavSkipReconcile in internal/app).
 	quickViewNavSkipReconcile atomic.Bool
-	// quickViewDirNavPath tracks the last-seen cwd per panel (indexed by ui.PrimaryPanel/
-	// ui.SecondaryPanel) so HandlePanelDirChanged only reacts to an actual directory change.
-	quickViewDirNavPath [2]string
 	// quickViewSlow fires panel.LoadingIndicatorDelay after a quick-view preview (file or
 	// directory overlay) is dispatched; if that load is still in flight the driver's row gets the
 	// icons.working indicator (Model.QuickViewSlowPath) and a held stale overlay listing is
