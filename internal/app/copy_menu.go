@@ -293,19 +293,14 @@ func (a *App) copyToClipboard(actionID string) {
 	a.setClipboard(text, "Copied: "+preview)
 }
 
-// setClipboard puts text on the system clipboard and toasts done, or a warning when no clipboard
-// tool is available.
+// setClipboard puts text on the system clipboard and shows done as a success toast, or a warning
+// when no clipboard tool is available.
 func (a *App) setClipboard(text, done string) {
-	a.setClipboardToast(text, done, ui.MessageUrgencyInfo)
-}
-
-// setClipboardToast is setClipboard with the urgency of the done toast.
-func (a *App) setClipboardToast(text, done string, urgency ui.MessageUrgency) {
 	if err := clipboard.Set(text); err != nil {
 		a.setTransientMessage("Copy failed: no clipboard tool available", ui.MessageUrgencyWarn)
 		return
 	}
-	a.setTransientMessage(done, urgency)
+	a.setTransientMessage(done, ui.MessageUrgencySuccess)
 }
 
 // copyPreviewSelection copies the text selected with the mouse in the fullscreen preview. The toast
@@ -319,7 +314,7 @@ func (a *App) copyPreviewSelection(text string) {
 		lines := strings.Count(strings.TrimSuffix(text, "\n"), "\n") + 1
 		done = fmt.Sprintf("Copied %d %s", lines, jobbridge.Plural(lines, "line", "lines"))
 	}
-	a.setClipboardToast(text, done, ui.MessageUrgencySuccess)
+	a.setClipboard(text, done)
 }
 
 // copyFileContentsToClipboard copies the previewed or cursor text file verbatim.

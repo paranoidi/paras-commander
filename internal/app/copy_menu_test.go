@@ -74,6 +74,9 @@ func TestCopyMenuFilenameKeyCopiesBasename(t *testing.T) {
 	if got := clipboard.LastSet(); got != "meadow.txt" {
 		t.Fatalf("clipboard = %q, want meadow.txt", got)
 	}
+	if app.model.MessageUrgency != ui.MessageUrgencySuccess {
+		t.Fatalf("toast urgency = %v, want success", app.model.MessageUrgency)
+	}
 }
 
 func TestCopyMenuFileURLKeyCopiesPath(t *testing.T) {
