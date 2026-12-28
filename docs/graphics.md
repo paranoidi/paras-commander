@@ -235,9 +235,10 @@ language is read from the filename — `Example.Movie.2015.en.srt` or
 thumbnails…` line appears where the metadata will land. Set `[preview].video_metadata =
 false` to show the grid only, with no metadata line at all. Grids are downscaled to
 `image_max_edge_px` (default 1024) before the final cell-budget fit. Composed thumbnails
-are stored under `$XDG_CACHE_HOME/pc/video-thumbs/` (cap `video_thumb_cache_max_mb`,
-default 512). With `prefetch` enabled (default), nearby videos are warmed in the
-background before the caret lands on them.
+are kept in an on-disk cache. With `prefetch` enabled (default), nearby videos are warmed
+in the background before the caret lands on them. To generate the thumbnails of a whole
+directory tree ahead of time, and for the cache's size and location, see
+[Video thumbnails](video-thumbnails.md).
 
 | Condition | Thumbnails |
 |---|---|

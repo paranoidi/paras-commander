@@ -99,11 +99,11 @@ func TestVideoThumbGridStaysUnderFrameCap(t *testing.T) {
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("ffmpeg generate: %v\n%s", err, out)
 			}
-			b, err := BuildVideoThumbMaxEdgePNG(context.Background(), clip, 1, tc.grid, tc.grid, 2048, 2, nil)
+			b, err := BuildVideoThumbMaxEdgeJPEG(context.Background(), clip, 1, tc.grid, tc.grid, 2048, 2, nil)
 			if err != nil {
-				t.Fatalf("BuildVideoThumbMaxEdgePNG: %v", err)
+				t.Fatalf("BuildVideoThumbMaxEdgeJPEG: %v", err)
 			}
-			img, err := DecodePNGBytes(b)
+			img, err := DecodeRasterBytes(b)
 			if err != nil {
 				t.Fatal(err)
 			}

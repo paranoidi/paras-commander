@@ -13,6 +13,7 @@ import (
 	"github.com/gdamore/tcell/v3"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
+	"github.com/paranoidi/paras-commander/internal/videothumbs"
 )
 
 // Render goldens for the small button/radio/checkbox dialogs. Each case draws one dialog on a
@@ -110,6 +111,24 @@ func TestDiskUsagePromptGoldenRender(t *testing.T) {
 		}})
 	}
 	runSimpleGoldens(t, "disk_usage_prompt", cases)
+}
+
+func TestVideoThumbsDialogGoldenRender(t *testing.T) {
+	var cases []simpleGolden
+	for _, c := range []struct {
+		variant string
+		counts  videothumbs.Counts
+	}{
+		{"scanning", videothumbs.Counts{Videos: 12, Cached: 3, NewBytes: 9 << 18, CachedBytes: 300 << 20, MaxBytes: 1 << 30}},
+		{"too-small", videothumbs.Counts{Done: true, Videos: 9000, Cached: 3, NewBytes: 2 << 30, CachedBytes: 300 << 20, MaxBytes: 1 << 30}},
+		{"none", videothumbs.Counts{Done: true, MaxBytes: 1 << 30}},
+	} {
+		st := VideoThumbsDialogState{Open: true, Focus: VideoThumbsGenerate, Target: "/meadow/lantern", Counts: c.counts}
+		cases = append(cases, simpleGolden{"80x24_" + c.variant, 80, 24, func(s tcell.Screen, l Layout) {
+			DrawVideoThumbsDialog(s, l, st, asciiDialogStyles())
+		}})
+	}
+	runSimpleGoldens(t, "video_thumbs", cases)
 }
 
 func TestQuitConfirmGoldenRender(t *testing.T) {

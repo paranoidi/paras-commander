@@ -5,7 +5,9 @@ import (
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/gitstatus"
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -17,6 +19,11 @@ type Host interface {
 	host.LayoutHost
 
 	SetTransientMessage(text string, urgency ui.MessageUrgency)
+	SetErrorMessage(title string, err error)
+	// AddTaskJob queues a task job working on sources.
+	AddTaskJob(task *jobs.Task, sources []pathloc.Path)
+	// FocusedPanelSources is the focused panel's selection, else its cursor entry.
+	FocusedPanelSources() []string
 	HandleQuit() bool
 	HandleQuitImmediate() bool
 	Dispatch(actionID string)

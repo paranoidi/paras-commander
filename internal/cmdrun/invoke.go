@@ -55,8 +55,8 @@ func ParseIONice(s string) ([]string, error) {
 	return nil, fmt.Errorf("invalid ionice %q (want idle, best-effort or best-effort:0-7)", s)
 }
 
-// wrap prepends the nice / ionice commands to argv.
-func (p Priority) wrap(argv []string) []string {
+// Wrap prepends the nice / ionice commands to argv.
+func (p Priority) Wrap(argv []string) []string {
 	var out []string
 	if p.Nice != 0 {
 		out = append(out, "nice", "-n", strconv.Itoa(p.Nice))
@@ -95,7 +95,7 @@ func BuildInvocation(spec InvocationSpec) (InvocationResult, error) {
 	}
 	if useShell {
 		return InvocationResult{
-			Argv:     spec.Priority.wrap(ShellArgv(expanded)),
+			Argv:     spec.Priority.Wrap(ShellArgv(expanded)),
 			Expanded: expanded,
 			Display:  display,
 		}, nil
@@ -105,7 +105,7 @@ func BuildInvocation(spec InvocationSpec) (InvocationResult, error) {
 		return InvocationResult{}, err
 	}
 	return InvocationResult{
-		Argv:     spec.Priority.wrap(argv),
+		Argv:     spec.Priority.Wrap(argv),
 		Expanded: expanded,
 		Display:  display,
 	}, nil

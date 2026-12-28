@@ -1495,6 +1495,10 @@ func (a *App) handlePreviewInterruptPayload(data any) (eventOutcome, bool) {
 		a.previewCtrl.ApplyPreviewClamp(d)
 		a.render()
 		out.didRender = true
+	case previewctrl.VideoThumbsScanPayload:
+		a.previewCtrl.HandleVideoThumbsScan()
+		a.render()
+		out.didRender = true
 	case previewctrl.QuickViewFlushPayload:
 		if a.previewCtrl.ApplyQuickViewPreviewFlush(d) {
 			a.render()
@@ -1690,6 +1694,8 @@ func (a *App) handleDialogKey(event *tcell.EventKey) bool {
 		return a.handleUndoConfirmKey(event)
 	case a.model.OpenFilesConfirm.Open:
 		return a.handleOpenFilesConfirmKey(event)
+	case a.model.VideoThumbsDialog.Open:
+		return a.handleVideoThumbsDialogKey(event)
 	case a.model.DiskUsagePrompt.Open:
 		return a.handleDiskUsagePromptKey(event)
 	case a.model.FindRelocate.Open:

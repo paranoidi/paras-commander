@@ -20,6 +20,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
+	"github.com/paranoidi/paras-commander/internal/videothumbs"
 )
 
 // Deps wires the preview handler at app construction.
@@ -61,6 +62,7 @@ type Handler struct {
 	keysFilePreviewSearch *keymap.Map
 	mu                    *sync.RWMutex
 	ctx                   context.Context
+	videoThumbs           *videothumbs.Scan // behind the open video thumbnails dialog, else nil (UI goroutine only)
 
 	// filePreviewRunGen invalidates in-flight inactive-column (quick view) preview completions.
 	filePreviewRunGen atomic.Uint64

@@ -1,11 +1,13 @@
 package preview
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
 	"os/exec"
 	"strconv"
+	"sync"
 
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
 )
@@ -18,13 +20,43 @@ const maxFFprobeJSONBytes = 1 << 20
 // frames near the grid tile size; this rejects a runaway encode before decode.
 const maxFFmpegFramePNGBytes = 8 << 20
 
+type lowPriorityKey struct{}
+
+// WithLowPriority returns ctx marked so that the ffprobe and ffmpeg processes run under it get the
+// lowest CPU and disk priority.
+func WithLowPriority(ctx context.Context) context.Context {
+	return context.WithValue(ctx, lowPriorityKey{}, true)
+}
+
+// lowPriority is the nice / ionice prefix of a WithLowPriority run, without the tools this machine
+// lacks.
+var lowPriority = sync.OnceValue(func() cmdrun.Priority {
+	var p cmdrun.Priority
+	if _, err := exec.LookPath("nice"); err == nil {
+		p.Nice = 19
+	}
+	if _, err := exec.LookPath("ionice"); err == nil {
+		p.IOArgs, _ = cmdrun.ParseIONice("idle")
+	}
+	return p
+})
+
+// ffCommand builds the command for tool, at low priority when ctx asks for it.
+func ffCommand(ctx context.Context, tool string, args ...string) *exec.Cmd {
+	argv := append([]string{tool}, args...)
+	if ctx.Value(lowPriorityKey{}) != nil {
+		argv = lowPriority().Wrap(argv)
+	}
+	return exec.CommandContext(ctx, argv[0], argv[1:]...)
+}
+
 // ffprobeJSON runs ffprobe and returns the JSON document (format + streams). A nil ctx runs
 // unbounded (context.Background()).
 func ffprobeJSON(ctx context.Context, path string) (string, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	cmd := exec.CommandContext(ctx, "ffprobe", "-show_format", "-show_streams", "-of", "json", path)
+	cmd := ffCommand(ctx, "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", path)
 	stdout := cmdrun.CappedWriter{Max: maxFFprobeJSONBytes}
 	stderr := cmdrun.CappedWriter{Max: maxFFprobeJSONBytes}
 	cmd.Stdout = &stdout
@@ -34,7 +66,7 @@ func ffprobeJSON(ctx context.Context, path string) (string, error) {
 		return "", fmt.Errorf("ffprobe metadata too large")
 	}
 	if err != nil {
-		return "", fmt.Errorf("[%s] %w", stderr.Data, err)
+		return "", fmt.Errorf("%s: %w", bytes.TrimSpace(stderr.Data), err)
 	}
 	return string(stdout.Data), nil
 }
@@ -57,7 +89,7 @@ func ffmpegFramePNG(ctx context.Context, videoPath string, timeSec float64, maxW
 	// image2pipe is required for stdout; plain image2 exits 0 with an empty pipe.
 	// rgb24: 10-bit sources otherwise yield 16-bit PNGs, several times larger.
 	args = append(args, "-pix_fmt", "rgb24", "-f", "image2pipe", "-vframes", "1", "-vcodec", "png", "pipe:")
-	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
+	cmd := ffCommand(ctx, "ffmpeg", args...)
 	stdout := cmdrun.CappedWriter{Max: maxFFmpegFramePNGBytes}
 	cmd.Stdout = &stdout
 	cmd.Stderr = io.Discard

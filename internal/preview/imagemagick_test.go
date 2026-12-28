@@ -52,7 +52,7 @@ func TestConvertToPNGViaImageMagickRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	decoded, err := DecodePNGBytes(out)
+	decoded, err := DecodeRasterBytes(out)
 	if err != nil {
 		t.Fatalf("decode converted bytes: %v", err)
 	}

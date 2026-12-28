@@ -8,7 +8,9 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/gitstatus"
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -28,6 +30,7 @@ type fakeHost struct {
 	launchedAsFileViewer bool
 	peekGitStatus        func(workRoot, listDir string, paths []gitstatus.ListingPaths) (map[string]gitstatus.Cell, bool)
 	syncFollowTargetPath func(*panel.State) (string, bool)
+	tasks                []*jobs.Task
 	scheduledParent      []int // panel IDs passed to ScheduleCarouselParentSnapshot, in order
 	scheduledChild       []int // panel IDs passed to ScheduleCarouselChildSnapshot, in order
 }
@@ -57,11 +60,16 @@ func (f *fakeHost) layout(w, h int) ui.Layout {
 func (f *fakeHost) SetTransientMessage(text string, _ ui.MessageUrgency) {
 	f.messages = append(f.messages, text)
 }
-func (f *fakeHost) HandleQuit() bool                            { return true }
-func (f *fakeHost) HandleQuitImmediate() bool                   { return true }
-func (f *fakeHost) Dispatch(string)                             {}
-func (f *fakeHost) ActionFromKeyEvent(*tcell.EventKey) string   { return "" }
-func (f *fakeHost) ActionForPreviewMenuKey(rune) (string, bool) { return "", false }
+func (f *fakeHost) SetErrorMessage(_ string, err error) {
+	f.messages = append(f.messages, err.Error())
+}
+func (f *fakeHost) AddTaskJob(task *jobs.Task, _ []pathloc.Path) { f.tasks = append(f.tasks, task) }
+func (f *fakeHost) FocusedPanelSources() []string                { return nil }
+func (f *fakeHost) HandleQuit() bool                             { return true }
+func (f *fakeHost) HandleQuitImmediate() bool                    { return true }
+func (f *fakeHost) Dispatch(string)                              {}
+func (f *fakeHost) ActionFromKeyEvent(*tcell.EventKey) string    { return "" }
+func (f *fakeHost) ActionForPreviewMenuKey(rune) (string, bool)  { return "", false }
 func (f *fakeHost) FocusedPanel() *panel.State {
 	if f.model.ActivePanel == ui.SecondaryPanel {
 		return &f.model.Secondary

@@ -13,6 +13,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/gitstatus"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/search"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -106,14 +107,15 @@ func (f *identityTestHost) ClampFilteredListSelection(selected *int, rankedLen i
 func (f *identityTestHost) HandleFilteredListSelectionKey(*tcell.EventKey, int, *int, int, func() int, func()) bool {
 	return false
 }
-func (f *identityTestHost) FocusedPanelSources() []string { return nil }
-func (f *identityTestHost) PrimaryPanel() *panel.State    { return &f.model.Primary }
-func (f *identityTestHost) SecondaryPanel() *panel.State  { return &f.model.Secondary }
-func (f *identityTestHost) HandleQuit() bool              { return false }
-func (f *identityTestHost) HandleQuitImmediate() bool     { return false }
-func (f *identityTestHost) OpenMenu()                     {}
-func (f *identityTestHost) OpenMenuByShortcut(rune) bool  { return false }
-func (f *identityTestHost) Dispatch(string)               {}
+func (f *identityTestHost) AddTaskJob(*jobs.Task, []pathloc.Path) {}
+func (f *identityTestHost) FocusedPanelSources() []string         { return nil }
+func (f *identityTestHost) PrimaryPanel() *panel.State            { return &f.model.Primary }
+func (f *identityTestHost) SecondaryPanel() *panel.State          { return &f.model.Secondary }
+func (f *identityTestHost) HandleQuit() bool                      { return false }
+func (f *identityTestHost) HandleQuitImmediate() bool             { return false }
+func (f *identityTestHost) OpenMenu()                             {}
+func (f *identityTestHost) OpenMenuByShortcut(rune) bool          { return false }
+func (f *identityTestHost) Dispatch(string)                       {}
 func (f *identityTestHost) TryDispatchAuxiliaryScreens(string) bool {
 	return false
 }

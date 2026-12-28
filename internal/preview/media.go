@@ -3,6 +3,7 @@ package preview
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -59,14 +60,6 @@ type MediaThumbWork struct {
 	duration float64
 }
 
-// MediaThumbDuration returns the probed duration from MediaThumbWork, or 0.
-func MediaThumbDuration(work *MediaThumbWork) float64 {
-	if work == nil {
-		return 0
-	}
-	return work.duration
-}
-
 // RunMediaMeta probes the file and returns text metadata. When work is non-nil,
 // the caller should show GeneratingThumbnailsLabel under the meta, then call RunMediaThumbs.
 // A nil ctx runs the ffprobe subprocess unbounded (context.Background()).
@@ -99,10 +92,7 @@ func RunMediaMeta(ctx context.Context, req Request) (res Result, work *MediaThum
 		return res, nil
 	}
 
-	duration := parseDurationSec(doc.Format.Duration)
-	if duration <= 0 {
-		duration = parseDurationSec(vStream.Duration)
-	}
+	duration := videoDurationSec(doc, vStream)
 	if duration <= 0 {
 		return res, nil
 	}
@@ -176,7 +166,7 @@ func RunMediaThumbs(ctx context.Context, req Request, work *MediaThumbWork, onPr
 		return metaResult
 	}
 	load := func(c context.Context, notify func(done, total int)) ([]byte, error) {
-		return BuildVideoThumbMaxEdgePNG(c, req.Path, duration, cols, rows, maxEdge, workers, notify)
+		return BuildVideoThumbMaxEdgeJPEG(c, req.Path, duration, cols, rows, maxEdge, workers, notify)
 	}
 	var pngBytes []byte
 	if req.Cache != nil {
@@ -226,6 +216,36 @@ func runMedia(ctx context.Context, req Request) Result {
 		return meta
 	}
 	return RunMediaThumbs(ctx, req, work, nil)
+}
+
+// videoDurationSec returns the container's duration, else the stream's, else 0.
+func videoDurationSec(doc ffprobeDoc, stream *ffprobeStream) float64 {
+	if d := parseDurationSec(doc.Format.Duration); d > 0 {
+		return d
+	}
+	return parseDurationSec(stream.Duration)
+}
+
+// ProbeVideoThumbJPEG probes path's duration and builds its thumbnail grid
+// (BuildVideoThumbMaxEdgeJPEG); a file with no video stream or no duration is an error.
+func ProbeVideoThumbJPEG(ctx context.Context, path string, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
+	raw, err := ffprobeJSON(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	var doc ffprobeDoc
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+		return nil, fmt.Errorf("ffprobe: %w", err)
+	}
+	stream := primaryVideoStream(doc)
+	if stream == nil {
+		return nil, errors.New("no video stream")
+	}
+	duration := videoDurationSec(doc, stream)
+	if duration <= 0 {
+		return nil, errors.New("no video duration")
+	}
+	return BuildVideoThumbMaxEdgeJPEG(ctx, path, duration, cols, rows, maxEdge, workers, onFrame)
 }
 
 func primaryVideoStream(doc ffprobeDoc) *ffprobeStream {

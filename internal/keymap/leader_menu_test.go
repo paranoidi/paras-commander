@@ -196,8 +196,8 @@ func TestDefaultBundleLeaderKey(t *testing.T) {
 			t.Fatalf("invalid entry: %+v", e)
 		}
 	}
-	if actions != 47 {
-		t.Fatalf("action entries = %d, want 47", actions)
+	if actions != 48 {
+		t.Fatalf("action entries = %d, want 48", actions)
 	}
 }
 

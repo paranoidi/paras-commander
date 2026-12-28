@@ -1121,6 +1121,15 @@ func DefaultActionSpecs() []ActionSpec {
 			LeaderKey:   "D",
 		},
 		{
+			ID:          ActionPreviewGenerateVideoThumbs,
+			Views:       HelpBrowser,
+			Title:       "Generate video thumbnails",
+			Section:     "View",
+			DefaultKeys: []string{"M-V"},
+			Keywords:    []string{"preview", "movie", "cache", "ffmpeg", "recursive", "pregenerate"},
+			LeaderKey:   "T",
+		},
+		{
 			ID:          ActionPanelDiskUsageClear,
 			Views:       HelpBrowser,
 			Title:       "Abort and clear disk usage",

@@ -265,6 +265,11 @@ func (a *App) modalActiveDialog(event *tcell.EventKey) (activeDialog, bool) {
 			OK:     func() { a.answerDiskUsagePrompt(m.DiskUsagePrompt.Focus) },
 			Cancel: func() { a.answerDiskUsagePrompt(dlg.Cancel) },
 		})
+	case m.VideoThumbsDialog.Open:
+		return found(func() dlg.Spec { return dialog.VideoThumbsDialogView(m.VideoThumbsDialog) }, &m.VideoThumbsDialog.Focus, noQuit(a.applyVideoThumbsDialogEvent), dialogButtons{
+			OK:     func() { a.previewCtrl.AnswerVideoThumbs(m.VideoThumbsDialog.Focus) },
+			Cancel: func() { a.previewCtrl.AnswerVideoThumbs(dlg.Cancel) },
+		})
 	case m.FindRelocate.Open:
 		return found(func() dlg.Spec { return dialog.FindRelocateView(m.FindRelocate) }, &m.FindRelocate.Focus, noQuit(a.applyFindRelocateEvent), dialogButtons{
 			OK:     func() { a.answerFindRelocate(m.FindRelocate.Focus) },

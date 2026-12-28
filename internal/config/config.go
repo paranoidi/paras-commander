@@ -450,9 +450,11 @@ type PreviewConfig struct {
 	// RenderCacheMaxMB is the in-memory LRU budget in MiB for final render-ready payloads keyed
 	// by exact on-screen pixel box, protocol, and tmux state (default 32).
 	RenderCacheMaxMB int `toml:"render_cache_max_mb"`
-	// VideoThumbCacheMaxMB caps the on-disk video thumbnail cache under
-	// $XDG_CACHE_HOME/pc/video-thumbs/ (default 512).
+	// VideoThumbCacheMaxMB caps the on-disk video thumbnail cache (default 1024).
 	VideoThumbCacheMaxMB int `toml:"video_thumb_cache_max_mb"`
+	// VideoThumbCacheDir is the directory of that cache; a leading ~ is the home directory. Empty
+	// (the default) or a relative path means $XDG_CACHE_HOME/pc/video-thumbs.
+	VideoThumbCacheDir string `toml:"video_thumb_cache_dir"`
 	// Commands lists external preview commands tried, in order, against the file or directory
 	// being previewed, before falling back to Mode/Command or the internal preview. Each rule's
 	// When predicates use the same language as [[entry]] in meta.toml (internal/entrymatch):

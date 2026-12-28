@@ -1,0 +1,43 @@
+-- text --
+                                                                                
+                                                                                
+          ┌──────────────────── Video thumbnails ────────────────────┐          
+          │ Search in       /meadow/lantern                          │          
+          │ Videos          9000                                     │          
+          │ Already cached  3                                        │          
+          │ To generate     8997 (about 2.0 GiB)                     │          
+          │ Cache           300.0 MiB of 1.0 GiB used                │          
+          │ The cache is too small for all of them.                  │          
+          │ Thumbnails are generated in a background job.            │          
+          ├──────────────────────────────────────────────────────────┤          
+          │                 [ Generate ]  [ Cancel ]                 │          
+          └──────────────────────────────────────────────────────────┘          
+                                                                                
+                                                                                
+                                                                                
+-- legend --
+a fg=0x0 bg=0x0 attrs=0 ul=0 ulc=0x0
+b fg=0x80000007 bg=0x80000008 attrs=0 ul=0 ulc=0x0
+c fg=0x80000007 bg=0x80000008 attrs=1 ul=0 ulc=0x0
+d fg=0x80000003 bg=0x80000008 attrs=1 ul=0 ulc=0x0
+e fg=0x80000000 bg=0x80000006 attrs=0 ul=0 ulc=0x0
+f fg=0x80000007 bg=0x80000006 attrs=1 ul=0 ulc=0x0
+g fg=0x80000007 bg=0x80000000 attrs=0 ul=0 ulc=0x0
+h fg=0x80000007 bg=0x80000000 attrs=1 ul=0 ulc=0x0
+-- styles --
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbccccccccccccccccccbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbddddddddddddddddddddddddddddddddddddddddddddddddddddddddbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbeefeeeeeeeeebbgghgggggggbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

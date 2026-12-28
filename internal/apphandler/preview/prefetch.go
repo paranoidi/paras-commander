@@ -3,12 +3,14 @@ package preview
 import (
 	"cmp"
 	"os"
+	"path/filepath"
 	"runtime"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/pathpick"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
 	"github.com/paranoidi/paras-commander/internal/preview/prefetch"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
@@ -67,6 +69,7 @@ func prefetchEngineConfig(cfg config.PreviewConfig) prefetch.Config {
 		MemoryMaxMB:       cfg.PrefetchMemoryMaxMB,
 		RenderCacheMaxMB:  cfg.RenderCacheMaxMB,
 		VideoDiskMaxMB:    cfg.VideoThumbCacheMaxMB,
+		DiskDir:           videoThumbCacheDir(cfg.VideoThumbCacheDir),
 		ImageMaxEdgePx:    previewrun.EffectiveStillMaxEdge(cfg, protocol, inTmux),
 		VideoMaxEdgePx:    previewrun.EffectiveVideoThumbMaxEdge(cfg, protocol, inTmux),
 		VideoThumbCols:    cfg.VideoThumbCols,
@@ -74,6 +77,17 @@ func prefetchEngineConfig(cfg config.PreviewConfig) prefetch.Config {
 		VideoThumbWorkers: cfg.VideoThumbWorkers,
 		ImageMetadata:     cfg.ImageMetadata,
 	}
+}
+
+// videoThumbCacheDir resolves [preview].video_thumb_cache_dir; "" (unset, or not absolute once a
+// leading ~ is expanded) selects the default directory.
+func videoThumbCacheDir(configured string) string {
+	home, _ := os.UserHomeDir()
+	dir := pathpick.ExpandTilde(home, configured)
+	if !filepath.IsAbs(dir) {
+		return ""
+	}
+	return dir
 }
 
 // effectivePrefetchWorkers leaves at least one CPU free for the main/UI goroutine — the fixed

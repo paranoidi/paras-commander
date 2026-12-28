@@ -30,7 +30,7 @@ func AllowedInFilePreviewOverlay(actionID string) bool {
 	if _, ok := KnownActions[actionID]; !ok {
 		return false
 	}
-	return strings.HasPrefix(actionID, "preview.") && actionID != ActionPreviewSettingsDialog
+	return strings.HasPrefix(actionID, "preview.") && actionID != ActionPreviewSettingsDialog && actionID != ActionPreviewGenerateVideoThumbs
 }
 
 // DefaultFilePreviewSearchOverlayKeys holds built-in chords for [preview_search]: match-jump

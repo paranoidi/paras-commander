@@ -102,6 +102,7 @@ var leaderMenuGroupActions = map[string][]string{
 		ActionFileExtract,
 		ActionFileFlatten,
 		ActionFileUnflatten,
+		ActionPreviewGenerateVideoThumbs,
 	},
 	LeaderMenuGroupNavigation: {
 		ActionPanelJumpDialog,

@@ -725,7 +725,10 @@ const (
 	// navigation at that box size.
 	DefaultPreviewRenderCacheMaxMB = 256
 	// DefaultPreviewVideoThumbCacheMaxMB caps on-disk video thumbnail cache size (MiB).
-	DefaultPreviewVideoThumbCacheMaxMB = 512
+	DefaultPreviewVideoThumbCacheMaxMB = 1024
+	// DefaultPreviewVideoThumbJPEGQuality is the JPEG quality of cached video thumbnail grids.
+	// Not a config key.
+	DefaultPreviewVideoThumbJPEGQuality = 85
 	// DefaultPreviewImageMaxDecodeMegapixels caps decode/scale work for image previews
 	// (width×height). Larger images fall back to metadata text. Not a config key.
 	DefaultPreviewImageMaxDecodeMegapixels = 64

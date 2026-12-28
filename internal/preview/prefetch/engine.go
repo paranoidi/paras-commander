@@ -2,7 +2,6 @@ package prefetch
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"sort"
 	"sync"
@@ -49,7 +48,8 @@ type Config struct {
 	VideoThumbCols    int
 	VideoThumbRows    int
 	VideoThumbWorkers int
-	DiskDir           string
+	// DiskDir is the video thumbnail cache directory; empty means DefaultDir.
+	DiskDir string
 	// ImageMetadata is [preview].image_metadata — part of the comparable Config so a level
 	// change (via the M-F3 preview settings dialog) makes ensurePrefetch restart the engine:
 	// the still tier's cached meta string embeds the caption for the level it was decoded at.
@@ -98,11 +98,8 @@ func (e *Engine) currentRenderBox() *RenderBox {
 	return e.renderBox
 }
 
-// NewEngine starts workers when workers > 0. Caller must Close. onChange, if non-nil, is the
-// wake for loading-mark redraw; it is a parameter rather than a Config field so Config stays
-// comparable — the app layer compares the live-derived config against the running engine's to
-// notice a settings change that moves the cache keys (see apphandler/preview.ensurePrefetch).
-func NewEngine(parent context.Context, cfg Config, onChange func()) *Engine {
+// withDefaults fills unset fields with the built-in defaults.
+func (cfg Config) withDefaults() Config {
 	if cfg.Workers < 1 {
 		cfg.Workers = config.DefaultPreviewPrefetchWorkers
 	}
@@ -124,19 +121,27 @@ func NewEngine(parent context.Context, cfg Config, onChange func()) *Engine {
 	if cfg.VideoThumbWorkers < 1 {
 		cfg.VideoThumbWorkers = config.DefaultPreviewVideoThumbWorkers
 	}
-	diskDir := cfg.DiskDir
-	if diskDir == "" {
+	if cfg.DiskDir == "" {
 		if d, err := DefaultDir(); err == nil {
-			diskDir = d
+			cfg.DiskDir = d
 		}
 	}
+	return cfg
+}
+
+// NewEngine starts workers when workers > 0. Caller must Close. onChange, if non-nil, is the
+// wake for loading-mark redraw; it is a parameter rather than a Config field so Config stays
+// comparable — the app layer compares the live-derived config against the running engine's to
+// notice a settings change that moves the cache keys (see apphandler/preview.ensurePrefetch).
+func NewEngine(parent context.Context, cfg Config, onChange func()) *Engine {
+	cfg = cfg.withDefaults()
 	ctx, cancel := context.WithCancel(parent)
 	e := &Engine{
 		cache: NewCache(
 			int64(cfg.MemoryMaxMB)*1024*1024,
 			int64(cfg.VideoDiskMaxMB)*1024*1024,
 			int64(cfg.RenderCacheMaxMB)*1024*1024,
-			diskDir,
+			cfg.DiskDir,
 		),
 		cfg:    cfg,
 		ctx:    ctx,
@@ -491,25 +496,10 @@ func (e *Engine) runJob(it Item) {
 			})
 	case KindVideo:
 		maxEdge := e.cfg.VideoMaxEdgePx
-		// Duration probe via meta path; skip if no video duration.
-		metaRes, work := previewrun.RunMediaMeta(ctx, previewrun.Request{
-			Path:          it.Path,
-			Preview:       config.PreviewConfig{Images: true, VideoThumbCols: e.cfg.VideoThumbCols, VideoThumbRows: e.cfg.VideoThumbRows, ImageMaxEdgePx: maxEdge},
-			ImageMaxPxW:   maxEdge,
-			ImageMaxPxH:   maxEdge,
-			ImageCellPxH:  20,
-			ImageProtocol: previewpanel.ImageProtocolSixel,
-		})
-		_ = metaRes
-		if work == nil {
-			// No probeable duration (unreadable/corrupt video): record the failure so
-			// HasVideo reports warm and Schedule stops re-queuing it every reconcile.
-			key := videoKey(it.Path, it.Mtime, it.Size, maxEdge, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows)
-			e.cache.markFailed(ctx, key, fmt.Errorf("no video duration"))
-			return
-		}
+		// A failure (unreadable/corrupt video, no duration) is recorded by LoadVideo, so HasVideo
+		// reports warm and Schedule stops re-queuing it every reconcile.
 		_, _ = e.cache.LoadVideo(ctx, it.Path, it.Mtime, it.Size, maxEdge, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, nil, func(c context.Context, notify func(done, total int)) ([]byte, error) {
-			return previewrun.BuildVideoThumbMaxEdgePNG(c, it.Path, previewrun.MediaThumbDuration(work), e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, maxEdge, e.cfg.VideoThumbWorkers, notify)
+			return previewrun.ProbeVideoThumbJPEG(c, it.Path, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, maxEdge, e.cfg.VideoThumbWorkers, notify)
 		})
 	}
 }

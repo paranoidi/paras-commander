@@ -1,0 +1,42 @@
+# Video thumbnails
+
+The preview of a video shows a grid of frames made with ffmpeg. The first time that takes a moment; the finished grid is kept in a cache on disk, so the next preview is immediate. You can also generate the grids of a whole directory tree ahead of time.
+
+How a grid looks in the preview, and what is shown with it, is described in [Terminal graphics](graphics.md#video-thumbnails).
+
+## Generating ahead of time
+
+Press `M-V` (`Alt+Shift+V`), or use **Command -> Video thumbnails...** or leader `T`. It works on the selected files and directories, or on the active panel's directory when nothing is selected, and always includes all subdirectories.
+
+A dialog opens and counts while it searches:
+
+- **Videos**: how many were found.
+- **Already cached**: how many of them have a thumbnail already.
+- **To generate**: how many are missing, with an estimate of the space they need.
+- **Cache**: how full the cache is. A warning appears when the cache is too small for all the missing thumbnails.
+
+**Generate** queues a background job, also while the search is still running: the job then waits for it to finish. **Cancel** or `Esc` stops the search and changes nothing.
+
+The search follows the panel's hidden-files setting: with hidden files off, dot files and git-ignored files are left out (a directory you selected yourself is not). It does not enter other mounted file systems or symlinked directories.
+
+## The job
+
+The job is listed in the [jobs view](jobs.md) with its progress and can be canceled there. It handles one video at a time, at low CPU and disk priority, next to any copies and moves that are running. Thumbnails finished before a cancel are kept, so running it again continues where it stopped.
+
+- A video ffmpeg cannot read is skipped and listed among the job's warnings.
+- The job fails with "thumbnail cache is full" when the thumbnails of the videos it covers fill the cache, because each new one would push out another. Raise `video_thumb_cache_max_mb` and run it again.
+
+## The cache
+
+| Key in `[preview]` | Default | Meaning |
+|---|---|---|
+| `video_thumb_cache_max_mb` | `1024` | Size cap in MiB. The least recently used thumbnails are deleted to make room |
+| `video_thumb_cache_dir` | `""` | Where it is. Empty means `$XDG_CACHE_HOME/pc/video-thumbs/`, normally `~/.cache/pc/video-thumbs/` |
+
+A thumbnail belongs to one path, size and modification time, so a video that is moved, renamed or changed gets a new one. The same goes for the grid size (`video_thumb_cols`, `video_thumb_rows`) and the resolution, which differs between Sixel under tmux and other setups: generate in the terminal setup you browse in.
+
+## Requirements
+
+- `ffmpeg` and `ffprobe` on `PATH`.
+- `images` and `prefetch` enabled in `[preview]` (both are by default).
+- A local panel; SFTP and `fileindex://` panels are refused.

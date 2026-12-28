@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -30,7 +31,7 @@ func DecodeStillMaxEdgePNG(ctx context.Context, path string, maxEdge int, metaLe
 		if err != nil {
 			return nil, "", err
 		}
-		img, err := DecodePNGBytes(converted)
+		img, err := DecodeRasterBytes(converted)
 		if err != nil {
 			return nil, "", err
 		}
@@ -84,9 +85,9 @@ func DecodeStillMaxEdgePNG(ctx context.Context, path string, maxEdge int, metaLe
 	return buf.Bytes(), meta, nil
 }
 
-// BuildVideoThumbMaxEdgePNG extracts and composites a video thumb grid, clamping the grid to
-// maxEdge×maxEdge before encoding as PNG.
-func BuildVideoThumbMaxEdgePNG(ctx context.Context, path string, durationSec float64, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
+// BuildVideoThumbMaxEdgeJPEG extracts and composites a video thumb grid, clamping the grid to
+// maxEdge×maxEdge before encoding as JPEG (several times smaller on disk than PNG).
+func BuildVideoThumbMaxEdgeJPEG(ctx context.Context, path string, durationSec float64, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
 	if maxEdge < 1 {
 		maxEdge = 1
 	}
@@ -95,16 +96,17 @@ func BuildVideoThumbMaxEdgePNG(ctx context.Context, path string, durationSec flo
 		return nil, err
 	}
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, grid); err != nil {
+	if err := jpeg.Encode(&buf, grid, &jpeg.Options{Quality: config.DefaultPreviewVideoThumbJPEGQuality}); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
 }
 
-// DecodePNGBytes decodes a PNG raster from bytes.
-func DecodePNGBytes(b []byte) (image.Image, error) {
+// DecodeRasterBytes decodes a cached raster: a PNG still or a JPEG video grid.
+func DecodeRasterBytes(b []byte) (image.Image, error) {
 	if len(b) == 0 {
-		return nil, fmt.Errorf("empty png")
+		return nil, fmt.Errorf("empty image")
 	}
-	return png.Decode(bytes.NewReader(b))
+	img, _, err := image.Decode(bytes.NewReader(b))
+	return img, err
 }

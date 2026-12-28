@@ -356,6 +356,8 @@ const (
 	// placeholder confirmation checkboxes, Auto/Sixel/Kitty protocol radio, image-metadata
 	// detail-level radio, and video-metadata checkbox).
 	ActionPreviewSettingsDialog = "preview.settings-dialog"
+	// ActionPreviewGenerateVideoThumbs opens the dialog that queues the video thumbnails job.
+	ActionPreviewGenerateVideoThumbs = "preview.generate-video-thumbs"
 
 	// ActionFindSelectAll marks all ranked find-dialog results and is bound via
 	// [dialog.find], not [main].
@@ -760,14 +762,15 @@ var KnownActions = map[string]struct{}{
 	ActionMessagesClear: {},
 	ActionMessagesCopy:  {},
 
-	ActionUIOpenTheme:           {},
-	ActionUIOpenConfig:          {},
-	ActionUIWelcome:             {},
-	ActionUICalibrateDebounce:   {},
-	ActionUITestKeyboard:        {},
-	ActionUIReloadConfig:        {},
-	ActionUIStatusCommands:      {},
-	ActionPreviewSettingsDialog: {},
+	ActionUIOpenTheme:                {},
+	ActionUIOpenConfig:               {},
+	ActionUIWelcome:                  {},
+	ActionUICalibrateDebounce:        {},
+	ActionUITestKeyboard:             {},
+	ActionUIReloadConfig:             {},
+	ActionUIStatusCommands:           {},
+	ActionPreviewSettingsDialog:      {},
+	ActionPreviewGenerateVideoThumbs: {},
 
 	ActionDialogOK:                  {},
 	ActionDialogCancel:              {},

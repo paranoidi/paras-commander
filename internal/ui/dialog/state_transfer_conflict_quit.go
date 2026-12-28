@@ -24,6 +24,7 @@ const (
 	PrimaryModalUndo
 	PrimaryModalOpenFiles
 	PrimaryModalDiskUsagePrompt
+	PrimaryModalVideoThumbs
 	PrimaryModalFindRelocate
 )
 

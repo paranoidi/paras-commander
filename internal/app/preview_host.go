@@ -7,7 +7,9 @@ import (
 	previewctrl "github.com/paranoidi/paras-commander/internal/apphandler/preview"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/gitstatus"
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -22,6 +24,12 @@ type previewHost struct {
 func (h previewHost) ActionForPreviewMenuKey(r rune) (string, bool) {
 	return h.app.keys.ActionForPreviewMenuKey(r)
 }
+
+func (h previewHost) AddTaskJob(task *jobs.Task, sources []pathloc.Path) {
+	h.app.jobsCtrl.AddTaskJob(task, sources)
+}
+
+func (h previewHost) FocusedPanelSources() []string { return h.app.dialogCtrl.FocusedPanelSources() }
 
 func (h previewHost) PanelByID(panelID int) *panel.State { return h.app.panelByID(panelID) }
 

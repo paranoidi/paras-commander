@@ -65,6 +65,42 @@ func TestDiskCacheRoundTripAndEvict(t *testing.T) {
 	}
 }
 
+// The cache directory is configurable: eviction must leave files the cache did not write alone.
+func TestDiskCacheEvictsLeastRecentlyUsedAndOnlyItsOwnFiles(t *testing.T) {
+	dir := t.TempDir()
+	photo := filepath.Join(dir, "meadow.jpg")
+	if err := os.WriteFile(photo, bytes.Repeat([]byte("p"), 500), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d := newDiskCache(dir, 120)
+	keys := make([]string, 3)
+	old := time.Now().Add(-time.Hour)
+	for i, name := range []string{"/lantern.mkv", "/harbor.mkv", "/willow.mkv"} {
+		keys[i] = videoDiskKey(name, 1, 2, 1024, 2, 2)
+	}
+	for i, key := range keys[:2] {
+		if err := d.put(key, bytes.Repeat([]byte("x"), 50)); err != nil {
+			t.Fatal(err)
+		}
+		at := old.Add(time.Duration(i) * time.Minute)
+		if err := os.Chtimes(d.pathFor(key), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, ok := d.touch(keys[0]); !ok { // the oldest is used again
+		t.Fatal("touch missed a cached key")
+	}
+	if err := d.put(keys[2], bytes.Repeat([]byte("x"), 50)); err != nil {
+		t.Fatal(err)
+	}
+	if !d.has(keys[0]) || d.has(keys[1]) || !d.has(keys[2]) {
+		t.Fatalf("cached = %v %v %v, want the least recently used one evicted", d.has(keys[0]), d.has(keys[1]), d.has(keys[2]))
+	}
+	if _, err := os.Stat(photo); err != nil {
+		t.Fatalf("eviction removed a foreign file: %v", err)
+	}
+}
+
 func TestCacheLoadStillSingleflight(t *testing.T) {
 	c := NewCache(1024*1024, 1024*1024, 1024*1024, "")
 	calls := 0

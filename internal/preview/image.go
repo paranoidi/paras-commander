@@ -163,7 +163,7 @@ func runImageCtx(ctx context.Context, req Request) Result {
 // PNG to the exact target pixel box, protocol-encode it (Kitty/Sixel), and — for Sixel under tmux
 // — shrink-retry until the payload fits tmux's hardcoded input buffer limit.
 func EncodeRenderPayload(pngBytes []byte, maxPxW, maxPxH int, proto previewpanel.ImageProtocol, unicodePlaceholder, inTmux bool) ([]byte, int, int, error) {
-	img, err := DecodePNGBytes(pngBytes)
+	img, err := DecodeRasterBytes(pngBytes)
 	if err != nil {
 		return nil, 0, 0, err
 	}

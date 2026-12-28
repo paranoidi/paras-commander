@@ -150,6 +150,7 @@ func Definitions() []Definition {
 				{Action: keymap.ActionPanelCloseTab, Label: "Close tab", Shortcut: 'C'},
 				{Action: keymap.ActionPanelComparePanels, Label: "Compare panels", Shortcut: 'p'},
 				{Action: keymap.ActionPanelFindDuplicates, Label: "Find duplicates", Shortcut: 'd'},
+				{Action: keymap.ActionPreviewGenerateVideoThumbs, Label: "Video thumbnails...", Shortcut: 'v'},
 				{Action: keymap.ActionBookmarkOpen, Label: "Bookmarks", Shortcut: 'b'},
 				{Action: keymap.ActionBookmarkAdd, Label: "Add bookmark", Shortcut: 'a'},
 				{Action: keymap.ActionPanelRefresh, Label: "Refresh", Shortcut: 'r'},

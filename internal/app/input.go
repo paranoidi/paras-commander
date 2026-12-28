@@ -155,7 +155,7 @@ func (a *App) inputMode() InputMode {
 		return InputModeMessagesView
 	case a.viewActiveForInput(ui.ViewJobs):
 		return InputModeJobsView
-	case a.model.TransferDialog.Open, a.model.FlattenDialog.Open, a.model.QuitConfirm.Open, a.model.DedupEmptyDirsConfirm.Open, a.model.DedupKeepConfirm.Open, a.model.UndoConfirm.Open, a.model.OpenFilesConfirm.Open, a.model.DiskUsagePrompt.Open, a.model.FindRelocate.Open, a.model.StashRestoreDialog.Open, a.model.CompareSelection.Open:
+	case a.model.TransferDialog.Open, a.model.FlattenDialog.Open, a.model.QuitConfirm.Open, a.model.DedupEmptyDirsConfirm.Open, a.model.DedupKeepConfirm.Open, a.model.UndoConfirm.Open, a.model.OpenFilesConfirm.Open, a.model.DiskUsagePrompt.Open, a.model.VideoThumbsDialog.Open, a.model.FindRelocate.Open, a.model.StashRestoreDialog.Open, a.model.CompareSelection.Open:
 		return InputModeDialog
 	case a.model.Menu.Open:
 		return InputModeMenu
@@ -1430,10 +1430,8 @@ func (a *App) dispatch(actionID string) bool {
 		a.reloadActive("Panel refreshed")
 	case keymap.ActionPanelExternalBrowser:
 		a.openPanelPathInExternalBrowser(a.focusedPanelID())
-	case keymap.ActionPanelDiskUsageScan:
-		if a.model.ViewMode == ui.ViewBrowser { // disk usage is a browser-pair feature
-			a.requestDiskUsageScanForPanel(a.model.ActivePanel)
-		}
+	case keymap.ActionPanelDiskUsageScan, keymap.ActionPreviewGenerateVideoThumbs:
+		a.runBrowserPairAction(actionID)
 	case keymap.ActionPanelDirSize:
 		a.scanCursorDirSize()
 	case keymap.ActionPanelSwitch:
