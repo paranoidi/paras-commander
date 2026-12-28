@@ -3,7 +3,6 @@
                                   
                                   
                                   
-                                  
   ┌────────── Filter ──────────┐  
   │ ( ) Simple / auto shell    │  
   ├────────────────────────────┤  
@@ -15,6 +14,7 @@
   │                            │  
   │ (*) Both 3f 2d             │  
   │ [ ] Exclude matches        │  
+  │ [ ] This directory only    │  
   ├────────────────────────────┤  
   │     [ OK ]  [ Cancel ]     │  
   └────────────────────────────┘  
@@ -39,7 +39,6 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbccccccccbbbbbbbbbbbaa
 aabbbbbbbbbbdbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
@@ -51,6 +50,7 @@ aabbeeeeefeeeeeeeeeeeeeeeeeeeebbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabgggggbbbdbhhhhhbbbbbbbbbbbbbbaa
 aabbbbbbbdbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbbbbdbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbiijiiibbiijiiiiiiibbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

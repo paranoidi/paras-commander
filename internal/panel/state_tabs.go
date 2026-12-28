@@ -12,7 +12,7 @@ import (
 
 // Duplicate returns an independent copy of s for a new panel tab: the two share no map, slice or
 // pointer (except the Gitignore cache) and diverge from here on. Everything the tab shows carries
-// over (path, cursor, scroll, history, sort, entry filter, tree, carousel, columns); the live
+// over (path, cursor, scroll, history, sort, entry filters, tree, carousel, columns); the live
 // selection, strip, pending range, quick filter, stash and every in-flight load do not. Callers
 // duplicate a state that is not mid-load (the app settles it first); the pending flags are cleared
 // regardless, so the copy never waits for a result that is delivered to its source.
@@ -50,10 +50,16 @@ func (s *State) Duplicate() State {
 	d.hashCounts = &hashCountsCache{}
 	d.entryCounts = &entryCountsCache{}
 	d.GitByPath = maps.Clone(s.GitByPath)
-	if s.ActiveEntryFilter != nil {
-		f := *s.ActiveEntryFilter
-		d.ActiveEntryFilter = &f
+	if s.panelFilter != nil {
+		f := *s.panelFilter
+		d.panelFilter = &f
 	}
+	d.dirFilters = maps.Clone(s.dirFilters)
+	for dir, f := range d.dirFilters {
+		c := *f
+		d.dirFilters[dir] = &c
+	}
+	d.ActiveEntryFilter = d.entryFilterHere()
 	d.CarouselChildPreviewCoalesce = false
 	d.CursorNameHintCoalesce = false
 	d.CarouselSideCache.Parent.Entries = slices.Clone(s.CarouselSideCache.Parent.Entries)

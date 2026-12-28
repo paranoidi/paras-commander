@@ -63,7 +63,7 @@ Giving the active panel a larger share of the split.
 _Avoid_: maximize
 
 **Entry filter**:
-A persistent rule (git status or name pattern) that narrows which entries a panel shows; at most one per panel.
+A persistent rule (git status or name pattern) that narrows which entries a panel shows; at most one is in effect at a time. It follows the panel, or belongs to one directory (**This directory only**) and is suspended elsewhere.
 _Avoid_: quick filter
 
 **Quick filter**:

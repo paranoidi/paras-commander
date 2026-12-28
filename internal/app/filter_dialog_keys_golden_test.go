@@ -48,6 +48,7 @@ func patternKeyFocusName(id dlg.ID) string {
 		dialog.PatternShellRadio: "shell", dialog.PatternRegexRadio: "regex", dialog.PatternSimpleRadio: "simple",
 		dialog.PatternInput: "pattern", dialog.PatternScopeFiles: "scopefiles", dialog.PatternScopeDirs: "scopedirs", dialog.PatternScopeBoth: "scopeboth",
 		dialog.PatternInvert: "invert", dialog.PatternCase: "case", dialog.PatternFullPath: "fullpath",
+		dialog.PatternDirOnly: "dironly", dialog.PatternTreeLeaves: "treeleaves",
 		dialog.PatternIncludeMeta: "includemeta", dialog.PatternOnlyMeta: "onlymeta", dlg.OK: "ok", dlg.Cancel: "cancel",
 	}
 	if n, ok := names[id]; ok {
@@ -70,9 +71,13 @@ func filterKeyState(app *App) string {
 		}
 	}
 	previewFiles, previewDirs := st.Preview.For(st.Scope)
+	where := ""
+	if st.DirOnly || st.TreeLeaves {
+		where = fmt.Sprintf(" dironly=%v/%v", st.DirOnly, st.TreeLeaves)
+	}
 	return fmt.Sprintf("focus=%s text=%q cursor=%d scroll=%d mode=%d scope=%d invert=%v case=%v meta=%v/%v types=%v preview=%v/%d/%d",
 		patternKeyFocusName(st.Focus), st.Text, st.TextCursor, st.TextScroll, st.PatternMode, st.Scope, st.Invert,
-		st.CaseSensitive, st.IncludeMetaColumns, st.OnlyMetaColumns, types, st.PreviewShow, previewFiles, previewDirs)
+		st.CaseSensitive, st.IncludeMetaColumns, st.OnlyMetaColumns, types, st.PreviewShow, previewFiles, previewDirs) + where
 }
 
 func filterKeyDialog(name string, metas int) keyGoldenDialog {
@@ -115,10 +120,10 @@ func TestFilterDialogKeyScripts(t *testing.T) {
 		{"enter-type-applies-filter", typeTokens("*.mp4") + " Up Up Up Right Enter"},
 		{"space-options", "Down Space Right Space Down Space Right Space"},
 		{"enter-option-applies-filter", typeTokens("*.zip") + " Down Enter"},
-		{"space-ok", typeTokens("*.zip") + " Down Down Down Space"},
-		{"enter-ok", typeTokens("*.zip") + " Down Down Down Enter"},
-		{"space-cancel", typeTokens("*.zip") + " Down Down Down Right Space"},
-		{"enter-cancel", typeTokens("*.zip") + " Down Down Down Right Enter"},
+		{"space-ok", typeTokens("*.zip") + " Down Down Down Down Space"},
+		{"enter-ok", typeTokens("*.zip") + " Down Down Down Down Enter"},
+		{"space-cancel", typeTokens("*.zip") + " Down Down Down Down Right Space"},
+		{"enter-cancel", typeTokens("*.zip") + " Down Down Down Down Right Enter"},
 		{"enter-in-pattern", typeTokens("*.mp3") + " Enter"},
 		{"enter-in-pattern-empty", "Enter"},
 		{"enter-bad-pattern", typeTokens("*[") + " Enter"},
@@ -131,9 +136,9 @@ func TestFilterDialogKeyScripts(t *testing.T) {
 		{"alt-o-from-checkbox", typeTokens("*.mkv") + " Down Space Alt+o"},
 		{"alt-o-from-radio", typeTokens("*.mkv") + " Up Up Alt+o"},
 		{"alt-o-from-type", typeTokens("*.mkv") + " Up Up Up Right Alt+o"},
-		{"alt-o-from-ok", typeTokens("*.mkv") + " Down Down Down Alt+o"},
-		{"alt-o-from-cancel", typeTokens("*.mkv") + " Down Down Down Right Alt+o"},
-		{"alt-c-from-ok", typeTokens("*.mkv") + " Down Down Down Alt+c"},
+		{"alt-o-from-ok", typeTokens("*.mkv") + " Down Down Down Down Alt+o"},
+		{"alt-o-from-cancel", typeTokens("*.mkv") + " Down Down Down Down Right Alt+o"},
+		{"alt-c-from-ok", typeTokens("*.mkv") + " Down Down Down Down Alt+c"},
 		{"alt-c-from-radio", typeTokens("*.mkv") + " Up Alt+c"},
 		{"alt-o-radio-after-change", typeTokens("*.mkv") + " Up Up Alt+l Alt+o"},
 		{"alt-enter-from-radio", typeTokens("*.mkv") + " Up Up Alt+Enter"},
@@ -152,14 +157,14 @@ func TestFilterDialogKeyScripts(t *testing.T) {
 		{"readline-alt-d-is-dirs-only", typeTokens("willow notes") + " Home Alt+d"},
 		{"plain-letters-ignored-on-options", "Down o c x s r l Space"},
 		{"plain-letters-ignored-on-radio", "Up Up Up o c x s"},
-		{"plain-letters-ignored-on-buttons", "Down Down Down o c x"},
+		{"plain-letters-ignored-on-buttons", "Down Down Down Down o c x"},
 		{"unknown-keys", "Insert F3 PgUp PgDn"},
 		// Live preview.
 		{"preview-some", typeTokens("*.mp4")},
 		{"preview-many", "*"},
 		{"preview-zero", typeTokens("zzz")},
 		{"preview-dirs", typeTokens("a") + " Alt+d"},
-		{"preview-files-only", typeTokens("*") + " Alt+y"},
+		{"preview-files-only", typeTokens("*") + " Alt+i"},
 		{"preview-types", "Alt+v Alt+u"},
 		{"preview-types-with-pattern", typeTokens("w") + " Alt+v"},
 		{"preview-invert", typeTokens("*.mp4") + " Alt+x"},
@@ -173,11 +178,11 @@ func TestFilterDialogKeyScripts(t *testing.T) {
 		{"alt-mnemonics-in-pattern", "Alt+s Alt+r Alt+l Alt+y Alt+d Alt+y Alt+x Alt+e Alt+v Alt+p Alt+a Alt+u Alt+t"},
 		{"alt-mnemonics-upper", "Alt+S Alt+R Alt+L Alt+Y Alt+D Alt+X Alt+E Alt+V Alt+P"},
 		{"alt-radios-from-checkbox", "Down Alt+r Alt+l Alt+s"},
-		{"alt-radios-from-button", "Down Down Down Alt+r"},
+		{"alt-radios-from-button", "Down Down Down Down Alt+r"},
 		{"alt-radios-from-type", "Up Up Up Right Alt+l"},
 		{"alt-checkbox-from-radio", "Up Up Up Alt+e Alt+x"},
 		{"alt-type-from-other-row", "Down Alt+v Alt+t"},
-		{"alt-checkbox-from-button", "Down Down Down Alt+e"},
+		{"alt-checkbox-from-button", "Down Down Down Down Alt+e"},
 		{"alt-checkbox-from-type", "Up Up Up Right Alt+x"},
 		{"alt-unknown-in-pattern", "a Alt+z Alt+q Alt+g b"},
 		{"alt-meta-without-meta", "Alt+m Alt+n"},
@@ -186,7 +191,9 @@ func TestFilterDialogKeyScripts(t *testing.T) {
 		{"alt-dirs-only-then-space-type", "Alt+d Up Up Up Right Space Down Space"},
 		{"alt-dirs-only-focus-type-then-toggle", "Up Up Up Right Alt+d"},
 		{"alt-scope-letters", "Alt+h Alt+d Alt+i Alt+H Alt+I"},
-		{"alt-dirs-only-from-options", "Down Alt+d Alt+y"},
+		{"space-dir-only", "Down Down Down Right Space Right Space Left Space"},
+		{"alt-dir-only-applies", typeTokens("*.zip") + " Alt+y Enter"},
+		{"alt-dirs-only-from-options", "Down Alt+d Alt+i"},
 	}
 	runKeyGoldenScripts(t, filterKeyDialog("filter", 0), scripts)
 	meta := []simpleKeyScript{
@@ -194,10 +201,10 @@ func TestFilterDialogKeyScripts(t *testing.T) {
 		{"enter-meta-applies", typeTokens("*") + " Down Down Down Enter"},
 		{"alt-meta-in-pattern", "Alt+m Alt+n Alt+m Alt+n Alt+n"},
 		{"alt-meta-from-options", "Down Alt+m Alt+n"},
-		{"alt-meta-from-button", "Down Down Down Down Alt+n"},
+		{"alt-meta-from-button", "Down Down Down Down Down Alt+n"},
 		{"alt-only-meta-implies-include", "Alt+m Alt+n Alt+m"},
 		{"preview-meta", typeTokens("lantern") + " Alt+n"},
-		{"space-ok", typeTokens("*.zip") + " Down Down Down Down Space"},
+		{"space-ok", typeTokens("*.zip") + " Down Down Down Down Down Space"},
 		{"alt-o", typeTokens("*.zip") + " Alt+m Alt+o"},
 	}
 	runKeyGoldenScripts(t, filterKeyDialog("filter_meta", 2), meta)

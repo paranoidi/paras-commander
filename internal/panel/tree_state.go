@@ -439,7 +439,8 @@ func (s *State) collapseExpandedLeaves(nodes []treeflat.Node[TreeEntry], depth i
 		if n.Value.Entry.Type != localfs.EntryDirectory || !s.TreeExpanded[n.ID] {
 			continue
 		}
-		if s.ActiveEntryFilter != nil && !s.ActiveEntryFilter.Match(n.Value.Entry, s) {
+		// Nested rows of a top-level-only filter are visible whenever their top-level folder is.
+		if f := s.ActiveEntryFilter; f != nil && (depth == 0 || !f.topLevelOnly()) && !f.Match(n.Value.Entry, s) {
 			continue
 		}
 		childCollapsed := false

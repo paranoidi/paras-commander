@@ -3,7 +3,6 @@
                                   
                                   
                                   
-                                  
   ┌────────── Filter ──────────┐  
   │ ( ) Simple / auto shell    │  
   ├────────────────────────────┤  
@@ -15,6 +14,7 @@
   │ error parsing regexp: mis… │  
   │ (*) Both 9f 1d             │  
   │ [x] Exclude matches        │  
+  │ [ ] This directory only    │  
   ├────────────────────────────┤  
   │     [ OK ]  [ Cancel ]     │  
   └────────────────────────────┘  
@@ -38,7 +38,6 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbccccccccbbbbbbbbbbbaa
 aabbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
@@ -50,6 +49,7 @@ aabbeeeeeeeeeeeeeeeeeeeeeeeeeebbaa
 aabbffffffffffffffffffffffffffbbaa
 aabdddddbbbcbgggggbbbbbbbbbbbbbbaa
 aabdddddbcbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbbbbcbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbhhihhhbbhhihhhhhhhbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

@@ -99,7 +99,8 @@ func TestDuplicateSharesNoMemoryWithSource(t *testing.T) {
 	fillValue(reflect.ValueOf(&src).Elem(), 0)
 	// Duplicate rebuilds derived state from the listing, which must be readable.
 	src.ListLayout = ListLayoutFlat
-	src.ActiveEntryFilter = nil
+	src.ActiveEntryFilter, src.panelFilter = nil, nil
+	src.dirFilters = map[string]*EntryFilter{"/elsewhere": {ID: "x"}}
 	dup := src.Duplicate()
 
 	allowed := map[string]bool{"State.Gitignore": true}

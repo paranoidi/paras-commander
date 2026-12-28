@@ -2,7 +2,7 @@
 
 M-f (leader `F`, rebindable in `keybindings.toml`) opens the Filter dialog, which narrows the active panel to matching entries. To mark entries instead of hiding the rest, use [Select group](selections.md#select-and-unselect-group).
 
-The buttons are OK and Cancel, plus **Clear filter** (M-f) while a filter is active. Clear filter removes the filter and closes the dialog; in a panel it removes whatever filter is active, including a git status filter. OK with an empty pattern and no type checked also clears it.
+The buttons are OK and Cancel, plus **Clear filter** (M-f) while a filter is active. Clear filter removes the filter and closes the dialog; in a panel it removes the filter you currently see, including a git status filter. OK with an empty pattern and no type checked also clears it.
 
 While a filter set with this dialog is active, reopening the dialog shows that filter's settings (pattern, mode, types and options), ready to adjust. Otherwise the pattern opens prefilled with the extension of the file under the cursor (e.g. `*.stl`), shown dimmed: Enter uses it, typing replaces it, editing keys keep it. Directories and files without an extension open empty. In Compare and Find duplicates the cursor row is used the same way. Each panel, Compare and Find duplicates remember their own filter.
 
@@ -30,9 +30,21 @@ The `..` entry is never hidden.
 
 "Exclude matches" shows the entries that do not match, among the entries Files / Dirs / Both select: with Files, excluding `*.go` lists every directory and the files that are not Go files.
 
+## This directory only
+
+A panel filter normally follows the panel into every directory. Check "This directory only" to bind it to the directory you are in: every other directory, deeper ones included, is shown unfiltered, and the filter is active again whenever you return, until you clear it there. The border names such a filter `Filter (here): *.go`.
+
+- Several directories can each have their own filter. They are kept per panel tab until pc exits; a new tab starts with a copy.
+- A directory's own filter wins over one that follows the panel. Clearing it brings the other one back, if there is one.
+- Applying a filter replaces the one you currently see, so checking the box on an active filter stops it from following the panel, and unchecking it lets it follow the panel again.
+
+In tree view such a filter narrows only the directory's own entries: a folder that stays visible shows all its contents when expanded, and the contents of a hidden folder are hidden with it. Check "Applies to tree leaves" to filter the contents of expanded folders too; a match then keeps its parent folders visible. This checkbox is available only with "This directory only"; a filter that follows the panel always covers the whole tree.
+
+Both are off by default and are not part of a saved pattern: loading one leaves them as they are.
+
 ## Keys
 
-Alt+letter toggles the underlined option: Simple / auto shell L, Shell patterns S, Regular expression R, Videos V, Pictures P, Archives A, Audio U, Documents T, Files I, Dirs D, Both H, Exclude matches X, Case sensitive E, Include meta M, Only meta N; Alt+F presses Clear filter when it is shown (otherwise it moves a word forward in the pattern). Tab jumps between the mode radios, type checkboxes, pattern, options and buttons.
+Alt+letter toggles the underlined option: Simple / auto shell L, Shell patterns S, Regular expression R, Videos V, Pictures P, Archives A, Audio U, Documents T, Files I, Dirs D, Both H, Exclude matches X, This directory only Y, Case sensitive E, Include meta M, Only meta N; Alt+F presses Clear filter when it is shown (otherwise it moves a word forward in the pattern). Tab jumps between the mode radios, type checkboxes, pattern, options and buttons.
 
 The panel border shows the active filter, for example `Filter: not report Videos, Audio`. A scope other than Both is named first: `Filter: files *.go` for Files, `Filter: dirs 2024*` for Dirs. Each of the Both / Files / Dirs radios shows a live count of what choosing it would match, as the number of files and of folders (`Files 12 <file icon>`, `Both 12 <file icon> 5 <folder icon>`, or `Both 12f 5d` when Nerd Font icons are off); a zero count is left out, so a radio whose scope matches nothing shows no count. Checked types narrow files only, so directories are counted by the pattern in both Both and Dirs. When the scope radios are hidden (Compare and Find duplicates rows) the count sits beside the Pattern label instead.
 
@@ -55,14 +67,14 @@ Saved patterns live in `filters.toml` in the config directory ([`[filter] file`]
 
 ## Compare view
 
-In the Compare panels view M-f (leader letter `f`) opens the same dialog and filters the result rows by file name (the basename of the row's path). It stacks with the category filter (F3) and the empty-file toggle, and merge (F5) only sees the rows that remain. Rows are always files, so the meta and Files / Dirs / Both options are not shown. The border shows the pattern after the category, for example `All · Filter: *.jpg`. Clear filter, OK with an empty pattern, or S-F3 (reset filter) removes it; the category filter stays.
+In the Compare panels view M-f (leader letter `f`) opens the same dialog and filters the result rows by file name (the basename of the row's path). It stacks with the category filter (F3) and the empty-file toggle, and merge (F5) only sees the rows that remain. Rows are always files, so the meta, Files / Dirs / Both and This directory only options are not shown. The border shows the pattern after the category, for example `All · Filter: *.jpg`. Clear filter, OK with an empty pattern, or S-F3 (reset filter) removes it; the category filter stays.
 
 ## Find duplicates view
 
-In the Find duplicates results view M-f (leader letter `f`) opens the same dialog and filters whole duplicate groups: a group is shown when any of its copies has a file name that matches (types and pattern), and Exclude matches shows the groups where no copy matches. A shown group keeps all its copies, in both the groups tree and the directory tree. Rows are always files, so the meta and Files / Dirs / Both options are not shown. The border shows the pattern, for example `View: Dirs · Filter: *.jpg`. Clear filter or OK with an empty pattern removes it, and a rescan resets it.
+In the Find duplicates results view M-f (leader letter `f`) opens the same dialog and filters whole duplicate groups: a group is shown when any of its copies has a file name that matches (types and pattern), and Exclude matches shows the groups where no copy matches. A shown group keeps all its copies, in both the groups tree and the directory tree. Rows are always files, so the meta, Files / Dirs / Both and This directory only options are not shown. The border shows the pattern, for example `View: Dirs · Filter: *.jpg`. Clear filter or OK with an empty pattern removes it, and a rescan resets it.
 
 Marks on files in groups the filter hides are kept and still counted: deleting acts on every marked file, shown or not.
 
 ## Select group
 
-The Select group (see [Selections](selections.md#select-and-unselect-group)) (`+`) and Unselect group (`-`) dialogs, in the panel, in Find results and in Find duplicates results, have the same mode radios and the same Videos, Pictures, Archives, Audio and Documents checkboxes (same `[filter.types]` config), and every option shared with Filter uses the same Alt letter. Checked types are OR-ed and AND-ed with the pattern; an empty pattern with types checked selects every file of those types, and an empty pattern with no types selects nothing. Types always match the file name, even with "Match whole path". They have the same Files / Dirs / Both row: Files (the default) selects only files, Dirs only directories, Both either; as in Filter, Dirs disables the type checkboxes and ignores the types. There is no Exclude matches. Match whole path (Find results, Find duplicates results and the command output dialog) is M-w. In a finished user-menu output dialog the same dialogs act on the paths detected in the output (see the user menu section of [config.md](config.md)).
+The Select group (see [Selections](selections.md#select-and-unselect-group)) (`+`) and Unselect group (`-`) dialogs, in the panel, in Find results and in Find duplicates results, have the same mode radios and the same Videos, Pictures, Archives, Audio and Documents checkboxes (same `[filter.types]` config), and every option shared with Filter uses the same Alt letter. Checked types are OR-ed and AND-ed with the pattern; an empty pattern with types checked selects every file of those types, and an empty pattern with no types selects nothing. Types always match the file name, even with "Match whole path". They have the same Files / Dirs / Both row: Files (the default) selects only files, Dirs only directories, Both either; as in Filter, Dirs disables the type checkboxes and ignores the types. There is no Exclude matches or This directory only. Match whole path (Find results, Find duplicates results and the command output dialog) is M-w. In a finished user-menu output dialog the same dialogs act on the paths detected in the output (see the user menu section of [config.md](config.md)).

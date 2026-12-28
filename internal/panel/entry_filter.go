@@ -2,6 +2,7 @@ package panel
 
 import (
 	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/search"
 )
 
@@ -19,21 +20,64 @@ type EntryFilter struct {
 	// Source is opaque data the filter's creator attaches to recognise its own filter later (the
 	// Filter dialog stores the settings that built it); nil for other filters.
 	Source any
+	// DirOnly binds the filter to the directory it was set in: it is suspended while the panel
+	// shows another directory and in effect again on return.
+	DirOnly bool
+	// TreeLeaves (DirOnly filters) also narrows the contents of folders expanded in tree view;
+	// without it only the directory's own entries are filtered.
+	TreeLeaves bool
 }
 
-// SetEntryFilter installs f (nil clears filtering) and rebuilds the visible-entry index.
+// topLevelOnly reports whether f leaves the contents of expanded tree folders unfiltered.
+func (f *EntryFilter) topLevelOnly() bool { return f != nil && f.DirOnly && !f.TreeLeaves }
+
+// SetEntryFilter replaces the filter in effect with f and rebuilds the visible-entry index. A
+// DirOnly filter is remembered for the current directory, any other applies panel-wide. nil
+// removes the filter in effect; when that was the directory's own, a panel-wide one takes over.
 func (s *State) SetEntryFilter(f *EntryFilter) {
 	if f != nil && f.Applicable != nil && !f.Applicable(s) {
 		f = nil
 	}
-	s.ActiveEntryFilter = f
+	s.dropEntryFilterInEffect()
+	switch {
+	case f == nil:
+	case f.DirOnly:
+		if s.dirFilters == nil {
+			s.dirFilters = make(map[string]*EntryFilter)
+		}
+		s.dirFilters[s.dirFilterKey()] = f
+	default:
+		s.panelFilter = f
+	}
+	s.ActiveEntryFilter = s.entryFilterHere()
 	s.rebuildFilter()
 	// The visible count can shrink below ScrollOffset (a scrolled-down, expanded tree); clamping
 	// only the cursor would paint rows past the end, i.e. an empty panel.
 	s.EnsureCursorInViewport(0)
 }
 
-// ClearEntryFilter removes any active entry filter.
+// dirFilterKey is the current directory's key in dirFilters.
+func (s *State) dirFilterKey() string { return pathloc.Canonical(s.Path.String()) }
+
+// entryFilterHere is the filter that belongs to the current directory: its own, else the
+// panel-wide one.
+func (s *State) entryFilterHere() *EntryFilter {
+	if f := s.dirFilters[s.dirFilterKey()]; f != nil {
+		return f
+	}
+	return s.panelFilter
+}
+
+// dropEntryFilterInEffect forgets the filter entryFilterHere returns.
+func (s *State) dropEntryFilterInEffect() {
+	if key := s.dirFilterKey(); s.dirFilters[key] != nil {
+		delete(s.dirFilters, key)
+		return
+	}
+	s.panelFilter = nil
+}
+
+// ClearEntryFilter removes the entry filter in effect.
 func (s *State) ClearEntryFilter() {
 	s.SetEntryFilter(nil)
 }
@@ -62,15 +106,19 @@ func (s *State) NoteTreeChildGitStatusApplied() bool {
 	return s.gitStatusChildPending == 0
 }
 
-// ClearFilterIfInapplicable clears ActiveEntryFilter when its Applicable check fails for the
-// current listing (e.g. leaving a git work tree with a git-status filter active) — otherwise the
-// panel would render as empty instead of the filter clearing itself.
-func (s *State) ClearFilterIfInapplicable() {
-	f := s.ActiveEntryFilter
-	if f == nil || f.Applicable == nil || f.Applicable(s) {
+// syncEntryFilterToPath puts the filter that belongs to the current directory in effect after a
+// listing load. A filter whose Applicable check fails for the listing (e.g. a git-status filter
+// outside a git work tree) is removed — otherwise the panel would render as empty.
+func (s *State) syncEntryFilterToPath() {
+	f := s.entryFilterHere()
+	if f != nil && f.Applicable != nil && !f.Applicable(s) {
+		s.dropEntryFilterInEffect()
+		f = s.entryFilterHere()
+	}
+	if f == s.ActiveEntryFilter {
 		return
 	}
-	s.ActiveEntryFilter = nil
+	s.ActiveEntryFilter = f
 	s.rebuildEntryFilter()
 }
 
@@ -146,10 +194,10 @@ func (s *State) buildEntryFilter() {
 		return
 	}
 	searchOpts := search.Options{CaseInsensitive: opts.CaseInsensitive}
-	passes := func(entry localfs.Entry) bool {
-		if s.ActiveEntryFilter != nil && !s.ActiveEntryFilter.Match(entry, s) {
-			return false
-		}
+	passesFilter := func(entry localfs.Entry) bool {
+		return s.ActiveEntryFilter == nil || s.ActiveEntryFilter.Match(entry, s)
+	}
+	passesQuick := func(entry localfs.Entry) bool {
 		return !hide || quick.Match(entry.Name, searchOpts).Matched
 	}
 	if s.ListLayout == ListLayoutTree {
@@ -157,9 +205,14 @@ func (s *State) buildEntryFilter() {
 		// keeps its path. treeRows is pre-order, so ancestors[d] is the open row at depth d.
 		visible := make([]bool, len(s.treeRows))
 		var ancestors []int
+		// Under a top-level-only filter a nested row shares the verdict of its top-level folder.
+		topOnly, filterOK := s.ActiveEntryFilter.topLevelOnly(), false
 		for i := range s.treeRows {
 			ancestors = append(ancestors[:min(s.treeRows[i].Depth, len(ancestors))], i)
-			if !passes(s.treeRows[i].Value.Entry) {
+			if !topOnly || s.treeRows[i].Depth == 0 {
+				filterOK = passesFilter(s.treeRows[i].Value.Entry)
+			}
+			if !filterOK || !passesQuick(s.treeRows[i].Value.Entry) {
 				continue
 			}
 			for j := len(ancestors) - 1; j >= 0 && !visible[ancestors[j]]; j-- {
@@ -177,7 +230,7 @@ func (s *State) buildEntryFilter() {
 	}
 	s.filteredIdx = make([]int, 0, len(s.Entries))
 	for i := range s.Entries {
-		if passes(s.Entries[i]) {
+		if passesFilter(s.Entries[i]) && passesQuick(s.Entries[i]) {
 			s.filteredIdx = append(s.filteredIdx, i)
 		}
 	}

@@ -42,6 +42,10 @@ func (h *Handler) OpenFilterDialog() {
 		Focus:              dialog.PatternInput,
 	}
 	if p, ok := h.activeFilterPattern(target); ok {
+		if target == dialog.FilterTargetPanel {
+			f := h.host.FocusedPanel().ActiveEntryFilter
+			h.model.FilterDialog.DirOnly, h.model.FilterDialog.TreeLeaves = f.DirOnly, f.TreeLeaves
+		}
 		h.filterSavedBinding().load(p)
 		return
 	}
@@ -209,6 +213,7 @@ func (h *Handler) filterSpecAt(scope panel.PatternScope) panel.FilterSpec {
 	}
 	if dialog.FilterShowsScope(*fd) {
 		spec.Scope = scope
+		spec.DirOnly, spec.TreeLeaves = fd.DirOnly, fd.DirOnly && fd.TreeLeaves
 	}
 	spec.Types, spec.TypeLabel = dialog.FilterTypesRegexp(spec.Scope, fd.Types, h.host.Config().Filter.Types)
 	return spec
@@ -351,8 +356,8 @@ func (h *Handler) targetHasFilter(target dialog.FilterTarget) bool {
 	return h.host.FocusedPanel().ActiveEntryFilter != nil
 }
 
-// removeTargetFilter removes every filter of the dialog's target: the panel's entry filter
-// (whichever kind), or the Compare / Find duplicates name filter.
+// removeTargetFilter removes the filter in effect on the dialog's target: the panel's entry filter
+// (whichever kind; a panel-wide one takes over from a directory's own), or the Compare / Find duplicates name filter.
 func (h *Handler) removeTargetFilter() {
 	switch h.model.FilterDialog.Target {
 	case dialog.FilterTargetCompare:

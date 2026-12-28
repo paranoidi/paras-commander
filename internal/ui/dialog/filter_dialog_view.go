@@ -14,6 +14,7 @@ func FilterDialogView(s FilterDialogState, layout Layout, styles *theme.Theme) d
 		Title: "Filter", LayoutWidth: layout.Width, MarkerWidth: dlg.MarkerWidth(styles),
 		Mode: s.PatternMode, Types: s.Types, Scope: s.Scope, CaseSensitive: s.CaseSensitive,
 		ShowScope: FilterShowsScope(s), ShowInvert: true, Invert: s.Invert, ShowClear: s.FilterActive,
+		ShowDirOnly: FilterShowsScope(s), DirOnly: s.DirOnly, TreeLeaves: s.TreeLeaves,
 		MetaCount: s.MetaColumnCount, IncludeMeta: s.IncludeMetaColumns, OnlyMeta: s.OnlyMetaColumns,
 		Text: s.Text, Cursor: s.TextCursor, Scroll: s.TextScroll, Placeholder: s.PrefillPending,
 		Invalid: filterPatternInvalid(s), Hint: hint,
@@ -27,6 +28,7 @@ func (s *FilterDialogState) toggles() patternToggles {
 	return patternToggles{
 		Mode: &s.PatternMode, Types: &s.Types, Scope: &s.Scope, Case: &s.CaseSensitive,
 		Invert: &s.Invert, IncludeMeta: &s.IncludeMetaColumns, OnlyMeta: &s.OnlyMetaColumns,
+		DirOnly: &s.DirOnly, TreeLeaves: &s.TreeLeaves,
 	}
 }
 

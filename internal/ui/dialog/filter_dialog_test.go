@@ -111,10 +111,12 @@ func TestFilterFocusGrid(t *testing.T) {
 		{"dirs down to case in regex", PatternScopeDirs, tcell.KeyDown, regex, 0, PatternCase},
 		{"invert right to case", PatternInvert, tcell.KeyRight, shell, 0, PatternCase},
 		{"invert right to case in regex", PatternInvert, tcell.KeyRight, regex, 0, PatternCase},
-		{"invert down to OK", PatternInvert, tcell.KeyDown, regex, 0, dlg.OK},
+		{"invert down to directory row", PatternInvert, tcell.KeyDown, regex, 0, PatternDirOnly},
+		{"directory row down to OK", PatternDirOnly, tcell.KeyDown, regex, 0, dlg.OK},
+		{"directory row right skips disabled leaves", PatternDirOnly, tcell.KeyRight, regex, 0, PatternDirOnly},
 		{"case down to meta", PatternCase, tcell.KeyDown, shell, 2, PatternOnlyMeta},
-		{"OK up to the last row, the cell drawn above it", dlg.OK, tcell.KeyUp, shell, 0, PatternCase},
-		{"OK up to meta row, the cell drawn above it", dlg.OK, tcell.KeyUp, shell, 2, PatternOnlyMeta},
+		{"OK up to the last row, the cell drawn above it", dlg.OK, tcell.KeyUp, shell, 0, PatternDirOnly},
+		{"directory row up to meta row", PatternDirOnly, tcell.KeyUp, shell, 2, PatternIncludeMeta},
 		{"OK right to Cancel", dlg.OK, tcell.KeyRight, shell, 0, dlg.Cancel},
 		{"first row up nothing", PatternSimpleRadio, tcell.KeyUp, shell, 0, PatternSimpleRadio},
 		{"tab radios to types", PatternRegexRadio, tcell.KeyTab, shell, 0, videos},
@@ -180,8 +182,8 @@ func TestFilterCompareHidesFilesDirs(t *testing.T) {
 		}
 		return p.Rect.Height
 	}
-	if height(st) != height(FilterDialogState{PatternMode: panel.GroupPatternShell})-1 {
-		t.Fatal("compare dialog should be one row shorter")
+	if height(st) != height(FilterDialogState{PatternMode: panel.GroupPatternShell})-2 {
+		t.Fatal("compare dialog should be two rows shorter")
 	}
 }
 

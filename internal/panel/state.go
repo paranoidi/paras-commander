@@ -207,8 +207,13 @@ type State struct {
 	// StripForced keeps the selected strip visible although every selection is in the
 	// current directory (explicit C-s). Use SetStripForced so the derived cache refreshes.
 	StripForced bool
-	// ActiveEntryFilter narrows visible entries (e.g. git-status filtering); nil means unfiltered.
+	// ActiveEntryFilter is the filter in effect in the current directory (e.g. git-status
+	// filtering); nil means unfiltered. Change it through SetEntryFilter.
 	ActiveEntryFilter *EntryFilter
+	// panelFilter follows the panel everywhere; dirFilters holds the DirOnly filters by canonical
+	// directory path and wins over it there. ActiveEntryFilter is picked from these two.
+	panelFilter *EntryFilter
+	dirFilters  map[string]*EntryFilter
 	// narrowed is true while filteredIdx narrows the listing: an entry filter is active, or the
 	// quick filter hides unmatched rows. Set by rebuildEntryFilter.
 	narrowed bool
@@ -1725,7 +1730,7 @@ func (s *State) ApplyListingPrefetched(listingLoc pathloc.Path, backendEntries [
 		}
 	}
 	s.prepareGitColumn(listingLoc, localEntries, probes, sameDirReload)
-	s.ClearFilterIfInapplicable()
+	s.syncEntryFilterToPath()
 	driftCarried := s.carryIndexDrift(sameDirReload, localEntries)
 	s.Entries = localEntries
 	if len(newlyAppeared) > 0 {
@@ -2330,7 +2335,7 @@ func (s *State) CountGroupMatches(spec FilterSpec, meta GroupSelectMeta, selecte
 }
 
 // CountPatternMatches reports how many listed entries match spec, ignoring the active entry
-// filter (the Filter dialog replaces it), split into files and directories — a plain total count
+// filter (the Filter dialog replaces it) and skipping nested tree rows spec does not reach, split into files and directories — a plain total count
 // (unlike CountGroupMatches, which counts only matches whose selection state would flip). Used by
 // the Filter dialog's live preview and apply message. meta: optional meta column data; when Cols
 // is non-empty, values are also matched; OnlyMeta skips filename matching.
@@ -2341,7 +2346,11 @@ func (s *State) CountPatternMatches(spec FilterSpec, meta GroupSelectMeta) (file
 	}
 	unfiltered := *s
 	unfiltered.ActiveEntryFilter, unfiltered.narrowed = nil, false
+	topOnly := s.ListLayout == ListLayoutTree && spec.DirOnly && !spec.TreeLeaves
 	for i := 0; i < unfiltered.VisibleEntryCount(); i++ {
+		if topOnly && s.treeRows[i].Depth > 0 {
+			continue
+		}
 		entry, _, ok := unfiltered.VisibleEntry(i)
 		if !ok || !match(entry, meta) {
 			continue

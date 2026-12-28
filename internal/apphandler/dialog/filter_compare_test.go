@@ -130,3 +130,25 @@ func TestFilterDialogReopenRestoresActiveFilterAndClear(t *testing.T) {
 		t.Fatal("Clear should remove any entry filter")
 	}
 }
+
+func TestFilterDialogReopenRestoresDirOnly(t *testing.T) {
+	t.Parallel()
+	model := &ui.Model{}
+	h := New(Deps{Host: &identityTestHost{model: model, cfg: config.Default()}, Model: model, Screen: tcelltest.NewScreen(t, 120, 40)})
+	fd := &model.FilterDialog
+	h.OpenFilterDialog()
+	if fd.DirOnly || fd.TreeLeaves || fd.Apply(dlg.Event{ID: dialog.PatternTreeLeaves}) {
+		t.Fatal("both must be off by default, tree leaves inert without This directory only")
+	}
+	fd.Text = "lantern"
+	fd.Apply(dlg.Event{ID: dialog.PatternDirOnly})
+	fd.Apply(dlg.Event{ID: dialog.PatternTreeLeaves})
+	h.executeFilterDialog()
+	if f := model.Primary.ActiveEntryFilter; f == nil || !f.DirOnly || !f.TreeLeaves {
+		t.Fatalf("applied filter = %+v", f)
+	}
+	h.OpenFilterDialog()
+	if !fd.DirOnly || !fd.TreeLeaves || fd.Text != "lantern" {
+		t.Fatalf("reopened state = %+v", *fd)
+	}
+}

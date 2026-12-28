@@ -3,7 +3,6 @@
                                   
                                   
                                   
-                                  
   ┌────────── Filter ──────────┐  
   │ ( ) Simple / auto shell    │  
   ├────────────────────────────┤  
@@ -16,6 +15,7 @@
   │ (*) Both 5f                │  
   │ [ ] Exclude matches        │  
   │ [x] Include meta columns   │  
+  │ [ ] This directory only    │  
   ├────────────────────────────┤  
   │     [ OK ]  [ Cancel ]     │  
   └────────────────────────────┘  
@@ -40,7 +40,6 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbccccccccbbbbbbbbbbbaa
 aabbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
@@ -53,6 +52,7 @@ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabeeeeebbbcbffbbbbbbbbbbbbbbbbbaa
 aabbbbbbbcbbbbbbbbbbbbbbbbbbbbbbaa
 aabeeeeebbbbbbbbcbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbbbbcbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbgghgggbbiijiiiiiiibbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

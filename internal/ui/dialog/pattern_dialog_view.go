@@ -25,6 +25,8 @@ const (
 	PatternFullPath    = dlg.ID("opt:full-path")
 	PatternIncludeMeta = dlg.ID("opt:include-meta")
 	PatternOnlyMeta    = dlg.ID("opt:only-meta")
+	PatternDirOnly     = dlg.ID("opt:dir-only")
+	PatternTreeLeaves  = dlg.ID("opt:tree-leaves")
 	// PatternClearButton is the Filter dialog's Clear button (removes the active filter).
 	PatternClearButton = dlg.ID("clear")
 
@@ -107,6 +109,9 @@ type patternView struct {
 	MetaCount     int
 	IncludeMeta   bool
 	OnlyMeta      bool
+	ShowDirOnly   bool // Filter on a panel only: the DirOnly / TreeLeaves row
+	DirOnly       bool
+	TreeLeaves    bool
 
 	Text           string
 	Cursor, Scroll int
@@ -308,6 +313,11 @@ func patternSpec(v patternView) dlg.Spec {
 		row(check(PatternIncludeMeta, "Include meta columns", PatternMnemonicIncludeMeta, v.IncludeMeta),
 			dlg.Item{ID: PatternOnlyMeta, Kind: dlg.KindCheckbox, Label: "Only meta columns", Mnemonic: PatternMnemonicOnlyMeta, On: v.OnlyMeta})
 	}
+	if v.ShowDirOnly {
+		// No mnemonic on the second: every letter of its label is taken in this dialog.
+		row(check(PatternDirOnly, "This directory only", PatternMnemonicDirOnly, v.DirOnly),
+			dlg.Item{ID: PatternTreeLeaves, Kind: dlg.KindCheckbox, Label: "Applies to tree leaves", On: v.TreeLeaves, Disabled: !v.DirOnly})
+	}
 
 	return dlg.Spec{
 		Title: v.Title, Width: patternDialogWidth(v.MarkerWidth), MarkerWidth: v.MarkerWidth, MinWidth: patternDialogMinWidth,
@@ -331,7 +341,7 @@ func patternColumns(markerW int) [3]int {
 	columns := [2][]string{
 		// "Include meta columns" may fill its box: the next cell's marker still opens with a space.
 		{patternModeLabels[0], FilterTypeLabels[FilterTypeVideos], FilterTypeLabels[FilterTypeAudio], "Both",
-			"Exclude matches", "Case sensitive"},
+			"Exclude matches", "Case sensitive", "This directory only"},
 		{patternModeLabels[1], FilterTypeLabels[FilterTypePictures], FilterTypeLabels[FilterTypeDocuments], "Files"},
 	}
 	var widths [3]int
@@ -354,13 +364,15 @@ func patternButtons(clear bool) []dlg.Button {
 }
 
 // patternToggles are the fields the Filter and Select group dialogs share, as pointers into the
-// dialog's state; Invert and FullPath are nil where the dialog has no such checkbox.
+// dialog's state; Invert, FullPath, DirOnly and TreeLeaves are nil where the dialog has no such
+// checkbox.
 type patternToggles struct {
 	Mode                                    *panel.GroupPatternMode
 	Types                                   *[FilterTypeCount]bool
 	Scope                                   *panel.PatternScope
 	Case                                    *bool
 	Invert, FullPath, IncludeMeta, OnlyMeta *bool
+	DirOnly, TreeLeaves                     *bool
 }
 
 // apply folds the activation of widget id into the state: a radio selects its mode, a checkbox
@@ -393,6 +405,10 @@ func (t patternToggles) apply(id dlg.ID) bool {
 		return flip(t.Case)
 	case PatternFullPath:
 		return flip(t.FullPath)
+	case PatternDirOnly:
+		return flip(t.DirOnly)
+	case PatternTreeLeaves:
+		return t.DirOnly != nil && *t.DirOnly && flip(t.TreeLeaves)
 	case PatternIncludeMeta:
 		*t.IncludeMeta = !*t.IncludeMeta
 		if !*t.IncludeMeta {

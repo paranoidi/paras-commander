@@ -17,6 +17,8 @@ focus=invert text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=fal
 == Down ==
 focus=includemeta text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
 == Down ==
+focus=dironly text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
+== Down ==
 focus=ok text="*.zip" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=true/false types=[] preview=true/1/0
 == Space ==
 CLOSED: message="Filtered: 1 files, 0 folders" visible=1

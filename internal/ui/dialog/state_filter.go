@@ -22,7 +22,7 @@ const (
 )
 
 // Alt+letter mnemonics shared by the Filter and Select group dialogs: the single source for
-// both renderers and key handlers. Invert is Filter-only; FullPath is Select group-only.
+// both renderers and key handlers. Invert and DirOnly are Filter-only; FullPath is Select group-only.
 const (
 	PatternMnemonicShell       = 'S'
 	PatternMnemonicRegex       = 'R'
@@ -35,6 +35,7 @@ const (
 	PatternMnemonicOnlyMeta    = 'N'
 	PatternMnemonicInvert      = 'X'
 	PatternMnemonicFullPath    = 'W'
+	PatternMnemonicDirOnly     = 'Y'
 	// PatternMnemonicClear is the Filter dialog's "Clear filter" button. It is left out of
 	// PatternAltIsMnemonic: Alt+F stays forward-word in the pattern input while the button is
 	// hidden (no active filter) and in Select group, which has no such button.
@@ -48,7 +49,7 @@ func PatternAltIsMnemonic(r rune) bool {
 	switch r {
 	case PatternMnemonicShell, PatternMnemonicRegex, PatternMnemonicSimple,
 		PatternMnemonicScopeFiles, PatternMnemonicScopeDirs, PatternMnemonicScopeBoth, PatternMnemonicCase, PatternMnemonicIncludeMeta, PatternMnemonicOnlyMeta,
-		PatternMnemonicInvert, PatternMnemonicFullPath:
+		PatternMnemonicInvert, PatternMnemonicFullPath, PatternMnemonicDirOnly:
 		return true
 	}
 	return slices.Contains(FilterTypeMnemonics[:], r)
@@ -125,6 +126,10 @@ type FilterDialogState struct {
 	// Types are the checked file-type presets (indexed FilterTypeVideos..); Invert negates the match.
 	Types  [FilterTypeCount]bool
 	Invert bool
+	// DirOnly limits a panel filter to the directory it is set in; TreeLeaves (only with DirOnly)
+	// extends that to folders expanded in tree view. Both say where the filter applies, not what it
+	// matches, so saved patterns do not hold them.
+	DirOnly, TreeLeaves bool
 	// Target is what the dialog filters: the active panel, Compare rows or dedup groups.
 	Target FilterTarget
 	// FilterActive is whether the target had a filter at open (any panel entry filter, or the

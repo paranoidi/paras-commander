@@ -51,13 +51,16 @@ type FilterSpec struct {
 	Invert        bool
 	Types         *regexp.Regexp // nil = no type restriction
 	TypeLabel     string         // checked type names for the border label
+	// DirOnly and TreeLeaves are where a panel filter applies (EntryFilter); they do not affect
+	// which entries match.
+	DirOnly, TreeLeaves bool
 }
 
 // Empty reports whether the spec restricts nothing (no pattern and no types).
 func (f FilterSpec) Empty() bool { return f.Pattern == "" && f.Types == nil }
 
 // Label is the panel border label for the spec. The scope is named only when it is not the
-// default (ScopeBoth).
+// default (ScopeBoth), and "(here)" marks a filter of this directory only.
 func (f FilterSpec) Label() string {
 	parts := []string{}
 	switch f.Scope {
@@ -75,7 +78,11 @@ func (f FilterSpec) Label() string {
 	if f.TypeLabel != "" {
 		parts = append(parts, f.TypeLabel)
 	}
-	return "Filter: " + strings.Join(parts, " ")
+	prefix := "Filter: "
+	if f.DirOnly {
+		prefix = "Filter (here): "
+	}
+	return prefix + strings.Join(parts, " ")
 }
 
 // MatchFunc compiles the pattern once and returns the per-entry match predicate (scope, types,
@@ -133,8 +140,10 @@ func PatternFilter(spec FilterSpec, meta func() GroupSelectMeta) (*EntryFilter, 
 		id = PatternMetaFilterID
 	}
 	return &EntryFilter{
-		ID:    id,
-		Label: spec.Label(),
+		ID:         id,
+		Label:      spec.Label(),
+		DirOnly:    spec.DirOnly,
+		TreeLeaves: spec.TreeLeaves,
 		Match: func(e localfs.Entry, _ *State) bool {
 			var m GroupSelectMeta
 			if meta != nil {

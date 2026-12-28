@@ -15,6 +15,8 @@ focus=scopeboth text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=
 == Down ==
 focus=invert text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
 == Down ==
+focus=dironly text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
+== Down ==
 focus=ok text="*.mkv" cursor=5 scroll=0 mode=2 scope=0 invert=false case=false meta=false/false types=[] preview=true/1/0
 == Alt+c ==
 CLOSED: message="" visible=9

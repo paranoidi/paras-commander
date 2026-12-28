@@ -81,6 +81,9 @@ func filterGoldenState(t *testing.T, variant, focus string) FilterDialogState {
 		st.Invert, st.CaseSensitive, st.Scope = true, true, panel.ScopeBoth
 		st.PatternMode = panel.GroupPatternRegex
 		st.PreviewShow, st.Preview = true, ScopeCounts{Files: 9, Dirs: 1}
+	case "dir-only":
+		typed("*.zip")
+		st.DirOnly, st.TreeLeaves = true, true
 	case "scope-dirs":
 		typed("anchor")
 		st.Types[FilterTypePictures], st.Types[FilterTypeDocuments] = true, true
@@ -131,6 +134,7 @@ func TestFilterGoldenRender(t *testing.T) {
 	}
 	add(80, 24, "options", "invert")
 	add(80, 24, "active", "pattern")
+	add(80, 24, "dir-only", "pattern")
 	add(80, 24, "options", "videos")
 	add(80, 24, "scope-dirs", "videos")
 	add(80, 24, "scope-dirs", "scopedirs")
