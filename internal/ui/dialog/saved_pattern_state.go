@@ -124,6 +124,7 @@ func SavedPatternLine(p filterpattern.Pattern) string {
 	}{
 		{p.Scope == filterpattern.ScopeFiles, "files"}, {p.Scope == filterpattern.ScopeDirs, "dirs"}, {p.Invert, "exclude matches"},
 		{p.CaseSensitive, "case sensitive"}, {p.FullPath, "whole path"}, {p.OnlyMeta, "only meta"},
+		{p.DirOnly, "this directory only"}, {p.DirOnly && p.TreeLeaves, "tree leaves"},
 	} {
 		if f.on {
 			flags = append(flags, f.label)
@@ -218,7 +219,7 @@ func patternModeFromName(s string) panel.GroupPatternMode {
 }
 
 // patternFields points at one twin dialog's pattern and options, with what that dialog shows: the
-// single conversion between a dialog state and a saved pattern. A nil Invert / FullPath toggle
+// single conversion between a dialog state and a saved pattern. A nil Invert / FullPath / DirOnly toggle
 // means the dialog has no such option.
 type patternFields struct {
 	Text           *string
@@ -228,6 +229,7 @@ type patternFields struct {
 	MetaCount      int
 	ShowScope      bool
 	ShowFullPath   bool
+	ShowDirOnly    bool
 }
 
 // saved returns the pattern and options as a saved pattern named name. Options the dialog does
@@ -248,6 +250,9 @@ func (f patternFields) saved(name, description string) filterpattern.Pattern {
 	}
 	if t.FullPath != nil && f.ShowFullPath {
 		p.FullPath = *t.FullPath
+	}
+	if t.DirOnly != nil && f.ShowDirOnly {
+		p.DirOnly, p.TreeLeaves = *t.DirOnly, *t.DirOnly && *t.TreeLeaves
 	}
 	if f.MetaCount == 0 {
 		p.IncludeMeta, p.OnlyMeta = true, false
@@ -275,6 +280,10 @@ func (f patternFields) load(p filterpattern.Pattern) {
 	if t.FullPath != nil {
 		*t.FullPath = f.ShowFullPath && p.FullPath
 	}
+	if t.DirOnly != nil {
+		*t.DirOnly = f.ShowDirOnly && p.DirOnly
+		*t.TreeLeaves = *t.DirOnly && p.TreeLeaves
+	}
 	*t.IncludeMeta, *t.OnlyMeta = false, false
 	if f.MetaCount > 0 {
 		*t.IncludeMeta = p.IncludeMeta || p.OnlyMeta
@@ -286,6 +295,7 @@ func (s *FilterDialogState) patternFields() patternFields {
 	return patternFields{
 		Text: &s.Text, Cursor: &s.TextCursor, Scroll: &s.TextScroll, PrefillPending: &s.PrefillPending,
 		Toggles: s.toggles(), MetaCount: s.MetaColumnCount, ShowScope: FilterShowsScope(*s),
+		ShowDirOnly: FilterShowsScope(*s),
 	}
 }
 
@@ -301,8 +311,8 @@ func (s FilterDialogState) SavedPattern(name, description string) filterpattern.
 	return s.patternFields().saved(name, description)
 }
 
-// LoadPattern fills the Filter dialog from p: scope Files outside the panel,
-// no meta matching without meta columns, no Match whole path.
+// LoadPattern fills the Filter dialog from p: scope Both and no This directory only outside
+// the panel, no meta matching without meta columns, no Match whole path.
 func (s *FilterDialogState) LoadPattern(p filterpattern.Pattern) { s.patternFields().load(p) }
 
 // SavedPattern returns the Select group dialog's pattern and options as a saved pattern named name.

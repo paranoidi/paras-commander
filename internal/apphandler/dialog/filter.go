@@ -42,10 +42,6 @@ func (h *Handler) OpenFilterDialog() {
 		Focus:              dialog.PatternInput,
 	}
 	if p, ok := h.activeFilterPattern(target); ok {
-		if target == dialog.FilterTargetPanel {
-			f := h.host.FocusedPanel().ActiveEntryFilter
-			h.model.FilterDialog.DirOnly, h.model.FilterDialog.TreeLeaves = f.DirOnly, f.TreeLeaves
-		}
 		h.filterSavedBinding().load(p)
 		return
 	}

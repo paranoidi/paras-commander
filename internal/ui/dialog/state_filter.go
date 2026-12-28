@@ -127,8 +127,7 @@ type FilterDialogState struct {
 	Types  [FilterTypeCount]bool
 	Invert bool
 	// DirOnly limits a panel filter to the directory it is set in; TreeLeaves (only with DirOnly)
-	// extends that to folders expanded in tree view. Both say where the filter applies, not what it
-	// matches, so saved patterns do not hold them.
+	// extends that to folders expanded in tree view.
 	DirOnly, TreeLeaves bool
 	// Target is what the dialog filters: the active panel, Compare rows or dedup groups.
 	Target FilterTarget

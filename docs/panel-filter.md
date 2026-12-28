@@ -40,7 +40,7 @@ A panel filter normally follows the panel into every directory. Check "This dire
 
 In tree view such a filter narrows only the directory's own entries: a folder that stays visible shows all its contents when expanded, and the contents of a hidden folder are hidden with it. Check "Applies to tree leaves" to filter the contents of expanded folders too; a match then keeps its parent folders visible. This checkbox is available only with "This directory only"; a filter that follows the panel always covers the whole tree.
 
-Both are off by default and are not part of a saved pattern: loading one leaves them as they are.
+Both are off by default, and are stored with saved patterns and in the history. A loaded pattern with "This directory only" applies to the directory you are in when you press OK, not the one it was saved in.
 
 ## Keys
 
@@ -60,6 +60,7 @@ A pattern together with its mode, file types and options can be saved and reused
 Both dialogs share one list of saved patterns, so a pattern saved in Filter can be loaded in Select group and the other way round. The lists open on the pattern you last loaded or saved. A loaded pattern keeps only the options the dialog shows:
 
 - Exclude matches applies in Filter only, Match whole path in Select group only (where that checkbox is shown).
+- This directory only and Applies to tree leaves apply only when filtering a panel; Select group ignores them.
 - In the Compare and Find duplicates views, Filter ignores Both / Files / Dirs and the meta options.
 - Without meta columns, the meta options are ignored.
 

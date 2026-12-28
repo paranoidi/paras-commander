@@ -44,6 +44,10 @@ type Pattern struct {
 	CaseSensitive bool   `toml:"case_sensitive"`
 	// Invert is a Filter dialog option; Select group ignores it.
 	Invert bool `toml:"invert"`
+	// DirOnly (This directory only) and TreeLeaves (Applies to tree leaves, only with DirOnly) are
+	// options of the Filter dialog on a panel; elsewhere they are ignored.
+	DirOnly    bool `toml:"dir_only"`
+	TreeLeaves bool `toml:"tree_leaves"`
 	// FullPath is a Select group option (where it shows Match whole path); Filter ignores it.
 	FullPath    bool `toml:"full_path"`
 	IncludeMeta bool `toml:"include_meta"`
@@ -59,11 +63,12 @@ func (p Pattern) Equal(o Pattern) bool {
 type patternScalars struct {
 	name, description, pattern, mode, scope                string
 	caseSensitive, invert, fullPath, includeMeta, onlyMeta bool
+	dirOnly, treeLeaves                                    bool
 }
 
 func (p Pattern) scalars() patternScalars {
 	return patternScalars{p.Name, p.Description, p.Pattern, p.Mode, p.Scope,
-		p.CaseSensitive, p.Invert, p.FullPath, p.IncludeMeta, p.OnlyMeta}
+		p.CaseSensitive, p.Invert, p.FullPath, p.IncludeMeta, p.OnlyMeta, p.DirOnly, p.TreeLeaves}
 }
 
 type patternsFile struct {

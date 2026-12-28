@@ -96,3 +96,34 @@ func TestGroupSelectSavedPatternRoundTrip(t *testing.T) {
 		t.Fatal("Filter keeps Invert")
 	}
 }
+
+func TestSavedPatternKeepsDirOnly(t *testing.T) {
+	p := FilterDialogState{Text: "*.log", DirOnly: true, TreeLeaves: true}.SavedPattern("", "")
+	if !p.DirOnly || !p.TreeLeaves {
+		t.Fatalf("saved = %+v, want both options", p)
+	}
+	if got := SavedPatternLine(p); got != "shell: *.log · this directory only, tree leaves" {
+		t.Fatalf("history line = %q", got)
+	}
+	if p.Equal(FilterDialogState{Text: "*.log"}.SavedPattern("", "")) {
+		t.Fatal("history must tell the two apart")
+	}
+	if inert := (FilterDialogState{TreeLeaves: true}).SavedPattern("", ""); inert.TreeLeaves {
+		t.Fatal("tree leaves is stored only with This directory only")
+	}
+
+	var st FilterDialogState
+	st.LoadPattern(p)
+	if !st.DirOnly || !st.TreeLeaves {
+		t.Fatalf("loaded = %+v, want both options", st)
+	}
+	st.LoadPattern(filterpattern.Pattern{Pattern: "x"})
+	if st.DirOnly || st.TreeLeaves {
+		t.Fatal("a pattern without the options must turn them off")
+	}
+	compare := FilterDialogState{Target: FilterTargetCompare}
+	compare.LoadPattern(p)
+	if compare.DirOnly || compare.TreeLeaves {
+		t.Fatal("options must be dropped outside the panel")
+	}
+}
