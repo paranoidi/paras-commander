@@ -57,7 +57,7 @@ func (m *Model) previewTabPanel() int {
 	if driver < 0 {
 		return -1
 	}
-	return PrimaryPanel + SecondaryPanel - driver
+	return OtherPanel(driver)
 }
 
 // previewTabLabel is the name of what quick view previews: the directory (the one being loaded,
@@ -79,10 +79,7 @@ func (m *Model) previewTabLabel() string {
 			return ""
 		}
 	}
-	driver := &m.Primary
-	if m.QuickViewDriverPanelID() == SecondaryPanel {
-		driver = &m.Secondary
-	}
+	driver := m.BrowserPanel(m.QuickViewDriverPanelID())
 	if entry, ok := driver.CurrentEntry(); ok && entry.Name != ".." {
 		return entry.Name
 	}
@@ -139,10 +136,7 @@ func (m *Model) TabPath(panelID, slot int) pathloc.Path {
 	if slot != m.Tabs[panelID].Active {
 		return m.Tabs[panelID].Paths[slot-1]
 	}
-	if panelID == SecondaryPanel {
-		return m.Secondary.Path
-	}
-	return m.Primary.Path
+	return m.BrowserPanel(panelID).Path
 }
 
 // tabLabel is the label of slot (1-based) of panelID's bar: the directory name, "/" at a root. A

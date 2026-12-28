@@ -72,11 +72,7 @@ func drawUniqueView(screen tcell.Screen, layout Layout, model Model, styles *the
 		Hover:    model.AuxListHover,
 	}, styles)
 	destID := model.inactivePanelID()
-	dest := &model.Secondary
-	if destID == PrimaryPanel {
-		dest = &model.Primary
-	}
-	drawEmbeddedPanel(screen, destRect, dest, destID, view.FocusPanel, &model, styles, chromeBlocked)
+	drawEmbeddedPanel(screen, destRect, model.BrowserPanel(destID), destID, view.FocusPanel, &model, styles, chromeBlocked)
 }
 
 func uniqueEmptyText(view *UniqueViewState, homeDir string) string {

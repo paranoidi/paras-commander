@@ -154,9 +154,6 @@ func UniqueListEntryAt(layout Layout, model *Model, x, y int) (int, bool) {
 // UniqueDestEntryAt returns the visible entry of the Find unique files destination panel at (x, y).
 func UniqueDestEntryAt(layout Layout, model *Model, x, y int) (int, bool) {
 	_, rect := UniqueRects(layout, model.ActivePanel)
-	dest := &model.Secondary
-	if model.inactivePanelID() == PrimaryPanel {
-		dest = &model.Primary
-	}
+	dest := model.BrowserPanel(model.inactivePanelID())
 	return auxListRowAt(rect, dest.ScrollOffset, dest.VisibleEntryCount(), x, y)
 }

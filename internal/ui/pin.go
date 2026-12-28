@@ -69,19 +69,13 @@ func otherPanelMatchNames(model Model, panelID int) (names map[string]struct{}, 
 	if !model.OtherPanelMatchMarks {
 		return nil, "", ""
 	}
-	self, other := &model.Primary, &model.Secondary
-	if panelID == SecondaryPanel {
-		self, other = other, self
-	}
+	self, other := model.BrowserPanel(panelID), model.BrowserPanel(OtherPanel(panelID))
 	dir, otherDir := otherMatchDir(self), otherMatchDir(other)
 	if dir == otherDir || len(other.Entries) == 0 {
 		return nil, "", ""
 	}
 	names = other.NamesDirectlyIn(otherDir)
-	active := &model.Primary
-	if model.ActivePanel == SecondaryPanel {
-		active = &model.Secondary
-	}
+	active := model.BrowserPanel(model.ActivePanel)
 	if e, ok := active.CurrentEntry(); ok && active.EntryDir(e).String() == otherMatchDir(active) {
 		cursor = e.Name
 	}
@@ -97,12 +91,8 @@ func otherPanelMarksFollowCursor(model Model, panelID, rows int) bool {
 	if !model.OtherPanelMatchMarks {
 		return false
 	}
-	otherID := PrimaryPanel
-	moved, other := &model.Secondary, &model.Primary
-	if panelID == PrimaryPanel {
-		otherID = SecondaryPanel
-		moved, other = &model.Primary, &model.Secondary
-	}
+	otherID := OtherPanel(panelID)
+	moved, other := model.BrowserPanel(panelID), model.BrowserPanel(otherID)
 	if moved.ListLayout == panel.ListLayoutTree {
 		return true
 	}
@@ -149,9 +139,6 @@ func cursorContentHash(p *panel.State) string {
 // fileindex count anything) and the active panel's cursor row hash. A hash counted 2 or more marks
 // every row carrying it.
 func duplicateMarks(model Model) (counts duplicateCounts, cursor string) {
-	active := &model.Primary
-	if model.ActivePanel == SecondaryPanel {
-		active = &model.Secondary
-	}
+	active := model.BrowserPanel(model.ActivePanel)
 	return duplicateCounts{model.Primary.ContentHashCounts(), model.Secondary.ContentHashCounts()}, cursorContentHash(active)
 }

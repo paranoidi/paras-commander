@@ -494,7 +494,7 @@ func (m *Model) EffectiveSwapPanes() bool {
 
 // SecondSlotPanel is the panel identity drawn in the second visual slot (right/bottom).
 func (m *Model) SecondSlotPanel() int {
-	return PrimaryPanel + SecondaryPanel - m.FirstSlotPanel()
+	return OtherPanel(m.FirstSlotPanel())
 }
 
 // SyncDriverPanelID returns the PrimaryPanel/SecondaryPanel id that drives latched panel sync,
@@ -577,6 +577,22 @@ func IsBrowserPanel(id int) bool {
 	return id == PrimaryPanel || id == SecondaryPanel
 }
 
+// OtherPanel is the browser column opposite id; for a panel embedded in a view it is PrimaryPanel.
+func OtherPanel(id int) int {
+	if id == PrimaryPanel {
+		return SecondaryPanel
+	}
+	return PrimaryPanel
+}
+
+// BrowserPanel is the state of browser column id (PrimaryPanel or SecondaryPanel).
+func (m *Model) BrowserPanel(id int) *panel.State {
+	if id == SecondaryPanel {
+		return &m.Secondary
+	}
+	return &m.Primary
+}
+
 // FocusedPanelID is the file-list panel keys and file operations act on: a view's embedded panel
 // while that view gives it focus (the dedup browse panel, the Find unique files destination, the
 // Other copies panel), else the active browser column. Derived from view state, so it has no
@@ -597,10 +613,7 @@ func (m *Model) focusedPanel() (int, *panel.State) {
 	case m.ViewMode == ViewCopies && m.CopiesView.FocusPanel && m.CopiesPanelID != 0:
 		return m.CopiesPanelID, &m.CopiesPanel
 	}
-	if id == SecondaryPanel {
-		return id, &m.Secondary
-	}
-	return id, &m.Primary
+	return id, m.BrowserPanel(id)
 }
 
 // EmbeddedPanelFocused reports whether a view's embedded file-list panel has focus.
@@ -639,10 +652,7 @@ func (m *Model) FileListFocused() bool {
 
 // inactivePanelID returns PrimaryPanel or SecondaryPanel for the inactive column.
 func (m *Model) inactivePanelID() int {
-	if m.ActivePanel == SecondaryPanel {
-		return PrimaryPanel
-	}
-	return SecondaryPanel
+	return OtherPanel(m.ActivePanel)
 }
 
 // PanelForFileListRender returns the panel state to paint in the file list. During quick-view
@@ -1036,10 +1046,7 @@ func viMotionStripActive(model Model, panelID int) bool {
 // for the browser view. Called once per side (PrimaryPanel, SecondaryPanel) with the side-specific
 // rects/flags precomputed by drawBrowserView; the two calls are mirror images of each other.
 func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syncDriver int, pinnedPaths map[string]struct{}, cursorNameHintFallback *CursorNameHintFallback, side browserPanelSide) {
-	ownState := model.Primary
-	if side.PanelID == SecondaryPanel {
-		ownState = model.Secondary
-	}
+	ownState := *model.BrowserPanel(side.PanelID)
 	if side.ColumnWidth > 0 && side.ShowPreview {
 		pvFocused := model.renderSubFocus() == SubFocusInactivePreview
 		drawFilePreviewPanel(screen, side.FileRect, model.FilePreviewDraw, styles, side.ChromeBlocked, pvFocused,
@@ -1307,10 +1314,7 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 		dialog.DrawDedupReturnDialog(screen, layout, model.DedupReturnDialog, styles, DedupReturnSpec(&model))
 	}
 	if model.CommandOutputDialog.Open {
-		active := model.Primary
-		if model.ActivePanel == SecondaryPanel {
-			active = model.Secondary
-		}
+		active := *model.BrowserPanel(model.ActivePanel)
 		dialog.DrawCommandOutputDialog(screen, layout, model.CommandOutputDialog, styles, model.PanelScrollbar, active.IsSelectedPath)
 		if model.GroupSelectOverOutput() {
 			dialog.DrawGroupSelectDialog(screen, layout, model.GroupSelect, styles)

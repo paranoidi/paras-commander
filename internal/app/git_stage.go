@@ -155,10 +155,7 @@ func (a *App) applyGitStageResult(d gitStageResultPayload) {
 // work tree.
 func (a *App) reloadGitPanels(panelID int, workRoot, msg string) {
 	a.reloadPanel(panelID, msg)
-	other := ui.PrimaryPanel
-	if panelID == ui.PrimaryPanel {
-		other = ui.SecondaryPanel
-	}
+	other := ui.OtherPanel(panelID)
 	if dir, err := a.panelByID(other).Path.FilePath(); err == nil && gitignore.ValidWorkTreeRoot(dir) == workRoot {
 		_ = a.panelByID(other).Refresh(a.focusedViewportRows())
 	}

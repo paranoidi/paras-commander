@@ -134,10 +134,7 @@ func (h *Handler) postWake() {
 }
 
 func (h *Handler) activePanelPath() pathloc.Path {
-	if h.model.ActivePanel == ui.SecondaryPanel {
-		return h.model.Secondary.Path
-	}
-	return h.model.Primary.Path
+	return h.model.BrowserPanel(h.model.ActivePanel).Path
 }
 
 // Open brings back the kept results (via the Show/Rescan dialog) only when the
@@ -151,10 +148,7 @@ func (h *Handler) Open() {
 		return
 	}
 	path := h.activePanelPath()
-	p := &h.model.Primary
-	if h.model.ActivePanel == ui.SecondaryPanel {
-		p = &h.model.Secondary
-	}
+	p := h.model.BrowserPanel(h.model.ActivePanel)
 	if len(p.SelectedDirPaths) > 0 && (path.IsLocal() || path.Scheme() == pathloc.SchemeFileIndex) {
 		dirs := slices.Sorted(maps.Keys(p.SelectedDirPaths))
 		h.model.DedupReturnDialog = dialog.DedupReturnDialogState{Open: true, Dir: path.String(), ScopeDirs: dirs}
@@ -342,10 +336,7 @@ var startDedup = comparepkg.StartDedup
 func (h *Handler) openRoot(root pathloc.Path, only []string) {
 	h.Close()
 
-	p := &h.model.Primary
-	if h.model.ActivePanel == ui.SecondaryPanel {
-		p = &h.model.Secondary
-	}
+	p := h.model.BrowserPanel(h.model.ActivePanel)
 	if root.IsZero() {
 		h.host.SetTransientMessage("Find duplicates: panel needs a path", ui.MessageUrgencyError)
 		return

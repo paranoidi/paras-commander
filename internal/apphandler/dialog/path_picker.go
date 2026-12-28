@@ -322,7 +322,7 @@ func (h *Handler) PathPickerItemsPinned() ([]dialog.PathPickerItem, error) {
 func (h *Handler) PathPickerItemsTabs() []dialog.PathPickerItem {
 	dst := h.host.DestinationPanelID()
 	var items []dialog.PathPickerItem
-	for _, id := range []int{dst, ui.PrimaryPanel + ui.SecondaryPanel - dst} {
+	for _, id := range []int{dst, ui.OtherPanel(dst)} {
 		if h.model.Tabs[id].Count() < 2 {
 			continue
 		}

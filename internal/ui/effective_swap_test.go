@@ -68,7 +68,7 @@ func TestModelEffectiveSwapPanes(t *testing.T) {
 			if m.EffectiveSwapPanes() {
 				first = SecondaryPanel
 			}
-			if m.FirstSlotPanel() != first || m.SecondSlotPanel() != PrimaryPanel+SecondaryPanel-first {
+			if m.FirstSlotPanel() != first || m.SecondSlotPanel() != OtherPanel(first) {
 				t.Errorf("%s pref=%v: slots %d/%d, want first %d", tc.name, pref, m.FirstSlotPanel(), m.SecondSlotPanel(), first)
 			}
 		}

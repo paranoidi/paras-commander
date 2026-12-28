@@ -51,21 +51,8 @@ func (a *App) switchPanelSwap() {
 	if a.model.ActiveSubFocus == ui.SubFocusSelectedStrip {
 		a.activeBrowserPanel().CancelStripFilter(0)
 	}
-	if a.model.HideInactivePanel {
-		a.model.HideInactivePanel = false
-		if a.model.ActivePanel == ui.PrimaryPanel {
-			a.model.ActivePanel = ui.SecondaryPanel
-		} else {
-			a.model.ActivePanel = ui.PrimaryPanel
-		}
-		a.model.ActiveSubFocus = ui.SubFocusFileList
-		return
-	}
-	if a.model.ActivePanel == ui.PrimaryPanel {
-		a.model.ActivePanel = ui.SecondaryPanel
-	} else {
-		a.model.ActivePanel = ui.PrimaryPanel
-	}
+	a.model.HideInactivePanel = false
+	a.model.ActivePanel = ui.OtherPanel(a.model.ActivePanel)
 	a.model.ActiveSubFocus = ui.SubFocusFileList
 }
 
@@ -170,10 +157,7 @@ func (a *App) userRefreshPanel(panelID int, successMessage string) {
 
 // reloadPanel refreshes the given panel and shows successMessage. Returns false on error.
 func (a *App) reloadPanel(panelID int, successMessage string) bool {
-	other := ui.PrimaryPanel
-	if panelID == ui.PrimaryPanel {
-		other = ui.SecondaryPanel
-	}
+	other := ui.OtherPanel(panelID)
 	if err := a.panelByID(panelID).Refresh(a.panelViewportRows(panelID)); err != nil {
 		a.setErrorMessage("Refresh failed", err)
 		return false
@@ -901,10 +885,7 @@ func (a *App) ensurePanelsVisible() {
 // otherBrowserPanelID is the browser column that is not active: the twin-panel pairing latched
 // sync, swap, compare, quick view, carousel, hide-inactive and layout use.
 func (a *App) otherBrowserPanelID() int {
-	if a.model.ActivePanel == ui.PrimaryPanel {
-		return ui.SecondaryPanel
-	}
-	return ui.PrimaryPanel
+	return ui.OtherPanel(a.model.ActivePanel)
 }
 
 // otherBrowserPanel is the panel.State of otherBrowserPanelID.

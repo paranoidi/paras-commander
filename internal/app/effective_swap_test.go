@@ -54,8 +54,6 @@ func drawnFirst(app *App) int {
 	return ui.PrimaryPanel
 }
 
-func other(id int) int { return ui.PrimaryPanel + ui.SecondaryPanel - id }
-
 // assertSlotsMatch checks every consumer of "the visual slot" against the panel drawn first.
 func assertSlotsMatch(t *testing.T, app *App, first int) {
 	t.Helper()
@@ -65,14 +63,14 @@ func assertSlotsMatch(t *testing.T, app *App, first int) {
 	if got := app.visualPanelScope(menu.PanelScopePrimary); got != first {
 		t.Errorf("visualPanelScope(Left) = %d, want %d (drawn first)", got, first)
 	}
-	if got := app.visualPanelScope(menu.PanelScopeSecondary); got != other(first) {
-		t.Errorf("visualPanelScope(Right) = %d, want %d (drawn second)", got, other(first))
+	if got := app.visualPanelScope(menu.PanelScopeSecondary); got != ui.OtherPanel(first) {
+		t.Errorf("visualPanelScope(Right) = %d, want %d (drawn second)", got, ui.OtherPanel(first))
 	}
 	if got := app.openInPanelID(keymap.ActionOpenInPrimary); got != first {
 		t.Errorf("openInPanelID(open-primary) = %d, want %d", got, first)
 	}
-	if got := app.openInPanelID(keymap.ActionOpenInSecondary); got != other(first) {
-		t.Errorf("openInPanelID(open-secondary) = %d, want %d", got, other(first))
+	if got := app.openInPanelID(keymap.ActionOpenInSecondary); got != ui.OtherPanel(first) {
+		t.Errorf("openInPanelID(open-secondary) = %d, want %d", got, ui.OtherPanel(first))
 	}
 	app.openComparePanels()
 	defer app.compareCtrl.Close()
