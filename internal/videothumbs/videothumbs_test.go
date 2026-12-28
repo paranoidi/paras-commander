@@ -15,11 +15,12 @@ import (
 
 type fakeReporter struct {
 	last  jobs.TaskProgress
+	warns []string
 	items map[string]ops.ItemResult // by base name
 }
 
 func (r *fakeReporter) Progress(p jobs.TaskProgress) { r.last = p }
-func (r *fakeReporter) Warn(string)                  {}
+func (r *fakeReporter) Warn(msg string)              { r.warns = append(r.warns, msg) }
 func (r *fakeReporter) RecordItem(path string, res ops.ItemResult, _ string) {
 	if r.items == nil {
 		r.items = map[string]ops.ItemResult{}
@@ -106,6 +107,9 @@ func TestTaskGeneratesMissingGrids(t *testing.T) {
 		t.Fatalf("after the job: %+v, want 1 cached", c)
 	}
 
+	if len(r.warns) != 1 || !strings.HasPrefix(r.warns[0], "broken.mkv: ") || !strings.Contains(r.warns[0], "Invalid data") {
+		t.Fatalf("warnings = %q, want ffprobe's output for broken.mkv", r.warns)
+	}
 	// A rerun reports the cached grid as skipped.
 	r = fakeReporter{}
 	_ = finished(t, store, Options{}, root).Task("Video thumbnails").Run(t.Context(), &r)

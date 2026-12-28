@@ -2,7 +2,9 @@ package videothumbs
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"path/filepath"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -11,7 +13,8 @@ import (
 
 // Task returns the job, named title, that generates the missing grids of the scan's videos, one video at a time
 // and at low priority. It waits for a scan that is still running. Every video
-// gets an Operations row; one that fails does not fail the job.
+// gets an Operations row; one that fails also gets a warning with the tool's output, and does not
+// fail the job.
 // The job stops with an error once the grids of its videos fill the cache, because every further
 // one would evict one of them.
 func (s *Scan) Task(title string) *jobs.Task {
@@ -59,6 +62,12 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 		if err != nil {
 			failed++
 			r.RecordItem(v.path, ops.ItemFailed, err.Error())
+			detail := err.Error()
+			var tool *preview.ToolError
+			if errors.As(err, &tool) {
+				detail = tool.Output
+			}
+			r.Warn(filepath.Base(v.path) + ": " + detail)
 		} else {
 			r.RecordItem(v.path, ops.ItemDone, "")
 			generated++

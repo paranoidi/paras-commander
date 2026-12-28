@@ -2,9 +2,7 @@ package preview
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -51,6 +49,32 @@ func ffCommand(ctx context.Context, tool string, args ...string) *exec.Cmd {
 	return exec.CommandContext(ctx, argv[0], argv[1:]...)
 }
 
+// ToolError is a failed ffprobe or ffmpeg run that explained itself on stderr.
+type ToolError struct {
+	// Reason is the last stderr line, the tool's verdict, without the file's path.
+	Reason string
+	// Output is everything the tool printed (it runs with "-v error"), on one line.
+	Output string
+	err    error
+}
+
+func (e *ToolError) Error() string { return e.Reason }
+
+func (e *ToolError) Unwrap() error { return e.err }
+
+// newToolError wraps err of a run over path with its stderr; err itself when that is empty.
+func newToolError(path string, stderr []byte, err error) error {
+	lines := strings.FieldsFunc(string(stderr), func(r rune) bool { return r == '\n' || r == '\r' })
+	if len(lines) == 0 {
+		return err
+	}
+	return &ToolError{
+		Reason: strings.TrimPrefix(lines[len(lines)-1], path+": "),
+		Output: strings.Join(lines, "; "),
+		err:    err,
+	}
+}
+
 // ffprobeJSON runs ffprobe and returns the JSON document (format + streams). A nil ctx runs
 // unbounded (context.Background()).
 func ffprobeJSON(ctx context.Context, path string) (string, error) {
@@ -59,7 +83,7 @@ func ffprobeJSON(ctx context.Context, path string) (string, error) {
 	}
 	cmd := ffCommand(ctx, "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", path)
 	stdout := cmdrun.CappedWriter{Max: maxFFprobeJSONBytes}
-	stderr := cmdrun.CappedWriter{Max: maxFFprobeJSONBytes}
+	stderr := cmdrun.CappedWriter{Max: maxToolStderrBytes}
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	err := cmd.Run()
@@ -67,15 +91,13 @@ func ffprobeJSON(ctx context.Context, path string) (string, error) {
 		return "", fmt.Errorf("ffprobe metadata too large")
 	}
 	if err != nil {
-		// The last stderr line is ffprobe's verdict, "<path>: <reason>"; the ones above are decoder noise.
-		lines := strings.Split(strings.TrimSpace(string(stderr.Data)), "\n")
-		if reason := strings.TrimPrefix(lines[len(lines)-1], path+": "); reason != "" {
-			return "", errors.New(reason)
-		}
-		return "", err
+		return "", newToolError(path, stderr.Data, err)
 	}
 	return string(stdout.Data), nil
 }
+
+// maxToolStderrBytes bounds the error output kept of one ffprobe or ffmpeg run.
+const maxToolStderrBytes = 4 << 10
 
 // ffmpegFramePNG seeks to timeSec and writes one 8-bit RGB PNG frame to stdout. maxW and maxH,
 // when both >= 1, scale the frame to fit that box, preserving aspect. A nil ctx runs unbounded
@@ -85,6 +107,7 @@ func ffmpegFramePNG(ctx context.Context, videoPath string, timeSec float64, maxW
 		ctx = context.Background()
 	}
 	args := []string{
+		"-v", "error",
 		"-ss", strconv.FormatFloat(timeSec, 'f', -1, 64),
 		"-i", videoPath,
 	}
@@ -98,13 +121,14 @@ func ffmpegFramePNG(ctx context.Context, videoPath string, timeSec float64, maxW
 	cmd := ffCommand(ctx, "ffmpeg", args...)
 	stdout := cmdrun.CappedWriter{Max: maxFFmpegFramePNGBytes}
 	cmd.Stdout = &stdout
-	cmd.Stderr = io.Discard
+	stderr := cmdrun.CappedWriter{Max: maxToolStderrBytes}
+	cmd.Stderr = &stderr
 	err := cmd.Run()
 	if stdout.Trimmed {
 		return nil, fmt.Errorf("ffmpeg frame too large")
 	}
 	if err != nil {
-		return nil, err
+		return nil, newToolError(videoPath, stderr.Data, err)
 	}
 	return stdout.Data, nil
 }
