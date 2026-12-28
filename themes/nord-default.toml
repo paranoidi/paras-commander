@@ -115,6 +115,7 @@ usage.cursor.selected = { fg = "ink", bg = "highlight_bg", bold = true }
 
 [panel.tab]
 active.base = { fg = "focus_fg", bg = "focus_bg", bold = true }  # nord3: surface is too close to the inactive tabs  # tuned
+covered = { fg = "info", bold = true }  # frost: fg_strong is no brighter than the other tabs here  # tuned
 
 [fuzzy]
 input.nomatch = { fg = "fg", bold = true }

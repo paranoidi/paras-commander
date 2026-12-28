@@ -105,6 +105,7 @@ usage.cursor.selected = { fg = "ink", bg = "highlight_bg", bold = true }
 
 [panel.tab]
 active.base = { fg = "focus_fg", bg = "focus_bg", bold = true }  # gray4: a clear step past the inactive tabs  # tuned
+covered = { fg = "info", bold = true }  # frost: fg_strong is no brighter than the other tabs here  # tuned
 
 [dialog.button]
 active_destructive.base = { fg = "ink", bg = "danger" }

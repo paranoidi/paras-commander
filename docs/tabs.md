@@ -20,7 +20,7 @@ All of these act on the active panel. Close tab is also in the Command menu. All
 - **Opening in the other panel.** The two open-in-new-tab keys put the directory in the lowest free slot of the other panel and show it there; focus stays on the active panel and latched sync turns off. With no free slot "No free tab in the other panel" is shown and nothing changes.
 - **Deleted directories.** When the directory of a tab is deleted, the tab closes and a message names it; the nearest remaining tab is shown as with Close. A panel's only tab instead goes to the nearest parent that still exists. Tabs on remote (SFTP) directories are not checked.
 - **Mouse.** A left click on a tab focuses that panel and switches to it ([Mouse](mouse.md)).
-- **In dialogs.** In a path field of the copy, move, flatten, extract, rsync, symlink, hard link and Navigate to dialogs a tab key inserts the directory of that tab of the inactive panel, the one the operation targets. While such a dialog is open that panel's tab numbers keep their color instead of being dimmed. `*` lists the tabs of both panels. If the panel has no such tab the text stays as it is and a warning says so.
+- **In dialogs.** In a path field of the copy, move, flatten, extract, rsync, symlink, hard link and Navigate to dialogs a tab key inserts the directory of that tab of the inactive panel, the one the operation targets. While such a dialog is open that panel's tab numbers keep their color instead of being dimmed, and when the destination is the directory a panel shows, that panel's tab takes the color of its highlighted title. `*` lists the tabs of both panels. If the panel has no such tab the text stays as it is and a warning says so.
 - **Copies.** [Open copies in tabs](fileindex.md#open-copies-in-tabs) fills free slots of the inactive panel with the other copies of the file under the cursor.
 - **Both panels.** The panels have separate tabs. Opening, switching and closing tabs affects the active panel only.
 - **Session only.** Tabs are not saved; `pc` starts with one tab per panel.
@@ -64,7 +64,7 @@ While quick view is on, the panel showing the preview has one more tab after the
 ◢ 1 projects ◣ ◢  readme.md ◣
 ```
 
-The preview tab is highlighted while the preview is shown. When you move into that panel, quick view pauses, the panel's own tab is highlighted and the preview tab stays; a click on it returns to the other panel and shows the preview again. A theme sets the icon with `quick_view` in `[icons.panel.tab]`. It is not one of the nine tabs: the tab keys do not reach it, and it goes away when quick view is turned off.
+The preview tab is highlighted while the preview is shown, and the numbered tab it covers, the one files are copied or moved to, stands out from the other tabs in bold. A theme sets that style with `covered` in `[panel.tab]`. When you move into that panel, quick view pauses, the panel's own tab is highlighted and the preview tab stays; a click on it returns to the other panel and shows the preview again. A theme sets the icon with `quick_view` in `[icons.panel.tab]`. It is not one of the nine tabs: the tab keys do not reach it, and it goes away when quick view is turned off.
 
 ### Tab shape
 

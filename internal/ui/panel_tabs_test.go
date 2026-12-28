@@ -577,7 +577,7 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 		own, shown  tcell.Style
 		ownIsActive bool
 	}{
-		{"shown", PrimaryPanel, styles.PanelTabInactive, styles.PanelTabActive, false},
+		{"shown", PrimaryPanel, styles.PanelTabCoveredOn(styles.PanelTabInactive), styles.PanelTabActive, false},
 		{"paused", SecondaryPanel, styles.PanelTabActive, styles.PanelTabInactive, true},
 	} {
 		model.ActivePanel = tc.active
@@ -590,6 +590,9 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 		want := slantStart + "1 lantern" + slantEnd + " " + slantStart + quickViewMark + " " + name + slantEnd
 		if row := screenRowText(screen, layout.SecondaryTabs, layout.SecondaryTabs.Y); !strings.HasPrefix(row, want) {
 			t.Fatalf("%s: tab row = %q, want %q", tc.name, row, want)
+		}
+		if _, st := cellIn(screen, layout.SecondaryTabs, digit+2); st != tc.own {
+			t.Fatalf("%s: own label style = %v, want %v", tc.name, st, tc.own)
 		}
 		if _, st := cellIn(screen, layout.SecondaryTabs, digit); st != styles.PanelTabNumberOn(tc.ownIsActive, tc.own) {
 			t.Fatalf("%s: digit style = %v", tc.name, st)
@@ -616,6 +619,35 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 	if _, st := cellIn(screen, layout.SecondaryTabs, mark); st != styles.PanelTabBlocked {
 		t.Fatal("the preview mark must stay blocked")
 	}
+}
+
+// With several tabs beside the preview, only the panel's own one is marked: covered while the
+// preview shows, in the destination colour while a dialog sends files there.
+func TestOwnTabMarkedBesidePreview(t *testing.T) {
+	styles := capTheme(slantStart, slantEnd)
+	model, layout := previewModel(100)
+	model.Tabs[SecondaryPanel] = tabBarOf(2, map[int]string{1: "/srv/willow", 2: "/srv/lantern", 3: "/srv/meadow"})
+	check := func(name string, blocked bool, own, other, preview tcell.Style) {
+		t.Helper()
+		screen := newTreeTestScreen(t, 100, 24)
+		drawPanelTabs(screen, layout, model, styles, blocked, func(int) bool { return true })
+		_, spans := model.panelTabBar(layout, styles, SecondaryPanel)
+		if len(spans) != 4 {
+			t.Fatalf("%s: spans = %q, want 4", name, spanTexts(spans))
+		}
+		for i, want := range []tcell.Style{other, own, other, preview} {
+			if _, st := cellIn(screen, layout.SecondaryTabs, spans[i].X+4); st != want {
+				t.Errorf("%s: tab %d label style = %v, want %v", name, i, st, want)
+			}
+		}
+	}
+	check("preview shown", false, styles.PanelTabCoveredOn(styles.PanelTabInactive), styles.PanelTabInactive, styles.PanelTabActive)
+	blocked := styles.PanelTabBlocked
+	check("no destination", true, blocked, blocked, blocked)
+	model.DestinationTargetSecondary = true
+	check("copy", true, styles.PanelTabTargetOn(false, blocked), blocked, blocked)
+	model.DestinationTargetWarning = true
+	check("move", true, styles.PanelTabTargetOn(true, blocked), blocked, blocked)
 }
 
 func TestPreviewTabFollowsTheDriver(t *testing.T) {

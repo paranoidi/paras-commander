@@ -303,6 +303,7 @@ active.base = { fg = "fg", bg = "bar_bg", bold = true }
 active.number = { fg = "fg_strong", bold = true }  # the slot digit; fg and attributes only, on the tab's own bg
 inactive.base = { fg = "fg", bg = "leader_bg" }
 inactive.number = { fg = "accent", bold = true }
+covered = { fg = "fg_strong", bold = true }  # the panel's own tab while the quick view tab is the active one; fg and attributes only, on the inactive tab's bg
 quick_view = { fg = "success", bold = true }  # the icon of the quick view tab, in place of the slot digit
 blocked = { fg = "muted", bg = "leader_bg" }  # every tab while a dialog or menu has focus; inactive.number colours the digits a dialog's path field accepts as keys
 # The non-space runes of the [icons.panel.tab] caps are drawn in the tab's own bg on the gap between tabs;

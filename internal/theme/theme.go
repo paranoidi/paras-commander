@@ -217,6 +217,9 @@ type Theme struct {
 	// attributes; PanelTabNumberOn lays them over a tab's own style.
 	PanelTabActiveNumber   tcell.Style
 	PanelTabInactiveNumber tcell.Style
+	// PanelTabCovered gives the panel's own tab its foreground and attributes while the quick-view
+	// tab is the active one (PanelTabCoveredOn).
+	PanelTabCovered tcell.Style
 	// PanelTabQuickView gives the quick-view tab's mark, drawn in place of a slot digit, its
 	// foreground and attributes (PanelTabQuickViewOn).
 	PanelTabQuickView tcell.Style
@@ -649,6 +652,28 @@ func (t *Theme) PanelTabNumberOn(active bool, tab tcell.Style) tcell.Style {
 		return mergeForegroundOnSurface(t.PanelTabActiveNumber, tab)
 	}
 	return mergeForegroundOnSurface(t.PanelTabInactiveNumber, tab)
+}
+
+// PanelTabCoveredOn returns the style of the panel's own tab while the preview covers the panel,
+// painted over tab's background.
+func (t *Theme) PanelTabCoveredOn(tab tcell.Style) tcell.Style {
+	return mergeForegroundOnSurface(t.PanelTabCovered, tab)
+}
+
+// PanelTarget returns the frame and title styles of a panel that is an operation's destination;
+// warning selects those of an operation that removes its sources.
+func (t *Theme) PanelTarget(warning bool) (frame, title tcell.Style) {
+	if warning {
+		return t.PanelTargetWarningFrame, t.PanelTargetWarningTitle
+	}
+	return t.PanelTargetFrame, t.PanelTargetTitle
+}
+
+// PanelTabTargetOn returns the style of the tab an operation's files go to, painted over tab's
+// background: the colour of the panel's destination title.
+func (t *Theme) PanelTabTargetOn(warning bool, tab tcell.Style) tcell.Style {
+	_, title := t.PanelTarget(warning)
+	return mergeForegroundOnSurface(title, tab)
 }
 
 // PanelTabQuickViewOn is PanelTabNumberOn for the quick-view tab's mark, the same on an active and
@@ -1277,6 +1302,7 @@ var styleKeys = append([]string{
 	"panel.tab.blocked",
 	"panel.tab.active.number",
 	"panel.tab.inactive.number",
+	"panel.tab.covered",
 	"panel.tab.quick_view",
 	"status.scanning",
 	"status.queued",
@@ -2026,6 +2052,7 @@ func build(src source) (Theme, error) {
 		PanelTabBlocked:               styles["panel.tab.blocked"],
 		PanelTabActiveNumber:          styles["panel.tab.active.number"],
 		PanelTabInactiveNumber:        styles["panel.tab.inactive.number"],
+		PanelTabCovered:               styles["panel.tab.covered"],
 		PanelTabQuickView:             styles["panel.tab.quick_view"],
 
 		StatusScanning:                   styles["status.scanning"],

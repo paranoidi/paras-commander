@@ -561,7 +561,12 @@ func (m *Model) QuickViewDisplayActive() bool {
 // (DestinationTarget*): its own listing is then drawn in place of any preview, so the highlighted
 // panel is the one the files go to. Quick view stays on, and the layout with it.
 func (m *Model) previewYieldsToDestination() bool {
-	if m.inactivePanelID() == SecondaryPanel {
+	return m.isDestinationPanel(m.inactivePanelID())
+}
+
+// isDestinationPanel reports whether browser column panelID is the open dialog's destination.
+func (m *Model) isDestinationPanel(panelID int) bool {
+	if panelID == SecondaryPanel {
 		return m.DestinationTargetSecondary
 	}
 	return m.DestinationTargetPrimary

@@ -109,11 +109,13 @@ type tabSpan struct {
 	Slot int
 	// Active: drawn as the active tab.
 	Active bool
-	X, W   int
-	Text   string
-	Num    int
-	EndAt  int
-	Cut    int
+	// Own: the panel's current slot, also while the quick-view tab is the active one.
+	Own   bool
+	X, W  int
+	Text  string
+	Num   int
+	EndAt int
+	Cut   int
 }
 
 // tabCaps is [start, end] of the applied theme ([icons.panel.tab]).
@@ -204,7 +206,7 @@ func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slo
 				head = strconv.Itoa(slot)
 			}
 			sp := tabText(caps, head, full[i], limit)
-			sp.Slot, sp.Active = slot, slot == highlighted
+			sp.Slot, sp.Active, sp.Own = slot, slot == highlighted, slot == bar.Active
 			sp.X = x
 			out = append(out, sp)
 			x += sp.W + 1
@@ -351,11 +353,16 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 		for _, sp := range tabs {
 			isPreview := sp.Slot == PreviewTabSlot
 			st := inactive
-			if sp.Active {
+			switch {
+			case sp.Own && chromeBlocked && model.isDestinationPanel(id):
+				st = styles.PanelTabTargetOn(model.DestinationTargetWarning, st)
+			case sp.Active:
 				st = active
+			case sp.Own && !chromeBlocked:
+				st = styles.PanelTabCoveredOn(st)
 			}
 			// A blocked bar stays one colour, without digit style and cut mark, except for the
-			// digits whose keys work in the open dialog.
+			// destination tab and the digits whose keys work in the open dialog.
 			var spans []primitive.Span
 			switch {
 			case isPreview && !chromeBlocked:

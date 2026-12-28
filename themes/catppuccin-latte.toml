@@ -154,11 +154,11 @@ usage.cursor.base = { fg = "ink", bg = "highlight_bg" }  # tuned
 usage.cursor.selected = { fg = "ink", bg = "highlight_bg", bold = true }
 
 [panel.target]
-title = { fg = "fg", bold = true }
+title = { fg = "fg_strong", bold = true }  # black: also the destination tab, among grey ones  # tuned
 
 [panel.target.warning]
 frame = { fg = "fg" }
-title = { fg = "fg", bold = true }
+title = { fg = "fg_strong", bold = true }  # black: also the destination tab, among grey ones  # tuned
 
 [panel.vimotion]
 frame = { fg = "fg" }

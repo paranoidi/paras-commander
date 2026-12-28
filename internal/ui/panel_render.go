@@ -194,12 +194,7 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	borderStyle := chrome.Frame
 	titleStyle := chrome.Title
 	if ctx.IsTransferTarget {
-		borderStyle = panelStyle.Styles.PanelTargetFrame
-		titleStyle = panelStyle.Styles.PanelTargetTitle
-		if ctx.TransferTargetWarning {
-			borderStyle = panelStyle.Styles.PanelTargetWarningFrame
-			titleStyle = panelStyle.Styles.PanelTargetWarningTitle
-		}
+		borderStyle, titleStyle = panelStyle.Styles.PanelTarget(ctx.TransferTargetWarning)
 	} else if ctx.ViMotionActive {
 		borderStyle = panelStyle.Styles.PanelViMotionFrame
 	}
