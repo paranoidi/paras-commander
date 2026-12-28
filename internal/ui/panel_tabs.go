@@ -309,7 +309,7 @@ func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (Re
 		return rect, nil
 	}
 	if m.previewTabPanel() == panelID {
-		bar.preview, bar.previewShown = string(styles.IconPanelTabQuickView()), m.QuickViewDisplayActive()
+		bar.preview, bar.previewShown = string(styles.IconPanelTabQuickView()), m.quickViewPainted()
 	}
 	return rect, tabSpans(rect.Width, bar, m.TabLabels, tabCapsOf(styles), func(slot int) string { return m.tabLabel(styles, panelID, slot) })
 }

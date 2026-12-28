@@ -58,6 +58,7 @@ func (h *Handler) OpenFlattenDialog() {
 	if inactiveIsSource {
 		h.host.SetTransientMessage("Destination set to active panel (inactive panel is the flatten source)", ui.MessageUrgencyWarn)
 	}
+	h.updateDestinationTargetPanels(h.host.FocusedPanel().PathString(), dest.Value, true)
 	h.ArmFlattenDestinationValidateTimer()
 }
 

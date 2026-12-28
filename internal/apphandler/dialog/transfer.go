@@ -108,6 +108,7 @@ func (h *Handler) openTransferDialog(kind dialog.TransferKind) {
 	}
 	h.model.TransferDialog = st
 	h.host.ClearTransientMessage()
+	h.updateDestinationTargetPanels(h.host.FocusedPanel().PathString(), st.Destination.Value, kind == dialog.TransferKindMove)
 	h.ArmTransferDestinationValidateTimer()
 }
 

@@ -557,12 +557,28 @@ func (m *Model) QuickViewDisplayActive() bool {
 	return driver >= 0 && m.ActivePanel == driver
 }
 
+// previewYieldsToDestination reports whether the inactive panel is the open dialog's destination
+// (DestinationTarget*): its own listing is then drawn in place of any preview, so the highlighted
+// panel is the one the files go to. Quick view stays on, and the layout with it.
+func (m *Model) previewYieldsToDestination() bool {
+	if m.inactivePanelID() == SecondaryPanel {
+		return m.DestinationTargetSecondary
+	}
+	return m.DestinationTargetPrimary
+}
+
+// quickViewPainted reports whether the inactive column paints the quick-view preview: it is the
+// paint-side QuickViewDisplayActive, which layout and preview loading follow.
+func (m *Model) quickViewPainted() bool {
+	return m.QuickViewDisplayActive() && !m.previewYieldsToDestination()
+}
+
 // InactiveColumnShowsFilePreview reports whether the inactive twin column should paint
 // file-preview chrome instead of a file listing. During quick-view file preview the
 // inactive column stays on preview even when preview state is briefly closed (e.g. between
 // pause/resume), avoiding a one-frame file-panel title with volume stats that flickers.
 func (m *Model) InactiveColumnShowsFilePreview(inactivePanelID int) bool {
-	if m.HideInactivePanel {
+	if m.HideInactivePanel || m.previewYieldsToDestination() {
 		return false
 	}
 	if m.QuickViewDisplayActive() && !m.QuickViewDirOverlayActive {
@@ -701,7 +717,7 @@ func (m *Model) QuickViewSlowRowPath(panelID int) string {
 // showsQuickViewDirOverlay reports whether panelID's column paints the quick-view directory overlay
 // (or its visual hold) instead of its own listing; the title then keeps the panel's own path.
 func (m *Model) showsQuickViewDirOverlay(panelID int) bool {
-	return m.QuickViewDisplayActive() && m.QuickViewDirOverlayActive && panelID == m.QuickViewDirOverlayPanelID
+	return m.quickViewPainted() && m.QuickViewDirOverlayActive && panelID == m.QuickViewDirOverlayPanelID
 }
 
 // MenuHover names the menu bar title (Index) under the mouse pointer; Active is false off the
@@ -1010,7 +1026,7 @@ type browserPanelSide struct {
 	QuickViewIndicatorRight  bool
 }
 
-// quickViewIndicatorSide reports whether quick view is currently displaying (active) and, if so,
+// quickViewIndicatorSide reports whether quick view is currently painted (active) and, if so,
 // whether the preview panel sits physically to the right of the driver (right) — the cursor-row
 // arrow icon paints on whichever border faces it. Takes the driver and other panel's already
 // swap-resolved file rects (layout.Primary/Secondary post-SwapPanes) rather than re-deriving the
@@ -1018,7 +1034,7 @@ type browserPanelSide struct {
 // the partial nav/disk-usage repaints (paintBrowserPanelsInScope), which build their own
 // PanelContext independently and must agree on this.
 func quickViewIndicatorSide(model Model, primaryFile, secondaryFile Rect) (active, right bool) {
-	if !model.QuickViewDisplayActive() {
+	if !model.quickViewPainted() {
 		return false, false
 	}
 	driverRect, otherRect := primaryFile, secondaryFile

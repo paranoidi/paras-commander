@@ -25,6 +25,7 @@ Quick view is per panel: the panel you turn it on for becomes the driver, and th
 - With [mouse support](mouse.md) on, the wheel over the preview scrolls it, or moves through the listing when it shows a directory. Focus stays in the other panel.
 - Quick view and [panel sync](navigation.md#latched-panel-sync) are mutually exclusive; turning one on turns the other off. Zoom is disabled while a preview is shown (even 50/50 split).
 - Quick view stays on when the preview's panel changes directory, for example through "open in other panel". The new listing shows when you move into that panel or switch quick view off.
+- While a copy, move or similar dialog is open and its destination is the directory of the preview's panel, that panel shows its own listing with the destination highlight. The preview returns when the dialog closes or the destination changes.
 - Empty files are skipped by quick view; F3 still opens them.
 
 ## Fullscreen preview (F3)

@@ -12,6 +12,7 @@ import (
 	dialogctrl "github.com/paranoidi/paras-commander/internal/apphandler/dialog"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
@@ -1188,5 +1189,63 @@ func TestDuplicateQueuesJobWithNewName(t *testing.T) {
 	}
 	if len(jobsList[0].Sources) != 1 || filepath.Clean(jobsList[0].Sources[0].String()) != filepath.Clean(src) {
 		t.Fatalf("job sources = %+v, want [%q]", jobsList[0].Sources, src)
+	}
+}
+
+// A dialog whose destination is the panel showing the quick-view preview shows that panel's own
+// listing, highlighted, from the first frame; the preview returns when the dialog closes.
+func TestTransferDialogShowsDestinationPanelInsteadOfPreview(t *testing.T) {
+	for _, preview := range []string{"directory", "file"} {
+		t.Run(preview, func(t *testing.T) {
+			dir := t.TempDir()
+			dstDir := filepath.Join(dir, "willow")
+			for _, sub := range []string{"meadow", "willow"} {
+				if err := os.Mkdir(filepath.Join(dir, sub), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			writeFile(t, filepath.Join(dir, "ember.txt"))
+			writeFile(t, filepath.Join(dir, "meadow", "previewed.txt"))
+			writeFile(t, filepath.Join(dstDir, "lantern.txt"))
+			screen := newScreen(t, 100, 24)
+			app := newApp(t, screen, dir)
+			if err := app.otherBrowserPanel().Load(dstDir); err != nil {
+				t.Fatal(err)
+			}
+			settleTabLoads(t, app, screen)
+			name := "meadow"
+			if preview == "file" {
+				name = "ember.txt"
+			}
+			if !app.activeBrowserPanel().SelectVisibleEntryInViewport(name, 20) {
+				t.Fatalf("no entry %q", name)
+			}
+			app.dispatch(keymap.ActionFileQuickView)
+			column := func() (text string, border tcell.Color) {
+				app.render()
+				w, h := screen.Size()
+				l := app.layoutForTerminalSize(w, h)
+				for y := l.Secondary.Y; y < l.Secondary.Y+l.Secondary.Height; y++ {
+					text += tcelltest.TextAt(screen, l.Secondary.X, y, l.Secondary.Width) + "\n"
+				}
+				_, st, _ := screen.Get(l.Secondary.X, l.Secondary.Y)
+				border, _, _ = tcellshim.StyleParts(st)
+				return text, border
+			}
+			if text, _ := column(); strings.Contains(text, "lantern.txt") {
+				t.Fatalf("the preview must cover the panel's listing:\n%s", text)
+			}
+
+			app.dialogCtrl.OpenMoveDialog()
+			want, _, _ := tcellshim.StyleParts(app.styles.PanelTargetWarningFrame)
+			if text, border := column(); !strings.Contains(text, "lantern.txt") || border != want {
+				t.Fatalf("border %v (want %v), column:\n%s", border, want, text)
+			}
+
+			app.dialogCtrl.CloseTransferDialog()
+			if text, border := column(); strings.Contains(text, "lantern.txt") || border == want {
+				t.Fatalf("the preview must return, border %v, column:\n%s", border, text)
+			}
+		})
 	}
 }
