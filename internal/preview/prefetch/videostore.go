@@ -12,14 +12,19 @@ import (
 // without going through an Engine's memory cache: a job over thousands of videos would push out
 // everything the previews keep there.
 type VideoStore struct {
-	disk *diskCache
-	cfg  Config
+	disk         *diskCache
+	fingerprints *fingerprintFile
+	cfg          Config
 }
 
 // NewVideoStore returns the store for the cache an Engine with cfg uses.
 func NewVideoStore(cfg Config) *VideoStore {
 	cfg = cfg.withDefaults()
-	return &VideoStore{disk: newDiskCache(cfg.DiskDir, int64(cfg.VideoDiskMaxMB)*1024*1024), cfg: cfg}
+	return &VideoStore{
+		disk:         newDiskCache(cfg.DiskDir, int64(cfg.VideoDiskMaxMB)*1024*1024),
+		fingerprints: newFingerprintFile(cfg.DiskDir),
+		cfg:          cfg,
+	}
 }
 
 // MaxBytes is the cache's size cap.
@@ -45,14 +50,25 @@ func (s *VideoStore) Usage() (total, avgGrid int64) {
 }
 
 // FileName is the name of the video's grid file in the cache directory, the same for every copy of
-// the video. It may read the video; "" when that fails.
+// the video. It reads a video it does not know (SaveFingerprints); "" when that fails.
 func (s *VideoStore) FileName(path string, mtime, size int64) string {
-	fp, ok := fingerprints.resolve(fingerprintKey{path, mtime, size}, true)
+	fp, ok := s.fingerprints.resolve(fingerprintKey{path, mtime, size})
 	if !ok {
 		return ""
 	}
 	return videoDiskKey(fp, s.cfg.VideoMaxEdgePx, s.cfg.VideoThumbCols, s.cfg.VideoThumbRows)
 }
+
+// SaveFingerprints keeps what FileName read of the videos so far, so that no later session reads
+// them again while they are unchanged. searched are the roots whose videos have all been through
+// FileName (nil while that is going on): other videos remembered below them are forgotten when
+// they no longer exist.
+func (s *VideoStore) SaveFingerprints(searched []string) error {
+	return s.fingerprints.save(searched)
+}
+
+// ReleaseFingerprints frees what SaveFingerprints saves, once no more videos are looked up.
+func (s *VideoStore) ReleaseFingerprints() { s.fingerprints.release() }
 
 // Has reports whether the grid called name (from FileName) is cached.
 func (s *VideoStore) Has(name string) bool {

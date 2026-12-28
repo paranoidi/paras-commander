@@ -2,9 +2,11 @@ package videothumbs
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,6 +78,25 @@ func TestScanFindsVideosRecursively(t *testing.T) {
 	}
 	if c := finished(t, store, Options{}, link).Counts(); c.Videos != 2 {
 		t.Fatalf("symlink root: %d videos, want 2", c.Videos)
+	}
+}
+
+// TestScanKeepsWalkOrder: videos are read in parallel, but the job goes through them in walk order.
+func TestScanKeepsWalkOrder(t *testing.T) {
+	root := t.TempDir()
+	var want []string
+	for i := range 200 {
+		path := filepath.Join(root, fmt.Sprintf("lantern-%03d.mkv", i))
+		write(t, path, strings.Repeat("x", i+1))
+		want = append(want, path)
+	}
+	store := prefetch.NewVideoStore(prefetch.Config{Workers: 8, DiskDir: t.TempDir(), VideoMaxEdgePx: 128})
+	var got []string
+	for _, v := range finished(t, store, Options{Notify: func() {}}, root).videos {
+		got = append(got, v.path)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("videos = %v", got)
 	}
 }
 
@@ -153,7 +174,7 @@ func TestTaskGeneratesMissingGrids(t *testing.T) {
 	if r.items["copy.mp4"] != ops.ItemDone || r.items["willow.mp4"] != ops.ItemSkipped || r.last.DoneFiles != 2 {
 		t.Fatalf("copies: items = %v, progress = %+v", r.items, r.last)
 	}
-	if grids, _ := os.ReadDir(cache); len(grids) != 1 {
+	if grids, _ := filepath.Glob(filepath.Join(cache, "*.jpg")); len(grids) != 1 {
 		t.Fatalf("copies made %d grids, want 1", len(grids))
 	}
 
