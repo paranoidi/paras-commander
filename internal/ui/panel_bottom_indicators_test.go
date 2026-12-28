@@ -389,9 +389,6 @@ func layoutCells(t *testing.T, rect Rect, lay panelBottomLayout) map[int]PanelBo
 	t.Helper()
 	cells := map[int]PanelBottomIndicatorID{}
 	for _, p := range lay.Placed {
-		if p.Y != rect.Y+rect.Height-1 {
-			continue
-		}
 		w := len([]rune(p.Seg.Label))
 		if p.X < rect.X+1 || p.X+w-1 > rect.X+rect.Width-2 {
 			t.Fatalf("%s at %d..%d leaves the interior of %+v", p.Seg.ID, p.X, p.X+w-1, rect)

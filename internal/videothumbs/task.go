@@ -39,11 +39,14 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 	}
 	ctx = preview.WithLowPriority(ctx)
 
+	videos := s.videos
+	s.videos = nil // a finished job stays listed: do not keep the scan's result with it
+
 	// Mark the grids already cached as used before generating, so making room evicts others first.
 	var missing []video
 	var kept, largest int64          // bytes of this scan's grids in the cache, and its largest grid
 	first := make(map[string]string) // grid -> the first video that has it
-	for _, v := range s.videos {
+	for _, v := range videos {
 		if orig, dup := first[v.grid]; dup {
 			r.RecordItem(v.path, ops.ItemSkipped, "same video as "+orig)
 			continue
@@ -61,7 +64,7 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 	}
 	g := &generation{
 		store: s.store, r: r, kept: kept, largest: largest,
-		p: jobs.TaskProgress{Step: 1, TotalFiles: len(s.videos), DoneFiles: len(s.videos) - len(missing)},
+		p: jobs.TaskProgress{Step: 1, TotalFiles: len(videos), DoneFiles: len(videos) - len(missing)},
 	}
 	r.Progress(g.p)
 	pool := workpool.New(s.store.Workers())
@@ -78,7 +81,12 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 		go func() {
 			defer wg.Done()
 			defer pool.Release()
-			n, err := s.store.Generate(ctx, v.path, v.grid)
+			// A preview may have made the grid since the job started.
+			n, ok := s.store.Touch(v.grid)
+			var err error
+			if !ok {
+				n, err = s.store.Generate(ctx, v.path, v.grid)
+			}
 			if ctx.Err() == nil {
 				g.finish(v, n, err)
 			}

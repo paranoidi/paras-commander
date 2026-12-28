@@ -12,9 +12,10 @@ import (
 	"time"
 )
 
-// diskCache stores video thumb JPEGs under dir with a total size cap.
+// diskCache stores video thumb JPEGs under dir with a total size cap. Files appear by atomic rename,
+// so reads take no lock: the UI goroutine never waits for a write or an eviction scan.
 type diskCache struct {
-	mu       sync.Mutex
+	mu       sync.Mutex // one eviction at a time
 	dir      string
 	maxBytes int64
 }
@@ -43,34 +44,30 @@ func (d *diskCache) pathFor(key string) string {
 }
 
 func (d *diskCache) get(key string) ([]byte, bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
 	b, err := os.ReadFile(d.pathFor(key))
 	if err != nil || len(b) == 0 {
 		return nil, false
 	}
-	d.touchLocked(key)
+	d.markUsed(key)
 	return b, true
 }
 
-// touchLocked marks key as just used, so eviction drops the least recently used file first.
-func (d *diskCache) touchLocked(key string) {
+// markUsed marks key as just used, so eviction drops the least recently used file first.
+func (d *diskCache) markUsed(key string) {
 	now := time.Now()
 	_ = os.Chtimes(d.pathFor(key), now, now)
 }
 
 // touch marks key as just used and returns its size; false when it is not cached.
 func (d *diskCache) touch(key string) (int64, bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	n, ok := d.sizeLocked(key)
+	n, ok := d.size(key)
 	if ok {
-		d.touchLocked(key)
+		d.markUsed(key)
 	}
 	return n, ok
 }
 
-func (d *diskCache) sizeLocked(key string) (int64, bool) {
+func (d *diskCache) size(key string) (int64, bool) {
 	info, err := os.Stat(d.pathFor(key))
 	if err != nil || info.Size() == 0 {
 		return 0, false
@@ -81,9 +78,7 @@ func (d *diskCache) sizeLocked(key string) (int64, bool) {
 // has reports whether key is present on disk without reading the file's contents, for callers
 // (e.g. HasVideo) that only need an existence check.
 func (d *diskCache) has(key string) bool {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	_, ok := d.sizeLocked(key)
+	_, ok := d.size(key)
 	return ok
 }
 
@@ -91,8 +86,6 @@ func (d *diskCache) put(key string, data []byte) error {
 	if len(data) == 0 {
 		return nil
 	}
-	d.mu.Lock()
-	defer d.mu.Unlock()
 	if err := os.MkdirAll(d.dir, 0o755); err != nil {
 		return err
 	}
@@ -113,6 +106,8 @@ func (d *diskCache) put(key string, data []byte) error {
 		_ = os.Remove(f.Name())
 		return err
 	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	d.evictLocked(d.pathFor(key))
 	return nil
 }

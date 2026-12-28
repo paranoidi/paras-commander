@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	previewrun "github.com/paranoidi/paras-commander/internal/preview"
 	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
 
@@ -278,54 +279,45 @@ func (c *Cache) doFlight(key, path string, onProgress func(done, total int), run
 	return png, meta, err
 }
 
+// loadThrough returns key from lru, else runs load, one caller at a time, and stores its result.
+func (c *Cache) loadThrough(ctx context.Context, lru *memoryLRU, key, path string, load func(context.Context) (data []byte, meta string, err error)) (data []byte, meta string, err error) {
+	if data, meta, ok := lru.get(key); ok {
+		return data, meta, nil
+	}
+	return c.doFlight(key, path, nil, func(func(done, total int)) ([]byte, string, error) {
+		if data, meta, ok := lru.get(key); ok {
+			return data, meta, nil
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, "", err
+		}
+		data, meta, err := load(ctx)
+		if err != nil {
+			return nil, meta, err
+		}
+		lru.put(key, data, meta)
+		return data, meta, nil
+	})
+}
+
 // LoadStill implements preview.MediaCache.
 func (c *Cache) LoadStill(ctx context.Context, path string, mtime, size int64, maxEdge int, load func(context.Context) (png []byte, meta string, err error)) (png []byte, meta string, err error) {
 	key := stillKey(path, mtime, size, maxEdge)
-	if png, meta, ok := c.mem.get(key); ok {
-		return png, meta, nil
-	}
 	if ferr, ok := c.failedErr(key); ok {
 		return nil, "", ferr
 	}
-	return c.doFlight(key, path, nil, func(func(done, total int)) ([]byte, string, error) {
-		if png, meta, ok := c.mem.get(key); ok {
-			return png, meta, nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil, "", ctx.Err()
-		default:
-		}
+	return c.loadThrough(ctx, c.mem, key, path, func(ctx context.Context) ([]byte, string, error) {
 		png, meta, err := load(ctx)
-		if err != nil {
-			c.markFailed(ctx, key, err)
-			return nil, meta, err
-		}
-		c.mem.put(key, png, meta)
-		return png, meta, nil
+		c.markFailed(ctx, key, err)
+		return png, meta, err
 	})
 }
 
 // LoadProbe implements preview.MediaCache. A failure is not memoized: a video that cannot be probed
 // is remembered by its failed grid (LoadVideo), and ffprobe may get installed meanwhile.
-func (c *Cache) LoadProbe(ctx context.Context, path string, mtime, size int64, load func(context.Context) (raw []byte, caption string, err error)) (raw []byte, caption string, err error) {
-	key := probeKey(path, mtime, size)
-	if raw, caption, ok := c.mem.get(key); ok {
-		return raw, caption, nil
-	}
-	return c.doFlight(key, path, nil, func(func(done, total int)) ([]byte, string, error) {
-		if raw, caption, ok := c.mem.get(key); ok {
-			return raw, caption, nil
-		}
-		if err := ctx.Err(); err != nil {
-			return nil, "", err
-		}
-		raw, caption, err := load(ctx)
-		if err != nil {
-			return nil, "", err
-		}
-		c.mem.put(key, raw, caption)
-		return raw, caption, nil
+func (c *Cache) LoadProbe(ctx context.Context, path string, mtime, size int64) (raw []byte, caption string, err error) {
+	return c.loadThrough(ctx, c.mem, probeKey(path, mtime, size), path, func(ctx context.Context) ([]byte, string, error) {
+		return previewrun.ProbeMedia(ctx, path)
 	})
 }
 
@@ -337,26 +329,9 @@ func (c *Cache) LoadRender(ctx context.Context, path string, mtime, size int64,
 	load func(context.Context) (payload []byte, w, h int, err error),
 ) (payload []byte, w, h int, err error) {
 	key := renderKey(path, mtime, size, proto, unicodePlaceholder, inTmux, maxPxW, maxPxH)
-	if payload, meta, ok := c.render.get(key); ok {
-		w, h := parseRenderMeta(meta)
-		return payload, w, h, nil
-	}
-	payload, meta, err := c.doFlight(key, path, nil, func(func(done, total int)) ([]byte, string, error) {
-		if payload, meta, ok := c.render.get(key); ok {
-			return payload, meta, nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil, "", ctx.Err()
-		default:
-		}
+	payload, meta, err := c.loadThrough(ctx, c.render, key, path, func(ctx context.Context) ([]byte, string, error) {
 		payload, w, h, err := load(ctx)
-		if err != nil {
-			return nil, "", err
-		}
-		meta := packRenderMeta(w, h)
-		c.render.put(key, payload, meta)
-		return payload, meta, nil
+		return payload, packRenderMeta(w, h), err
 	})
 	if err != nil {
 		return nil, 0, 0, err

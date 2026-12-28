@@ -25,10 +25,12 @@ const (
 const IndexTagsGrid dlg.ID = "index-tags-grid"
 
 // IndexTag is one checkbox of a tag grid: State as staged, Initial as it opened
-// (dlg.CheckMixed when only some targets carry the tag).
+// (dlg.CheckMixed when only some targets carry the tag). Files and Dirs, how many indexed entries
+// carry it, are set in Manage tags only.
 type IndexTag struct {
 	Name           string
 	Initial, State dlg.CheckState
+	Files, Dirs    int
 }
 
 // IndexTagGrid is the tag checkbox grid of the tag editor and of Browse by tags, with its

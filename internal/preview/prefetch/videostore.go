@@ -70,7 +70,11 @@ func (s *VideoStore) Touch(name string) (int64, bool) {
 
 // Generate builds the grid of the video at path, stores it as name and returns its size.
 func (s *VideoStore) Generate(ctx context.Context, path, name string) (int64, error) {
-	b, err := previewrun.ProbeVideoThumbJPEG(ctx, path, s.cfg.VideoThumbCols, s.cfg.VideoThumbRows, s.cfg.VideoMaxEdgePx, s.cfg.VideoThumbWorkers, nil)
+	raw, _, err := previewrun.ProbeMedia(ctx, path)
+	if err != nil {
+		return 0, err
+	}
+	b, err := previewrun.VideoThumbJPEG(ctx, path, raw, s.cfg.VideoThumbCols, s.cfg.VideoThumbRows, s.cfg.VideoMaxEdgePx, s.cfg.VideoThumbWorkers, nil)
 	if err != nil {
 		return 0, err
 	}

@@ -2346,7 +2346,7 @@ func (s *State) CountPatternMatches(spec FilterSpec, meta GroupSelectMeta) (file
 	}
 	unfiltered := *s
 	unfiltered.ActiveEntryFilter, unfiltered.narrowed = nil, false
-	topOnly := s.ListLayout == ListLayoutTree && spec.DirOnly && !spec.TreeLeaves
+	topOnly := s.ListLayout == ListLayoutTree && (&EntryFilter{DirOnly: spec.DirOnly, TreeLeaves: spec.TreeLeaves}).topLevelOnly()
 	for i := 0; i < unfiltered.VisibleEntryCount(); i++ {
 		if topOnly && s.treeRows[i].Depth > 0 {
 			continue

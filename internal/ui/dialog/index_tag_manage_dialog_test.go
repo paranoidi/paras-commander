@@ -15,7 +15,7 @@ func TestIndexTagManageCursorRowIsLit(t *testing.T) {
 	layout := Layout{Width: 100, Height: 30}
 	for _, focus := range []dlg.ID{IndexTagManageRows, dlg.Cancel} {
 		screen := tcelltest.NewScreen(t, layout.Width, layout.Height)
-		st := NewIndexTagManageDialog([]IndexTagRow{{Name: "amber"}, {Name: "birch"}})
+		st := NewIndexTagManageDialog([]IndexTag{{Name: "amber"}, {Name: "birch"}})
 		st.Cursor, st.Focus = 1, focus
 		DrawIndexTagManageDialog(screen, layout, st, styles)
 		p, ok := dlg.Place(layout.Width, layout.Height, IndexTagManageDialogView(&st, layout))

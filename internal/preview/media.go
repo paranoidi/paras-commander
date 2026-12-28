@@ -78,9 +78,7 @@ func ProbeMedia(ctx context.Context, path string) (raw []byte, caption string, e
 func loadProbe(ctx context.Context, req Request) (raw []byte, caption string, err error) {
 	if req.Cache != nil {
 		if fi, err := os.Stat(req.Path); err == nil {
-			return req.Cache.LoadProbe(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size(), func(c context.Context) ([]byte, string, error) {
-				return ProbeMedia(c, req.Path)
-			})
+			return req.Cache.LoadProbe(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size())
 		}
 	}
 	return ProbeMedia(ctx, req.Path)
@@ -138,13 +136,8 @@ func RunMediaMeta(ctx context.Context, req Request) (res Result, work *MediaThum
 		return res, nil
 	}
 
-	cellH := req.ImageCellPxH
-	if cellH < 1 {
-		cellH = 20
-	}
-	metaRows := strings.Count(meta, "\n") + 1 + 2 // lines + blank + generating/status line
-	thumbMaxH := req.ImageMaxPxH - metaRows*cellH
-	if thumbMaxH < cellH {
+	// The extra line is the generating/status line under the caption.
+	if _, ok := VideoThumbBudgetPxH(req.ImageMaxPxH, req.ImageCellPxH, meta+"\n"); !ok {
 		return res, nil
 	}
 
@@ -219,17 +212,7 @@ func RunMediaThumbs(ctx context.Context, req Request, work *MediaThumbWork, onPr
 		return metaResult
 	}
 
-	fitAndEncode := func(context.Context) ([]byte, int, int, error) {
-		return EncodeRenderPayload(pngBytes, req.ImageMaxPxW, thumbMaxH, req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux)
-	}
-	var payload []byte
-	var pxW, pxH int
-	if req.Cache != nil {
-		payload, pxW, pxH, err = req.Cache.LoadRender(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size(),
-			req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux, req.ImageMaxPxW, thumbMaxH, fitAndEncode)
-	} else {
-		payload, pxW, pxH, err = fitAndEncode(ctx)
-	}
+	payload, pxW, pxH, err := renderThroughCache(ctx, req, fi, pngBytes, thumbMaxH)
 	if err != nil {
 		if ctx != nil && ctx.Err() != nil {
 			return Result{ErrorMsg: "Canceled"}
@@ -272,17 +255,8 @@ func videoDurationSec(doc ffprobeDoc, stream *ffprobeStream) float64 {
 	return parseDurationSec(stream.Duration)
 }
 
-// ProbeVideoThumbJPEG probes path's duration and builds its thumbnail grid
-// (BuildVideoThumbMaxEdgeJPEG); a file with no video stream or no duration is an error.
-func ProbeVideoThumbJPEG(ctx context.Context, path string, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
-	raw, _, err := ProbeMedia(ctx, path)
-	if err != nil {
-		return nil, err
-	}
-	return VideoThumbJPEG(ctx, path, raw, cols, rows, maxEdge, workers, onFrame)
-}
-
-// VideoThumbJPEG is ProbeVideoThumbJPEG for a file already probed; raw is ProbeMedia's document.
+// VideoThumbJPEG builds the thumbnail grid (BuildVideoThumbMaxEdgeJPEG) of a probed file; raw is
+// ProbeMedia's document. A file with no video stream or no duration is an error.
 func VideoThumbJPEG(ctx context.Context, path string, raw []byte, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
 	var doc ffprobeDoc
 	if err := json.Unmarshal(raw, &doc); err != nil {

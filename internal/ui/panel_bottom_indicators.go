@@ -227,10 +227,10 @@ func panelBottomEdgeAvailableWidth(rect Rect, ctx PanelBottomIndicatorContext) i
 	return max(0, w)
 }
 
-// panelBottomPlaced is one segment with its resolved screen position.
+// panelBottomPlaced is one segment with its resolved column on the bottom row.
 type panelBottomPlaced struct {
-	Seg  panelBottomIndicatorSegment
-	X, Y int
+	Seg panelBottomIndicatorSegment
+	X   int
 	// Dash paints a border dash at X-1 (separator toward the left corner).
 	Dash bool
 	// DashAfter paints a border dash right after the label (the gap toward the corner side).
@@ -343,7 +343,6 @@ func layoutPanelBottom(rect Rect, ctx PanelBottomIndicatorContext) panelBottomLa
 // left cluster's last label column stays left of the right cluster (one free column more when the
 // entry count is present, so it never touches content) and clear of the selection-size span.
 func placePanelBottom(rect Rect, ctx PanelBottomIndicatorContext, segs []panelBottomIndicatorSegment) (lay panelBottomLayout, fits bool) {
-	y := rect.Y + rect.Height - 1
 	byEdge := func(edge PanelBottomEdge) []panelBottomIndicatorSegment {
 		var out []panelBottomIndicatorSegment
 		for _, seg := range segs {
@@ -367,11 +366,11 @@ func placePanelBottom(rect Rect, ctx PanelBottomIndicatorContext, segs []panelBo
 		for _, seg := range byEdge(edge) {
 			w := utf8.RuneCountInString(seg.Label)
 			if edge == PanelBottomEdgeEnd {
-				lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x, Y: y})
+				lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x})
 				x += w
 				continue
 			}
-			lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x + 1, Y: y, Dash: true})
+			lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x + 1, Dash: true})
 			x += 1 + w
 			chain = chain || edge == PanelBottomEdgePhysicalLeft
 		}
@@ -394,7 +393,7 @@ func placePanelBottom(rect Rect, ctx PanelBottomIndicatorContext, segs []panelBo
 				end--
 			}
 			px := end - utf8.RuneCountInString(list[i].Label)
-			lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: list[i], X: px, Y: y, DashAfter: gap})
+			lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: list[i], X: px, DashAfter: gap})
 			pos = px
 		}
 	}
@@ -419,6 +418,7 @@ func drawPanelBottomIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIn
 		return
 	}
 	lay := ctx.Layout
+	y := rect.Y + rect.Height - 1
 	chain := false
 	for _, p := range lay.Placed {
 		chain = chain || p.Seg.Edge == PanelBottomEdgePhysicalLeft
@@ -429,7 +429,7 @@ func drawPanelBottomIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIn
 			limit = min(limit, ctx.SelectionSizeCenterStart-1)
 		}
 		for x := lay.LeftEnd; x <= limit; x++ {
-			screen.SetContent(x, rect.Y+rect.Height-1, '─', nil, ctx.BorderStyle)
+			screen.SetContent(x, y, '─', nil, ctx.BorderStyle)
 		}
 	}
 	for _, p := range lay.Placed {
@@ -438,11 +438,11 @@ func drawPanelBottomIndicators(screen tcell.Screen, rect Rect, ctx PanelBottomIn
 		}
 		w := utf8.RuneCountInString(p.Seg.Label)
 		if p.Dash {
-			screen.SetContent(p.X-1, p.Y, '─', nil, ctx.BorderStyle)
+			screen.SetContent(p.X-1, y, '─', nil, ctx.BorderStyle)
 		}
-		primitive.TextOverlay(screen, p.X, p.Y, w, p.Seg.Label, p.Seg.Style)
+		primitive.TextOverlay(screen, p.X, y, w, p.Seg.Label, p.Seg.Style)
 		if p.DashAfter {
-			screen.SetContent(p.X+w, p.Y, '─', nil, ctx.BorderStyle)
+			screen.SetContent(p.X+w, y, '─', nil, ctx.BorderStyle)
 		}
 	}
 }

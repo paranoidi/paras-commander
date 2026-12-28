@@ -128,7 +128,7 @@ func TestDialogLabelsAreFollowedByContentRow(t *testing.T) {
 		{
 			name: "fileindex rename tag",
 			draw: func(screen tcell.Screen) {
-				st := NewIndexTagManageDialog([]IndexTagRow{{Name: "clover", Files: 3}})
+				st := NewIndexTagManageDialog([]IndexTag{{Name: "clover", Files: 3}})
 				st.StartRename()
 				DrawIndexTagManageDialog(screen, layout, st, styles)
 			},

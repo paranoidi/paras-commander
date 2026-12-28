@@ -521,10 +521,7 @@ func (e *Engine) runJob(it Item) {
 		// path (runImageCtx) does, so this warms the same render-payload cache key the
 		// foreground path will actually ask for — see isImageWarm's doc comment.
 		budgetH := previewrun.ImageRenderBudgetPxH(box.MaxPxH, box.CellPxH, box.TextWidth, caption)
-		_, _, _, _ = e.cache.LoadRender(ctx, it.Path, it.Mtime, it.Size, box.Proto, box.UnicodePlaceholder, box.InTmux, box.MaxPxW, budgetH,
-			func(c context.Context) ([]byte, int, int, error) {
-				return previewrun.EncodeRenderPayload(pngBytes, box.MaxPxW, budgetH, box.Proto, box.UnicodePlaceholder, box.InTmux)
-			})
+		e.warmRender(ctx, it, box, budgetH, pngBytes)
 	case KindVideo:
 		// Even when everything is cached the fingerprint may only now be known, which turns the
 		// entry warm (videoWarm), so always let the warm marks refresh.
@@ -534,15 +531,10 @@ func (e *Engine) runJob(it Item) {
 		if box == nil && e.cache.HasVideo(it.Path, it.Mtime, it.Size, maxEdge, cols, rows) {
 			return
 		}
-		probe := func(c context.Context) ([]byte, string, error) {
-			return e.cache.LoadProbe(c, it.Path, it.Mtime, it.Size, func(c context.Context) ([]byte, string, error) {
-				return previewrun.ProbeMedia(c, it.Path)
-			})
-		}
 		// A failure (unreadable/corrupt video, no duration) is recorded by LoadVideo, so videoWarm
 		// reports warm and Schedule stops re-queuing it every reconcile.
 		grid, err := e.cache.LoadVideo(ctx, it.Path, it.Mtime, it.Size, maxEdge, cols, rows, nil, func(c context.Context, notify func(done, total int)) ([]byte, error) {
-			raw, _, err := probe(c)
+			raw, _, err := e.cache.LoadProbe(c, it.Path, it.Mtime, it.Size)
 			if err != nil {
 				return nil, err
 			}
@@ -551,7 +543,7 @@ func (e *Engine) runJob(it Item) {
 		if err != nil || box == nil {
 			return
 		}
-		_, caption, err := probe(ctx)
+		_, caption, err := e.cache.LoadProbe(ctx, it.Path, it.Mtime, it.Size)
 		if err != nil {
 			return
 		}
@@ -559,9 +551,14 @@ func (e *Engine) runJob(it Item) {
 		if !ok {
 			return
 		}
-		_, _, _, _ = e.cache.LoadRender(ctx, it.Path, it.Mtime, it.Size, box.Proto, box.UnicodePlaceholder, box.InTmux, box.MaxPxW, budgetH,
-			func(context.Context) ([]byte, int, int, error) {
-				return previewrun.EncodeRenderPayload(grid, box.MaxPxW, budgetH, box.Proto, box.UnicodePlaceholder, box.InTmux)
-			})
+		e.warmRender(ctx, it, box, budgetH, grid)
 	}
+}
+
+// warmRender caches the final payload of raster for box, budgetH high.
+func (e *Engine) warmRender(ctx context.Context, it Item, box *RenderBox, budgetH int, raster []byte) {
+	_, _, _, _ = e.cache.LoadRender(ctx, it.Path, it.Mtime, it.Size, box.Proto, box.UnicodePlaceholder, box.InTmux, box.MaxPxW, budgetH,
+		func(context.Context) ([]byte, int, int, error) {
+			return previewrun.EncodeRenderPayload(raster, box.MaxPxW, budgetH, box.Proto, box.UnicodePlaceholder, box.InTmux)
+		})
 }

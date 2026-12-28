@@ -229,7 +229,6 @@ type patternFields struct {
 	MetaCount      int
 	ShowScope      bool
 	ShowFullPath   bool
-	ShowDirOnly    bool
 }
 
 // saved returns the pattern and options as a saved pattern named name. Options the dialog does
@@ -251,7 +250,7 @@ func (f patternFields) saved(name, description string) filterpattern.Pattern {
 	if t.FullPath != nil && f.ShowFullPath {
 		p.FullPath = *t.FullPath
 	}
-	if t.DirOnly != nil && f.ShowDirOnly {
+	if t.DirOnly != nil && f.ShowScope {
 		p.DirOnly, p.TreeLeaves = *t.DirOnly, *t.DirOnly && *t.TreeLeaves
 	}
 	if f.MetaCount == 0 {
@@ -281,7 +280,7 @@ func (f patternFields) load(p filterpattern.Pattern) {
 		*t.FullPath = f.ShowFullPath && p.FullPath
 	}
 	if t.DirOnly != nil {
-		*t.DirOnly = f.ShowDirOnly && p.DirOnly
+		*t.DirOnly = f.ShowScope && p.DirOnly
 		*t.TreeLeaves = *t.DirOnly && p.TreeLeaves
 	}
 	*t.IncludeMeta, *t.OnlyMeta = false, false
@@ -295,7 +294,6 @@ func (s *FilterDialogState) patternFields() patternFields {
 	return patternFields{
 		Text: &s.Text, Cursor: &s.TextCursor, Scroll: &s.TextScroll, PrefillPending: &s.PrefillPending,
 		Toggles: s.toggles(), MetaCount: s.MetaColumnCount, ShowScope: FilterShowsScope(*s),
-		ShowDirOnly: FilterShowsScope(*s),
 	}
 }
 

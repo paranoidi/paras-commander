@@ -820,21 +820,19 @@ func (m *Model) nonLeaderModalOpen() bool {
 // QuickFilterStartBlocked reports UI states where the quick filter must not open from a plain printable key
 // in normal input mode (same modal/menu set as the legacy shouldStartFilter guard).
 func (m *Model) QuickFilterStartBlocked() bool {
-	if m.Menu.Open {
-		return true
-	}
-	return m.MessageDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.IndexTagManageDialog.Open || m.PinDialog.Open ||
-		m.ColumnsDialog.Open || m.ThemeDialog.Open || m.SortDialog.Open || m.StatusCommandsDialog.Open ||
+	return m.Menu.Open || m.PrimaryModal() != dialog.PrimaryModalNone ||
+		m.MessageDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.IndexTagManageDialog.Open || m.PinDialog.Open ||
+		m.ColumnsDialog.Open || m.SortDialog.Open || m.StatusCommandsDialog.Open ||
 		m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ArchivePasswordDialog.Open ||
-		m.TransferDialog.Open || m.FlattenDialog.Open || m.ConflictDialog.Open || m.QuitConfirm.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.LeaderMenu.Open ||
-		m.CommandOutputDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.DedupEmptyDirsConfirm.Open || m.DedupKeepConfirm.Open || m.UndoConfirm.Open || m.OpenFilesConfirm.Open || m.DiskUsagePrompt.Open || m.VideoThumbsDialog.Open || m.FindRelocate.Open
+		m.StashRestoreDialog.Open || m.CompareSelection.Open || m.LeaderMenu.Open ||
+		m.CommandOutputDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open
 }
 
-// AuxiliaryViewDialogKeysBlocked reports transfer/conflict/quit dialogs plus the pulldown menu that block
+// AuxiliaryViewDialogKeysBlocked reports the primary modals (transfer, conflict, quit, ...) plus the pulldown menu that block
 // dedicated Jobs/Commands view keyboard handling. inputMode checks this only after earlier cases have ruled
 // out other modals.
 func (m *Model) AuxiliaryViewDialogKeysBlocked() bool {
-	return m.TransferDialog.Open || m.FlattenDialog.Open || m.ConflictDialog.Open || m.QuitConfirm.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.DedupEmptyDirsConfirm.Open || m.DedupKeepConfirm.Open || m.UndoConfirm.Open || m.OpenFilesConfirm.Open || m.DiskUsagePrompt.Open || m.VideoThumbsDialog.Open || m.FindRelocate.Open || m.Menu.Open
+	return m.PrimaryModal() != dialog.PrimaryModalNone || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.Menu.Open
 }
 
 // MenuBarLayoutReserved is true when the top row is reserved for the menu strip (config

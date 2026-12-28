@@ -173,6 +173,9 @@ func walkVideos(ctx context.Context, root string, opts Options, enter func(dir s
 		if err != nil {
 			return nil // an unreadable directory: carry on with the others
 		}
+		if !d.IsDir() && !localfs.IsVideoPath(path) {
+			return nil // before EntryVisible, whose gitignore matching costs more
+		}
 		if !localfs.EntryVisible(d.Name(), filepath.Dir(path), d.IsDir(), list) {
 			if d.IsDir() {
 				return fs.SkipDir

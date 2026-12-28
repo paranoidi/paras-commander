@@ -119,22 +119,7 @@ func runImageCtx(ctx context.Context, req Request) Result {
 		return metaResult
 	}
 
-	// fitAndEncode is the expensive part — decode + cell-fit resize + protocol encode (plus the
-	// tmux sixel shrink-retry loop) — cached whole by LoadRender keyed on the exact pixel box,
-	// so a re-render of an already-seen box skips straight to the cached payload.
-	fitAndEncode := func(context.Context) ([]byte, int, int, error) {
-		return EncodeRenderPayload(pngBytes, req.ImageMaxPxW, budgetH, req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux)
-	}
-
-	var payload []byte
-	var pxW, pxH int
-	if req.Cache != nil {
-		payload, pxW, pxH, err = req.Cache.LoadRender(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size(),
-			req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux,
-			req.ImageMaxPxW, budgetH, fitAndEncode)
-	} else {
-		payload, pxW, pxH, err = fitAndEncode(ctx)
-	}
+	payload, pxW, pxH, err := renderThroughCache(ctx, req, fi, pngBytes, budgetH)
 	if err != nil {
 		if err == errRenderTmuxTooLarge {
 			// No image will be shown after all: fall back to at-least-basic, like the other
@@ -155,6 +140,20 @@ func runImageCtx(ctx context.Context, req Request) Result {
 		ImageCapabilityUncertain: req.ImageCapabilityUncertain,
 		ImageFirst:               true,
 	}
+}
+
+// renderThroughCache is EncodeRenderPayload of raster for req's pixel box, budgetH high. That is the
+// expensive part (decode, cell-fit resize, protocol encode and the tmux sixel shrink-retry loop), so
+// it goes through req.Cache, when there is one, keyed on the exact box.
+func renderThroughCache(ctx context.Context, req Request, fi os.FileInfo, raster []byte, budgetH int) (payload []byte, w, h int, err error) {
+	encode := func(context.Context) ([]byte, int, int, error) {
+		return EncodeRenderPayload(raster, req.ImageMaxPxW, budgetH, req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux)
+	}
+	if req.Cache == nil {
+		return encode(ctx)
+	}
+	return req.Cache.LoadRender(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size(),
+		req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux, req.ImageMaxPxW, budgetH, encode)
 }
 
 // EncodeRenderPayload runs the cell-fit resize + protocol encode used for both the foreground

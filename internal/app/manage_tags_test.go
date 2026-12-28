@@ -54,8 +54,8 @@ func TestManageTagsRenameMovesPanelsAndTabs(t *testing.T) {
 	st := openManageTags(t, a, screen)
 	checkDialogInvariants(t, a)
 	wantOnScreen(t, a, "Manage tags", "Files", "Dirs", "beach", "harvest")
-	if st.Rows[0] != (dialog.IndexTagRow{Name: "beach", Files: 2, Dirs: 2}) {
-		t.Fatalf("row = %+v", st.Rows[0])
+	if st.Tags[0] != (dialog.IndexTag{Name: "beach", Files: 2, Dirs: 2}) {
+		t.Fatalf("row = %+v", st.Tags[0])
 	}
 
 	typeTags(a, "hv") // type-to-jump

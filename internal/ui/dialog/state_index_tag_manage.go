@@ -7,68 +7,58 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
-// IndexTagRow is one tag of Manage tags with how many indexed files and directories carry it.
-type IndexTagRow struct {
-	Name        string
-	Files, Dirs int
-}
-
 // IndexTagManageMode is the layer Manage tags shows.
 type IndexTagManageMode int
 
 const (
-	IndexTagManageList IndexTagManageMode = iota
-	IndexTagManageActions // what to do with the tag under the cursor
+	IndexTagManageList    IndexTagManageMode = iota
+	IndexTagManageActions                    // what to do with the tag under the cursor
 	IndexTagManageRename
 	IndexTagManageDelete
 )
 
 // IndexTagManageDialogState is Manage tags: the list of every tag with type-to-jump, and for the tag
 // under its cursor the actions, then the rename prompt or the delete confirmation. Each layer takes
-// the place of the one before it. Tags are the names of Rows, for the jump.
+// the place of the one before it.
 type IndexTagManageDialogState struct {
 	Open bool
 	IndexTagGrid
 	Mode        IndexTagManageMode
-	Rows        []IndexTagRow
 	Input       string
 	InputCursor int
 	InputScroll int
 	Focus       dlg.ID
 }
 
-// NewIndexTagManageDialog opens Manage tags over rows, focus on the list.
-func NewIndexTagManageDialog(rows []IndexTagRow) IndexTagManageDialogState {
+// NewIndexTagManageDialog opens Manage tags over tags, focus on the list.
+func NewIndexTagManageDialog(tags []IndexTag) IndexTagManageDialogState {
 	st := IndexTagManageDialogState{Open: true, Focus: IndexTagManageRows, IndexTagGrid: IndexTagGrid{OneColumn: true}}
-	st.SetRows(rows, "")
+	st.SetTags(tags, "")
 	return st
 }
 
-// Current is the tag under the list's cursor (zero with no rows).
-func (st *IndexTagManageDialogState) Current() IndexTagRow {
-	if st.Cursor < 0 || st.Cursor >= len(st.Rows) {
-		return IndexTagRow{}
+// Current is the tag under the list's cursor (zero with no tags).
+func (st *IndexTagManageDialogState) Current() IndexTag {
+	if st.Cursor < 0 || st.Cursor >= len(st.Tags) {
+		return IndexTag{}
 	}
-	return st.Rows[st.Cursor]
+	return st.Tags[st.Cursor]
 }
 
 // Has reports whether a tag called name is listed.
 func (st *IndexTagManageDialogState) Has(name string) bool {
-	return slices.ContainsFunc(st.Rows, func(r IndexTagRow) bool { return r.Name == name })
+	return slices.ContainsFunc(st.Tags, func(r IndexTag) bool { return r.Name == name })
 }
 
-// SetRows replaces the rows after an edit, with the cursor on the tag called name, else on the row
+// SetTags replaces the tags after an edit, with the cursor on the tag called name, else on the row
 // that took its place.
-func (st *IndexTagManageDialogState) SetRows(rows []IndexTagRow, name string) {
-	st.Rows, st.Tags = rows, make([]IndexTag, len(rows))
-	for i, r := range rows {
-		st.Tags[i].Name = r.Name
-	}
+func (st *IndexTagManageDialogState) SetTags(tags []IndexTag, name string) {
+	st.Tags = tags
 	st.ClearJump()
-	if i := slices.IndexFunc(rows, func(r IndexTagRow) bool { return r.Name == name }); i >= 0 {
+	if i := slices.IndexFunc(tags, func(r IndexTag) bool { return r.Name == name }); i >= 0 {
 		st.Cursor = i
 	}
-	st.Cursor = max(min(st.Cursor, len(rows)-1), 0)
+	st.Cursor = max(min(st.Cursor, len(tags)-1), 0)
 }
 
 // ShowActions shows the actions of the tag under the cursor.

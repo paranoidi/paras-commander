@@ -54,10 +54,10 @@ func (h *Handler) HandleManageTagsLoaded(p ManageTagsLoadedPayload) {
 	h.model.IndexTagManageDialog = dialog.NewIndexTagManageDialog(tagRows(p.Tags))
 }
 
-func tagRows(tags []fi.TagCount) []dialog.IndexTagRow {
-	rows := make([]dialog.IndexTagRow, len(tags))
+func tagRows(tags []fi.TagCount) []dialog.IndexTag {
+	rows := make([]dialog.IndexTag, len(tags))
 	for i, t := range tags {
-		rows[i] = dialog.IndexTagRow{Name: t.Name, Files: t.Files, Dirs: t.Dirs}
+		rows[i] = dialog.IndexTag{Name: t.Name, Files: t.Files, Dirs: t.Dirs}
 	}
 	return rows
 }
@@ -197,7 +197,7 @@ func (h *Handler) HandleManageTags(p ManageTagsPayload) {
 		if st.Mode != dialog.IndexTagManageList && st.Current().Name != p.Old {
 			follow = st.Current().Name
 		}
-		st.SetRows(tagRows(p.Tags), follow)
+		st.SetTags(tagRows(p.Tags), follow)
 		if st.Mode != dialog.IndexTagManageList && st.Current().Name != follow {
 			st.ShowList()
 		}

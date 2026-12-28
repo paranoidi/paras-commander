@@ -2,7 +2,6 @@ package dialog
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
@@ -79,20 +78,19 @@ func IndexTagManageDialogView(st *IndexTagManageDialogState, layout Layout) dlg.
 func indexTagManageList(st *IndexTagManageDialogState, layout Layout) (items []dlg.Item, width int) {
 	const other = 2*indexTagManageCountWidth + indexTagManageChrome
 	name := indexTagManageMinWidth - other
-	for _, r := range st.Rows {
+	for _, r := range st.Tags {
 		name = max(name, runewidth.StringWidth(r.Name))
 	}
 	name = max(min(name, layout.Width-4-other), 1) // an unclamped dialog keeps 4 columns free
 	line := func(tag, files, dirs string) string {
-		tag = primitive.TruncateRight(tag, name)
-		return fmt.Sprintf("%s%s%*s%*s", tag, strings.Repeat(" ", max(name-runewidth.StringWidth(tag), 0)),
+		return fmt.Sprintf("%s%*s%*s", runewidth.FillRight(primitive.TruncateRight(tag, name), name),
 			indexTagManageCountWidth, files, indexTagManageCountWidth, dirs)
 	}
 	list := dlg.Item{
 		ID: IndexTagManageRows, Kind: dlg.KindList, Scrollbar: true,
-		Cursor: st.Cursor, Offset: st.Offset, Height: len(st.Rows), MinHeight: min(indexTagsMinListRows, len(st.Rows)),
+		Cursor: st.Cursor, Offset: st.Offset, Height: len(st.Tags), MinHeight: min(indexTagsMinListRows, len(st.Tags)),
 	}
-	for i, r := range st.Rows {
+	for i, r := range st.Tags {
 		row := dlg.ListRow{Text: line(r.Name, fmt.Sprint(r.Files), fmt.Sprint(r.Dirs))}
 		// The cursor row stays lit while Close has focus.
 		row.Marked = i == st.Cursor && st.Focus != IndexTagManageRows
@@ -109,7 +107,7 @@ func indexTagManageList(st *IndexTagManageDialogState, layout Layout) (items []d
 }
 
 // indexTagUsage says what carries the tag of r.
-func indexTagUsage(r IndexTagRow) string {
+func indexTagUsage(r IndexTag) string {
 	count := func(n int, one, many string) string {
 		if n == 1 {
 			return "1 " + one
