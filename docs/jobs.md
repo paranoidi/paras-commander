@@ -10,7 +10,7 @@ left the jobs view; those jobs stay listed in the view until cleared.
 Supporting terminals can also show the queue's state outside `pc`; see
 [Program status](program-status.md).
 
-Open the jobs view with `M-j` (**Display -> Jobs**, Esc menu
+Open the jobs view with `M-j` (**Display -> Jobs**, leader
 `j`). It has a Queue panel with Type, Status, ETA, Speed and Progress, plus
 Details and Operations panels for the selected job (an extraction shows an Output panel in place of Operations). When a job is
 waiting for an answer, opening the view selects it and focuses the conflict
@@ -27,7 +27,7 @@ Operations spans the full width at the bottom of the screen, so long paths
 fit; the Queue and Details share the rows above it, as tall as Details needs
 (at least 15 rows).
 `C-Space` (**Jobs -> Operations layout**,
-Esc menu `o`) moves Operations under Details in the right column, giving the
+leader `o`) moves Operations under Details in the right column, giving the
 Queue the full height; press it again to move it back. The toggle lasts for
 the session; set `operations_layout = "side"` under `[jobs]` in `config.toml`
 to start with Operations in the right column. A terminal too short for the
@@ -383,7 +383,7 @@ queue. See [Running as root](elevation.md).
 ### Answering from the file view
 
 You do not have to open the jobs view. `C-q` or `M-q`
-(Esc menu `a`) opens the quick dialog for the job that
+(leader `a`) opens the quick dialog for the job that
 has waited longest. Postpone dismisses it and the job keeps waiting. After you
 answer, the next waiting job's dialog opens automatically.
 

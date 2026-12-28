@@ -11,7 +11,7 @@ Besides typing paths and pressing Enter, Paras Commander has several ways to get
 | | |
 |---|---|
 | Back / forward | `M-←` / `M-→` |
-| History dialog | `M-h`; Left/Right -> History...; Esc, `h` |
+| History dialog | `M-h`; Left/Right -> History...; leader `h` |
 | Both panels | `F5` inside the dialog |
 
 Each panel tab remembers every directory it visited (most recent first, up to 200); a new [tab](tabs.md) starts with a copy of the history of the tab it was opened from. Back and forward move through that list without adding entries. A directory that no longer exists is skipped and a warning toast says so. Returning to a directory restores the previously highlighted entry.
@@ -22,7 +22,7 @@ If [zoxide](https://github.com/ajeetdsouza/zoxide) is installed, an **Include zo
 
 ## Pinned items
 
-`M-Insert` pins or unpins the file or directory under the cursor; a pinned entry shows a pin icon and the menu bar shows a pin count. The same key pins the highlighted row in the Find, History, Bookmarks, Compare and Duplicates views. `M-n` (Esc then `N`) opens the pinned list.
+`M-Insert` pins or unpins the file or directory under the cursor; a pinned entry shows a pin icon and the menu bar shows a pin count. The same key pins the highlighted row in the Find, History, Bookmarks, Compare and Duplicates views. `M-n` opens the pinned list.
 
 Pins last for the session and are not saved to disk. A pinned file or directory that gets deleted is unpinned automatically. In the pin dialog Enter opens the entry in the active panel, `Insert` adds it to that panel's [selection](selections.md) or takes it out (selected rows are highlighted), `S-←` / `S-→` open it in a panel and keep the dialog open, `F3` previews it fullscreen and returns to the dialog on close, `F8` unpins and `S-F8` clears all.
 
@@ -34,7 +34,7 @@ Sync turns itself off when you use "open directory in other panel" (`M-o`), "ope
 
 ## Bookmarks and the path picker
 
-`M-b` (also `C-g`, `C-e`; Esc then `B`) opens the bookmarks list. `C-b` (Esc then `b`) adds the current directory under a name you type (empty names are rejected).
+`M-b` (also `C-g`, `C-e`) opens the bookmarks list. `C-b` adds the current directory under a name you type (empty names are rejected).
 
 Bookmarks are compatible with [fzf-marks](https://github.com/urbainvaes/fzf-marks): marks are read from `[bookmarks].file`, else `$FZF_MARKS_FILE`, else `~/.fzf-marks`, as `name : path` lines, and new marks are appended there. GTK 3 bookmarks (`~/.config/gtk-3.0/bookmarks`) are listed after them, read-only. The Source column shows which one each row came from. `F8` deletes a mark (fzf-marks only). Enter opens in the active panel; `S-←` / `S-→` open in a panel and keep the dialog open.
 

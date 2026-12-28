@@ -436,7 +436,7 @@ const (
 	DefaultPanelEntryCounts = true
 
 	// DefaultLeaderMenuShowDirectKeys shows the preferred global keybind after each action name
-	// in the Esc function menu (e.g. "Copy F5").
+	// in the leader menu (e.g. "Copy F5").
 	DefaultLeaderMenuShowDirectKeys = true
 
 	// DefaultPanelScrollbar is the file-list scrollbar indicator style (none, thumb, or bar).

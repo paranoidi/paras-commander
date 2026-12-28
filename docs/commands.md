@@ -41,7 +41,7 @@ This passes the tagged files, or the directory when nothing is tagged. `%{t|f}` 
 
 Runs one command once per selected item (or the highlighted item when nothing is selected).
 
-- **Open**: `C-M-r`, menu **Command -> Run for each...** (`f`), or Esc menu `R`.
+- **Open**: `C-M-r`, menu **Command -> Run for each...** (`f`), or leader `R`.
 - Each item runs in the directory holding its row: in a flat listing that is the panel directory, in a tree layout an item in an expanded subdirectory runs in that subdirectory.
 - The command must contain `%f`. The field validates as you type: an invalid command shows a red message, a valid one shows `-> <expanded command>` for the first item.
 - Every other macro keeps the value it had when the batch started, so moving around the panels while it runs does not affect the remaining items. `%t` gives each run the full list of tagged files.
@@ -54,7 +54,7 @@ The dialog does not open, and nothing runs, on a panel that is not local (SFTP, 
 
 ## Commands view
 
-Open with `M-a`, **Display -> Commands** or Esc menu `E`. The left list holds one row per run, newest at the top, with its phase and exit marker; opening the view selects the newest run; the command is shown as written, followed by one line per macro it used. Stdout and Stderr appear in two panes, wrapped to the pane width.
+Open with `M-a`, **Display -> Commands** or leader `E`. The left list holds one row per run, newest at the top, with its phase and exit marker; opening the view selects the newest run; the command is shown as written, followed by one line per macro it used. Stdout and Stderr appear in two panes, wrapped to the pane width.
 
 | Key | Action |
 |---|---|
@@ -69,7 +69,7 @@ Quitting with commands still running asks for confirmation, like unfinished jobs
 
 ## User menu
 
-`F2` (also `;`; menu **Command -> User menu**, Esc menu `X`) opens a strip of your own commands. Press the highlighted letter to run an entry; `Left` or `Backspace` leaves a submenu, `Esc` closes the menu. `F4` inside the menu, or `S-F2` anywhere, opens `menu.toml` in `$EDITOR` and reloads it. A missing file is created with a commented reference of every field.
+`F2` (also `;`; menu **Command -> User menu**, leader `X`) opens a strip of your own commands. Press the highlighted letter to run an entry; `Left` or `Backspace` leaves a submenu, `Esc` closes the menu. `F4` inside the menu, or `S-F2` anywhere, opens `menu.toml` in `$EDITOR` and reloads it. A missing file is created with a commented reference of every field.
 
 A `menu.toml` in the active directory (name from `local_names`, default `menu.toml`) takes precedence over the global one; see [Config](config.md#user_menu). The same trust rule as [Meta columns](meta-columns.md#open) applies: a group- or world-writable `menu.toml` (other than one writable only by your private group) or one owned by another user is skipped with a warning, and the user menu then shows that warning instead of opening the editor.
 

@@ -35,7 +35,7 @@ type Bundle struct {
 	ConfigDialog        *Map // Configuration dialog (edit config.toml)
 	CompareSelect       *Map // Compare view Select dialog (save checked kinds as default)
 	FilePreviewSearch   *Map // F3 preview search match-jump chords, consulted only while typing the search query; may be nil
-	// LeaderKey maps action ID → single-letter Esc function-menu leader key (merged defaults + user).
+	// LeaderKey maps action ID → single-letter leader menu key (merged defaults + user).
 	LeaderKey map[string]string
 	// CopyMenuKey maps action ID → single-letter `"` copy-menu key (merged defaults + user).
 	CopyMenuKey map[string]string
@@ -57,7 +57,7 @@ func (b *Bundle) Overlays() []*Map {
 	}
 }
 
-// ActionForLeaderKey returns the action ID bound to the Esc function-menu leader key r,
+// ActionForLeaderKey returns the action ID bound to the leader menu key r,
 // if any (reverse lookup over LeaderKey, which maps action ID → letter). Only considers
 // actions in the browser's built-in leader menu (leaderMenuGroupActions) — the sole caller is
 // vi-motion mode's browser-only "every leader-menu letter fires directly" shortcut (see

@@ -92,7 +92,7 @@ var (
 	FunctionKeyMenu = FunctionKey{Key: tcell.KeyF9, KeyLabel: "F9", Hint: "Menu", ActionID: keymap.ActionAppOpenMenu}
 )
 
-// FunctionKeyLeaderMenuToggleChords toggles direct keybind hints in the Esc function menu.
+// FunctionKeyLeaderMenuToggleChords toggles direct keybind hints in the leader menu.
 var FunctionKeyLeaderMenuToggleChords = FunctionKey{Key: tcell.KeyF3, KeyLabel: "F3", Hint: "Toggle chords"}
 
 // FunctionKeys is the single source of truth for all F-keys shown in the footer

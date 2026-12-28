@@ -48,7 +48,7 @@ type ActionSpec struct {
 	PreferredKey string
 	// Keywords are extra fuzzy-search terms for the help screen.
 	Keywords []string
-	// LeaderKey is the activation character for the Esc function menu (empty = excluded).
+	// LeaderKey is the activation character for the leader menu (empty = excluded).
 	// Lowercase and uppercase are distinct (f vs F). Use lowercase for the frequent action
 	// and uppercase for a related secondary action on the same letter. Non-letters (e.g. ?) allowed.
 	LeaderKey string

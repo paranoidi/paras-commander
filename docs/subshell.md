@@ -1,6 +1,6 @@
 # Subshell and terminal panel
 
-`C-o` (menu **Display -> Open shell**, Esc menu `O`) switches between the file manager and one long-lived interactive shell (`$SHELL`, falling back to `/bin/sh`). Command history, environment variables and background jobs of that shell survive every toggle, and the shell opens in the active panel's directory. The same shell can also be shown as a strip below the panels.
+`C-o` (menu **Display -> Open shell**, leader `O`) switches between the file manager and one long-lived interactive shell (`$SHELL`, falling back to `/bin/sh`). Command history, environment variables and background jobs of that shell survive every toggle, and the shell opens in the active panel's directory. The same shell can also be shown as a strip below the panels.
 
 ## Toggling
 

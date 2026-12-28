@@ -6,7 +6,7 @@
 - **Typing searches.** Arrows navigate and plain letters fuzzy-match the current list, so plain letters are never used as commands in panels.
 - **Modifiers say what kind of action it is.** Alt (`M`) changes what you see: views, columns, display modes. Ctrl (`C`) makes changes, to files or selections for example.
 - **Mnemonics favour common actions.** When two actions compete for a letter, the more common one gets it (`f` is find, not flatten).
-- **Leader menu for discovery.** `:` opens the leader menu, which lists commands by group with a one-letter key and the direct chord next to each. You can learn the chords from it or never learn them at all. `Esc` toggles a persistent vi/leader mode, marked by a yellow border.
+- **Leader menu for discovery.** `:` opens the leader menu, which lists commands by group with a one-letter key and the direct chord next to each. You can learn the chords from it or never learn them at all. `` ` `` (or `§`) toggles a persistent vi/leader mode, marked by a yellow border.
 - **Vim keys where reading matters.** Read-only views such as the fullscreen preview accept vim-style motion keys.
 - **Context decides.** A view or dialog can give a key its own meaning while it has focus, so the same chord can do different things in the jobs view, compare results or a dialog.
 - **Dialogs behave the same everywhere.** OK, Cancel and the mnemonics of buttons and options work the same way in every dialog: Alt+letter always, a plain letter too while no text input is focused. The job conflict dialog, delete confirmations and the remove empty directories confirm accept Alt+letter only.

@@ -15,7 +15,7 @@ Every user-requested shortcut must be configurable in `keybindings.toml` — nev
    - **View/dialog-scoped action**: set `DefaultKeys: nil` on the spec; put the default chord in the overlay map instead (`Default*OverlayKeys` in the matching `internal/keymap/*_overlay.go` — jobs, commands, messages, compare, dedup, file_preview, or a `[dialog.*]` overlay). Add the ID to that overlay's allowed-identifier set (`AllowedIn*Overlay`) or `keymap.LoadFromPaths` validation will reject user configs.
 3. **Dispatch**: handle the action in `internal/app` — `input.go` for global/browser dispatch, or the view's key handler for overlay actions. Overlay maps resolve before the global map while their view/dialog is focused.
 4. **Hints resolve themselves**: menu `KeyLabel`s, footer labels, help rows, and the `pc --config-stub` keybindings stub all derive from the specs/overlay defaults — no extra plumbing. If the action needs a menu entry, see `add-menu-item.md`.
-5. **Verify**: `golangci-lint run ./...` and `go test ./...`; update the matching `docs/agents/` file.
+5. **Verify**: `golangci-lint run ./...` and `go test ./...`; update the matching `docs/agents/` file and the feature's user doc. There, write only the chord (`M-n`), never an "(Esc then `N`)" suffix (`CLAUDE.md`, Feature documentation).
 
 ## Choosing a chord (terminals lie)
 

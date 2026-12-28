@@ -396,7 +396,7 @@ type App struct {
 	// Returns true when the app should exit (e.g. quit).
 	leaderMenuOnActivate func(int) bool
 
-	// leaderMenuActions holds action IDs parallel to Items when the built-in Esc menu is open.
+	// leaderMenuActions holds action IDs parallel to Items when the built-in leader menu is open.
 	leaderMenuActions []string
 
 	// userMenuVisible/userMenuPath hold the resolved menu.toml entries while the user leader menu is open.

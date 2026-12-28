@@ -93,6 +93,7 @@ CRITICAL:
 - Each feature should live it's own file, update the file as feature evolves
 - Feature is a large functionality, not a simple button or a toggle. Examples: (terminal graphics, job queue, panel comparison)
 - User-facing docs under `./docs/` (everything except `docs/agents/`) never mention action ids (`panel.toggle-carousel`) or internal source paths. Describe commands by feature name, default key and menu entry. `keybindings.toml` examples use the `"<action>"` placeholder; users get real names from `pc --config-stub`.
+- In user-facing docs give a shortcut as its chord only (`M-n`). Never append how to reach it through the leader menu as a key sequence ("(Esc then `N`)", "Esc menu `N`"). `Esc` does not open the leader menu, `:` does. Where a table or list of entry points names the leader letter, write "leader `N`".
 
 # Auto-commit
 

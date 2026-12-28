@@ -16,7 +16,7 @@ Listing uses `tar`, `unzip`, `unrar` and `7z` (`7za` / `7zz`). If the needed too
 |---|---|
 | Key | `C-x` (rebindable in `keybindings.toml`) |
 | Menu | File -> Extract (`x`) |
-| Leader | Esc, `x` |
+| Leader | `:`, `x` |
 
 Extract works on the highlighted archive or on all selected archives. The dialog asks for a destination, which defaults to the other panel's directory; the shared path shortcuts for the active and inactive panel and the [path picker](navigation.md#bookmarks-and-the-path-picker) work in the field. While the destination is the directory one of the panels shows, that panel's frame is highlighted like a copy target. Confirming queues a job in the [job queue](jobs.md).
 

@@ -6,7 +6,7 @@ Rsync syncs the selected entries to a destination with the installed `rsync`, as
 |---|---|
 | Key | `C-M-s` |
 | Menu | File -> Rsync... (`R`) |
-| Leader | Esc, `S` |
+| Leader | `:`, `S` |
 
 Rsync works on the selected entries, or the highlighted entry when nothing is selected. The dialog title shows the item count.
 

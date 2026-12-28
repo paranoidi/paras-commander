@@ -8,8 +8,8 @@ Paras Commander previews files in three places: **quick view** (the inactive pan
 
 | Surface | Default key | Menu / leader |
 |---|---|---|
-| Fullscreen preview | `F3` (also `C-v`) | Esc, `v` |
-| Quick view | `S-F3` (also `C-M-v`) | Left/Right -> Quick view; Esc, `V` |
+| Fullscreen preview | `F3` (also `C-v`) | leader `v` |
+| Quick view | `S-F3` (also `C-M-v`) | Left/Right -> Quick view; leader `V` |
 | Carousel view | `M-v` | Left/Right -> Carousel view |
 | Preview settings | `M-F3` | Options -> Preview settings |
 

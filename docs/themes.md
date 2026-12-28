@@ -64,7 +64,7 @@ Colors come in two layers. `[palette]` holds only raw colors: the 16 ANSI slot n
 | `header_bg` | `blue` | panel headers |
 | `inactive_header_bg` | `bright_black` | header of the inactive panel |
 | `menu_bg` | `blue` | menu dropdown fill and frame |
-| `leader_bg` | `black` | leader (Esc) menu fill |
+| `leader_bg` | `black` | leader menu fill |
 | `focus_bg` / `focus_fg` | `cyan` / `black` | the focused item: open menu-bar title, selected pulldown entry, selected completion entry, hovered footer entry; `focus_fg` is also the focused dialog button's text |
 | `button_bg` | `black` | face of an unfocused dialog button |
 | `button_focus_bg` | `cyan` | face of the focused dialog button |

@@ -5,7 +5,7 @@ import (
 	"unicode"
 )
 
-// Built-in Esc function-menu group titles (display order).
+// Built-in leader menu group titles (display order).
 const (
 	LeaderMenuGroupFile       = "File"
 	LeaderMenuGroupSelection  = "Selection"
@@ -389,7 +389,7 @@ var leaderMenuViewSpecs = map[HelpViews]leaderMenuViewSpec{
 	},
 }
 
-// LeaderMenuEntry is one built-in Esc function-menu row (action or group title).
+// LeaderMenuEntry is one built-in leader menu row (action or group title).
 type LeaderMenuEntry struct {
 	GroupTitle  string // non-empty = cyan group header row
 	GroupColumn int    // macro column 0..3 when GroupTitle set or action row
@@ -484,7 +484,7 @@ func BuildLeaderMenuEntriesForView(keys map[string]string, vm HelpViews) []Leade
 	return buildLeaderMenuEntries(keys, spec.order, spec.actions, spec.column)
 }
 
-// LeaderMenuEntries returns built-in Esc function-menu rows from the bundle's merged keys.
+// LeaderMenuEntries returns built-in leader menu rows from the bundle's merged keys.
 func (b *Bundle) LeaderMenuEntries() []LeaderMenuEntry {
 	if b == nil || len(b.LeaderKey) == 0 {
 		return nil

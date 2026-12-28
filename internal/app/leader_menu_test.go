@@ -39,7 +39,7 @@ func TestOpenBuiltinLeaderMenuShowsActionsNotUserMenu(t *testing.T) {
 		t.Fatal("expected built-in leader menu open")
 	}
 	if app.model.LeaderMenu.Kind == ui.LeaderMenuUser {
-		t.Fatal("expected UserMenu=false for Esc menu")
+		t.Fatal("expected UserMenu=false for leader menu")
 	}
 	if len(app.model.LeaderMenu.Items) == 0 {
 		t.Fatal("expected built-in leader menu items")

@@ -4,7 +4,7 @@ Find is a fuzzy, recursive search across everything below a panel's directory. R
 
 ## Opening
 
-`C-f`, Left/Right -> Find ..., or Esc then `f`. It searches below the active panel's path (the Left/Right menu uses that panel). Rebindable in `keybindings.toml`.
+`C-f` or **Left/Right -> Find...** opens the dialog. It searches below the active panel's path (the Left/Right menu uses that panel). Rebindable in `keybindings.toml`.
 
 ## Searching
 

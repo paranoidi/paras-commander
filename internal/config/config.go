@@ -487,7 +487,7 @@ type UIConfig struct {
 	// its first non-F binding instead (an action with none keeps the F-key). Default
 	// DefaultPreferFunctionKeys.
 	PreferFunctionKeys bool `toml:"prefer_function_keys"`
-	// LeaderMenuShowDirectKeys shows the preferred global keybind after each action name in the Esc function menu.
+	// LeaderMenuShowDirectKeys shows the preferred global keybind after each action name in the leader menu.
 	LeaderMenuShowDirectKeys bool `toml:"leader_menu_show_direct_keys"`
 	// NarrowPanelsNameOnly: when true, narrow panels hide trailing listing columns and show only names
 	// (sort and the panel's columns are unchanged; see NarrowPanelRowTextWidthThreshold in builtin.go).

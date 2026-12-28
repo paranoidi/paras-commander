@@ -132,16 +132,16 @@ rebindable in `keybindings.toml`.
 | Copy | `F5`, `C-c` | File -> Copy |
 | Move | `F6`, `C-t`, `C-m` (`C-m` only in terminals that tell it apart from Enter, such as kitty, WezTerm, foot or xterm) | File -> Move |
 | Rename | `S-F6`, `C-r` | File -> Rename |
-| Duplicate | `S-F5` | Esc menu `p` |
+| Duplicate | `S-F5` | leader `p` |
 | Mkdir | `F7`, `C-n`, `C-M-m` (`C-M-m` only in terminals that tell it apart from Alt+Enter, such as kitty, WezTerm, foot or xterm) | File -> Mkdir |
-| Mkdir and open | `S-F7` | Esc menu `o` |
+| Mkdir and open | `S-F7` | leader `o` |
 | Delete | `F8`, `Delete` | File -> Delete |
 | Symlink | `C-l` | File -> Symlink |
 | Hard link | unbound | File -> Link |
 | Flatten | `C-z` | File -> Flatten |
 | Unflatten | `C-M-z` | File -> Unflatten |
 | Extract archive | `C-x` | File -> Extract |
-| Rsync | `C-M-s` | File -> Rsync..., Esc menu `S` |
+| Rsync | `C-M-s` | File -> Rsync..., leader `S` |
 
 Rsync has its own page: [Rsync](rsync.md). Symlinks, hard links, chmod and chown are local-only. All dialogs accept
 `M-o` (OK) and `Esc` (Cancel).
