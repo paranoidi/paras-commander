@@ -11,7 +11,7 @@ var fileIndexMenuGroups = leaderMenuViewSpec{
 	order: []string{"Browse", "Tagging", "Tools", "Actions", "Duplicates"},
 	actions: map[string][]string{
 		"Browse":     {ActionFileIndexBrowseWith, ActionFileIndexBrowse, ActionFileIndexReveal, ActionFileIndexBrowseTags, ActionFileIndexTagViewMode},
-		"Tagging":    {ActionFileIndexTags},
+		"Tagging":    {ActionFileIndexTags, ActionFileIndexManageTags},
 		"Tools":      {ActionFileIndexFind, ActionFileIndexReportDifferences},
 		"Actions":    {ActionFileIndexScan, ActionFileIndexScanFast, ActionFileIndexPrune},
 		"Duplicates": {ActionFileIndexFindDuplicates, ActionFileIndexCopies, ActionFileIndexCopiesInTabs, ActionFileIndexCopiesOutside, ActionFileIndexFindUnique},

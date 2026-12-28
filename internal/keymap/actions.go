@@ -284,6 +284,7 @@ const (
 	ActionFileIndexScanFast          = "fileindex.scan-fast"
 	ActionFileIndexPrune             = "fileindex.prune"
 	ActionFileIndexTags              = "fileindex.tags"
+	ActionFileIndexManageTags        = "fileindex.manage-tags"
 	ActionFileIndexBrowse            = "fileindex.browse"
 	ActionFileIndexBrowseWith        = "fileindex.browse-with"
 	ActionFileIndexBrowseTags        = "fileindex.browse-tags"
@@ -699,6 +700,7 @@ var KnownActions = map[string]struct{}{
 	ActionFileIndexScanFast:          {},
 	ActionFileIndexPrune:             {},
 	ActionFileIndexTags:              {},
+	ActionFileIndexManageTags:        {},
 	ActionFileIndexBrowse:            {},
 	ActionFileIndexBrowseWith:        {},
 	ActionFileIndexBrowseTags:        {},

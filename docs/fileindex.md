@@ -57,6 +57,7 @@ fileindex. The keys below are the defaults; rebind the shortcuts under
 | `M-P` | `p` | Remove what is gone from disk under the current directory |
 | `M-E` | `e` | [Report differences](#report-differences) between the disk and the index under the directory under the cursor, else the current directory |
 | `M-T` | `t` | [Edit tags](#tags) |
+| `M-M` | `m` | [Manage tags](#managing-tags): rename or delete a tag everywhere |
 
 ## Browsing with fileindex
 
@@ -661,7 +662,8 @@ file with the same size and sample. Adding tags to indexed files that have
 neither a full hash nor a sample queues the same tag scan for them, so their tags
 are kept the same way. A file still being written, or cut short, has another
 sample than the finished file, so it does not take the tag. The tags column updates when the edit
-finishes. A tag no entry uses any more stays in the list.
+finishes. A tag no entry uses any more stays in the list until you delete it in
+[Manage tags](#managing-tags).
 
 A directory has no content of its own, so its tags are kept by its files. When a
 tagged directory leaves the index (a prune finds it gone, or it is deleted or
@@ -679,6 +681,26 @@ directory queues the tag scan for its files when any of them has neither a full
 hash nor a sample, recursive or not, so its print can be matched. A directory with
 no files keeps no print, and its tags go with it. Prints of directories that never
 return are kept until `fileindex tag-gc`.
+
+### Managing tags
+
+`M-M` opens **Manage tags** from any panel. It lists every tag in the index with
+the number of indexed files (every copy counts) and directories that carry it.
+
+- **Rename** (`R`, or Enter on a tag) renames the tag on everything that carries
+  it. The new name must be a single word without commas or spaces, and a name
+  that another tag already has is refused: two tags are never merged. Upper and
+  lower case count as different names. Panels and [tabs](tabs.md) that show a tag
+  view of the old name switch to the new one; history entries and bookmarks keep
+  the old name, which no longer matches anything.
+- **Delete** (`D`) asks first and says how many files and directories the tag is
+  on, then removes it from all of them. The files themselves are not touched. It
+  also drops the tag from content the index only remembers (files that have
+  left it, see above), which the counts do not include. A tag view of a deleted
+  tag no longer matches by it and may become empty.
+
+Neither can be undone. A tag scan still queued with the old name creates that tag
+again when it runs.
 
 ## Scan and prune
 

@@ -364,3 +364,25 @@ func TestGroupNeedsFlat(t *testing.T) {
 		t.Errorf("grouped row up = %q (query %+v)", g.Up(), q)
 	}
 }
+
+func TestPathRenameTag(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"fileindex(beach):///orchard", "fileindex(a%26b):///orchard"},
+		{"fileindex@(beach|clover):///", "fileindex@(a%26b|clover):///"},
+		{"fileindex(anchor&beach):///orchard", "fileindex(a%26b&anchor):///orchard"},
+		{"fileindex#(beach):///orchard/lantern//sub", "fileindex#(a%26b):///orchard/lantern//sub"},
+		{"fileindex(clover):///orchard", ""},
+		{"fileindex:///orchard", ""},
+		{"/orchard", ""},
+	} {
+		in := MustParse(tc.in)
+		got, ok := in.RenameTag("beach", "a&b")
+		want := in
+		if tc.want != "" {
+			want = MustParse(tc.want)
+		}
+		if ok != (tc.want != "") || got.String() != want.String() {
+			t.Errorf("RenameTag(%s) = %s, %v, want %s", tc.in, got, ok, want)
+		}
+	}
+}

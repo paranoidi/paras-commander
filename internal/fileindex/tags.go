@@ -179,3 +179,39 @@ func isTagDir(d *db.DB, host string) (bool, error) {
 	info, err := os.Stat(host)
 	return err == nil && info.IsDir(), nil
 }
+
+// TagCount is a tag with the number of indexed files (every copy counts) and directories carrying it.
+type TagCount = db.TagCount
+
+// TagCounts lists every tag, sorted by name, with what carries it.
+func (x *Index) TagCounts() ([]TagCount, error) {
+	d, err := x.DB()
+	if err != nil {
+		return nil, err
+	}
+	return d.ListTags()
+}
+
+// RenameTag renames a tag everywhere it is used. An existing newName is an error, never a merge.
+func (x *Index) RenameTag(oldName, newName string) error {
+	d, err := x.DB()
+	if err != nil {
+		return err
+	}
+	return d.RenameTag(oldName, newName)
+}
+
+// DeleteTag deletes a tag from everything that carries it and returns how many entries that was.
+func (x *Index) DeleteTag(name string) (int, error) {
+	d, err := x.DB()
+	if err != nil {
+		return 0, err
+	}
+	return d.DeleteTag(name)
+}
+
+// ValidTagName reports whether name can be typed as one tag (see ParseTags).
+func ValidTagName(name string) bool {
+	tags := ParseTags(name)
+	return len(tags) == 1 && tags[0] == name
+}

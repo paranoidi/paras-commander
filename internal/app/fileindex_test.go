@@ -38,6 +38,7 @@ var fileIndexActions = []string{
 	keymap.ActionFileIndexBrowseTags,
 	keymap.ActionFileIndexTagViewMode,
 	keymap.ActionFileIndexTags,
+	keymap.ActionFileIndexManageTags,
 	keymap.ActionFileIndexFind,
 	keymap.ActionFileIndexReportDifferences,
 	keymap.ActionFileIndexScan,

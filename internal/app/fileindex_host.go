@@ -7,6 +7,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/theme"
+	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -69,6 +70,45 @@ func (h fileindexHost) OpenDedupIndexed(dir string) { h.app.dedupCtrl.OpenIndexe
 
 func (h fileindexHost) RefreshMetaColumns() {
 	h.app.refreshIndexViews()
+}
+
+// RenameTagInPanels moves both browser panels and their stored tabs from a tag view of oldName to the
+// same place under newName, cursor kept.
+func (h fileindexHost) RenameTagInPanels(oldName, newName string) {
+	a := h.app
+	// cursor is the name that selects p's cursor row in dir, the renamed directory of p.
+	cursor := func(p *panel.State, dir pathloc.Path) string {
+		e, ok := p.CurrentEntry()
+		if !ok {
+			return ""
+		}
+		row := e.Path
+		if loc, err := pathloc.Parse(row); err == nil {
+			loc, _ = loc.RenameTag(oldName, newName)
+			row = loc.String()
+		}
+		return panel.SelectName(dir, row, e.Name)
+	}
+	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
+		p := a.panelByID(id)
+		if loc, ok := p.Path.RenameTag(oldName, newName); ok {
+			if err := a.navigatePanelToDirectory(id, loc.String(), cursor(p, loc)); err != nil {
+				a.setErrorMessage("fileindex", err)
+			}
+		}
+		for _, t := range a.panelInst(id).tabs {
+			switch {
+			case t == nil:
+			case !t.resume.IsZero():
+				t.resume, _ = t.resume.RenameTag(oldName, newName)
+			default:
+				if loc, ok := t.state.Path.RenameTag(oldName, newName); ok {
+					t.resume, t.resumeName = loc, cursor(&t.state, loc)
+				}
+			}
+		}
+		a.syncTabBar(id)
+	}
 }
 
 func (h fileindexHost) PanelByID(panelID int) *panel.State { return h.app.panelByID(panelID) }

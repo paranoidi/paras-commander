@@ -45,6 +45,8 @@ type Host interface {
 	SyncJobsList()
 	// RefreshMetaColumns re-runs both panels' meta columns, so the tags column shows an edit.
 	RefreshMetaColumns()
+	// RenameTagInPanels moves the panels and stored tabs showing a tag view of oldName to newName.
+	RenameTagInPanels(oldName, newName string)
 	// PanelByID and PanelViewportRows resolve the panel the find dialog works on.
 	PanelByID(panelID int) *panel.State
 	PanelViewportRows(panelID int) int
@@ -182,6 +184,8 @@ func (h *Handler) Dispatch(actionID string) bool {
 		h.WithIndex(h.Browse)
 	case keymap.ActionFileIndexBrowseTags:
 		h.WithIndex(h.OpenBrowseTags)
+	case keymap.ActionFileIndexManageTags:
+		h.WithIndex(h.OpenManageTags)
 	case keymap.ActionFileIndexTagViewMode:
 		h.ToggleTagViewMode()
 	case keymap.ActionFileIndexReveal:
@@ -216,6 +220,10 @@ func (h *Handler) HandleWake(data any) bool {
 		h.HandleTags(p)
 	case BrowseTagsLoadedPayload:
 		h.HandleBrowseTagsLoaded(p)
+	case ManageTagsLoadedPayload:
+		h.HandleManageTagsLoaded(p)
+	case ManageTagsPayload:
+		h.HandleManageTags(p)
 	case NavigatePayload:
 		h.HandleNavigate(p)
 	case FindPayload:

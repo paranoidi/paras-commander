@@ -53,6 +53,7 @@ const (
 	InputModeJumpDialog
 	InputModeIndexTagsDialog
 	InputModeIndexTagBrowseDialog
+	InputModeIndexTagManageDialog
 	InputModeColumnsDialog
 	InputModeLeaderMenu
 	InputModeHelpView
@@ -105,6 +106,8 @@ func (a *App) inputMode() InputMode {
 		return InputModeIndexTagsDialog
 	case a.model.IndexTagBrowseDialog.Open:
 		return InputModeIndexTagBrowseDialog
+	case a.model.IndexTagManageDialog.Open:
+		return InputModeIndexTagManageDialog
 	case a.model.ColumnsDialog.Open:
 		return InputModeColumnsDialog
 	case a.model.HelpView.KeyPrompt:
@@ -879,6 +882,10 @@ var inputModeKeyHandlers = map[InputMode]func(*App, *tcell.EventKey) bool{
 	},
 	InputModeIndexTagBrowseDialog: func(a *App, ev *tcell.EventKey) bool {
 		a.fileindexCtrl.HandleBrowseTagsKey(ev)
+		return false
+	},
+	InputModeIndexTagManageDialog: func(a *App, ev *tcell.EventKey) bool {
+		a.fileindexCtrl.HandleManageTagsKey(ev)
 		return false
 	},
 	InputModePinDialog: func(a *App, ev *tcell.EventKey) bool {

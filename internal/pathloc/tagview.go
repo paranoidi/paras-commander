@@ -84,6 +84,26 @@ func (p Path) TagQuery() (TagQuery, bool) {
 	return q, err == nil
 }
 
+// RenameTag returns p with oldName replaced by newName in its tag query, at the same place in the
+// view. ok is false when p is no tag view of oldName.
+func (p Path) RenameTag(oldName, newName string) (renamed Path, ok bool) {
+	q, ok := p.TagQuery()
+	if !ok {
+		return p, false
+	}
+	i := slices.Index(q.Tags, oldName)
+	if i < 0 {
+		return p, false
+	}
+	q.Tags[i] = newName
+	_, host, _, _ := cutIndex(p.s) // raw, to keep a flat row's "//" boundary
+	renamed, err := TagView(q, host)
+	if err != nil {
+		return p, false
+	}
+	return renamed, true
+}
+
 // IsTagList reports whether p is the list of a flat tag view (not a row or anything inside one).
 func (p Path) IsTagList() bool {
 	if p.Scheme() != SchemeFileIndex {

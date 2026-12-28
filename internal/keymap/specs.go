@@ -1726,6 +1726,16 @@ func DefaultActionSpecs() []ActionSpec {
 			FileIndexMenuKey: "t",
 		},
 		{
+			ID:               ActionFileIndexManageTags,
+			Views:            HelpBrowser,
+			Title:            "Manage tags",
+			Section:          "Fileindex",
+			DefaultKeys:      []string{"M-M"},
+			PreferredKey:     "M-M",
+			Keywords:         []string{"fileindex", "tag", "rename", "delete", "remove", "manage", "label"},
+			FileIndexMenuKey: "m",
+		},
+		{
 			ID:               ActionFileIndexBrowseWith,
 			Views:            HelpBrowser,
 			Title:            "Browse with fileindex",
