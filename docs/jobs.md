@@ -166,12 +166,12 @@ job works on them); it is hidden while a fuzzy query or result filter narrows
 the list, or when a source row other than the active one is selected. Each
 processed row starts with a result icon:
 
-- green: copied, moved, deleted or extracted;
+- green: copied, moved, deleted or extracted, or its video thumbnail generated;
 - yellow: skipped, followed by why (`exists` when you chose Skip at a "file
   exists" prompt, `identical` when a verified rule skipped a destination with
   the same content, `source deleted` when a move kept the destination and
   deleted its source, `permission denied` when you skipped a permission
-  prompt);
+  prompt, `already cached` for a video thumbnail);
 - red: failed, followed by the reason.
 
 A row whose conflict was resolved with Delete source has its own icon instead

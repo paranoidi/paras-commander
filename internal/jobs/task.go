@@ -63,6 +63,9 @@ type TaskReporter interface {
 	Progress(TaskProgress)
 	// Warn adds a non-fatal line to the job's Warnings.
 	Warn(msg string)
+	// RecordItem adds the outcome of one item, the local path, to the job's Operations rows. It does
+	// not fail the job: the result of Run decides that.
+	RecordItem(path string, res ops.ItemResult, reason string)
 	// FinishSource marks source i (an index into Job.Sources) done, so its file-list mark
 	// clears from the rows that have settled while the task works on the others (every source
 	// starts with the task, Job.StartAllSources).
@@ -177,6 +180,14 @@ func (r *taskReporter) Warn(msg string) {
 
 // FinishSource sends the latest sample at once, so the file-list marks follow the new source
 // phases without waiting for the next progress report.
+func (r *taskReporter) RecordItem(path string, res ops.ItemResult, reason string) {
+	src, err := pathloc.Parse(path)
+	if err != nil {
+		return
+	}
+	r.job.RecordOperation(ops.PlanItem{Src: src}, res, reason)
+}
+
 func (r *taskReporter) FinishSource(i int) {
 	r.job.FinishSource(int32(i))
 	r.mu.Lock()

@@ -17,10 +17,11 @@ import (
 
 type nopTaskReporter struct{}
 
-func (nopTaskReporter) Progress(jobs.TaskProgress) {}
-func (nopTaskReporter) Warn(string)                {}
-func (nopTaskReporter) FinishSource(int)           {}
-func (nopTaskReporter) Journal([]ops.UndoStep)     {}
+func (nopTaskReporter) Progress(jobs.TaskProgress)                {}
+func (nopTaskReporter) Warn(string)                               {}
+func (nopTaskReporter) RecordItem(string, ops.ItemResult, string) {}
+func (nopTaskReporter) FinishSource(int)                          {}
+func (nopTaskReporter) Journal([]ops.UndoStep)                    {}
 
 // The action hashes the potential files in a job and the view refreshes itself: the real
 // duplicates become a confirmed group, the file that differs leaves, and a mark survives.

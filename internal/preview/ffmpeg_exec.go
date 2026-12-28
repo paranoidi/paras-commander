@@ -1,12 +1,13 @@
 package preview
 
 import (
-	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os/exec"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/paranoidi/paras-commander/internal/cmdrun"
@@ -66,7 +67,12 @@ func ffprobeJSON(ctx context.Context, path string) (string, error) {
 		return "", fmt.Errorf("ffprobe metadata too large")
 	}
 	if err != nil {
-		return "", fmt.Errorf("%s: %w", bytes.TrimSpace(stderr.Data), err)
+		// The last stderr line is ffprobe's verdict, "<path>: <reason>"; the ones above are decoder noise.
+		lines := strings.Split(strings.TrimSpace(string(stderr.Data)), "\n")
+		if reason := strings.TrimPrefix(lines[len(lines)-1], path+": "); reason != "" {
+			return "", errors.New(reason)
+		}
+		return "", err
 	}
 	return string(stdout.Data), nil
 }

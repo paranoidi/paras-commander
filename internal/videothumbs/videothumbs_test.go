@@ -15,13 +15,19 @@ import (
 
 type fakeReporter struct {
 	last  jobs.TaskProgress
-	warns []string
+	items map[string]ops.ItemResult // by base name
 }
 
 func (r *fakeReporter) Progress(p jobs.TaskProgress) { r.last = p }
-func (r *fakeReporter) Warn(msg string)              { r.warns = append(r.warns, msg) }
-func (r *fakeReporter) FinishSource(int)             {}
-func (r *fakeReporter) Journal([]ops.UndoStep)       {}
+func (r *fakeReporter) Warn(string)                  {}
+func (r *fakeReporter) RecordItem(path string, res ops.ItemResult, _ string) {
+	if r.items == nil {
+		r.items = map[string]ops.ItemResult{}
+	}
+	r.items[filepath.Base(path)] = res
+}
+func (r *fakeReporter) FinishSource(int)       {}
+func (r *fakeReporter) Journal([]ops.UndoStep) {}
 
 func write(t *testing.T, path, body string) {
 	t.Helper()
@@ -93,11 +99,18 @@ func TestTaskGeneratesMissingGrids(t *testing.T) {
 	if r.last.DoneFiles != 2 || r.last.TotalFiles != 2 {
 		t.Fatalf("progress = %+v, want 2 of 2", r.last)
 	}
-	if len(r.warns) != 1 || !strings.Contains(r.warns[0], "broken.mkv") {
-		t.Fatalf("warnings = %q, want one for broken.mkv", r.warns)
+	if len(r.items) != 2 || r.items["lantern.mp4"] != ops.ItemDone || r.items["broken.mkv"] != ops.ItemFailed {
+		t.Fatalf("items = %v, want lantern.mp4 done and broken.mkv failed", r.items)
 	}
 	if c := finished(t, store, Options{}, root).Counts(); c.Cached != 1 || c.Missing() != 1 {
 		t.Fatalf("after the job: %+v, want 1 cached", c)
+	}
+
+	// A rerun reports the cached grid as skipped.
+	r = fakeReporter{}
+	_ = finished(t, store, Options{}, root).Task("Video thumbnails").Run(t.Context(), &r)
+	if r.items["lantern.mp4"] != ops.ItemSkipped {
+		t.Fatalf("rerun items = %v, want lantern.mp4 skipped", r.items)
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())

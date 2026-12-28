@@ -5,11 +5,13 @@ import (
 	"fmt"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/preview"
 )
 
 // Task returns the job, named title, that generates the missing grids of the scan's videos, one video at a time
-// and at low priority. It waits for a scan that is still running. A video that fails is a warning.
+// and at low priority. It waits for a scan that is still running. Every video
+// gets an Operations row; one that fails does not fail the job.
 // The job stops with an error once the grids of its videos fill the cache, because every further
 // one would evict one of them.
 func (s *Scan) Task(title string) *jobs.Task {
@@ -36,6 +38,7 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 		if n, ok := s.store.Touch(v.path, v.mtime, v.size); ok {
 			kept += n
 			largest = max(largest, n)
+			r.RecordItem(v.path, ops.ItemSkipped, "already cached")
 		} else {
 			missing = append(missing, v)
 		}
@@ -55,8 +58,9 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 		}
 		if err != nil {
 			failed++
-			r.Warn(fmt.Sprintf("%s: %v", v.path, err))
+			r.RecordItem(v.path, ops.ItemFailed, err.Error())
 		} else {
+			r.RecordItem(v.path, ops.ItemDone, "")
 			generated++
 			kept += n
 			largest = max(largest, n)

@@ -86,9 +86,10 @@ type recReporter struct {
 	finished []int
 }
 
-func (r *recReporter) Progress(p jobs.TaskProgress) { r.mu.Lock(); r.last = p; r.mu.Unlock() }
-func (r *recReporter) Warn(m string)                { r.mu.Lock(); r.warns = append(r.warns, m); r.mu.Unlock() }
-func (r *recReporter) Journal([]ops.UndoStep)       {}
+func (r *recReporter) Progress(p jobs.TaskProgress)              { r.mu.Lock(); r.last = p; r.mu.Unlock() }
+func (r *recReporter) Warn(m string)                             { r.mu.Lock(); r.warns = append(r.warns, m); r.mu.Unlock() }
+func (r *recReporter) Journal([]ops.UndoStep)                    {}
+func (r *recReporter) RecordItem(string, ops.ItemResult, string) {}
 func (r *recReporter) FinishSource(i int) {
 	r.mu.Lock()
 	r.finished = append(r.finished, i)

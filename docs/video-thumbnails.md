@@ -23,7 +23,7 @@ The search follows the panel's hidden-files setting: with hidden files off, dot 
 
 The job is listed in the [jobs view](jobs.md) with its progress and can be canceled there. It handles one video at a time, at low CPU and disk priority, next to any copies and moves that are running. Thumbnails finished before a cancel are kept, so running it again continues where it stopped.
 
-- A video ffmpeg cannot read is skipped and listed among the job's warnings.
+- The Operations panel lists every video as it is finished, like a copy does: green when its thumbnail was generated, yellow when it was already cached, red with the reason when ffmpeg could not read it. A video that fails does not stop the job.
 - The job fails with "thumbnail cache is full" when the thumbnails of the videos it covers fill the cache, because each new one would push out another. Raise `video_thumb_cache_max_mb` and run it again.
 
 ## The cache
