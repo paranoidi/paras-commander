@@ -1066,7 +1066,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			WorkingRowPath:            model.QuickViewSlowRowPath(side.PanelID),
 		}
 		if model.showsQuickViewDirOverlay(side.PanelID) {
-			panelCtx.TitlePath = ownState.PathString()
+			panelCtx.TitleState = &ownState
 		}
 		panelCtx.TitleHover, panelCtx.TitleHoverX = model.PanelTitleHover.at(side.PanelID)
 		panelCtx.RowHover, panelCtx.RowHoverEntry = model.PanelRowHover.at(side.PanelID)

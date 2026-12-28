@@ -121,9 +121,9 @@ type PanelContext struct {
 	// overlay text (points at the live panel.State.CursorNameHintPinned in App.model, not a
 	// paint-time Model snapshot copy).
 	CursorNameHintPinnedOut *string
-	// TitlePath, when non-empty, is the title path instead of state.PathString(); the volume
-	// free-space is then left out, as it is state's.
-	TitlePath string
+	// TitleState, when non-nil, is the panel the title describes (path and fileindex icon) instead
+	// of the drawn listing; the volume free-space is then left out.
+	TitleState *panel.State
 	// TitleHover marks the pointer on the title row at column TitleHoverX: the path segment
 	// there is inverted (Model.PanelTitleHover).
 	TitleHover  bool
@@ -244,22 +244,19 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	if inner.Width > 0 && inner.Height > 0 {
 		primitive.Fill(screen, inner, ' ', chrome.Surface)
 	}
-	volumeInfo := display.VolumeInfo
-	if ctx.TitlePath != "" {
-		volumeInfo = config.VolumeInfoNone
+	titleState, volumeInfo := &state, display.VolumeInfo
+	if ctx.TitleState != nil {
+		titleState, volumeInfo = ctx.TitleState, config.VolumeInfoNone
 	}
-	titleRow := newPanelTitleRow(rect, state, panelStyle.Styles, volumeInfo)
+	titleRow := newPanelTitleRow(rect, *titleState, panelStyle.Styles, volumeInfo)
 	if panelTitleShowsFilter(state, ctx.FileListActive) {
 		drawQuickFilterTitle(screen, titleRow.X, rect.Y, titleRow.ContentCols, state.Filter, panelStyle.Styles)
 	} else {
-		titlePath := state.PathString()
 		hoverX := -1
-		if ctx.TitlePath != "" {
-			titlePath = ctx.TitlePath
-		} else if ctx.TitleHover && !ctx.ChromeBlocked {
+		if ctx.TitleState == nil && ctx.TitleHover && !ctx.ChromeBlocked {
 			hoverX = ctx.TitleHoverX
 		}
-		paintPanelTopTitleRow(screen, titleRow, rect.Y, titlePath, display.UserHomeDir,
+		paintPanelTopTitleRow(screen, titleRow, rect.Y, titleState.PathString(), display.UserHomeDir,
 			panelTitleStyles{Path: titleStyle, End: chrome.DiskUsageOverview, Border: borderStyle}, hoverX)
 	}
 

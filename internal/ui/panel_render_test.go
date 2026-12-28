@@ -119,26 +119,31 @@ func TestPanelListHeaderIconsLeadingSpaceMatchesNamePrefix(t *testing.T) {
 	}
 }
 
-// The volume overview is drawn after the path, and left out under a quick-view directory overlay,
-// whose title shows the panel's own path.
-func TestPanelTitleVolumeOverviewHiddenUnderTitlePath(t *testing.T) {
+// Under a quick-view directory overlay the title describes the panel itself: its path and fileindex
+// icon, not the previewed listing's, and no volume overview.
+func TestPanelTitleDescribesTitleState(t *testing.T) {
 	const w, h = 60, 8
-	state := panel.State{
-		Path:          pathloc.MustParse("/srv/harborlantern"),
-		VolumeSpaceOK: true, VolumeAvailBytes: 28 << 30, VolumeTotalBytes: 100 << 30,
-	}
-	for _, titlePath := range []string{"", "/srv/orchard"} {
-		screen := tcelltest.NewScreen(t, w, h)
-		drawPanel(screen, Rect{Width: w, Height: h}, state, PanelStyleConfig{Styles: theme.Default()},
-			PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, TitlePath: titlePath},
-			PanelDisplayConfig{VolumeInfo: config.VolumeInfoFull, CarouselLayout: panelcarousel.DefaultLayout()})
-		row := tcelltest.TextAt(screen, 0, 0, w)
-		want, overview := "harborlantern", true
-		if titlePath != "" {
-			want, overview = "orchard", false
+	styles := theme.Default()
+	styles.UseNerdfontIcons = true
+	for _, listingIndexed := range []bool{false, true} {
+		listing := panel.State{
+			Path: pathloc.MustParse("/srv/harborlantern"), WithIndex: listingIndexed,
+			VolumeSpaceOK: true, VolumeAvailBytes: 28 << 30, VolumeTotalBytes: 100 << 30,
 		}
-		if !strings.Contains(row, want) || strings.Contains(row, "28%") != overview {
-			t.Fatalf("title path %q: row = %q", titlePath, row)
+		own := panel.State{Path: pathloc.MustParse("/srv/orchard"), WithIndex: !listingIndexed}
+		for _, titleState := range []*panel.State{nil, &own} {
+			screen := tcelltest.NewScreen(t, w, h)
+			drawPanel(screen, Rect{Width: w, Height: h}, listing, PanelStyleConfig{Styles: styles},
+				PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, TitleState: titleState},
+				PanelDisplayConfig{VolumeInfo: config.VolumeInfoFull, CarouselLayout: panelcarousel.DefaultLayout()})
+			row := tcelltest.TextAt(screen, 0, 0, w)
+			want, icon, overview := "harborlantern", listingIndexed, true
+			if titleState != nil {
+				want, icon, overview = "orchard", !listingIndexed, false
+			}
+			if !strings.Contains(row, want) || strings.Contains(row, styles.IconFileIndex()) != icon || strings.Contains(row, "28%") != overview {
+				t.Fatalf("listing indexed %v, own title %v: row = %q", listingIndexed, titleState != nil, row)
+			}
 		}
 	}
 }

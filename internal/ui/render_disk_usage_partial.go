@@ -95,7 +95,7 @@ func paintBrowserPanelsInScope(
 			WorkingRowPath:            model.QuickViewSlowRowPath(PrimaryPanel),
 		}
 		if model.showsQuickViewDirOverlay(PrimaryPanel) {
-			primaryCtx.TitlePath = model.Primary.PathString()
+			primaryCtx.TitleState = &model.Primary
 		}
 		primaryCtx.TitleHover, primaryCtx.TitleHoverX = model.PanelTitleHover.at(PrimaryPanel)
 		primaryCtx.RowHover, primaryCtx.RowHoverEntry = model.PanelRowHover.at(PrimaryPanel)
@@ -144,7 +144,7 @@ func paintBrowserPanelsInScope(
 			WorkingRowPath:            model.QuickViewSlowRowPath(SecondaryPanel),
 		}
 		if model.showsQuickViewDirOverlay(SecondaryPanel) {
-			secondaryCtx.TitlePath = model.Secondary.PathString()
+			secondaryCtx.TitleState = &model.Secondary
 		}
 		secondaryCtx.TitleHover, secondaryCtx.TitleHoverX = model.PanelTitleHover.at(SecondaryPanel)
 		secondaryCtx.RowHover, secondaryCtx.RowHoverEntry = model.PanelRowHover.at(SecondaryPanel)
