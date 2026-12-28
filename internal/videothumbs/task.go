@@ -5,16 +5,20 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
+	"sync"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/preview"
+	"github.com/paranoidi/paras-commander/internal/preview/prefetch"
+	"github.com/paranoidi/paras-commander/internal/workpool"
 )
 
-// Task returns the job, named title, that generates the missing grids of the scan's videos, one video at a time
-// and at low priority. It waits for a scan that is still running. Every video
-// gets an Operations row; one that fails also gets a warning with the tool's output, and does not
-// fail the job.
+// Task returns the job, named title, that generates the missing grids of the scan's videos, several
+// at once (VideoStore.Workers) and at low priority. It waits for a scan that is still running.
+// Every video gets an Operations row; one that fails also gets a warning with the tool's output,
+// and does not fail the job.
 // The job stops with an error once the grids of its videos fill the cache, because every further
 // one would evict one of them.
 func (s *Scan) Task(title string) *jobs.Task {
@@ -46,39 +50,99 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 			missing = append(missing, v)
 		}
 	}
-	p := jobs.TaskProgress{TotalFiles: len(s.videos), DoneFiles: len(s.videos) - len(missing)}
-	generated, failed := 0, 0
-	for _, v := range missing {
-		if kept+largest > s.store.MaxBytes() {
-			return fmt.Errorf("thumbnail cache is full (%d MB): %d of %d generated; raise video_thumb_cache_max_mb",
-				s.store.MaxBytes()/(1024*1024), generated, len(missing))
-		}
-		p.CurrentPath = v.path
-		r.Progress(p)
-		n, err := s.store.Generate(ctx, v.path, v.mtime, v.size)
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if err != nil {
-			failed++
-			r.RecordItem(v.path, ops.ItemFailed, err.Error())
-			detail := err.Error()
-			var tool *preview.ToolError
-			if errors.As(err, &tool) {
-				detail = tool.Output
-			}
-			r.Warn(filepath.Base(v.path) + ": " + detail)
-		} else {
-			r.RecordItem(v.path, ops.ItemDone, "")
-			generated++
-			kept += n
-			largest = max(largest, n)
-		}
-		p.DoneFiles++
+	g := &generation{
+		store: s.store, r: r, kept: kept, largest: largest,
+		p: jobs.TaskProgress{TotalFiles: len(s.videos), DoneFiles: len(s.videos) - len(missing)},
 	}
-	r.Progress(p)
-	if failed > 0 && generated == 0 {
-		return fmt.Errorf("no thumbnails generated: all %d videos failed", failed)
+	r.Progress(g.p)
+	pool := workpool.New(s.store.Workers())
+	var wg sync.WaitGroup
+	var full bool
+	for _, v := range missing {
+		if pool.Acquire(ctx) != nil {
+			break
+		}
+		if full = !g.start(v); full {
+			break
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer pool.Release()
+			n, err := s.store.Generate(ctx, v.path, v.mtime, v.size)
+			if ctx.Err() == nil {
+				g.finish(v, n, err)
+			}
+		}()
+	}
+	wg.Wait()
+	switch {
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case full:
+		return fmt.Errorf("thumbnail cache is full (%d MB): %d of %d generated; raise video_thumb_cache_max_mb",
+			s.store.MaxBytes()/(1024*1024), g.generated, len(missing))
+	case g.failed > 0 && g.generated == 0:
+		return fmt.Errorf("no thumbnails generated: all %d videos failed", g.failed)
 	}
 	return nil
+}
+
+// generation is the state the job's workers share.
+type generation struct {
+	store *prefetch.VideoStore
+	r     jobs.TaskReporter
+
+	mu                sync.Mutex
+	kept, largest     int64    // bytes of the job's grids in the cache, and its largest grid
+	running           []string // videos being worked on, oldest first
+	p                 jobs.TaskProgress
+	generated, failed int
+}
+
+// start reports v as being worked on; false when its grid may not fit the cache beside the job's
+// other ones, those being generated included.
+func (g *generation) start(v video) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.kept+g.largest*int64(len(g.running)+1) > g.store.MaxBytes() {
+		return false
+	}
+	g.running = append(g.running, v.path)
+	g.reportUnlocked()
+	return true
+}
+
+// finish records the outcome of v: its grid's size n, or err.
+func (g *generation) finish(v video, n int64, err error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if err != nil {
+		g.failed++
+		g.r.RecordItem(v.path, ops.ItemFailed, err.Error())
+		detail := err.Error()
+		var tool *preview.ToolError
+		if errors.As(err, &tool) {
+			detail = tool.Output
+		}
+		g.r.Warn(filepath.Base(v.path) + ": " + detail)
+	} else {
+		g.generated++
+		g.r.RecordItem(v.path, ops.ItemDone, "")
+		g.kept += n
+		g.largest = max(g.largest, n)
+	}
+	g.running = slices.DeleteFunc(g.running, func(p string) bool { return p == v.path })
+	g.p.DoneFiles++
+	g.reportUnlocked()
+}
+
+// reportUnlocked reports the progress, with the video running longest as the current one. Caller
+// holds g.mu.
+func (g *generation) reportUnlocked() {
+	if len(g.running) > 0 {
+		g.p.CurrentPath = g.running[0]
+	}
+	g.p.Workers = len(g.running)
+	g.r.Progress(g.p)
 }

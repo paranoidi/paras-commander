@@ -91,7 +91,7 @@ func TestTaskGeneratesMissingGrids(t *testing.T) {
 		t.Fatalf("ffmpeg: %v\n%s", err, out)
 	}
 	write(t, filepath.Join(root, "broken.mkv"), "not a video")
-	store := prefetch.NewVideoStore(prefetch.Config{DiskDir: t.TempDir(), VideoMaxEdgePx: 128})
+	store := prefetch.NewVideoStore(prefetch.Config{Workers: 2, DiskDir: t.TempDir(), VideoMaxEdgePx: 128})
 
 	var r fakeReporter
 	if err := finished(t, store, Options{}, root).Task("Video thumbnails").Run(t.Context(), &r); err != nil {

@@ -24,6 +24,9 @@ func NewVideoStore(cfg Config) *VideoStore {
 // MaxBytes is the cache's size cap.
 func (s *VideoStore) MaxBytes() int64 { return s.disk.maxBytes }
 
+// Workers is how many videos to generate at once: as many as an Engine prefetches.
+func (s *VideoStore) Workers() int { return s.cfg.Workers }
+
 // Usage returns the cache's size on disk and the average size of its grids (0 when it has none).
 func (s *VideoStore) Usage() (total, avgGrid int64) {
 	files, total := s.disk.files()
