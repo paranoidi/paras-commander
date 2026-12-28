@@ -66,6 +66,33 @@ func IsVideoPath(path string) bool {
 	}
 }
 
+// typeScriptSniffBytes is how much of a .ts file IsTypeScript reads: several 188-byte MPEG packets,
+// the first of which hold padded tables.
+const typeScriptSniffBytes = 1024
+
+// MaybeTypeScript reports whether path is named .ts, which is TypeScript or an MPEG transport
+// stream. The by-name checks here count it as video; IsTypeScript reads the file to tell.
+func MaybeTypeScript(path string) bool { return strings.EqualFold(filepath.Ext(path), ".ts") }
+
+// IsTypeScript reports whether path is a .ts file holding text (no NUL byte at its start) instead of
+// video. It reads the file: not for the UI goroutine.
+func IsTypeScript(path string) bool {
+	if !MaybeTypeScript(path) {
+		return false
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = f.Close() }()
+	buf := make([]byte, typeScriptSniffBytes)
+	n, err := io.ReadFull(f, buf)
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return false
+	}
+	return bytes.IndexByte(buf[:n], 0) < 0
+}
+
 // IsAudioVideoPath reports whether path has a supported video/audio extension (case-insensitive).
 // Single source of truth for video/audio preview eligibility by name.
 func IsAudioVideoPath(path string) bool {
@@ -85,7 +112,8 @@ func IsAudioVideoPath(path string) bool {
 // detection). Non-UTF-8 text (e.g. legacy DOS/Windows codepages) is still previewable —
 // internal/preview's decodeSource transcodes it via a Windows-1252 fallback at render time.
 // Image paths return ErrFilePreviewImage without opening the file.
-// Video/audio paths return ErrFilePreviewAudioVideo without opening the file.
+// Video/audio paths return ErrFilePreviewAudioVideo without opening the file, except .ts, which may
+// be TypeScript (IsTypeScript).
 // Listable archive paths return ErrFilePreviewArchive without opening the file.
 func CheckFilePreviewable(path string) error {
 	fi, err := os.Stat(path)
@@ -98,7 +126,7 @@ func CheckFilePreviewable(path string) error {
 	if IsImagePath(path) {
 		return ErrFilePreviewImage
 	}
-	if IsAudioVideoPath(path) {
+	if IsAudioVideoPath(path) && !IsTypeScript(path) {
 		return ErrFilePreviewAudioVideo
 	}
 	if archive.ListableName(path) {

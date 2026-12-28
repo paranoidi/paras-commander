@@ -177,3 +177,20 @@ func TestIsVideoPathExtensions(t *testing.T) {
 		}
 	}
 }
+
+func TestTypeScriptIsTextNotVideo(t *testing.T) {
+	dir := t.TempDir()
+	source, stream := filepath.Join(dir, "lantern.ts"), filepath.Join(dir, "harbor.TS")
+	if err := os.WriteFile(source, []byte("export const a = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(stream, []byte("G@\x00\x10"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckFilePreviewable(source); err != nil {
+		t.Fatalf("TypeScript: err = %v, want nil", err)
+	}
+	if err := CheckFilePreviewable(stream); !errors.Is(err, ErrFilePreviewAudioVideo) {
+		t.Fatalf("transport stream: err = %v, want ErrFilePreviewAudioVideo", err)
+	}
+}

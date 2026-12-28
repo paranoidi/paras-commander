@@ -3,10 +3,8 @@
 package videothumbs
 
 import (
-	"bytes"
 	"cmp"
 	"context"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -258,20 +256,8 @@ func openVideo(path string) (video, bool) {
 	if err != nil || !fi.Mode().IsRegular() || fi.Size() == 0 {
 		return video{}, false
 	}
-	if strings.EqualFold(filepath.Ext(path), ".ts") && isText(path) {
-		return video{}, false // TypeScript, not an MPEG transport stream
+	if localfs.IsTypeScript(path) {
+		return video{}, false
 	}
 	return video{path: path, mtime: fi.ModTime().UnixNano(), size: fi.Size()}, true
-}
-
-// isText reports whether the start of the file has no NUL byte.
-func isText(path string) bool {
-	f, err := os.Open(path)
-	if err != nil {
-		return false
-	}
-	defer func() { _ = f.Close() }()
-	buf := make([]byte, 1024)
-	n, _ := io.ReadFull(f, buf)
-	return bytes.IndexByte(buf[:n], 0) < 0
 }

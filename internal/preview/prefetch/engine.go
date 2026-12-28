@@ -2,6 +2,7 @@ package prefetch
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"sort"
@@ -532,8 +533,11 @@ func (e *Engine) runJob(it Item) {
 			return
 		}
 		// A failure (unreadable/corrupt video, no duration) is recorded by LoadVideo, so videoWarm
-		// reports warm and Schedule stops re-queuing it every reconcile.
+		// reports warm and Schedule stops re-queuing it every reconcile. So is a TypeScript file.
 		grid, err := e.cache.LoadVideo(ctx, it.Path, it.Mtime, it.Size, maxEdge, cols, rows, nil, func(c context.Context, notify func(done, total int)) ([]byte, error) {
+			if localfs.IsTypeScript(it.Path) {
+				return nil, errTypeScript
+			}
 			raw, _, err := e.cache.LoadProbe(c, it.Path, it.Mtime, it.Size)
 			if err != nil {
 				return nil, err
@@ -554,6 +558,9 @@ func (e *Engine) runJob(it Item) {
 		e.warmRender(ctx, it, box, budgetH, grid)
 	}
 }
+
+// errTypeScript is why a .ts file that holds text has no thumbnail grid.
+var errTypeScript = errors.New("TypeScript, not video")
 
 // warmRender caches the final payload of raster for box, budgetH high.
 func (e *Engine) warmRender(ctx context.Context, it Item, box *RenderBox, budgetH int, raster []byte) {

@@ -71,3 +71,24 @@ func TestPrefetchedVideoPreviewNeedsNoWork(t *testing.T) {
 		})
 	}
 }
+
+// TestPrefetchSettlesTypeScript pins that a .ts file holding text counts as done, so it is not
+// queued again, and never reaches ffprobe.
+func TestPrefetchSettlesTypeScript(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	path := filepath.Join(t.TempDir(), "lantern.ts")
+	if err := os.WriteFile(path, []byte("export const a = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mtime, size := fi.ModTime().UnixNano(), fi.Size()
+	c := NewCache(1<<20, 0, 1<<20, "")
+	e := &Engine{cache: c, ctx: context.Background(), cfg: Config{VideoMaxEdgePx: 128, VideoThumbCols: 2, VideoThumbRows: 2, VideoThumbWorkers: 1}}
+	e.runJob(Item{Path: path, Kind: KindVideo, Mtime: mtime, Size: size})
+	if err, _ := c.failedErr(videoKey(path, mtime, size, 128, 2, 2)); err != errTypeScript {
+		t.Fatalf("recorded error = %v, want errTypeScript", err)
+	}
+}

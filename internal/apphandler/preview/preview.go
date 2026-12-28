@@ -1292,6 +1292,7 @@ func (h *Handler) previewRequest(path string, textW, contentH int, workDir strin
 	req.ImageMaxPxW = textW * cw
 	req.ImageMaxPxH = contentH * ch
 	req.ImageCellPxH = ch
+	req.GitStatus = gitStatus
 	isMedia := localfs.IsAudioVideoPath(path)
 	if localfs.IsMediaPath(path) {
 		req.ImageInTmux = os.Getenv("TMUX") != ""
@@ -1314,10 +1315,7 @@ func (h *Handler) previewRequest(path string, textW, contentH int, workDir strin
 		req.Cache = h.mediaCache()
 		return req
 	}
-	if gitStatus != nil {
-		req.GitDiff = true
-		req.GitStatus = gitStatus
-	}
+	req.GitDiff = gitStatus != nil
 	return req
 }
 
@@ -1407,6 +1405,10 @@ func (h *Handler) runPreview(ctx context.Context, req previewrun.Request, target
 		return
 	}
 
+	if req.Media && localfs.IsTypeScript(path) {
+		req.Media = false
+		req.GitDiff = req.GitStatus != nil
+	}
 	if req.Media {
 		h.runMediaPreview(ctx, req, target, runGen)
 		return

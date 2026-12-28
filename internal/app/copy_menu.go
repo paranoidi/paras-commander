@@ -146,7 +146,7 @@ func gitAvailable(paths []string, dirPath string) bool {
 
 // fileContentsCopyTarget is the file clipboard.copy-file-contents would copy: the text file shown in
 // the F3 fullscreen preview (not a directory, no image payload), or in the browser the active panel's
-// cursor entry when it is a regular local file that is neither media nor a listable archive. Name
+// cursor entry when it is a regular local file that is neither media (.ts may be TypeScript) nor a listable archive. Name
 // based, so the menu's disabled state costs no IO; readTextFileForClipboard refuses binary and
 // oversized files at activation.
 func (a *App) fileContentsCopyTarget() (string, bool) {
@@ -162,7 +162,7 @@ func (a *App) fileContentsCopyTarget() (string, bool) {
 		if loc, err := pathloc.Parse(e.Path); err != nil || !loc.IsLocal() {
 			return "", false
 		}
-		if localfs.IsMediaPath(e.Path) || archive.ListableName(e.Path) {
+		if (localfs.IsMediaPath(e.Path) && !localfs.MaybeTypeScript(e.Path)) || archive.ListableName(e.Path) {
 			return "", false
 		}
 		return e.Path, true

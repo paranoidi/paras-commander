@@ -182,6 +182,38 @@ func TestRunPreviewInternalSetsHighlightedCells(t *testing.T) {
 	}
 }
 
+func TestRunPreviewShowsTypeScriptAsSource(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "lantern.ts")
+	writeFileForPreviewView(t, path)
+	h, fh := newTestHandler(t, 80, 24)
+	fh.cfg.Preview.Mode = config.PreviewModeInternal
+	fh.cfg.Preview.LineNumbers = true
+
+	h.mu.Lock()
+	h.model.FilePreview.Open = true
+	h.model.FilePreview.Phase = ui.FilePreviewPhasePending
+	h.model.FilePreview.Path = path
+	h.mu.Unlock()
+	gen := h.filePreviewRunGen.Add(1)
+	req := h.previewRequest(path, 80, 20, root, false, nil, previewTargetInactive, false)
+	req.Media = true // as with a terminal; the test screen has none
+	h.runPreview(context.Background(), req, previewTargetInactive, gen)
+
+	h.mu.RLock()
+	st := h.model.FilePreview
+	h.mu.RUnlock()
+	if st.Phase != ui.FilePreviewPhaseDone {
+		t.Fatalf("Phase = %v, want Done", st.Phase)
+	}
+	if st.Source != ui.PreviewSourceInternalHighlighted {
+		t.Fatalf("Source = %v, want internal highlighted", st.Source)
+	}
+	if len(st.HighlightedCells) == 0 {
+		t.Fatal("HighlightedCells empty, want Chroma output")
+	}
+}
+
 func TestFileViewCloseActionReturnsToBrowserNormally(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "notes.txt")
