@@ -177,7 +177,7 @@ func (a *App) emitImageAfterShow() {
 	}
 	if a.image.pendingDelete {
 		a.image.pendingDelete = false
-		writeKittyDelete(tty)
+		writeKittyDelete(tty, previewpanel.KittyGraphicsImageID)
 	}
 	if !a.image.pendingEmit {
 		return
@@ -296,8 +296,8 @@ func writeImagePayload(w io.Writer, payload string, proto previewpanel.ImageProt
 	}
 }
 
-func writeKittyDelete(w io.Writer) {
-	seq := kittyDeleteSequence()
+func writeKittyDelete(w io.Writer, imageID uint32) {
+	seq := kittyDeleteSequence(imageID)
 	if inTmux() {
 		seq = tmuxPassthroughWrap(seq)
 	}
@@ -312,17 +312,18 @@ func writeKittyDelete(w io.Writer) {
 // cells with no backing image.
 func (a *App) resetImageOverlay() {
 	imageTrace("resetImageOverlay: lastSet=%v placeholder=%v", a.image.lastSet, a.placeholderImg.sent)
-	needKittyDelete := a.placeholderImg.sent ||
-		(a.image.lastSet && a.image.last.Protocol == previewpanel.ImageProtocolKitty)
 	if a.image.lastSet {
 		a.screen.LockRegion(a.image.last.X, a.image.last.Y, a.image.lastCols, a.image.lastRows, false)
 	}
 	if a.image.lastSet && a.image.last.Protocol == previewpanel.ImageProtocolUeberzug {
 		a.ueberzug.remove()
 	}
-	if needKittyDelete {
-		if tty, ok := a.screen.Tty(); ok {
-			writeKittyDelete(tty)
+	if tty, ok := a.screen.Tty(); ok {
+		if a.placeholderImg.sent {
+			writeKittyDelete(tty, previewpanel.KittyPayloadImageID(a.placeholderImg.payload))
+		}
+		if a.image.lastSet && a.image.last.Protocol == previewpanel.ImageProtocolKitty {
+			writeKittyDelete(tty, previewpanel.KittyGraphicsImageID)
 		}
 	}
 	a.image = imageOverlay{}
@@ -348,29 +349,25 @@ func (a *App) resetImageOverlayForResize() {
 }
 
 // reconcilePlaceholderImage (re)transmits the Kitty image data backing a tmux
-// Unicode-placeholder display when the payload changed, deleting the previous transmission
-// under the same fixed id first (same rule as the cursor-relative path). plan == nil (or a
+// Unicode-placeholder display when the payload changed, deleting the previous image first so the
+// terminal does not accumulate them. plan == nil (or a
 // non-placeholder plan) clears the tracked state and deletes the last transmission, if any.
 // This is purely about registering image *data* with the terminal — position-independent, so
 // unlike emitImageAfterShow it runs synchronously here, before Show, since the terminal must
 // already know the image data by the time Show draws the placeholder cells referencing it.
 // Returns true when a delete or transmit was actually sent, so the caller can force Show()
-// past the render hash-cache: the placeholder grid's cell bytes (rune/diacritics/color) encode
-// only row, column, and the fixed KittyGraphicsImageID, never which image is currently backing
-// that id, so two different images at the same on-screen grid size produce byte-for-byte
-// identical cell content — the hash cache can't see the change and, uncorrected, Show() (and so
-// the terminal redraw the real Kitty terminal needs to notice the new data) gets skipped even
-// though fresh image bytes just went out (see docs/agents/terminal-graphics.md
-// lesson 15).
+// past the render hash-cache. Show() then reprints the placeholder cells because the image id in
+// their color differs per image (previewpanel.KittyPlaceholderImageID). Without that reprint
+// WezTerm leaves them blank (see docs/agents/terminal-graphics.md lesson 20).
 func (a *App) reconcilePlaceholderImage(plan *previewpanel.ImagePlacement) (changed bool) {
 	if plan == nil || !plan.UnicodePlaceholder {
 		if !a.placeholderImg.sent {
 			return false
 		}
-		a.placeholderImg = placeholderImage{}
 		if tty, ok := a.screen.Tty(); ok {
-			_, _ = io.WriteString(tty, tmuxPassthroughWrap(kittyDeleteSequence()))
+			writeKittyDelete(tty, previewpanel.KittyPayloadImageID(a.placeholderImg.payload))
 		}
+		a.placeholderImg = placeholderImage{}
 		return true
 	}
 	if a.placeholderImg.sent && a.placeholderImg.payload == plan.Payload {
@@ -381,7 +378,7 @@ func (a *App) reconcilePlaceholderImage(plan *previewpanel.ImagePlacement) (chan
 		return false
 	}
 	if a.placeholderImg.sent {
-		_, _ = io.WriteString(tty, tmuxPassthroughWrap(kittyDeleteSequence()))
+		writeKittyDelete(tty, previewpanel.KittyPayloadImageID(a.placeholderImg.payload))
 	}
 	for _, chunk := range splitTerminatedSequences(plan.Payload) {
 		_, _ = io.WriteString(tty, tmuxPassthroughWrap(chunk))
@@ -390,8 +387,8 @@ func (a *App) reconcilePlaceholderImage(plan *previewpanel.ImagePlacement) (chan
 	return true
 }
 
-func kittyDeleteSequence() string {
-	return fmt.Sprintf("\x1b_Ga=d,d=I,i=%d\x1b\\", previewpanel.KittyGraphicsImageID)
+func kittyDeleteSequence(imageID uint32) string {
+	return fmt.Sprintf("\x1b_Ga=d,d=I,i=%d\x1b\\", imageID)
 }
 
 // tmuxPassthroughWrap wraps a single already-terminated escape sequence in tmux's DCS

@@ -271,10 +271,10 @@ func encodeKittyAPC(img image.Image, unicodePlaceholder bool) (string, error) {
 		return "", err
 	}
 	encoded := base64.StdEncoding.EncodeToString(pngBuf.Bytes())
-	id := previewpanel.KittyGraphicsImageID
-	firstChunkParams := fmt.Sprintf("a=T,f=100,i=%d,C=1", id)
+	firstChunkParams := fmt.Sprintf("a=T,f=100,i=%d,C=1", previewpanel.KittyGraphicsImageID)
 	if unicodePlaceholder {
-		firstChunkParams = fmt.Sprintf("a=T,f=100,i=%d,U=1,q=2", id)
+		firstChunkParams = fmt.Sprintf("a=T,f=100,i=%d,U=1,q=2",
+			previewpanel.KittyPlaceholderImageID(pngBuf.Bytes()))
 	}
 	var out strings.Builder
 	first := true

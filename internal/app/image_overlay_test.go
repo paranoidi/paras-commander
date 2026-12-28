@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/gdamore/tcell/v3"
@@ -52,7 +53,7 @@ func TestTmuxPassthroughWrapDoublesEmbeddedEscapes(t *testing.T) {
 func TestWriteKittyDeleteOutsideTmux(t *testing.T) {
 	t.Setenv("TMUX", "")
 	var buf bytes.Buffer
-	writeKittyDelete(&buf)
+	writeKittyDelete(&buf, 1)
 	want := "\x1b_Ga=d,d=I,i=1\x1b\\"
 	if buf.String() != want {
 		t.Fatalf("writeKittyDelete() = %q, want unwrapped %q", buf.String(), want)
@@ -62,7 +63,7 @@ func TestWriteKittyDeleteOutsideTmux(t *testing.T) {
 func TestWriteKittyDeleteUnderTmuxIsWrapped(t *testing.T) {
 	t.Setenv("TMUX", fakeTmuxEnv)
 	var buf bytes.Buffer
-	writeKittyDelete(&buf)
+	writeKittyDelete(&buf, 1)
 	want := tmuxPassthroughWrap("\x1b_Ga=d,d=I,i=1\x1b\\")
 	if buf.String() != want {
 		t.Fatalf("writeKittyDelete() = %q, want wrapped %q", buf.String(), want)
@@ -166,13 +167,10 @@ type screenWithTty struct {
 func (s *screenWithTty) Tty() (tcell.Tty, bool) { return s.tty, true }
 
 // TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange pins down the fix for the
-// live-reported Kitty+tmux disappearing-image bug: the Unicode-placeholder grid's cell bytes
-// (rune + diacritics + color) encode only row, column, and the fixed KittyGraphicsImageID —
-// never which image currently backs that id — so two different images at the same on-screen
-// grid size produce byte-for-byte identical cell content and the render hash-cache can't see
-// the change. reconcileImageBeforeShow must report forceShow=true whenever
-// reconcilePlaceholderImage actually transmits new data, or Show() (and so the terminal redraw
-// Kitty needs to notice the new data) gets skipped even though fresh image bytes just went out.
+// live-reported Kitty+tmux disappearing-image bug: reconcileImageBeforeShow must report
+// forceShow=true whenever reconcilePlaceholderImage actually transmits new data, or the render
+// hash-cache may skip the Show() that has to follow fresh image bytes. It also checks that the
+// replaced image is deleted under its own id, not the new one's.
 func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing.T) {
 	sim := tcelltest.NewScreen(t, 80, 24)
 	screen := &screenWithTty{Screen: sim, tty: &fakeTty{}}
@@ -199,11 +197,8 @@ func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing
 		t.Fatal("unchanged payload retransmitted to tty, want no-op")
 	}
 
-	// planB has the same on-screen grid geometry as planA (Draw would emit identical cell
-	// bytes for both), only the transmitted image data differs — exactly the case tcell's own
-	// diffing and the app's render hash-cache both can't detect on their own.
 	planB := &previewpanel.ImagePlacement{
-		Payload:            "\x1b_Ga=T,f=100,i=1,q=2,U=1,m=0;BBBB\x1b\\",
+		Payload:            "\x1b_Ga=T,f=100,i=2,q=2,U=1,m=0;BBBB\x1b\\",
 		Path:               "/tmp/b.png",
 		Protocol:           previewpanel.ImageProtocolKitty,
 		UnicodePlaceholder: true,
@@ -213,6 +208,9 @@ func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing
 	}
 	if screen.tty.Len() == 0 {
 		t.Fatal("changed payload was not retransmitted to tty")
+	}
+	if want := tmuxPassthroughWrap(kittyDeleteSequence(1)); !strings.HasPrefix(screen.tty.String(), want) {
+		t.Fatalf("tty = %q, want it to start with the delete of planA's image %q", screen.tty.String(), want)
 	}
 }
 

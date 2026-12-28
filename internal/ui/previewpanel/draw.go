@@ -90,7 +90,8 @@ const (
 	ImageProtocolUeberzug
 )
 
-// KittyGraphicsImageID is the fixed Kitty image id used for the single on-screen preview.
+// KittyGraphicsImageID is the fixed Kitty image id of cursor-relative previews. Placeholder
+// previews use KittyPlaceholderImageID instead.
 const KittyGraphicsImageID = 1
 
 // ImagePlacement records where a terminal image should be emitted after Show().

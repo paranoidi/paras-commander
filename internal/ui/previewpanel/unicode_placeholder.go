@@ -1,6 +1,10 @@
 package previewpanel
 
 import (
+	"hash/crc32"
+	"strconv"
+	"strings"
+
 	"github.com/gdamore/tcell/v3"
 )
 
@@ -20,7 +24,7 @@ func drawUnicodePlaceholderImage(screen tcell.Screen, st State, textX, contentTo
 	cols = clampPlaceholderDim(cols, textW)
 	rows = clampPlaceholderDim(rows, contentH)
 
-	imageID := uint32(KittyGraphicsImageID)
+	imageID := KittyPayloadImageID(st.ImagePayload)
 	r, g, b := UnicodePlaceholderColor(imageID)
 	imgStyle := padStyle.Foreground(tcell.NewRGBColor(int32(r), int32(g), int32(b)))
 
@@ -48,6 +52,30 @@ func drawUnicodePlaceholderImage(screen tcell.Screen, st State, textX, contentTo
 		Protocol:           st.ImageProtocol,
 		UnicodePlaceholder: true,
 	})
+}
+
+// KittyPlaceholderImageID derives the Kitty image id of a placeholder image from its data, so
+// different images get different placeholder cells. That difference is what makes tcell and tmux
+// reprint the cells when the image changes: a terminal may bind image tiles to cells when they
+// are printed (WezTerm), so cells left over from a deleted image stay blank until reprinted.
+// The id fits the 24 bits carried by the cell color; the top bit keeps it clear of the small ids
+// other programs (tmux included) allocate.
+func KittyPlaceholderImageID(data []byte) uint32 {
+	return 0x800000 | crc32.ChecksumIEEE(data)&0x7fffff
+}
+
+// KittyPayloadImageID returns the image id (i=) a Kitty transmission carries in its first chunk,
+// or KittyGraphicsImageID when it has none.
+func KittyPayloadImageID(payload string) uint32 {
+	control, _, _ := strings.Cut(strings.TrimPrefix(payload, "\x1b_G"), ";")
+	for _, kv := range strings.Split(control, ",") {
+		if v, ok := strings.CutPrefix(kv, "i="); ok {
+			if id, err := strconv.ParseUint(v, 10, 32); err == nil {
+				return uint32(id)
+			}
+		}
+	}
+	return KittyGraphicsImageID
 }
 
 // clampPlaceholderDim keeps a computed grid dimension within [1, max] and within the
