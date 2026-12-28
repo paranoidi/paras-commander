@@ -33,26 +33,28 @@ const (
 type PanelBottomEdge int
 
 const (
-	// PanelBottomEdgeStart is the panel-relative start corner (physical left on PrimaryPanel,
-	// physical right on SecondaryPanel). Used for cross-directory Selected.
+	// PanelBottomEdgeStart is the panel-relative start corner (physical left in the first slot,
+	// physical right in the second). Used for cross-directory Selected.
 	PanelBottomEdgeStart PanelBottomEdge = iota
 	// PanelBottomEdgePhysicalLeft chains segments from the physical left interior column
 	// (dotfiles-hidden icon, Gitignore, stash, and trailing frame dashes on both panels).
 	PanelBottomEdgePhysicalLeft
 	// PanelBottomEdgePhysicalRight chains segments from the physical right interior column
 	// on the bottom row of both panels (job_write). Unlike End, this is never the inner-left
-	// edge of Secondary and never moves to the top row in a vertical split.
+	// edge of the second slot.
 	PanelBottomEdgePhysicalRight
 	// PanelBottomEdgeEnd is the panel-relative end corner (sync, quick view, hidden other path).
 	PanelBottomEdgeEnd
 	// PanelBottomEdgeRightInner is the innermost cluster of the physical-right side: left of
-	// Primary's End / Secondary's Selected hint, which both sit left of PhysicalRight.
+	// the first slot's End / the second slot's Selected hint, which both sit left of PhysicalRight.
 	PanelBottomEdgeRightInner
 )
 
 // PanelBottomIndicatorContext carries panel chrome inputs for visibility and styling.
 type PanelBottomIndicatorContext struct {
-	PanelID                int
+	PanelID int
+	// SecondSlot: the panel is drawn in the second visual slot (right/bottom); decides edges and arrows.
+	SecondSlot             bool
 	State                  panel.State
 	SelectedBottomHint     bool
 	SyncDriverPanelID      int
@@ -195,11 +197,11 @@ func panelBottomIndicatorLabel(id PanelBottomIndicatorID, ctx PanelBottomIndicat
 		}
 		return ""
 	case PanelBottomIndicatorSync:
-		return panelSyncIndicatorLabel(ctx.PanelID, ctx.SplitOrientation)
+		return panelSyncIndicatorLabel(ctx.SecondSlot, ctx.SplitOrientation)
 	case PanelBottomIndicatorQuickView:
-		return panelQuickViewIndicatorLabel(ctx.PanelID, ctx.SplitOrientation, ctx.ShowIcons)
+		return panelQuickViewIndicatorLabel(ctx.SecondSlot, ctx.SplitOrientation, ctx.ShowIcons)
 	case PanelBottomIndicatorOtherPanel:
-		return panelOtherPanelIndicatorLabel(ctx.PanelID, ctx)
+		return panelOtherPanelIndicatorLabel(ctx.SecondSlot, ctx)
 	case PanelBottomIndicatorEntryCount:
 		// Empty when both counts are zero (the ".." row is excluded).
 		files, dirs := ctx.State.EntryCounts()
@@ -319,48 +321,22 @@ func dropHighestDrop(segs []panelBottomIndicatorSegment) []panelBottomIndicatorS
 }
 
 // layoutPanelBottom decides every visible segment's column once, dropping segments in Drop
-// order until the row fits. Primary's left cluster is Start then PhysicalLeft and its right
-// cluster PhysicalRight, End, RightInner (corner inward); Secondary's left is End then
-// PhysicalLeft and its right PhysicalRight, Start, RightInner. A stacked Secondary's End edge
-// sits on the top row and takes no bottom-row space.
+// order until the row fits. The first slot's left cluster is Start then PhysicalLeft and its right
+// cluster PhysicalRight, End, RightInner (corner inward); the second slot's left is End then
+// PhysicalLeft and its right PhysicalRight, Start, RightInner.
 func layoutPanelBottom(rect Rect, ctx PanelBottomIndicatorContext) panelBottomLayout {
 	lay := panelBottomLayout{LeftEnd: rect.X, RightStart: rect.X + rect.Width - 1}
 	if rect.Width <= 4 || rect.Height < 2 {
 		return lay
 	}
-	var bottom, top []panelBottomIndicatorSegment
-	for _, seg := range collectPanelBottomIndicators(ctx) {
-		if seg.Edge == PanelBottomEdgeEnd && panelEndEdgeOnTopRow(ctx.PanelID, ctx.SplitOrientation) {
-			top = append(top, seg)
-		} else {
-			bottom = append(bottom, seg)
-		}
-	}
+	segs := collectPanelBottomIndicators(ctx)
 	for {
-		placed, ok := placePanelBottom(rect, ctx, bottom)
-		if ok || len(bottom) == 0 {
-			lay = placed
-			break
+		placed, ok := placePanelBottom(rect, ctx, segs)
+		if ok || len(segs) == 0 {
+			return placed
 		}
-		bottom = dropHighestDrop(bottom)
+		segs = dropHighestDrop(segs)
 	}
-	for len(top) > 0 && panelBottomSegmentsWidth(top) > rect.Width-2 {
-		top = dropHighestDrop(top)
-	}
-	x := rect.X + 1
-	for _, seg := range top {
-		lay.Placed = append(lay.Placed, panelBottomPlaced{Seg: seg, X: x, Y: rect.Y})
-		x += utf8.RuneCountInString(seg.Label)
-	}
-	return lay
-}
-
-func panelBottomSegmentsWidth(segs []panelBottomIndicatorSegment) int {
-	total := 0
-	for _, seg := range segs {
-		total += utf8.RuneCountInString(seg.Label)
-	}
-	return total
 }
 
 // placePanelBottom arranges segs on the bottom row and reports whether both clusters fit: the
@@ -379,7 +355,7 @@ func placePanelBottom(rect Rect, ctx PanelBottomIndicatorContext, segs []panelBo
 	}
 	leftEdges := []PanelBottomEdge{PanelBottomEdgeStart, PanelBottomEdgePhysicalLeft}
 	rightEdges := []PanelBottomEdge{PanelBottomEdgePhysicalRight, PanelBottomEdgeEnd, PanelBottomEdgeRightInner}
-	if ctx.PanelID == SecondaryPanel {
+	if ctx.SecondSlot {
 		leftEdges = []PanelBottomEdge{PanelBottomEdgeEnd, PanelBottomEdgePhysicalLeft}
 		rightEdges = []PanelBottomEdge{PanelBottomEdgePhysicalRight, PanelBottomEdgeStart, PanelBottomEdgeRightInner}
 	}

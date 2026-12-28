@@ -214,6 +214,7 @@ func TestDrawPanelBottomIndicatorsJobWriteOnPhysicalRight(t *testing.T) {
 			rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 			ctx := PanelBottomIndicatorContext{
 				PanelID:                panelID,
+				SecondSlot:             panelID == SecondaryPanel,
 				SyncDriverPanelID:      -1,
 				QuickViewDriverPanelID: -1,
 				State:                  panel.State{Path: pathloc.MustParse("/tmp")},
@@ -263,6 +264,7 @@ func entryCountBottomRow(t *testing.T, width int, panelID int, mutate func(*Pane
 	primitive.Box(screen, primitive.Rect(rect), styles.PanelActiveFrame, primitive.SharpBorder)
 	ctx := PanelBottomIndicatorContext{
 		PanelID:                panelID,
+		SecondSlot:             panelID == SecondaryPanel,
 		SyncDriverPanelID:      -1,
 		QuickViewDriverPanelID: -1,
 		State:                  entryCountTestState(3, 2, "harbor", "willow"),
@@ -319,7 +321,7 @@ func TestEntryCountLeftmostInRightSlot(t *testing.T) {
 	t.Parallel()
 	styles := theme.Default()
 	label := " 3f 2d "
-	syncPrimary := panelSyncIndicatorLabel(PrimaryPanel, SplitHorizontal)
+	syncPrimary := panelSyncIndicatorLabel(false, SplitHorizontal)
 
 	row := entryCountBottomRow(t, 60, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.SyncDriverPanelID = PrimaryPanel })
 	if !strings.HasSuffix(row, "─"+label+"─"+syncPrimary) {
@@ -353,7 +355,7 @@ func TestEntryCountOmitted(t *testing.T) {
 		t.Fatalf("narrow panel: bottom = %q, want count dropped", row)
 	}
 	// Wide enough for sync alone but not sync + count.
-	w := len([]rune(panelSyncIndicatorLabel(PrimaryPanel, SplitHorizontal))) + 2 + 2
+	w := len([]rune(panelSyncIndicatorLabel(false, SplitHorizontal))) + 2 + 2
 	if row := entryCountBottomRow(t, w, PrimaryPanel, func(c *PanelBottomIndicatorContext) { c.SyncDriverPanelID = PrimaryPanel }); strings.Contains(row, f) || !strings.Contains(row, "Sync") {
 		t.Fatalf("width %d: bottom = %q, want sync kept and count dropped", w, row)
 	}
@@ -367,6 +369,7 @@ func layoutTestCtx(panelID int, orientation SplitOrientation) PanelBottomIndicat
 	state.DotfilesHiddenActive = true
 	return PanelBottomIndicatorContext{
 		PanelID:                panelID,
+		SecondSlot:             panelID == SecondaryPanel,
 		State:                  state,
 		SelectedBottomHint:     true,
 		SyncDriverPanelID:      panelID,
@@ -410,20 +413,19 @@ func TestLayoutPanelBottomClusters(t *testing.T) {
 		panelID     int
 		orientation SplitOrientation
 		wantOrder   []PanelBottomIndicatorID // left to right on the bottom row
-		wantTopSync bool
 	}{
 		{"primary horizontal", PrimaryPanel, SplitHorizontal, []PanelBottomIndicatorID{
 			PanelBottomIndicatorSelected, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
-			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSync, PanelBottomIndicatorJobWrite}, false},
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSync, PanelBottomIndicatorJobWrite}},
 		{"primary vertical", PrimaryPanel, SplitVertical, []PanelBottomIndicatorID{
 			PanelBottomIndicatorSelected, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
-			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSync, PanelBottomIndicatorJobWrite}, false},
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSync, PanelBottomIndicatorJobWrite}},
 		{"secondary horizontal", SecondaryPanel, SplitHorizontal, []PanelBottomIndicatorID{
 			PanelBottomIndicatorSync, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
-			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSelected, PanelBottomIndicatorJobWrite}, false},
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSelected, PanelBottomIndicatorJobWrite}},
 		{"secondary vertical", SecondaryPanel, SplitVertical, []PanelBottomIndicatorID{
-			PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
-			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSelected, PanelBottomIndicatorJobWrite}, true},
+			PanelBottomIndicatorSync, PanelBottomIndicatorDotfilesHidden, PanelBottomIndicatorGitignore,
+			PanelBottomIndicatorEntryCount, PanelBottomIndicatorSelected, PanelBottomIndicatorJobWrite}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -439,15 +441,6 @@ func TestLayoutPanelBottomClusters(t *testing.T) {
 			if fmt.Sprint(got) != fmt.Sprint(tc.wantOrder) {
 				t.Fatalf("bottom row order = %v, want %v", got, tc.wantOrder)
 			}
-			var topSync bool
-			for _, p := range lay.Placed {
-				if p.Seg.ID == PanelBottomIndicatorSync && p.Y == rect.Y {
-					topSync = true
-				}
-			}
-			if topSync != tc.wantTopSync {
-				t.Fatalf("sync on top row = %v, want %v", topSync, tc.wantTopSync)
-			}
 		})
 	}
 }
@@ -461,7 +454,7 @@ func TestSecondaryHorizontalSyncAndGitignoreDoNotOverlap(t *testing.T) {
 		c.State.GitignoreActive = true
 		c.EntryCounts = false
 	})
-	want := panelSyncIndicatorLabel(SecondaryPanel, SplitHorizontal) + "─" + panelGitignoreChromePadded
+	want := panelSyncIndicatorLabel(true, SplitHorizontal) + "─" + panelGitignoreChromePadded
 	if !strings.HasPrefix(row, want) {
 		t.Fatalf("bottom = %q, want it to start with %q", row, want)
 	}

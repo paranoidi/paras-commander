@@ -42,7 +42,7 @@ func TestPanelBottomCenterOverlaySpanSkipsIndicators(t *testing.T) {
 		t.Fatal("expected span")
 	}
 	selUsed := 1 + len([]rune(panelSelectedChromePadded))
-	syncW := len([]rune(panelSyncIndicatorLabel(PrimaryPanel, SplitHorizontal)))
+	syncW := len([]rune(panelSyncIndicatorLabel(false, SplitHorizontal)))
 	if start < rect.X+1+selUsed {
 		t.Fatalf("start %d too close to selections corner (want >= %d)", start, rect.X+1+selUsed)
 	}
@@ -80,7 +80,7 @@ func TestDrawPanelBottomCursorNameHintOnActiveSecondaryPanel(t *testing.T) {
 func TestPanelBottomCenterOverlaySpanSecondaryPanelNoIndicators(t *testing.T) {
 	t.Parallel()
 	rect := Rect{X: 40, Y: 0, Width: 40, Height: 10}
-	ctx := PanelBottomIndicatorContext{PanelID: SecondaryPanel, Styles: theme.Default()}
+	ctx := PanelBottomIndicatorContext{PanelID: SecondaryPanel, SecondSlot: true, Styles: theme.Default()}
 	finalizeBottomCtx(rect, &ctx)
 	start, end, ok := panelBottomCenterOverlaySpan(ctx)
 	if !ok {

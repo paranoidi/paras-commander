@@ -1,12 +1,10 @@
 package ui
 
-// panelEndEdgeOnTopRow reports whether sync/quick-view/other-panel indicators paint on the top frame row.
-func panelEndEdgeOnTopRow(panelID int, orientation SplitOrientation) bool {
-	return orientation == SplitVertical && panelID == SecondaryPanel
-}
+// These take secondSlot (the panel is drawn right/bottom), not the panel ID: panel.swap-panes and a
+// forced quick-view order move a panel without changing its identity.
 
-func panelSyncIndicatorLabel(panelID int, orientation SplitOrientation) string {
-	if panelID == SecondaryPanel {
+func panelSyncIndicatorLabel(secondSlot bool, orientation SplitOrientation) string {
+	if secondSlot {
 		if orientation == SplitVertical {
 			return " ↑ Sync "
 		}
@@ -18,12 +16,12 @@ func panelSyncIndicatorLabel(panelID int, orientation SplitOrientation) string {
 	return " Sync → "
 }
 
-func panelQuickViewIndicatorLabel(panelID int, orientation SplitOrientation, showIcons bool) string {
+func panelQuickViewIndicatorLabel(secondSlot bool, orientation SplitOrientation, showIcons bool) string {
 	name := "Quick view"
 	if showIcons {
 		name = "\uf03e"
 	}
-	if panelID == SecondaryPanel {
+	if secondSlot {
 		if orientation == SplitVertical {
 			return " ↑ " + name + " "
 		}
@@ -35,13 +33,13 @@ func panelQuickViewIndicatorLabel(panelID int, orientation SplitOrientation, sho
 	return " " + name + " → "
 }
 
-func panelOtherPanelIndicatorLabel(panelID int, ctx PanelBottomIndicatorContext) string {
+func panelOtherPanelIndicatorLabel(secondSlot bool, ctx PanelBottomIndicatorContext) string {
 	max := ctx.EndEdgePathMaxRunes
 	if max <= 0 {
 		max = 12
 	}
 	path := PanelTitlePath(ctx.OtherPanelPath, ctx.UserHomeDir, max)
-	if panelID == SecondaryPanel {
+	if secondSlot {
 		if ctx.SplitOrientation == SplitVertical {
 			return " ↑ " + path + " "
 		}

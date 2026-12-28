@@ -97,8 +97,10 @@ type PanelContext struct {
 	// FindParked: Find is parked from this panel (bottom-right find icon).
 	FindParked bool
 	// EntryCounts shows the file/folder count on the bottom border (ui.panel_entry_counts).
-	EntryCounts               bool
-	SplitOrientation          SplitOrientation
+	EntryCounts      bool
+	SplitOrientation SplitOrientation
+	// SecondSlot: the panel is drawn right/bottom (Model.SecondSlotPanel), whatever its identity.
+	SecondSlot                bool
 	SelectedBottomHint        bool
 	ShowSelectionSizeOnBottom bool
 	// IsTransferTarget marks this panel as the resolved Copy/Move/Flatten destination
@@ -217,6 +219,7 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	jobWriteMark, jobWriteStatus := PanelInsideJobWriteTree(state.PathString(), display.JobMarks)
 	bottomCtx := PanelBottomIndicatorContext{
 		PanelID:                ctx.PanelID,
+		SecondSlot:             ctx.SecondSlot,
 		State:                  state,
 		SelectedBottomHint:     ctx.SelectedBottomHint,
 		SyncDriverPanelID:      ctx.SyncDriverPanelID,

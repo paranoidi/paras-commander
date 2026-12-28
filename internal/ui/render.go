@@ -1082,6 +1082,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewDriverPanelID: quickViewDriver,
 			FindParked:       model.FindParkedOn(side.PanelID),
 			EntryCounts:      model.PanelEntryCounts,
+			SecondSlot:       side.PanelID == model.SecondSlotPanel(),
 			SplitOrientation: model.SplitOrientation, SelectedBottomHint: side.SelectedBottomHint,
 			ShowSelectionSizeOnBottom: side.SelectionSizeOnFileBottom,
 			IsTransferTarget:          side.IsTransferTarget,
