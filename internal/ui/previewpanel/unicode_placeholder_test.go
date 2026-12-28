@@ -1,6 +1,47 @@
 package previewpanel
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+
+	"github.com/gdamore/tcell/v3"
+
+	"github.com/paranoidi/paras-commander/internal/tcelltest"
+	"github.com/paranoidi/paras-commander/internal/theme"
+)
+
+// TestPlaceholderCellsDifferPerImage pins that two images with the same grid size paint
+// different cells. Identical cells are not reprinted by tcell, and WezTerm then keeps them blank
+// after the previous image is deleted, so every image after the first was missing under tmux.
+func TestPlaceholderCellsDifferPerImage(t *testing.T) {
+	styles := theme.Default()
+	draw := func(data string) tcell.Style {
+		screen := tcelltest.NewScreen(t, 40, 10)
+		id := KittyPlaceholderImageID([]byte(data))
+		Draw(screen, Rect{Width: 40, Height: 10}, State{
+			Open:                    true,
+			Source:                  SourceExternalANSI,
+			ImagePayload:            fmt.Sprintf("\x1b_Ga=T,f=100,i=%d,U=1,q=2,m=0;%s\x1b\\", id, data),
+			ImagePxW:                100,
+			ImagePxH:                100,
+			ImageProtocol:           ImageProtocolKitty,
+			ImageUnicodePlaceholder: true,
+		}, DrawParams{Theme: styles, BodyStyle: BodyStyle(styles, false)})
+		plan := TakeFrameImage()
+		if plan == nil || KittyPayloadImageID(plan.Payload) != id {
+			t.Fatalf("plan = %+v, want a payload with image id %d", plan, id)
+		}
+		_, style, _ := screen.Get(2, 1)
+		r, g, b := UnicodePlaceholderColor(id)
+		if want := tcell.NewRGBColor(int32(r), int32(g), int32(b)); style.GetForeground() != want {
+			t.Fatalf("cell color = %v, want %v encoding the payload's id", style.GetForeground(), want)
+		}
+		return style
+	}
+	if draw("AAAA") == draw("BBBB") {
+		t.Fatal("different images painted identical placeholder cells")
+	}
+}
 
 // TestUnicodePlaceholderCellMatchesKittyDocExample cross-checks against the worked example
 // in kitty's own graphics-protocol.rst for image id 33554474 (0x02000042): row/col diacritics

@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/jpeg"
 	"image/png"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +18,13 @@ import (
 
 // errImageTooLarge is returned (with meta already annotated) when decode is skipped for size.
 var errImageTooLarge = fmt.Errorf("image too large")
+
+// encodePNG encodes the PNGs that live only in memory or on the way to the terminal, where encoding
+// time counts and a few percent of size do not: a third of the default level's time for about 8%
+// more bytes.
+func encodePNG(w io.Writer, img image.Image) error {
+	return (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(w, img)
+}
 
 // DecodeStillMaxEdgePNG decodes path, clamps the longest edge to maxEdge, and returns PNG bytes
 // plus the metadata caption string (base line + EXIF, at metaLevel) used by still-image previews.
@@ -42,7 +50,7 @@ func DecodeStillMaxEdgePNG(ctx context.Context, path string, maxEdge int, metaLe
 			img = fitImage(img, maxEdge, maxEdge)
 		}
 		var buf bytes.Buffer
-		if err := png.Encode(&buf, img); err != nil {
+		if err := encodePNG(&buf, img); err != nil {
 			return nil, "", err
 		}
 		return buf.Bytes(), meta, nil
@@ -79,7 +87,7 @@ func DecodeStillMaxEdgePNG(ctx context.Context, path string, maxEdge int, metaLe
 	}
 	img = applyExifOrientation(img, exifOrientation(path))
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
+	if err := encodePNG(&buf, img); err != nil {
 		return nil, "", err
 	}
 	return buf.Bytes(), meta, nil

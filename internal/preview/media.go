@@ -60,11 +60,53 @@ type MediaThumbWork struct {
 	duration float64
 }
 
+// ProbeMedia runs ffprobe on path and returns its JSON document and the caption formatted from it.
+func ProbeMedia(ctx context.Context, path string) (raw []byte, caption string, err error) {
+	out, err := ffprobeJSON(ctx, path)
+	if err != nil {
+		return nil, "", err
+	}
+	raw = []byte(out)
+	var doc ffprobeDoc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, "", fmt.Errorf("media probe: %w", err)
+	}
+	return raw, formatMediaMeta(doc), nil
+}
+
+// loadProbe is ProbeMedia through the request's cache, when it has one.
+func loadProbe(ctx context.Context, req Request) (raw []byte, caption string, err error) {
+	if req.Cache != nil {
+		if fi, err := os.Stat(req.Path); err == nil {
+			return req.Cache.LoadProbe(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size(), func(c context.Context) ([]byte, string, error) {
+				return ProbeMedia(c, req.Path)
+			})
+		}
+	}
+	return ProbeMedia(ctx, req.Path)
+}
+
+// VideoThumbBudgetPxH returns the pixel height left for a video's thumbnail grid above its caption
+// (lines plus a blank separator; an empty caption takes nothing). ok is false when not even one
+// cell row is left. The preview and prefetch share it so both ask for the same render payload.
+func VideoThumbBudgetPxH(maxPxH, cellPxH int, caption string) (pxH int, ok bool) {
+	if cellPxH < 1 {
+		cellPxH = 20
+	}
+	if caption != "" {
+		maxPxH -= (strings.Count(caption, "\n") + 2) * cellPxH
+	}
+	return maxPxH, maxPxH >= cellPxH
+}
+
 // RunMediaMeta probes the file and returns text metadata. When work is non-nil,
 // the caller should show GeneratingThumbnailsLabel under the meta, then call RunMediaThumbs.
 // A nil ctx runs the ffprobe subprocess unbounded (context.Background()).
 func RunMediaMeta(ctx context.Context, req Request) (res Result, work *MediaThumbWork) {
-	raw, err := ffprobeJSON(ctx, req.Path)
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	raw, meta, err := loadProbe(ctx, req)
 	if err != nil {
 		msg := err.Error()
 		if strings.Contains(msg, "executable file not found") || strings.Contains(msg, "ffprobe") {
@@ -73,11 +115,10 @@ func RunMediaMeta(ctx context.Context, req Request) (res Result, work *MediaThum
 		return Result{ErrorMsg: msg}, nil
 	}
 	var doc ffprobeDoc
-	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
-		return Result{ErrorMsg: "ffprobe: " + err.Error()}, nil
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return Result{ErrorMsg: "media probe: " + err.Error()}, nil
 	}
 
-	meta := formatMediaMeta(doc)
 	res = Result{
 		Source:       previewpanel.SourceExternalANSI,
 		CombinedText: meta,
@@ -146,16 +187,8 @@ func RunMediaThumbs(ctx context.Context, req Request, work *MediaThumbWork, onPr
 	if workers < 1 {
 		workers = 2
 	}
-	cellH := req.ImageCellPxH
-	if cellH < 1 {
-		cellH = 20
-	}
-	metaRows := 0
-	if metaText != "" {
-		metaRows = strings.Count(metaText, "\n") + 1 + 1 // lines + blank separator above image
-	}
-	thumbMaxH := req.ImageMaxPxH - metaRows*cellH
-	if thumbMaxH < cellH {
+	thumbMaxH, ok := VideoThumbBudgetPxH(req.ImageMaxPxH, req.ImageCellPxH, metaText)
+	if !ok {
 		return metaResult
 	}
 
@@ -186,8 +219,21 @@ func RunMediaThumbs(ctx context.Context, req Request, work *MediaThumbWork, onPr
 		return metaResult
 	}
 
-	payload, pxW, pxH, err := EncodeRenderPayload(pngBytes, req.ImageMaxPxW, thumbMaxH, req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux)
+	fitAndEncode := func(context.Context) ([]byte, int, int, error) {
+		return EncodeRenderPayload(pngBytes, req.ImageMaxPxW, thumbMaxH, req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux)
+	}
+	var payload []byte
+	var pxW, pxH int
+	if req.Cache != nil {
+		payload, pxW, pxH, err = req.Cache.LoadRender(ctx, req.Path, fi.ModTime().UnixNano(), fi.Size(),
+			req.ImageProtocol, req.ImageUnicodePlaceholder, req.ImageInTmux, req.ImageMaxPxW, thumbMaxH, fitAndEncode)
+	} else {
+		payload, pxW, pxH, err = fitAndEncode(ctx)
+	}
 	if err != nil {
+		if ctx != nil && ctx.Err() != nil {
+			return Result{ErrorMsg: "Canceled"}
+		}
 		if err == errRenderTmuxTooLarge {
 			metaResult.CombinedText = JoinMediaText(metaText, "too large for tmux")
 		} else {
@@ -229,13 +275,18 @@ func videoDurationSec(doc ffprobeDoc, stream *ffprobeStream) float64 {
 // ProbeVideoThumbJPEG probes path's duration and builds its thumbnail grid
 // (BuildVideoThumbMaxEdgeJPEG); a file with no video stream or no duration is an error.
 func ProbeVideoThumbJPEG(ctx context.Context, path string, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
-	raw, err := ffprobeJSON(ctx, path)
+	raw, _, err := ProbeMedia(ctx, path)
 	if err != nil {
 		return nil, err
 	}
+	return VideoThumbJPEG(ctx, path, raw, cols, rows, maxEdge, workers, onFrame)
+}
+
+// VideoThumbJPEG is ProbeVideoThumbJPEG for a file already probed; raw is ProbeMedia's document.
+func VideoThumbJPEG(ctx context.Context, path string, raw []byte, cols, rows, maxEdge, workers int, onFrame func(done, total int)) ([]byte, error) {
 	var doc ffprobeDoc
-	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
-		return nil, fmt.Errorf("ffprobe: %w", err)
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("media probe: %w", err)
 	}
 	stream := primaryVideoStream(doc)
 	if stream == nil {

@@ -229,8 +229,11 @@ type videoPNGCache struct {
 func (c videoPNGCache) LoadStill(context.Context, string, int64, int64, int, func(context.Context) ([]byte, string, error)) ([]byte, string, error) {
 	return nil, "", nil
 }
-func (c videoPNGCache) LoadRender(context.Context, string, int64, int64, previewpanel.ImageProtocol, bool, bool, int, int, func(context.Context) ([]byte, int, int, error)) ([]byte, int, int, error) {
-	return nil, 0, 0, nil
+func (c videoPNGCache) LoadRender(ctx context.Context, _ string, _, _ int64, _ previewpanel.ImageProtocol, _, _ bool, _, _ int, load func(context.Context) ([]byte, int, int, error)) ([]byte, int, int, error) {
+	return load(ctx)
+}
+func (c videoPNGCache) LoadProbe(ctx context.Context, _ string, _, _ int64, load func(context.Context) ([]byte, string, error)) ([]byte, string, error) {
+	return load(ctx)
 }
 func (c videoPNGCache) LoadVideo(_ context.Context, _ string, _, _ int64, _, _, _ int, _ func(int, int), _ func(context.Context, func(int, int)) ([]byte, error)) ([]byte, error) {
 	return c.png, nil

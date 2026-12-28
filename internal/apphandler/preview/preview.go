@@ -1145,11 +1145,22 @@ func (h *Handler) debounceDelay(preview bool) time.Duration {
 
 // mediaPreviewDebounce reports whether path takes the slower MediaPreviewDebounceMS gate:
 // images/media re-emit terminal graphics, and a matching [[preview.commands]] rule spawns a
-// subprocess. Text (internal Chroma highlighting, or an external `command` like bat) takes the
+// subprocess. An image or video that prefetch has ready to send needs only the re-emit, so it takes
+// the key-repeat delay, which still coalesces a held key. Text (internal Chroma highlighting, or an external `command` like bat) takes the
 // faster key-repeat delay instead.
 func (h *Handler) mediaPreviewDebounce(path string, typ localfs.EntryType, panelDir string) bool {
-	return localfs.IsMediaPath(path) ||
-		previewrun.MatchAnyCommandRule(h.host.Config().Preview, path, typ, panelDir)
+	if previewrun.MatchAnyCommandRule(h.host.Config().Preview, path, typ, panelDir) {
+		return true
+	}
+	return localfs.IsMediaPath(path) && !h.prefetchWarm(path)
+}
+
+// prefetchWarm reports whether path's preview is ready to send, per the last warm-map snapshot.
+func (h *Handler) prefetchWarm(path string) bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	_, warm := h.model.PreviewPrefetchWarm[path]
+	return warm
 }
 
 // quickViewDebounceDelay classifies the current quick-view target for debounceDelay from the

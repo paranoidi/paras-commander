@@ -18,6 +18,9 @@ type MediaCache interface {
 	// is called with each frame completed by load, even when this call joins a flight already
 	// started by another caller (e.g. background prefetch) rather than running load itself.
 	LoadVideo(ctx context.Context, path string, mtime, size int64, maxEdge, cols, rows int, onProgress func(done, total int), load func(context.Context, func(done, total int)) (png []byte, err error)) (png []byte, err error)
+	// LoadProbe returns a cached or fresh ProbeMedia result: the raw ffprobe JSON and the caption
+	// formatted from it.
+	LoadProbe(ctx context.Context, path string, mtime, size int64, load func(context.Context) (raw []byte, caption string, err error)) (raw []byte, caption string, err error)
 	// HasVideo reports whether a warm memory/disk hit exists for this video-thumb key. It may
 	// read the video, so it is not for the UI goroutine.
 	HasVideo(path string, mtime, size int64, maxEdge, cols, rows int) bool

@@ -105,7 +105,7 @@ func runRuleCommand(ctx context.Context, req Request, rule config.PreviewCommand
 		// that makes sense for a standalone tool) — even under tmux, where that's fragile (see
 		// image_overlay.go's cursor-ceremony comments) and where pc's own images instead use
 		// Kitty's Unicode-placeholder display specifically to avoid it. This is the one place
-		// that gap can be closed: rewrite the command's own chunks onto pc's fixed placeholder
+		// that gap can be closed: rewrite the command's own chunks onto a pc placeholder
 		// image id and request placeholder display, exactly like encodeKittyAPC does for pc's
 		// own images — the rest of the pipeline (drawUnicodePlaceholderImage,
 		// reconcilePlaceholderImage) already treats any payload the same way regardless of
@@ -447,7 +447,7 @@ func kittyChunkEnd(stdout []byte, start int) (end int, more bool, ok bool) {
 
 // rewriteKittyForPC rewrites every chunk of a Kitty transmission (imagePart, as produced by
 // splitGraphicsPayload — a whole sequence of consecutive "\x1b_G...\x1b\\" chunks) onto pc's
-// fixed image id — see the call site in runRuleCommand for why. With placeholder set, the first
+// image id (content-derived for placeholders, else fixed) — see the call site in runRuleCommand for why. With placeholder set, the first
 // chunk also requests Unicode-placeholder display (U=1); otherwise it gets C=1 (cursor does not
 // move), matching encodeKittyAPC. Chunks that don't parse (shouldn't happen given they came from
 // splitGraphicsPayload) pass through unchanged.
@@ -455,13 +455,17 @@ func rewriteKittyForPC(imagePart []byte, placeholder bool) []byte {
 	var out bytes.Buffer
 	rest := imagePart
 	first := true
+	id := uint32(previewpanel.KittyGraphicsImageID)
+	if placeholder {
+		id = previewpanel.KittyPlaceholderImageID(imagePart)
+	}
 	for bytes.HasPrefix(rest, []byte("\x1b_G")) {
 		termIdx := bytes.Index(rest, []byte("\x1b\\"))
 		if termIdx < 0 {
 			break
 		}
 		chunkEnd := termIdx + len("\x1b\\")
-		out.Write(rewriteKittyChunk(rest[:chunkEnd], first, placeholder))
+		out.Write(rewriteKittyChunk(rest[:chunkEnd], id, first, placeholder))
 		rest = rest[chunkEnd:]
 		first = false
 	}
@@ -470,11 +474,11 @@ func rewriteKittyForPC(imagePart []byte, placeholder bool) []byte {
 }
 
 // rewriteKittyChunk rewrites one "\x1b_G<control>;<payload>\x1b\\" chunk's control-data: forces
-// i=<previewpanel.KittyGraphicsImageID> and q=2 (first chunk), matching internal/preview/image.go's
+// i=<imageID> and q=2 (first chunk), matching internal/preview/image.go's
 // encodeKittyAPC. Placeholder mode adds U=1 on the first chunk and i on every chunk
-// (drawUnicodePlaceholderImage hardcodes that id). Otherwise the first chunk gets C=1 and
+// (drawUnicodePlaceholderImage reads it back from the payload). Otherwise the first chunk gets C=1 and
 // continuation chunks lose any i/U/C, keeping only m (and q if the command sent one).
-func rewriteKittyChunk(chunk []byte, first, placeholder bool) []byte {
+func rewriteKittyChunk(chunk []byte, imageID uint32, first, placeholder bool) []byte {
 	body := chunk[len("\x1b_G"):]
 	semi := bytes.IndexByte(body, ';')
 	if semi < 0 {
@@ -498,7 +502,7 @@ func rewriteKittyChunk(chunk []byte, first, placeholder bool) []byte {
 		}
 		kept = append(kept, kv)
 	}
-	id := "i=" + strconv.Itoa(previewpanel.KittyGraphicsImageID)
+	id := "i=" + strconv.FormatUint(uint64(imageID), 10)
 	switch {
 	case placeholder:
 		kept = append(kept, id)

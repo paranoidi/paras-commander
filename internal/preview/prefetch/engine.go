@@ -2,6 +2,7 @@ package prefetch
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"sort"
 	"sync"
@@ -54,6 +55,9 @@ type Config struct {
 	// change (via the M-F3 preview settings dialog) makes ensurePrefetch restart the engine:
 	// the still tier's cached meta string embeds the caption for the level it was decoded at.
 	ImageMetadata string
+	// VideoMetadata is [preview].video_metadata: the caption takes rows from the video grid, so it
+	// decides which render payload is warmed.
+	VideoMetadata bool
 }
 
 // RenderBox is the exact on-screen pixel box the currently active preview surface would render
@@ -217,7 +221,7 @@ func (e *Engine) Schedule(items []Item, dir, pageSize, window int, box *RenderBo
 				continue
 			}
 		case KindVideo:
-			if e.cache.videoWarm(it.Path, it.Mtime, it.Size, e.cfg.VideoMaxEdgePx, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows) {
+			if e.isVideoWarm(it.Path, it.Mtime, it.Size, box) {
 				continue
 			}
 		default:
@@ -272,6 +276,33 @@ func (e *Engine) isImageWarm(path string, mtime, size int64, box *RenderBox) boo
 		shrunkBox.MaxPxH = previewrun.ImageRenderBudgetPxH(box.MaxPxH, box.CellPxH, box.TextWidth, caption)
 	}
 	return e.cache.HasRender(path, mtime, size, shrunkBox.Proto, shrunkBox.UnicodePlaceholder, shrunkBox.InTmux, shrunkBox.MaxPxW, shrunkBox.MaxPxH)
+}
+
+// isVideoWarm is isImageWarm for a video: its grid, its probe and, when box is known, the render
+// payload for that box. A video whose grid failed, or whose caption leaves no room for a grid, has
+// nothing left to warm.
+func (e *Engine) isVideoWarm(path string, mtime, size int64, box *RenderBox) bool {
+	cols, rows, maxEdge := e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, e.cfg.VideoMaxEdgePx
+	if !e.cache.videoWarm(path, mtime, size, maxEdge, cols, rows) {
+		return false
+	}
+	if box == nil || e.cache.isFailed(videoKey(path, mtime, size, maxEdge, cols, rows)) {
+		return true
+	}
+	caption, ok := e.cache.probeCaption(path, mtime, size)
+	if !ok {
+		return false
+	}
+	budgetH, ok := e.videoBudgetPxH(box, caption)
+	return !ok || e.cache.HasRender(path, mtime, size, box.Proto, box.UnicodePlaceholder, box.InTmux, box.MaxPxW, budgetH)
+}
+
+// videoBudgetPxH is the grid height the preview would use in box for a video with this caption.
+func (e *Engine) videoBudgetPxH(box *RenderBox, caption string) (pxH int, ok bool) {
+	if !e.cfg.VideoMetadata {
+		caption = ""
+	}
+	return previewrun.VideoThumbBudgetPxH(box.MaxPxH, box.CellPxH, caption)
 }
 
 // prefetchNearRadius is the "immediate" cursor band highest non-exact
@@ -368,7 +399,8 @@ func (e *Engine) ScheduleFromListing(entries []localfs.Entry, cursorIdx, window,
 }
 
 func metaNeedsLiveStat(ent localfs.Entry) bool {
-	return ent.ModifiedAt.IsZero() || ent.Size == 0
+	// A symlink's listing entry describes the link; previews key the cache by its target.
+	return ent.ModifiedAt.IsZero() || ent.Size == 0 || ent.Mode&fs.ModeSymlink != 0
 }
 
 // resolveMtimeSize returns listing mtime/size, or a previously worker-resolved
@@ -425,17 +457,16 @@ func (e *Engine) liveMtimeSize(it Item) Item {
 }
 
 // IsEntryWarm reports whether ent's prefetch cache is currently warm — both the intermediate
-// decode tier and, for images, the final render-payload tier for the given box (mirrors the same
-// two-tier check Schedule uses to decide whether an image item still needs work). Used only for
-// the debug preloaded/not-preloaded icon tint (internal/ui/panel_icon_strip.go), not scheduling
-// itself. box == nil means no render box is currently known, so only the decode tier is checked.
+// decode tier and the final render-payload tier for the given box (the same check Schedule uses to
+// decide whether an item still needs work). It feeds Model.PreviewPrefetchWarm: the icon tint
+// (internal/ui/panel_icon_strip.go) and the short preview debounce for warm entries. box == nil means no render box is currently known, so only the decode tier is checked.
 func (e *Engine) IsEntryWarm(ent localfs.Entry, box *RenderBox) bool {
 	mtime, size := e.resolveMtimeSize(ent)
 	switch {
 	case localfs.IsImagePath(ent.Path):
 		return e.isImageWarm(ent.Path, mtime, size, box)
 	case localfs.IsVideoPath(ent.Path):
-		return e.cache.videoWarm(ent.Path, mtime, size, e.cfg.VideoMaxEdgePx, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows)
+		return e.isVideoWarm(ent.Path, mtime, size, box)
 	default:
 		return false
 	}
@@ -495,17 +526,42 @@ func (e *Engine) runJob(it Item) {
 				return previewrun.EncodeRenderPayload(pngBytes, box.MaxPxW, budgetH, box.Proto, box.UnicodePlaceholder, box.InTmux)
 			})
 	case KindVideo:
-		maxEdge := e.cfg.VideoMaxEdgePx
-		if e.cache.HasVideo(it.Path, it.Mtime, it.Size, maxEdge, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows) {
-			// On disk already: Schedule could not tell without reading the video. Now that its
-			// fingerprint is known the entry counts as warm, so let the warm marks refresh.
-			e.cache.notify()
+		// Even when everything is cached the fingerprint may only now be known, which turns the
+		// entry warm (videoWarm), so always let the warm marks refresh.
+		defer e.cache.notify()
+		cols, rows, maxEdge := e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, e.cfg.VideoMaxEdgePx
+		box := e.currentRenderBox()
+		if box == nil && e.cache.HasVideo(it.Path, it.Mtime, it.Size, maxEdge, cols, rows) {
 			return
+		}
+		probe := func(c context.Context) ([]byte, string, error) {
+			return e.cache.LoadProbe(c, it.Path, it.Mtime, it.Size, func(c context.Context) ([]byte, string, error) {
+				return previewrun.ProbeMedia(c, it.Path)
+			})
 		}
 		// A failure (unreadable/corrupt video, no duration) is recorded by LoadVideo, so videoWarm
 		// reports warm and Schedule stops re-queuing it every reconcile.
-		_, _ = e.cache.LoadVideo(ctx, it.Path, it.Mtime, it.Size, maxEdge, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, nil, func(c context.Context, notify func(done, total int)) ([]byte, error) {
-			return previewrun.ProbeVideoThumbJPEG(c, it.Path, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, maxEdge, e.cfg.VideoThumbWorkers, notify)
+		grid, err := e.cache.LoadVideo(ctx, it.Path, it.Mtime, it.Size, maxEdge, cols, rows, nil, func(c context.Context, notify func(done, total int)) ([]byte, error) {
+			raw, _, err := probe(c)
+			if err != nil {
+				return nil, err
+			}
+			return previewrun.VideoThumbJPEG(c, it.Path, raw, cols, rows, maxEdge, e.cfg.VideoThumbWorkers, notify)
 		})
+		if err != nil || box == nil {
+			return
+		}
+		_, caption, err := probe(ctx)
+		if err != nil {
+			return
+		}
+		budgetH, ok := e.videoBudgetPxH(box, caption)
+		if !ok {
+			return
+		}
+		_, _, _, _ = e.cache.LoadRender(ctx, it.Path, it.Mtime, it.Size, box.Proto, box.UnicodePlaceholder, box.InTmux, box.MaxPxW, budgetH,
+			func(context.Context) ([]byte, int, int, error) {
+				return previewrun.EncodeRenderPayload(grid, box.MaxPxW, budgetH, box.Proto, box.UnicodePlaceholder, box.InTmux)
+			})
 	}
 }

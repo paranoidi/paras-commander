@@ -18,6 +18,10 @@ func videoKey(path string, mtime, size int64, maxEdge, cols, rows int) string {
 	return fmt.Sprintf("video\x00%s\x00%d\x00%d\x00%d\x00%d\x00%d", path, mtime, size, maxEdge, cols, rows)
 }
 
+func probeKey(path string, mtime, size int64) string {
+	return fmt.Sprintf("probe\x00%s\x00%d\x00%d", path, mtime, size)
+}
+
 // renderKey identifies a final render-ready payload: decode+resize+protocol-encode output for
 // one exact on-screen pixel box, distinct from stillKey's maxEdge-clamped intermediate PNG.
 func renderKey(path string, mtime, size int64, proto previewpanel.ImageProtocol, unicodePlaceholder, inTmux bool, maxPxW, maxPxH int) string {
@@ -159,6 +163,12 @@ func (c *Cache) StillMeta(path string, mtime, size int64, maxEdge int) (string, 
 	return meta, ok
 }
 
+// probeCaption peeks the caption cached by LoadProbe.
+func (c *Cache) probeCaption(path string, mtime, size int64) (string, bool) {
+	_, caption, ok := c.mem.get(probeKey(path, mtime, size))
+	return caption, ok
+}
+
 // HasVideo reports a warm memory/disk hit, or a previously recorded permanent decode failure,
 // without marking in-flight. It may read the video to find its grid: not for the UI goroutine,
 // which uses videoWarm.
@@ -293,6 +303,29 @@ func (c *Cache) LoadStill(ctx context.Context, path string, mtime, size int64, m
 		}
 		c.mem.put(key, png, meta)
 		return png, meta, nil
+	})
+}
+
+// LoadProbe implements preview.MediaCache. A failure is not memoized: a video that cannot be probed
+// is remembered by its failed grid (LoadVideo), and ffprobe may get installed meanwhile.
+func (c *Cache) LoadProbe(ctx context.Context, path string, mtime, size int64, load func(context.Context) (raw []byte, caption string, err error)) (raw []byte, caption string, err error) {
+	key := probeKey(path, mtime, size)
+	if raw, caption, ok := c.mem.get(key); ok {
+		return raw, caption, nil
+	}
+	return c.doFlight(key, path, nil, func(func(done, total int)) ([]byte, string, error) {
+		if raw, caption, ok := c.mem.get(key); ok {
+			return raw, caption, nil
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, "", err
+		}
+		raw, caption, err := load(ctx)
+		if err != nil {
+			return nil, "", err
+		}
+		c.mem.put(key, raw, caption)
+		return raw, caption, nil
 	})
 }
 
