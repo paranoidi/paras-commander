@@ -181,3 +181,46 @@ func TestTaskStopsWhenItsGridsFillTheCache(t *testing.T) {
 		t.Fatal("the cached grid was evicted")
 	}
 }
+
+type progressReporter struct {
+	fakeReporter
+	progress chan jobs.TaskProgress
+}
+
+func (r *progressReporter) Progress(p jobs.TaskProgress) { r.progress <- p }
+
+func TestTaskReportsAnUnfinishedScan(t *testing.T) {
+	cache := t.TempDir()
+	write(t, filepath.Join(cache, "grid.jpg"), "x")
+	s := &Scan{
+		store:  prefetch.NewVideoStore(prefetch.Config{DiskDir: cache, VideoDiskMaxMB: 1}),
+		cancel: func() {},
+		done:   make(chan struct{}),
+		counts: Counts{Videos: 1},
+		videos: []video{{path: "/harbor/lantern.mkv", grid: "grid.jpg"}},
+		dir:    "/harbor",
+	}
+	task := s.Task("Video thumbnails")
+	r := &progressReporter{progress: make(chan jobs.TaskProgress)}
+	errc := make(chan error, 1)
+	go func() {
+		errc <- task.Run(t.Context(), r)
+		close(r.progress)
+	}()
+	for range 2 { // at once, then again while the scan goes on
+		if p := <-r.progress; p != (jobs.TaskProgress{DoneFiles: 1, CurrentPath: "/harbor"}) {
+			t.Fatalf("while scanning: %+v", p)
+		}
+	}
+	close(s.done)
+	var last jobs.TaskProgress
+	for p := range r.progress {
+		last = p
+	}
+	if err := <-errc; err != nil {
+		t.Fatal(err)
+	}
+	if last != (jobs.TaskProgress{Step: 1, DoneFiles: 1, TotalFiles: 1}) {
+		t.Fatalf("after the scan: %+v", last)
+	}
+}

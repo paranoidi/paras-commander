@@ -65,6 +65,7 @@ type Scan struct {
 
 	mu       sync.Mutex
 	counts   Counts
+	dir      string  // the directory being searched
 	newGrids int     // grids to generate: copies of a video share one
 	videos   []video // complete once done is closed
 }
@@ -104,8 +105,13 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 	seen := make(map[string]struct{})
 	grids := make(map[string]struct{})
 	var lastNotify time.Time
+	enter := func(dir string) {
+		s.mu.Lock()
+		s.dir = dir
+		s.mu.Unlock()
+	}
 	for _, root := range roots {
-		walkVideos(ctx, root, opts, func(v video) {
+		walkVideos(ctx, root, opts, enter, func(v video) {
 			if _, dup := seen[v.path]; dup {
 				return
 			}
@@ -140,8 +146,9 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 	}
 }
 
-// walkVideos calls found for every video at or below root. Unreadable entries are skipped.
-func walkVideos(ctx context.Context, root string, opts Options, found func(video)) {
+// walkVideos calls enter for every directory it searches and found for every video at or below root.
+// Unreadable entries are skipped.
+func walkVideos(ctx context.Context, root string, opts Options, enter func(dir string), found func(video)) {
 	fi, err := os.Stat(root)
 	if err != nil {
 		return
@@ -160,6 +167,7 @@ func walkVideos(ctx context.Context, root string, opts Options, found func(video
 			return ctx.Err()
 		}
 		if path == walkRoot {
+			enter(root)
 			return nil
 		}
 		if err != nil {
@@ -175,6 +183,7 @@ func walkVideos(ctx context.Context, root string, opts Options, found func(video
 			if dev, ok := diskusage.PathDevice(path); haveDev && ok && dev != rootDev {
 				return fs.SkipDir
 			}
+			enter(path)
 			return nil
 		}
 		addVideo(path, found)

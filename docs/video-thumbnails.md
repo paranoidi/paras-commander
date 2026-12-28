@@ -15,7 +15,7 @@ A dialog opens and counts while it searches:
 - **To generate**: how many are missing, with an estimate of the space they need.
 - **Cache**: how full the cache is. A warning appears when the cache is too small for all the missing thumbnails.
 
-**Generate** queues a background job, also while the search is still running: the job then waits for it to finish. **Cancel** or `Esc` stops the search and changes nothing.
+**Generate** queues a background job, also while the search is still running: the job then finishes the search first. **Cancel** or `Esc` stops the search and changes nothing.
 
 The search follows the panel's hidden-files setting: with hidden files off, dot files and git-ignored files are left out (a directory you selected yourself is not). It does not enter other mounted file systems or symlinked directories.
 
@@ -23,6 +23,7 @@ The search follows the panel's hidden-files setting: with hidden files off, dot 
 
 The job is listed in the [jobs view](jobs.md) with its progress and can be canceled there. It handles several videos at once (`prefetch_workers` in `[preview]`, default 4, the same setting the previews use to prepare nearby files), at low CPU and disk priority, next to any copies and moves that are running. Thumbnails finished before a cancel are kept, so running it again continues where it stopped.
 
+- The Details panel shows the job's two steps. **Find videos** finishes the search, with the number of videos found so far and the directory being searched. **Generate thumbnails** starts when the search is done, and counts towards the total found; videos that already have a thumbnail count as done.
 - The Operations panel lists every video as it is finished, like a copy does: green when its thumbnail was generated, yellow when it was already cached, red with the reason when ffmpeg could not read it. A video that fails does not stop the job; the full error output of ffprobe or ffmpeg is in the job's Messages panel.
 - The job fails with "thumbnail cache is full" when the thumbnails of the videos it covers fill the cache, because each new one would push out another. Raise `video_thumb_cache_max_mb` and run it again.
 

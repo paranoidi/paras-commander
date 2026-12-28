@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -16,7 +17,7 @@ import (
 )
 
 // Task returns the job, named title, that generates the missing grids of the scan's videos, several
-// at once (VideoStore.Workers) and at low priority. It waits for a scan that is still running.
+// at once (VideoStore.Workers) and at low priority. A scan that is still running is the job's first step.
 // Copies of a video share a grid, which is generated once.
 // Every video gets an Operations row; one that fails also gets a warning with the tool's output,
 // and does not fail the job.
@@ -26,16 +27,15 @@ func (s *Scan) Task(title string) *jobs.Task {
 	return &jobs.Task{
 		Title: title,
 		Lease: "video-thumbs",
+		Steps: []string{"Find videos", "Generate thumbnails"},
 		Run:   s.generate,
 	}
 }
 
 func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 	defer s.cancel()
-	select {
-	case <-s.done:
-	case <-ctx.Done():
-		return ctx.Err()
+	if err := s.wait(ctx, r); err != nil {
+		return err
 	}
 	ctx = preview.WithLowPriority(ctx)
 
@@ -61,7 +61,7 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 	}
 	g := &generation{
 		store: s.store, r: r, kept: kept, largest: largest,
-		p: jobs.TaskProgress{TotalFiles: len(s.videos), DoneFiles: len(s.videos) - len(missing)},
+		p: jobs.TaskProgress{Step: 1, TotalFiles: len(s.videos), DoneFiles: len(s.videos) - len(missing)},
 	}
 	r.Progress(g.p)
 	pool := workpool.New(s.store.Workers())
@@ -95,6 +95,25 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 		return fmt.Errorf("no thumbnails generated: all %d videos failed", g.failed)
 	}
 	return nil
+}
+
+// wait returns once the scan is done, reporting what it found so far as the job's first step.
+func (s *Scan) wait(ctx context.Context, r jobs.TaskReporter) error {
+	tick := time.NewTicker(notifyInterval)
+	defer tick.Stop()
+	for {
+		s.mu.Lock()
+		p := jobs.TaskProgress{DoneFiles: s.counts.Videos, CurrentPath: s.dir}
+		s.mu.Unlock()
+		r.Progress(p)
+		select {
+		case <-s.done:
+			return nil
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-tick.C:
+		}
+	}
 }
 
 // generation is the state the job's workers share.
