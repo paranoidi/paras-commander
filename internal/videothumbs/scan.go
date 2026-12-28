@@ -4,11 +4,13 @@ package videothumbs
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -22,11 +24,15 @@ import (
 const (
 	// notifyInterval is how often a running scan reports new counts.
 	notifyInterval = 100 * time.Millisecond
+	// saveInterval is how often a running scan saves the fingerprints it read, so that quitting pc
+	// loses little of a long one.
+	saveInterval = 30 * time.Second
 	// fallbackGridBytes is the assumed size of a grid while the cache has none to average.
 	fallbackGridBytes = 200 * 1024
 )
 
 type video struct {
+	n           int // position in the walk
 	path        string
 	mtime, size int64
 	grid        string // its grid's name in the cache, shared by copies of the video; "" if unreadable
@@ -52,7 +58,7 @@ type Options struct {
 	ShowHidden bool
 	// Gitignore filters git-ignored entries when ShowHidden is off (nil: no filtering).
 	Gitignore *gitignore.Cache
-	// Notify is called from the scan's goroutine as counts change, and once when it is done.
+	// Notify is called from the scan's goroutines as counts change, and once when it is done.
 	Notify func()
 }
 
@@ -67,14 +73,17 @@ type Scan struct {
 	counts   Counts
 	dir      string  // the directory being searched
 	newGrids int     // grids to generate: copies of a video share one
-	videos   []video // complete once done is closed
+	videos   []video // complete and in walk order once done is closed
+	grids    map[string]struct{}
+
+	lastNotify, lastSave time.Time
 }
 
 // StartScan starts walking roots (local directories or files). It follows no directory symlinks and
 // stays on each root's file system.
 func StartScan(ctx context.Context, store *prefetch.VideoStore, roots []string, opts Options) *Scan {
 	ctx, cancel := context.WithCancel(ctx)
-	s := &Scan{store: store, cancel: cancel, done: make(chan struct{})}
+	s := &Scan{store: store, cancel: cancel, done: make(chan struct{}), grids: make(map[string]struct{}), lastSave: time.Now()}
 	s.counts.MaxBytes = store.MaxBytes()
 	go s.run(ctx, roots, opts)
 	return s
@@ -102,41 +111,50 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 	s.counts.CachedBytes, s.avg = total, avg
 	s.mu.Unlock()
 
+	type job struct {
+		n    int
+		path string
+	}
+	// Unbuffered, so the directory reported as being searched is the one the videos counted are in.
+	found := make(chan job)
+	var wg sync.WaitGroup
+	for range s.store.Workers() {
+		wg.Go(func() {
+			for j := range found {
+				if v, ok := openVideo(j.path); ok && ctx.Err() == nil {
+					v.n = j.n
+					s.add(v, opts.Notify)
+				}
+			}
+		})
+	}
+
 	seen := make(map[string]struct{})
-	grids := make(map[string]struct{})
-	var lastNotify time.Time
 	enter := func(dir string) {
 		s.mu.Lock()
 		s.dir = dir
 		s.mu.Unlock()
 	}
 	for _, root := range roots {
-		walkVideos(ctx, root, opts, enter, func(v video) {
-			if _, dup := seen[v.path]; dup {
+		walkVideos(ctx, root, opts, enter, func(path string) {
+			if _, dup := seen[path]; dup {
 				return
 			}
-			seen[v.path] = struct{}{}
-			v.grid = s.store.FileName(v.path, v.mtime, v.size)
-			cached := s.store.Has(v.grid)
-			_, copied := grids[v.grid]
-			if v.grid != "" {
-				grids[v.grid] = struct{}{}
-			}
-			s.mu.Lock()
-			s.videos = append(s.videos, v)
-			s.counts.Videos++
-			if cached {
-				s.counts.Cached++
-			} else if !copied {
-				s.newGrids++
-			}
-			s.mu.Unlock()
-			if now := time.Now(); opts.Notify != nil && now.Sub(lastNotify) >= notifyInterval {
-				lastNotify = now
-				opts.Notify()
+			select {
+			case found <- job{len(seen), path}:
+				seen[path] = struct{}{}
+			case <-ctx.Done():
 			}
 		})
 	}
+	close(found)
+	wg.Wait()
+	slices.SortFunc(s.videos, func(a, b video) int { return cmp.Compare(a.n, b.n) })
+	searched := roots
+	if ctx.Err() != nil {
+		searched = nil
+	}
+	_ = s.store.SaveFingerprints(searched) // only costs reading the videos again
 	s.mu.Lock()
 	s.counts.Done = true
 	s.mu.Unlock()
@@ -146,15 +164,53 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 	}
 }
 
-// walkVideos calls enter for every directory it searches and found for every video at or below root.
-// Unreadable entries are skipped.
-func walkVideos(ctx context.Context, root string, opts Options, enter func(dir string), found func(video)) {
+// add counts v and looks its grid up, which may read the video. The scan's workers call it.
+func (s *Scan) add(v video, notify func()) {
+	v.grid = s.store.FileName(v.path, v.mtime, v.size)
+	cached := s.store.Has(v.grid)
+	now := time.Now()
+
+	s.mu.Lock()
+	_, copied := s.grids[v.grid]
+	if v.grid != "" {
+		s.grids[v.grid] = struct{}{}
+	}
+	s.videos = append(s.videos, v)
+	s.counts.Videos++
+	if cached {
+		s.counts.Cached++
+	} else if !copied {
+		s.newGrids++
+	}
+	notifyDue := notify != nil && now.Sub(s.lastNotify) >= notifyInterval
+	if notifyDue {
+		s.lastNotify = now
+	}
+	saveDue := now.Sub(s.lastSave) >= saveInterval
+	if saveDue {
+		s.lastSave = now
+	}
+	s.mu.Unlock()
+
+	if notifyDue {
+		notify()
+	}
+	if saveDue {
+		_ = s.store.SaveFingerprints(nil) // tried again later
+	}
+}
+
+// walkVideos calls enter for every directory it searches and found for every file named like a
+// video at or below root. Unreadable entries are skipped.
+func walkVideos(ctx context.Context, root string, opts Options, enter func(dir string), found func(path string)) {
 	fi, err := os.Stat(root)
 	if err != nil {
 		return
 	}
 	if !fi.IsDir() {
-		addVideo(root, found)
+		if localfs.IsVideoPath(root) {
+			found(root)
+		}
 		return
 	}
 	list := localfs.ListOptions{ShowHidden: opts.ShowHidden}
@@ -186,24 +242,23 @@ func walkVideos(ctx context.Context, root string, opts Options, enter func(dir s
 			enter(path)
 			return nil
 		}
-		addVideo(path, found)
+		if localfs.IsVideoPath(path) {
+			found(path)
+		}
 		return nil
 	})
 }
 
-// addVideo calls found when path is a video file.
-func addVideo(path string, found func(video)) {
-	if !localfs.IsVideoPath(path) {
-		return
-	}
+// openVideo returns the file at path, which is named like a video; false when it is not one.
+func openVideo(path string) (video, bool) {
 	fi, err := os.Stat(path)
 	if err != nil || !fi.Mode().IsRegular() || fi.Size() == 0 {
-		return
+		return video{}, false
 	}
 	if strings.EqualFold(filepath.Ext(path), ".ts") && isText(path) {
-		return // TypeScript, not an MPEG transport stream
+		return video{}, false // TypeScript, not an MPEG transport stream
 	}
-	found(video{path: path, mtime: fi.ModTime().UnixNano(), size: fi.Size()})
+	return video{path: path, mtime: fi.ModTime().UnixNano(), size: fi.Size()}, true
 }
 
 // isText reports whether the start of the file has no NUL byte.

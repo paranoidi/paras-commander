@@ -93,12 +93,21 @@ func (d *diskCache) put(key string, data []byte) error {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if err := os.MkdirAll(d.dir, 0o755); err != nil {
+	if err := writeCacheFile(d.pathFor(key), data); err != nil {
 		return err
 	}
-	// A unique temporary name: the preview, the pre-generation job and other pc processes may
-	// write the same key at once.
-	f, err := os.CreateTemp(d.dir, key+".*.tmp")
+	d.evictLocked(d.pathFor(key))
+	return nil
+}
+
+// writeCacheFile writes path through a temporary file of a unique name: the preview, the
+// pre-generation job and other pc processes may write the same file at once.
+func writeCacheFile(path string, data []byte) error {
+	dir, name := filepath.Split(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, name+".*.tmp")
 	if err != nil {
 		return err
 	}
@@ -107,14 +116,12 @@ func (d *diskCache) put(key string, data []byte) error {
 		err = cerr
 	}
 	if err == nil {
-		err = os.Rename(f.Name(), d.pathFor(key))
+		err = os.Rename(f.Name(), path)
 	}
 	if err != nil {
 		_ = os.Remove(f.Name())
-		return err
 	}
-	d.evictLocked(d.pathFor(key))
-	return nil
+	return err
 }
 
 type diskFile struct {

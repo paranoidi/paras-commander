@@ -17,6 +17,8 @@ A dialog opens and counts while it searches:
 
 **Generate** queues a background job, also while the search is still running: the job then finishes the search first. **Cancel** or `Esc` stops the search and changes nothing.
 
+The first search of a large collection takes a while, because it reads a little of every video to recognize it (see [The cache](#the-cache)), several at once. Later searches are much faster.
+
 The search follows the panel's hidden-files setting: with hidden files off, dot files and git-ignored files are left out (a directory you selected yourself is not). It does not enter other mounted file systems or symlinked directories.
 
 ## The job
@@ -34,7 +36,7 @@ The job is listed in the [jobs view](jobs.md) with its progress and can be cance
 | `video_thumb_cache_max_mb` | `1024` | Size cap in MiB. The least recently used thumbnails are deleted to make room |
 | `video_thumb_cache_dir` | `""` | Where it is. Empty means `$XDG_CACHE_HOME/pc/video-thumbs/`, normally `~/.cache/pc/video-thumbs/` |
 
-A thumbnail belongs to the content of a video, not to its path: a video that is moved, renamed or copied keeps its thumbnail, and copies share one. The content is recognized by the file size and five small samples spread over the file (80 KiB in all), which are read the first time a video is seen and then remembered until pc exits. A change that touches none of the samples and keeps the size goes unnoticed. This can happen with a download that reserves its full size up front: a thumbnail made while it is incomplete may stay after it finishes. Delete the files in the cache directory to start over.
+A thumbnail belongs to the content of a video, not to its path: a video that is moved, renamed or copied keeps its thumbnail, and copies share one. The content is recognized by the file size and five small samples spread over the file (80 KiB in all), which are read the first time a video is seen. The search remembers them on disk, in `fingerprints.gob` in the cache directory, so searching again reads only videos that are new or whose size or modification time changed. A change that touches none of the samples and keeps the size goes unnoticed. This can happen with a download that reserves its full size up front: a thumbnail made while it is incomplete may stay after it finishes. Delete the files in the cache directory to start over.
 
 Another grid size (`video_thumb_cols`, `video_thumb_rows`) or resolution needs a new thumbnail. The resolution differs between Sixel under tmux and other setups: generate in the terminal setup you browse in.
 
