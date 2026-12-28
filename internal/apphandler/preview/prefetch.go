@@ -76,6 +76,7 @@ func prefetchEngineConfig(cfg config.PreviewConfig) prefetch.Config {
 		VideoThumbRows:    cfg.VideoThumbRows,
 		VideoThumbWorkers: cfg.VideoThumbWorkers,
 		ImageMetadata:     cfg.ImageMetadata,
+		VideoMetadata:     cfg.VideoMetadata,
 	}
 }
 

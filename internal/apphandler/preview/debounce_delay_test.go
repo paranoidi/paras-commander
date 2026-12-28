@@ -45,6 +45,16 @@ func TestQuickViewDebounceDelayPicksPreviewDelay(t *testing.T) {
 			t.Errorf("%s: quickViewDebounceDelay() = %v, want %v", tc.name, got, tc.want)
 		}
 	}
+	// A media file prefetch has ready takes the key-repeat delay; a rule still runs its command.
+	h.model.PreviewPrefetchWarm = map[string]struct{}{"/harbor/lantern/beacon.mkv": {}, "/harbor/lantern/reader.epub": {}}
+	for name, want := range map[string]time.Duration{
+		"beacon.mkv": 45 * time.Millisecond, "meadow.png": 500 * time.Millisecond, "reader.epub": 500 * time.Millisecond,
+	} {
+		h.model.Primary = panel.State{Entries: []localfs.Entry{{Name: name, Path: "/harbor/lantern/" + name, Type: localfs.EntryFile, Size: 9}}}
+		if got := h.quickViewDebounceDelay(); got != want {
+			t.Errorf("warm map, %s: quickViewDebounceDelay() = %v, want %v", name, got, want)
+		}
+	}
 	h.model.Primary = panel.State{}
 	if got := h.quickViewDebounceDelay(); got != 45*time.Millisecond {
 		t.Errorf("no entry: quickViewDebounceDelay() = %v, want 45ms", got)

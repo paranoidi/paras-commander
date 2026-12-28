@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"image"
-	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -220,7 +219,7 @@ var ueberzugDir = filepath.Join(os.TempDir(), fmt.Sprintf("pc-ueberzug-%d", os.G
 // which is the Überzug++ payload.
 func writeUeberzugPNG(img image.Image) (string, error) {
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
+	if err := encodePNG(&buf, img); err != nil {
 		return "", err
 	}
 	if err := os.MkdirAll(ueberzugDir, 0o700); err != nil {
@@ -267,7 +266,7 @@ func shrinkSixelForTmux(img image.Image, w, h, maxBytes, minEdge int, unicodePla
 // placeholder cells that reference this transmitted data get drawn.
 func encodeKittyAPC(img image.Image, unicodePlaceholder bool) (string, error) {
 	var pngBuf bytes.Buffer
-	if err := png.Encode(&pngBuf, img); err != nil {
+	if err := encodePNG(&pngBuf, img); err != nil {
 		return "", err
 	}
 	encoded := base64.StdEncoding.EncodeToString(pngBuf.Bytes())
