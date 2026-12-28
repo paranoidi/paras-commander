@@ -70,7 +70,6 @@ func paintBrowserPanelsInScope(
 	primaryOtherPanelPath := model.Secondary.PathString()
 	secondaryOtherPanelPath := model.Primary.PathString()
 	syncDriver := model.SyncDriverPanelID()
-	quickViewDriver := model.QuickViewDriverPanelID()
 	quickViewIndicatorActive, quickViewIndicatorRight := quickViewIndicatorSide(model, primaryFile, secondaryFile)
 
 	painted := false
@@ -82,7 +81,7 @@ func paintBrowserPanelsInScope(
 			PanelID:     PrimaryPanel, FileListActive: primaryFileListFocus, FindParked: model.FindParkedOn(PrimaryPanel), EntryCounts: model.PanelEntryCounts,
 			CursorRowActive: primaryFileListFocus && !model.LeaderMenu.Open, ChromeBlocked: chromeBlocked,
 			ActivePanel: model.ActivePanel, OtherPanelPath: primaryOtherPanelPath,
-			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewDriverPanelID: quickViewDriver,
+			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewOn: model.QuickViewDriverPanelID() >= 0,
 			SecondSlot:       model.SecondSlotPanel() == PrimaryPanel,
 			SplitOrientation: model.SplitOrientation, SelectedBottomHint: primarySelectedBottomHint,
 			ShowSelectionSizeOnBottom: primarySelectionSizeOnFileBottom,
@@ -131,7 +130,7 @@ func paintBrowserPanelsInScope(
 			PanelID:     SecondaryPanel, FileListActive: secondaryFileListFocus, FindParked: model.FindParkedOn(SecondaryPanel), EntryCounts: model.PanelEntryCounts,
 			CursorRowActive: secondaryFileListFocus && !model.LeaderMenu.Open, ChromeBlocked: chromeBlocked,
 			ActivePanel: model.ActivePanel, OtherPanelPath: secondaryOtherPanelPath,
-			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewDriverPanelID: quickViewDriver,
+			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewOn: model.QuickViewDriverPanelID() >= 0,
 			SecondSlot:       model.SecondSlotPanel() == SecondaryPanel,
 			SplitOrientation: model.SplitOrientation, SelectedBottomHint: secondarySelectedBottomHint,
 			ShowSelectionSizeOnBottom: secondarySelectionSizeOnFileBottom,

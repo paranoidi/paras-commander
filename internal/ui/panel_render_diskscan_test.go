@@ -58,7 +58,7 @@ func TestDrawPanelSkipsDiskScanExcludedWhenMeteringOff(t *testing.T) {
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 12}
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: theme.Default()},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ShowIcons: true, Painter: panicDiskScanPainter{}, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 }
 
@@ -79,7 +79,7 @@ func TestDrawPanelUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{
 			ShowIcons: true, ShowDiskUsage: true,
 			Painter:               cacheOnlyDiskScanPainter{excluded: map[string]bool{excluded: true}},
@@ -108,7 +108,7 @@ func TestDrawPanelCarouselUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{
 			ShowIcons: true, ShowDiskUsage: true,
 			Painter:               cacheOnlyDiskScanPainter{excluded: map[string]bool{excluded: true}},
@@ -169,7 +169,7 @@ func TestDrawPanelSizeMarkerFollowsSizePendingDue(t *testing.T) {
 				rect := Rect{X: 0, Y: 0, Width: 100, Height: 16}
 				drawPanel(screen, rect, state,
 					PanelStyleConfig{Styles: styles},
-					PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+					PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 					PanelDisplayConfig{
 						ShowIcons: true, ShowDiskUsage: true,
 						Painter:               pendingDiskScanPainter{pending: true, due: tc.due},

@@ -64,7 +64,7 @@ While quick view is on, the panel showing the preview has one more tab after the
 ◢ 1 projects ◣ ◢  readme.md ◣
 ```
 
-The preview tab is highlighted while the preview is shown. When you move into that panel, quick view pauses, the panel's own tab is highlighted and the preview tab stays; a click on it returns to the other panel and shows the preview again. It is not one of the nine tabs: the tab keys do not reach it, and it goes away when quick view is turned off.
+The preview tab is highlighted while the preview is shown. When you move into that panel, quick view pauses, the panel's own tab is highlighted and the preview tab stays; a click on it returns to the other panel and shows the preview again. A theme sets the icon with `quick_view` in `[icons.panel.tab]`. It is not one of the nine tabs: the tab keys do not reach it, and it goes away when quick view is turned off.
 
 ### Tab shape
 

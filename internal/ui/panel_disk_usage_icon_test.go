@@ -55,7 +55,7 @@ func drawBarIconPanel(t *testing.T, state panel.State, sizes map[string]int64, c
 	t.Helper()
 	const w, h = 80, 14
 	screen := tcelltest.NewScreen(t, w, h)
-	ctx.SyncDriverPanelID, ctx.QuickViewDriverPanelID = -1, -1
+	ctx.SyncDriverPanelID = -1
 	drawPanel(screen, Rect{X: 0, Y: 0, Width: w, Height: h}, state,
 		PanelStyleConfig{Styles: theme.Default()},
 		ctx,

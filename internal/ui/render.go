@@ -527,8 +527,9 @@ func (m *Model) showPanelDiskUsage(panelID int) bool {
 	return panel.ListingPathInDiskUsageScanScope(listingPath, m.DiskUsageScanOrigin, m.DiskUsageScanRoots)
 }
 
-// quickViewDriverPanel resolves the latched quick-view driver panel.
-func (m *Model) quickViewDriverPanel() int {
+// QuickViewDriverPanelID returns the PrimaryPanel/SecondaryPanel id whose cursor drives
+// quick view while it is latched, or -1 when disabled.
+func (m *Model) QuickViewDriverPanelID() int {
 	if !m.QuickViewEnabled {
 		return -1
 	}
@@ -552,24 +553,14 @@ func (m *Model) renderSubFocus() int {
 
 // QuickViewDisplayActive is true when the inactive column should show quick-view preview.
 func (m *Model) QuickViewDisplayActive() bool {
-	if !m.QuickViewEnabled {
-		return false
-	}
-	driver := m.quickViewDriverPanel()
+	driver := m.QuickViewDriverPanelID()
 	return driver >= 0 && m.ActivePanel == driver
-}
-
-// QuickViewDriverPanelID returns the PrimaryPanel/SecondaryPanel id whose cursor drives
-// quick view while it is latched, or -1 when disabled.
-func (m *Model) QuickViewDriverPanelID() int {
-	return m.quickViewDriverPanel()
 }
 
 // InactiveColumnShowsFilePreview reports whether the inactive twin column should paint
 // file-preview chrome instead of a file listing. During quick-view file preview the
 // inactive column stays on preview even when preview state is briefly closed (e.g. between
-// pause/resume), avoiding a one-frame file-panel title with volume stats that flickers
-// before the filename label.
+// pause/resume), avoiding a one-frame file-panel title with volume stats that flickers.
 func (m *Model) InactiveColumnShowsFilePreview(inactivePanelID int) bool {
 	if m.HideInactivePanel {
 		return false
@@ -1044,7 +1035,7 @@ func viMotionStripActive(model Model, panelID int) bool {
 // drawBrowserPanel paints one twin column (file list or file preview) plus its selected strip
 // for the browser view. Called once per side (PrimaryPanel, SecondaryPanel) with the side-specific
 // rects/flags precomputed by drawBrowserView; the two calls are mirror images of each other.
-func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syncDriver, quickViewDriver int, pinnedPaths map[string]struct{}, cursorNameHintFallback *CursorNameHintFallback, side browserPanelSide) {
+func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syncDriver int, pinnedPaths map[string]struct{}, cursorNameHintFallback *CursorNameHintFallback, side browserPanelSide) {
 	ownState := model.Primary
 	if side.PanelID == SecondaryPanel {
 		ownState = model.Secondary
@@ -1059,7 +1050,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			PanelID:     side.PanelID, FileListActive: side.FileListFocus,
 			CursorRowActive: side.FileListFocus && !model.LeaderMenu.Open, ChromeBlocked: side.ChromeBlocked,
 			ActivePanel: model.ActivePanel, OtherPanelPath: side.OtherPanelPath,
-			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewDriverPanelID: quickViewDriver,
+			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewOn: model.QuickViewDriverPanelID() >= 0,
 			FindParked:       model.FindParkedOn(side.PanelID),
 			EntryCounts:      model.PanelEntryCounts,
 			SecondSlot:       side.PanelID == model.SecondSlotPanel(),
@@ -1139,12 +1130,11 @@ func drawBrowserView(screen tcell.Screen, layout geom.Layout, model Model, style
 	secondaryOtherPanelPath := model.Primary.PathString()
 
 	syncDriver := model.SyncDriverPanelID()
-	quickViewDriver := model.QuickViewDriverPanelID()
 	pinnedPaths := PinnedPathSet(model.PinnedItems)
 	quickViewIndicatorActive, quickViewIndicatorRight := quickViewIndicatorSide(model, primaryFile, secondaryFile)
 
 	var cursorNameHintFallback CursorNameHintFallback
-	drawBrowserPanel(screen, model, styles, syncDriver, quickViewDriver, pinnedPaths, &cursorNameHintFallback, browserPanelSide{
+	drawBrowserPanel(screen, model, styles, syncDriver, pinnedPaths, &cursorNameHintFallback, browserPanelSide{
 		PanelID: PrimaryPanel, ColumnWidth: layout.Primary.Width, FileRect: primaryFile, StripRect: leftStrip,
 		ShowPreview: showLeftPreview, FileListFocus: primaryFileListFocus, ChromeBlocked: chromeBlocked,
 		OtherPanelPath: primaryOtherPanelPath, SelectedBottomHint: primarySelectedBottomHint,
@@ -1154,7 +1144,7 @@ func drawBrowserView(screen tcell.Screen, layout geom.Layout, model Model, style
 		QuickViewIndicatorActive: quickViewIndicatorActive && model.ActivePanel == PrimaryPanel,
 		QuickViewIndicatorRight:  quickViewIndicatorRight,
 	})
-	drawBrowserPanel(screen, model, styles, syncDriver, quickViewDriver, pinnedPaths, &cursorNameHintFallback, browserPanelSide{
+	drawBrowserPanel(screen, model, styles, syncDriver, pinnedPaths, &cursorNameHintFallback, browserPanelSide{
 		PanelID: SecondaryPanel, ColumnWidth: layout.Secondary.Width, FileRect: secondaryFile, StripRect: rightStrip,
 		ShowPreview: showRightPreview, FileListFocus: secondaryFileListFocus, ChromeBlocked: chromeBlocked,
 		OtherPanelPath: secondaryOtherPanelPath, SelectedBottomHint: secondarySelectedBottomHint,

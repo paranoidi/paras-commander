@@ -118,7 +118,7 @@ func drawEmbeddedPanel(screen tcell.Screen, rect Rect, p *panel.State, id int, f
 			PanelID: id, FileListActive: focus, CursorRowActive: focus,
 			ChromeBlocked: chromeBlocked, ActivePanel: model.ActivePanel,
 			RowHover: rowHover, RowHoverEntry: rowHoverEntry,
-			SyncDriverPanelID: -1, QuickViewDriverPanelID: -1, SplitOrientation: model.SplitOrientation,
+			SyncDriverPanelID: -1, SplitOrientation: model.SplitOrientation,
 		},
 		PanelDisplayConfig{
 			ShowIcons: model.UseNerdfontIcons, UserHomeDir: model.UserHomeDir, VolumeInfo: model.PanelVolumeInfo,

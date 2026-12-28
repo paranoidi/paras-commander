@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -38,11 +37,6 @@ type TabBar struct {
 // slot of the panel: nothing is stored there and no tab action reaches it.
 const PreviewTabSlot = config.TabSlots + 1
 
-// previewTabPlainMark is the quick-view tab's mark without Nerd Font icons.
-const previewTabPlainMark = "Q"
-
-const previewTabIcon = "\uf03e"
-
 func (b TabBar) used(i int) bool { return i == b.Active-1 || !b.Paths[i].IsZero() }
 
 // Count is the number of used slots.
@@ -54,14 +48,6 @@ func (b TabBar) Count() int {
 		}
 	}
 	return n
-}
-
-// highlighted is the slot drawn as the active tab.
-func (b TabBar) highlighted() int {
-	if b.previewShown {
-		return PreviewTabSlot
-	}
-	return b.Active
 }
 
 // previewTabPanel is the panel holding the quick-view tab, the one opposite the driver, or -1. The
@@ -84,7 +70,7 @@ func (m *Model) previewTabLabel() string {
 			if ov.ListingPending && ov.ListingPendingPath != "" {
 				path = ov.ListingPendingPath
 			}
-			return filepath.Base(path)
+			return pathloc.Base(path)
 		}
 		if name := strings.TrimSpace(m.FilePreviewDraw.TitleBase); name != "" {
 			return name
@@ -123,12 +109,14 @@ func (m *Model) TabRows() (primary, secondary bool) {
 // cap is the runes before it), the rune index where the end cap begins, and the rune index of
 // the cut mark in text (-1 when the label is whole or absent).
 type tabSpan struct {
-	Slot  int
-	X, W  int
-	Text  string
-	Num   int
-	EndAt int
-	Cut   int
+	Slot int
+	// Active: drawn as the active tab.
+	Active bool
+	X, W   int
+	Text   string
+	Num    int
+	EndAt  int
+	Cut    int
 }
 
 // tabCaps is [start, end] of the applied theme ([icons.panel.tab]).
@@ -209,6 +197,10 @@ func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slo
 			full[i] = labelOf(slot)
 		}
 	}
+	highlighted := bar.Active
+	if bar.previewShown {
+		highlighted = PreviewTabSlot
+	}
 	build := func(caps tabCaps, limit int) ([]tabSpan, int) {
 		out := make([]tabSpan, 0, len(slots))
 		x := 0
@@ -218,7 +210,7 @@ func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slo
 				head = strconv.Itoa(slot)
 			}
 			sp := tabText(caps, head, full[i], limit)
-			sp.Slot = slot
+			sp.Slot, sp.Active = slot, slot == highlighted
 			sp.X = x
 			out = append(out, sp)
 			x += sp.W + 1
@@ -252,7 +244,7 @@ func tabSpans(width int, bar TabBar, labels bool, caps tabCaps, labelOf func(slo
 	if total <= width {
 		return out
 	}
-	return dropTabsToFit(out, width, bar.highlighted())
+	return dropTabsToFit(out, width)
 }
 
 // tabText lays out one tab (Slot and X unset): the caps around head, the one-rune slot number or
@@ -279,7 +271,7 @@ func tabText(caps tabCaps, head, label string, limit int) tabSpan {
 
 // dropTabsToFit keeps the leading tabs that fit width; when the active one is not among them, the
 // last kept tabs give way to it. The kept tabs are re-spaced.
-func dropTabsToFit(spans []tabSpan, width, active int) []tabSpan {
+func dropTabsToFit(spans []tabSpan, width int) []tabSpan {
 	total := func(set []tabSpan) int {
 		n := len(set) - 1
 		for _, s := range set {
@@ -294,8 +286,9 @@ func dropTabsToFit(spans []tabSpan, width, active int) []tabSpan {
 		}
 		keep = append(keep, s)
 	}
-	if !slices.ContainsFunc(keep, func(s tabSpan) bool { return s.Slot == active }) {
-		if i := slices.IndexFunc(spans, func(s tabSpan) bool { return s.Slot == active }); i >= 0 {
+	isActive := func(s tabSpan) bool { return s.Active }
+	if !slices.ContainsFunc(keep, isActive) {
+		if i := slices.IndexFunc(spans, isActive); i >= 0 {
 			for len(keep) > 0 && total(append(keep[:len(keep):len(keep)], spans[i])) > width {
 				keep = keep[:len(keep)-1]
 			}
@@ -310,25 +303,21 @@ func dropTabsToFit(spans []tabSpan, width, active int) []tabSpan {
 	return keep
 }
 
-// panelTabBar returns panelID's tab-bar row, its laid-out tabs, none when the panel shows no bar,
-// and the slot drawn as the active tab. The one source for the painter and the click hit test.
-func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (rect Rect, tabs []tabSpan, highlighted int) {
-	rect = layout.PrimaryTabs
+// panelTabBar returns panelID's tab-bar row and its laid-out tabs, none when the panel shows no
+// bar. The one source for the painter and the click hit test.
+func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (Rect, []tabSpan) {
+	rect := layout.PrimaryTabs
 	if panelID == SecondaryPanel {
 		rect = layout.SecondaryTabs
 	}
 	bar := m.Tabs[panelID]
 	if rect.Width <= 0 || rect.Height <= 0 || !m.hasTabBar(panelID) {
-		return rect, nil, 0
+		return rect, nil
 	}
 	if m.previewTabPanel() == panelID {
-		bar.preview, bar.previewShown = previewTabPlainMark, m.QuickViewDisplayActive()
-		if styles.UseNerdfontIcons {
-			bar.preview = previewTabIcon
-		}
+		bar.preview, bar.previewShown = string(styles.IconPanelTabQuickView()), m.QuickViewDisplayActive()
 	}
-	tabs = tabSpans(rect.Width, bar, m.TabLabels, tabCapsOf(styles), func(slot int) string { return m.tabLabel(styles, panelID, slot) })
-	return rect, tabs, bar.highlighted()
+	return rect, tabSpans(rect.Width, bar, m.TabLabels, tabCapsOf(styles), func(slot int) string { return m.tabLabel(styles, panelID, slot) })
 }
 
 // tabKeysInsertPath reports that the open dialog has a path field the tab keys fill with a tab
@@ -352,7 +341,7 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 		if !inScope(id) {
 			continue
 		}
-		rect, tabs, highlighted := model.panelTabBar(layout, styles, id)
+		rect, tabs := model.panelTabBar(layout, styles, id)
 		if len(tabs) == 0 {
 			continue
 		}
@@ -367,9 +356,8 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 		primitive.Fill(screen, primitive.Rect{X: rect.X, Y: rect.Y, Width: rect.Width, Height: 1}, ' ', gapStyle)
 		for _, sp := range tabs {
 			isPreview := sp.Slot == PreviewTabSlot
-			isActive := sp.Slot == highlighted
 			st := inactive
-			if isActive {
+			if sp.Active {
 				st = active
 			}
 			// A blocked bar stays one colour, without digit style and cut mark, except for the
@@ -379,7 +367,7 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 			case isPreview && !chromeBlocked:
 				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabQuickViewOn(st)})
 			case !isPreview && (!chromeBlocked || numbersLit):
-				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabNumberOn(isActive && !chromeBlocked, st)})
+				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabNumberOn(sp.Active && !chromeBlocked, st)})
 			}
 			if !chromeBlocked && sp.Cut >= 0 {
 				spans = append(spans, primitive.Span{Start: sp.Cut, End: sp.Cut + 1, Style: theme.CutMarkStyle(st)})

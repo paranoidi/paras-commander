@@ -103,7 +103,7 @@ func gitNotModifiedCellUnderMeter(t *testing.T, styles *theme.Theme) (fg, bg tce
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{Painter: painter, ShowDiskUsage: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	rowY := rect.Y + 2 // first data row (large directory)

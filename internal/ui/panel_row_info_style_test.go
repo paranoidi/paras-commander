@@ -40,7 +40,7 @@ func TestDrawPanelInfoColumnUsesPanelRowInfoFG(t *testing.T) {
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{CarouselLayout: panelcarousel.DefaultLayout()})
 
 	listTextWidth := width - 2

@@ -34,7 +34,7 @@ func TestDrawPanelPaintsThumbScrollbarOnBorder(t *testing.T) {
 	wantThumb := styles.IconScrollbarThumb()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles, ScrollbarStyle: uiscrollbar.StyleThumb},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	borderX := rect.X + rect.Width - 1
@@ -73,7 +73,7 @@ func TestDrawPanelCarouselTwoColumnScrollbarOnBorder(t *testing.T) {
 	wantThumb := styles.IconScrollbarThumb()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles, ScrollbarStyle: uiscrollbar.StyleThumb},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	borderX := rect.X + rect.Width - 1

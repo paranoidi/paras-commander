@@ -130,7 +130,7 @@ func TestPanelTitleVolumeOverviewHiddenUnderTitlePath(t *testing.T) {
 	for _, titlePath := range []string{"", "/srv/orchard"} {
 		screen := tcelltest.NewScreen(t, w, h)
 		drawPanel(screen, Rect{Width: w, Height: h}, state, PanelStyleConfig{Styles: theme.Default()},
-			PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1, TitlePath: titlePath},
+			PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, TitlePath: titlePath},
 			PanelDisplayConfig{VolumeInfo: config.VolumeInfoFull, CarouselLayout: panelcarousel.DefaultLayout()})
 		row := tcelltest.TextAt(screen, 0, 0, w)
 		want, overview := "harborlantern", true

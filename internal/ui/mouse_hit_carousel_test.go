@@ -46,7 +46,7 @@ func TestPanelHeaderColumnAtMatchesCarouselHeader(t *testing.T) {
 	screen := tcelltest.NewScreen(t, file.Width, file.Y+file.Height)
 	drawPanel(screen, file, model.Primary,
 		PanelStyleConfig{Styles: theme.Default(), ScrollbarStyle: model.PanelScrollbar},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{CarouselLayout: model.CarouselLayout, MetaColumns: model.MetaResults[PrimaryPanel]})
 
 	spans := map[string]string{}

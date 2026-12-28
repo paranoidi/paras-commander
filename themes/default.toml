@@ -516,6 +516,7 @@ end = " \ue0b4"              # powerline right half-circle
 [icons.panel.tab]           # drawn around every panel tab's "N" / "N label"; spaces count as tab width
 start = "\ue0ba "            # powerline lower-right triangle (slanted tab); "\ue0b6 " is a pill, " " a square
 end = " \ue0b8"              # powerline lower-left triangle; " \ue0b4" ends a pill
+quick_view = "\uf03e"         # in place of the slot digit on the quick view tab
 
 [icons.dialog.radio]
 selected = "\U000F043E"

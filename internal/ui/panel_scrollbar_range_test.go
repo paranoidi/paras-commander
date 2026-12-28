@@ -20,7 +20,7 @@ func thumbPaintedRowRange(t *testing.T, screen tcell.Screen, rect Rect, state pa
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles, ScrollbarStyle: style},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 	borderX := rect.X + rect.Width - 1
 	visible := PanelListRows(rect)

@@ -67,7 +67,7 @@ func TestDrawPanelBottomCursorNameHintOnActiveSecondaryPanel(t *testing.T) {
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: SecondaryPanel, FileListActive: true, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: SecondaryPanel, FileListActive: true, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	bottomY := rect.Y + rect.Height - 1
@@ -108,7 +108,7 @@ func TestDrawPanelBottomCursorNameHintOnActivePanel(t *testing.T) {
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	bottomY := rect.Y + rect.Height - 1
@@ -136,7 +136,7 @@ func TestDrawPanelBottomCursorNameHintFallsBackWhenWiderThanOverlaySpan(t *testi
 		PanelStyleConfig{Styles: styles},
 		PanelContext{
 			PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel,
-			SyncDriverPanelID: PrimaryPanel, QuickViewDriverPanelID: -1,
+			SyncDriverPanelID:         PrimaryPanel,
 			CursorNameHintFallbackOut: &fallback,
 		},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
@@ -199,7 +199,7 @@ func TestDrawPanelCarouselCursorNameHint(t *testing.T) {
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	bottomY := rect.Y + rect.Height - 1
@@ -267,7 +267,7 @@ func TestDrawPanelBottomCursorNameHintKeepsPinnedDuringCoalesce(t *testing.T) {
 		PanelStyleConfig{Styles: styles},
 		PanelContext{
 			PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel,
-			SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
+			SyncDriverPanelID:       -1,
 			CursorNameHintPinnedOut: &pinned,
 		},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
@@ -300,7 +300,7 @@ func TestDrawPanelBottomCursorNameHintLatchesPinnedWhenSettled(t *testing.T) {
 		PanelStyleConfig{Styles: styles},
 		PanelContext{
 			PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel,
-			SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
+			SyncDriverPanelID:       -1,
 			CursorNameHintPinnedOut: &pinned,
 		},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
@@ -326,7 +326,7 @@ func TestDrawPanelBottomCursorNameHintHiddenOnInactivePanel(t *testing.T) {
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, ActivePanel: SecondaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ShowIcons: true, ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
 
 	bottomY := rect.Y + rect.Height - 1

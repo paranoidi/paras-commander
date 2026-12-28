@@ -234,7 +234,6 @@ func (a *App) applyVanished(p vanishedPayload) {
 		for id := range touched {
 			a.syncTabBar(id)
 		}
-		a.ensurePanelsVisible()
 		msg := fmt.Sprintf("%d tabs closed: directories no longer exist", len(closed))
 		if len(closed) == 1 {
 			msg = tabClosedMessage(closed[0].slot, closed[0].path)
@@ -335,7 +334,7 @@ func (a *App) swapTab(panelID, slot int, keep bool) (left *panelTab) {
 	inst.activeTab = slot
 	a.syncTabBar(panelID)
 	a.metaCtrl.RestoreTabColumns(panelID, next.columns)
-	a.ensurePanelsVisible() // the tab row may have appeared or gone
+	a.ensurePanelsVisible() // the entered tab was scrolled for the viewport it was left with
 
 	// Old rows stay on screen until the load lands (the listing is stale by however long the tab
 	// was hidden anyway); it also restarts the tree loads the switch cancelled.
@@ -462,7 +461,6 @@ func (a *App) openCopiesInTabs(copies []fi.CopyFile) {
 		inst.tabs[free[i]-1] = t
 	}
 	a.syncTabBar(panelID)
-	a.ensurePanelsVisible()
 	a.selectTab(panelID, free[0])
 }
 
@@ -488,7 +486,6 @@ func (a *App) openInNewTabOfInactivePanel(loc pathloc.Path) bool {
 	}
 	inst.tabs[free[0]-1] = a.resumeTab(id, inst, loc, "")
 	a.syncTabBar(id)
-	a.ensurePanelsVisible()
 	a.selectTab(id, free[0])
 	if a.disableSyncFollowIfEnabled() {
 		a.setTransientMessage("Open in other panel — sync disabled", ui.MessageUrgencyWarn)

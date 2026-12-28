@@ -36,7 +36,7 @@ func TestDrawPanelRowQuickViewIndicatorSurvivesScrollbar(t *testing.T) {
 		PanelStyleConfig{Styles: styles, ScrollbarStyle: uiscrollbar.StyleBar},
 		PanelContext{
 			PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true, ActivePanel: PrimaryPanel,
-			SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
+			SyncDriverPanelID:  -1,
 			QuickViewIndicator: true, QuickViewIndicatorRight: true,
 		},
 		PanelDisplayConfig{ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
@@ -96,7 +96,7 @@ func TestDrawPanelRowQuickViewIndicatorIcon(t *testing.T) {
 				PanelStyleConfig{Styles: styles},
 				PanelContext{
 					PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true, ActivePanel: PrimaryPanel,
-					SyncDriverPanelID: -1, QuickViewDriverPanelID: -1,
+					SyncDriverPanelID:  -1,
 					QuickViewIndicator: true, QuickViewIndicatorRight: tc.right,
 				},
 				PanelDisplayConfig{ScrollbarShowInactive: true, CarouselLayout: panelcarousel.DefaultLayout()})
@@ -161,7 +161,7 @@ func TestDrawPanelCarouselQuickViewIndicator(t *testing.T) {
 		PanelStyleConfig{Styles: theme.Default()},
 		PanelContext{
 			PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true, ActivePanel: PrimaryPanel,
-			SyncDriverPanelID: -1, QuickViewDriverPanelID: PrimaryPanel,
+			SyncDriverPanelID: -1, QuickViewOn: true,
 			QuickViewIndicator: true, QuickViewIndicatorRight: true,
 		},
 		PanelDisplayConfig{ScrollbarShowInactive: true, CarouselLayout: layout})

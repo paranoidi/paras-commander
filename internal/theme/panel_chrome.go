@@ -9,6 +9,8 @@ import (
 const (
 	IconKeyPanelTabStart = "panel.tab.start"
 	IconKeyPanelTabEnd   = "panel.tab.end"
+	// IconKeyPanelTabQuickView is the quick-view tab's mark.
+	IconKeyPanelTabQuickView = "panel.tab.quick_view"
 
 	// PanelTabSquareCap is the start and end cap of a square panel tab (" N label ").
 	PanelTabSquareCap = " "
@@ -22,6 +24,15 @@ func (t *Theme) PanelTabCaps() (start, end string) {
 		return PanelTabSquareCap, PanelTabSquareCap
 	}
 	return t.Icons[IconKeyPanelTabStart], t.Icons[IconKeyPanelTabEnd]
+}
+
+// IconPanelTabQuickView returns the mark drawn in place of a slot digit on the quick-view tab, "Q"
+// without Nerd Font icons.
+func (t *Theme) IconPanelTabQuickView() rune {
+	if r := t.iconRune(IconKeyPanelTabQuickView); t.UseNerdfontIcons && r != 0 {
+		return r
+	}
+	return 'Q'
 }
 
 // PanelChrome holds resolved frame/title/surface/header styles for one panel chrome state.

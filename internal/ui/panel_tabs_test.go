@@ -260,7 +260,12 @@ func TestPanelTabAtMatchesDrawnSpans(t *testing.T) {
 
 // cellAt returns the rune and style at column x of the primary tab bar.
 func cellAt(screen tcell.Screen, layout Layout, x int) (string, tcell.Style) {
-	ch, st, _ := screen.Get(layout.PrimaryTabs.X+x, layout.PrimaryTabs.Y)
+	return cellIn(screen, layout.PrimaryTabs, x)
+}
+
+// cellIn returns the rune and style at column x of a tab bar.
+func cellIn(screen tcell.Screen, bar Rect, x int) (string, tcell.Style) {
+	ch, st, _ := screen.Get(bar.X+x, bar.Y)
 	return ch, st
 }
 
@@ -559,13 +564,10 @@ func previewModel(width int) (Model, Layout) {
 
 func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 	styles := capTheme(slantStart, slantEnd)
+	quickViewMark := string(styles.IconPanelTabQuickView())
 	model, layout := previewModel(80)
 	if p, s := model.TabRows(); p || !s {
 		t.Fatalf("TabRows = %v %v, want the row over the preview's panel only", p, s)
-	}
-	at := func(screen tcell.Screen, x int) (string, tcell.Style) {
-		ch, st, _ := screen.Get(layout.SecondaryTabs.X+x, layout.SecondaryTabs.Y)
-		return ch, st
 	}
 	// "◢ 1 lantern ◣" is 13 cells, so the preview tab starts at 14 and its mark is at 16.
 	const digit, mark = 2, 16
@@ -585,20 +587,20 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 		if tc.ownIsActive {
 			name = "ember" // paused: the driver's cursor entry
 		}
-		want := slantStart + "1 lantern" + slantEnd + " " + slantStart + previewTabIcon + " " + name + slantEnd
+		want := slantStart + "1 lantern" + slantEnd + " " + slantStart + quickViewMark + " " + name + slantEnd
 		if row := screenRowText(screen, layout.SecondaryTabs, layout.SecondaryTabs.Y); !strings.HasPrefix(row, want) {
 			t.Fatalf("%s: tab row = %q, want %q", tc.name, row, want)
 		}
-		if _, st := at(screen, digit); st != styles.PanelTabNumberOn(tc.ownIsActive, tc.own) {
+		if _, st := cellIn(screen, layout.SecondaryTabs, digit); st != styles.PanelTabNumberOn(tc.ownIsActive, tc.own) {
 			t.Fatalf("%s: digit style = %v", tc.name, st)
 		}
-		ch, st := at(screen, mark)
+		ch, st := cellIn(screen, layout.SecondaryTabs, mark)
 		fg, _, _ := tcellshim.StyleParts(st)
 		green, _, _ := tcellshim.StyleParts(styles.PanelTabQuickView)
-		if ch != previewTabIcon || st != styles.PanelTabQuickViewOn(tc.shown) || fg != green {
+		if ch != quickViewMark || st != styles.PanelTabQuickViewOn(tc.shown) || fg != green {
 			t.Fatalf("%s: mark %q = %v", tc.name, ch, st)
 		}
-		if _, st := at(screen, mark+2); st != tc.shown {
+		if _, st := cellIn(screen, layout.SecondaryTabs, mark+2); st != tc.shown {
 			t.Fatalf("%s: label style = %v, want %v", tc.name, st, tc.shown)
 		}
 	}
@@ -608,10 +610,10 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 	model.TransferDialog.Open = true
 	screen := newTreeTestScreen(t, 80, 24)
 	drawPanelTabs(screen, layout, model, styles, true, func(int) bool { return true })
-	if _, st := at(screen, digit); st != styles.PanelTabNumberOn(false, styles.PanelTabBlocked) {
+	if _, st := cellIn(screen, layout.SecondaryTabs, digit); st != styles.PanelTabNumberOn(false, styles.PanelTabBlocked) {
 		t.Fatal("the digit must be lit")
 	}
-	if _, st := at(screen, mark); st != styles.PanelTabBlocked {
+	if _, st := cellIn(screen, layout.SecondaryTabs, mark); st != styles.PanelTabBlocked {
 		t.Fatal("the preview mark must stay blocked")
 	}
 }
@@ -658,7 +660,7 @@ func TestPreviewTabLabel(t *testing.T) {
 
 func TestPreviewTabWithoutLabelsIconsOrRoom(t *testing.T) {
 	texts := func(model Model, layout Layout, styles *theme.Theme) string {
-		_, spans, _ := model.panelTabBar(layout, styles, SecondaryPanel)
+		_, spans := model.panelTabBar(layout, styles, SecondaryPanel)
 		return strings.Join(spanTexts(spans), "|")
 	}
 	plain := theme.Default()

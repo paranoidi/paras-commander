@@ -32,7 +32,7 @@ func carouselPrefetchMarkPainted(t *testing.T, root string, loading map[string]s
 	styles := theme.Default()
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
-		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1, QuickViewDriverPanelID: -1},
+		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
 		PanelDisplayConfig{ShowIcons: true, CarouselLayout: panelcarousel.DefaultLayout(), PreviewPrefetchLoading: loading})
 
 	want := styles.IconFilelistPreviewLoading()

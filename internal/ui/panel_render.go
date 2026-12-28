@@ -87,13 +87,14 @@ type PanelContext struct {
 	// overlays like the bottom function menu dim only the row indicator on the active
 	// panel while leaving chrome untouched, so this is normally equal to FileListActive
 	// but can be forced false without affecting chrome.
-	CursorRowActive        bool
-	ChromeBlocked          bool
-	ActivePanel            int
-	OtherPanelPath         string
-	HideInactivePanel      bool
-	SyncDriverPanelID      int
-	QuickViewDriverPanelID int
+	CursorRowActive   bool
+	ChromeBlocked     bool
+	ActivePanel       int
+	OtherPanelPath    string
+	HideInactivePanel bool
+	SyncDriverPanelID int
+	// QuickViewOn: quick view is latched on either panel (the carousel then has no child column).
+	QuickViewOn bool
 	// FindParked: Find is parked from this panel (bottom-right find icon).
 	FindParked bool
 	// EntryCounts shows the file/folder count on the bottom border (ui.panel_entry_counts).
@@ -243,11 +244,11 @@ func drawPanel(screen tcell.Screen, rect Rect, state panel.State, panelStyle Pan
 	if inner.Width > 0 && inner.Height > 0 {
 		primitive.Fill(screen, inner, ' ', chrome.Surface)
 	}
-	titleState := state
+	volumeInfo := display.VolumeInfo
 	if ctx.TitlePath != "" {
-		titleState.VolumeSpaceOK = false
+		volumeInfo = config.VolumeInfoNone
 	}
-	titleRow := newPanelTitleRow(rect, titleState, panelStyle.Styles, display.VolumeInfo)
+	titleRow := newPanelTitleRow(rect, state, panelStyle.Styles, volumeInfo)
 	if panelTitleShowsFilter(state, ctx.FileListActive) {
 		drawQuickFilterTitle(screen, titleRow.X, rect.Y, titleRow.ContentCols, state.Filter, panelStyle.Styles)
 	} else {
@@ -867,8 +868,7 @@ func drawPanelCarousel(screen tcell.Screen, p panelCarouselParams) bool {
 	bottomCtx, borderStyle, titleStyle := p.BottomCtx, p.BorderStyle, p.TitleStyle
 	headerStyle, headerCarouselStyle := p.HeaderStyle, p.HeaderCarouselStyle
 	chromeSurface, selectionSizeLabel, visibleRows := p.SurfaceStyle, p.SelectionSizeLabel, p.VisibleRows
-	quickViewOn := ctx.QuickViewDriverPanelID >= 0
-	plan, ok := newCarouselPanelPlan(rect, state, quickViewOn, ctx.HideInactivePanel, display.CarouselLayout, display.ShowIcons, panelStyle.ScrollbarStyle, visibleRows)
+	plan, ok := newCarouselPanelPlan(rect, state, ctx.QuickViewOn, ctx.HideInactivePanel, display.CarouselLayout, display.ShowIcons, panelStyle.ScrollbarStyle, visibleRows)
 	if !ok {
 		return false
 	}
@@ -987,8 +987,8 @@ func newPanelTitleRow(rect Rect, state panel.State, styles *theme.Theme, volumeI
 	r := panelTitleRow{X: rect.X + 2, InnerRight: rect.X + rect.Width - 2, PathPrefix: indexTitlePrefix(state, styles)}
 	r.ContentCols = max(r.InnerRight-r.X+1, 1)
 	r.EndLabel = panelVolumeFreeSpaceTitle(volumeInfo, state.VolumeSpaceOK, state.VolumeAvailBytes, state.VolumeTotalBytes)
-	const endRightMargin = 0 // volume labels already include a trailer " ─"
-	r.Slots = titleEndLabelLayout(r.X, r.InnerRight, r.ContentCols, utf8.RuneCountInString(r.EndLabel), endRightMargin, gapBeforePanelTitleEnd)
+	// No right margin: the volume overview already includes a trailer " ─".
+	r.Slots = titleEndLabelLayout(r.X, r.InnerRight, r.ContentCols, utf8.RuneCountInString(r.EndLabel), 0, gapBeforePanelTitleEnd)
 	return r
 }
 

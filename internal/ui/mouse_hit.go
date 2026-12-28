@@ -29,7 +29,7 @@ func MenuBarMenuAt(layout Layout, model *Model, x, y int) (int, bool) {
 // drawn at (x, y).
 func PanelTabAt(layout Layout, model *Model, styles *theme.Theme, x, y int) (panelID, slot int, ok bool) {
 	for _, id := range [...]int{PrimaryPanel, SecondaryPanel} {
-		rect, tabs, _ := model.panelTabBar(layout, styles, id)
+		rect, tabs := model.panelTabBar(layout, styles, id)
 		if !rect.Contains(x, y) {
 			continue
 		}

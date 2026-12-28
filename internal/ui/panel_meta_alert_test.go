@@ -34,7 +34,7 @@ func metaAlertRowWith(t *testing.T, state panel.State, results map[string]string
 	screen := tcelltest.NewScreen(t, width, height)
 
 	ctx.PanelID, ctx.ActivePanel = PrimaryPanel, PrimaryPanel
-	ctx.SyncDriverPanelID, ctx.QuickViewDriverPanelID = -1, -1
+	ctx.SyncDriverPanelID = -1
 	drawPanel(screen, Rect{Width: width, Height: height}, state, PanelStyleConfig{Styles: theme.Default()}, ctx, PanelDisplayConfig{
 		CarouselLayout: panelcarousel.DefaultLayout(),
 		MetaColumns: []MetaColumnState{{

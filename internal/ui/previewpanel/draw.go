@@ -450,7 +450,7 @@ func drawMessageContent(screen tcell.Screen, rect Rect, embedded bool, contentTo
 // is in the panel's quick-view tab.
 func paintQuickViewTitleRow(screen tcell.Screen, titleX, contentCols, y int,
 	panelPath, userHomeDir string, pathStyle, borderStyle tcell.Style) {
-	primitive.TextOverlay(screen, titleX, y, contentCols, strings.Repeat("─", contentCols), borderStyle)
+	primitive.Fill(screen, primitive.Rect{X: titleX, Y: y, Width: contentCols, Height: 1}, '─', borderStyle)
 	left := primitive.TruncateRight(" "+titlePath(panelPath, userHomeDir, max(contentCols-2, 0))+" ", contentCols)
 	primitive.TextOverlay(screen, titleX, y, contentCols, left, pathStyle)
 }
