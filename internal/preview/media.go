@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -106,11 +107,10 @@ func RunMediaMeta(ctx context.Context, req Request) (res Result, work *MediaThum
 	}
 	raw, meta, err := loadProbe(ctx, req)
 	if err != nil {
-		msg := err.Error()
-		if strings.Contains(msg, "executable file not found") || strings.Contains(msg, "ffprobe") {
+		if errors.Is(err, exec.ErrNotFound) {
 			return Result{ErrorMsg: "ffprobe not found (install ffmpeg)"}, nil
 		}
-		return Result{ErrorMsg: msg}, nil
+		return Result{ErrorMsg: err.Error()}, nil
 	}
 	var doc ffprobeDoc
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -204,7 +204,7 @@ func RunMediaThumbs(ctx context.Context, req Request, work *MediaThumbWork, onPr
 		if ctx != nil && ctx.Err() != nil {
 			return Result{ErrorMsg: "Canceled"}
 		}
-		if strings.Contains(err.Error(), "executable file not found") {
+		if errors.Is(err, exec.ErrNotFound) {
 			metaResult.CombinedText = JoinMediaText(metaText, "(ffmpeg not found; thumbnails skipped)")
 		} else {
 			metaResult.CombinedText = JoinMediaText(metaText, "(thumbnails failed)")

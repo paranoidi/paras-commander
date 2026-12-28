@@ -63,3 +63,16 @@ func TestFfmpegFramePNGRejectsOversizedStdout(t *testing.T) {
 		t.Fatalf("err = %v, want too large", err)
 	}
 }
+
+func TestMediaPreviewNamesTheRealProbeError(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	req := Request{Path: filepath.Join(dir, "harbor.mp4")}
+	if res, _ := RunMediaMeta(context.Background(), req); res.ErrorMsg != "ffprobe not found (install ffmpeg)" {
+		t.Fatalf("without ffprobe: %q", res.ErrorMsg)
+	}
+	writeFakeBin(t, dir, "ffprobe", "echo 'ffprobe: broken header' >&2; exit 1")
+	if res, _ := RunMediaMeta(context.Background(), req); res.ErrorMsg != "ffprobe: broken header" {
+		t.Fatalf("failing ffprobe: %q", res.ErrorMsg)
+	}
+}
