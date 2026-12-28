@@ -106,6 +106,12 @@ func (c *Cache) SetOnChange(fn func()) {
 	c.mu.Unlock()
 }
 
+func (c *Cache) notify() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.notifyLocked()
+}
+
 func (c *Cache) notifyLocked() {
 	fn := c.onChange
 	if fn == nil {
@@ -154,8 +160,19 @@ func (c *Cache) StillMeta(path string, mtime, size int64, maxEdge int) (string, 
 }
 
 // HasVideo reports a warm memory/disk hit, or a previously recorded permanent decode failure,
-// without marking in-flight.
+// without marking in-flight. It may read the video to find its grid: not for the UI goroutine,
+// which uses videoWarm.
 func (c *Cache) HasVideo(path string, mtime, size int64, maxEdge, cols, rows int) bool {
+	if c.videoWarm(path, mtime, size, maxEdge, cols, rows) {
+		return true
+	}
+	dk, ok := c.videoDiskKey(path, mtime, size, maxEdge, cols, rows)
+	return ok && c.disk.has(dk)
+}
+
+// videoWarm is HasVideo without reading the video: false when its fingerprint is not known yet,
+// even if its grid is on disk.
+func (c *Cache) videoWarm(path string, mtime, size int64, maxEdge, cols, rows int) bool {
 	key := videoKey(path, mtime, size, maxEdge, cols, rows)
 	if c.mem.has(key) || c.isFailed(key) {
 		return true
@@ -163,8 +180,21 @@ func (c *Cache) HasVideo(path string, mtime, size int64, maxEdge, cols, rows int
 	if c.disk == nil {
 		return false
 	}
-	dk := videoDiskKey(path, mtime, size, maxEdge, cols, rows)
-	return c.disk.has(dk)
+	fp, ok := fingerprints.peek(fingerprintKey{path, mtime, size})
+	return ok && c.disk.has(videoDiskKey(fp, maxEdge, cols, rows))
+}
+
+// videoDiskKey returns the video's key in the disk cache, reading the video when its fingerprint
+// is not known yet; false without a disk cache or when the video cannot be read.
+func (c *Cache) videoDiskKey(path string, mtime, size int64, maxEdge, cols, rows int) (string, bool) {
+	if c.disk == nil {
+		return "", false
+	}
+	fp, ok := fingerprints.resolve(fingerprintKey{path, mtime, size}, false)
+	if !ok {
+		return "", false
+	}
+	return videoDiskKey(fp, maxEdge, cols, rows), true
 }
 
 // HasRender reports a warm memory hit for the exact render-payload box, without marking in-flight.
@@ -310,8 +340,8 @@ func (c *Cache) LoadVideo(ctx context.Context, path string, mtime, size int64, m
 	if png, _, ok := c.mem.get(key); ok {
 		return png, nil
 	}
-	dk := videoDiskKey(path, mtime, size, maxEdge, cols, rows)
-	if c.disk != nil {
+	dk, useDisk := c.videoDiskKey(path, mtime, size, maxEdge, cols, rows)
+	if useDisk {
 		if b, ok := c.disk.get(dk); ok {
 			c.mem.put(key, b, "")
 			return b, nil
@@ -324,7 +354,7 @@ func (c *Cache) LoadVideo(ctx context.Context, path string, mtime, size int64, m
 		if png, _, ok := c.mem.get(key); ok {
 			return png, "", nil
 		}
-		if c.disk != nil {
+		if useDisk {
 			if b, ok := c.disk.get(dk); ok {
 				c.mem.put(key, b, "")
 				return b, "", nil
@@ -341,7 +371,7 @@ func (c *Cache) LoadVideo(ctx context.Context, path string, mtime, size int64, m
 			return nil, "", err
 		}
 		c.mem.put(key, png, "")
-		if c.disk != nil {
+		if useDisk {
 			_ = c.disk.put(dk, png)
 		}
 		return png, "", nil

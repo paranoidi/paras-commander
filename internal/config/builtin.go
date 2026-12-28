@@ -726,6 +726,10 @@ const (
 	DefaultPreviewRenderCacheMaxMB = 256
 	// DefaultPreviewVideoThumbCacheMaxMB caps on-disk video thumbnail cache size (MiB).
 	DefaultPreviewVideoThumbCacheMaxMB = 1024
+	// DefaultPreviewVideoFingerprintCacheEntries caps how many video content fingerprints (the key
+	// of the on-disk thumbnail cache) are remembered in memory, a few hundred bytes each. Not a
+	// config key.
+	DefaultPreviewVideoFingerprintCacheEntries = 32768
 	// DefaultPreviewVideoThumbJPEGQuality is the JPEG quality of cached video thumbnail grids.
 	// Not a config key.
 	DefaultPreviewVideoThumbJPEGQuality = 85

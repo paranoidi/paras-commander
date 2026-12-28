@@ -17,6 +17,7 @@ import (
 
 // Task returns the job, named title, that generates the missing grids of the scan's videos, several
 // at once (VideoStore.Workers) and at low priority. It waits for a scan that is still running.
+// Copies of a video share a grid, which is generated once.
 // Every video gets an Operations row; one that fails also gets a warning with the tool's output,
 // and does not fail the job.
 // The job stops with an error once the grids of its videos fill the cache, because every further
@@ -40,9 +41,17 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 
 	// Mark the grids already cached as used before generating, so making room evicts others first.
 	var missing []video
-	var kept, largest int64 // bytes of this scan's grids in the cache, and its largest grid
+	var kept, largest int64          // bytes of this scan's grids in the cache, and its largest grid
+	first := make(map[string]string) // grid -> the first video that has it
 	for _, v := range s.videos {
-		if n, ok := s.store.Touch(v.path, v.mtime, v.size); ok {
+		if orig, dup := first[v.grid]; dup {
+			r.RecordItem(v.path, ops.ItemSkipped, "same video as "+orig)
+			continue
+		}
+		if v.grid != "" {
+			first[v.grid] = v.path
+		}
+		if n, ok := s.store.Touch(v.grid); ok {
 			kept += n
 			largest = max(largest, n)
 			r.RecordItem(v.path, ops.ItemSkipped, "already cached")
@@ -69,7 +78,7 @@ func (s *Scan) generate(ctx context.Context, r jobs.TaskReporter) error {
 		go func() {
 			defer wg.Done()
 			defer pool.Release()
-			n, err := s.store.Generate(ctx, v.path, v.mtime, v.size)
+			n, err := s.store.Generate(ctx, v.path, v.grid)
 			if ctx.Err() == nil {
 				g.finish(v, n, err)
 			}

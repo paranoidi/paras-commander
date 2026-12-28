@@ -41,7 +41,7 @@ func TestMemoryLRUEvictsByByteBudget(t *testing.T) {
 func TestDiskCacheRoundTripAndEvict(t *testing.T) {
 	dir := t.TempDir()
 	d := newDiskCache(dir, 80)
-	key := videoDiskKey("/tmp/movie.mp4", 1, 2, 1024, 2, 2)
+	key := videoDiskKey(fingerprint{1}, 1024, 2, 2)
 	payload := bytes.Repeat([]byte("x"), 50)
 	if err := d.put(key, payload); err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestDiskCacheRoundTripAndEvict(t *testing.T) {
 	if !ok || !bytes.Equal(got, payload) {
 		t.Fatalf("get mismatch ok=%v", ok)
 	}
-	key2 := videoDiskKey("/tmp/other.mp4", 1, 2, 1024, 2, 2)
+	key2 := videoDiskKey(fingerprint{2}, 1024, 2, 2)
 	if err := d.put(key2, bytes.Repeat([]byte("y"), 50)); err != nil {
 		t.Fatal(err)
 	}
@@ -75,8 +75,8 @@ func TestDiskCacheEvictsLeastRecentlyUsedAndOnlyItsOwnFiles(t *testing.T) {
 	d := newDiskCache(dir, 120)
 	keys := make([]string, 3)
 	old := time.Now().Add(-time.Hour)
-	for i, name := range []string{"/lantern.mkv", "/harbor.mkv", "/willow.mkv"} {
-		keys[i] = videoDiskKey(name, 1, 2, 1024, 2, 2)
+	for i := range keys {
+		keys[i] = videoDiskKey(fingerprint{byte(i)}, 1024, 2, 2)
 	}
 	for i, key := range keys[:2] {
 		if err := d.put(key, bytes.Repeat([]byte("x"), 50)); err != nil {

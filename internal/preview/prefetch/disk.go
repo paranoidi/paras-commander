@@ -31,8 +31,10 @@ func newDiskCache(dir string, maxBytes int64) *diskCache {
 // is configurable and may hold the user's own pictures.
 var cacheFileName = regexp.MustCompile(`^[0-9a-f]{64}\.(jpg|png)$`)
 
-func videoDiskKey(path string, mtime, size int64, maxEdge, cols, rows int) string {
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x00%d\x00%d\x00%d\x00%d\x00%d", path, mtime, size, maxEdge, cols, rows)))
+// videoDiskKey names a grid after the video's content, not its path, so a moved or renamed video
+// keeps its grid.
+func videoDiskKey(fp fingerprint, maxEdge, cols, rows int) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%x\x00%d\x00%d\x00%d", fp, maxEdge, cols, rows)))
 	return hex.EncodeToString(sum[:]) + ".jpg"
 }
 

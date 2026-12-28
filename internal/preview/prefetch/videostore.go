@@ -2,6 +2,7 @@ package prefetch
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
@@ -43,27 +44,38 @@ func (s *VideoStore) Usage() (total, avgGrid int64) {
 	return total, avgGrid
 }
 
-// FileName is the name of the video's grid file in the cache directory.
+// FileName is the name of the video's grid file in the cache directory, the same for every copy of
+// the video. It may read the video; "" when that fails.
 func (s *VideoStore) FileName(path string, mtime, size int64) string {
-	return videoDiskKey(path, mtime, size, s.cfg.VideoMaxEdgePx, s.cfg.VideoThumbCols, s.cfg.VideoThumbRows)
+	fp, ok := fingerprints.resolve(fingerprintKey{path, mtime, size}, true)
+	if !ok {
+		return ""
+	}
+	return videoDiskKey(fp, s.cfg.VideoMaxEdgePx, s.cfg.VideoThumbCols, s.cfg.VideoThumbRows)
 }
 
-// Has reports whether the video's grid is cached.
-func (s *VideoStore) Has(path string, mtime, size int64) bool {
-	return s.disk.has(s.FileName(path, mtime, size))
+// Has reports whether the grid called name (from FileName) is cached.
+func (s *VideoStore) Has(name string) bool {
+	return name != "" && s.disk.has(name)
 }
 
-// Touch marks the video's cached grid as just used, which evicts it last, and returns its size;
-// false when it is not cached.
-func (s *VideoStore) Touch(path string, mtime, size int64) (int64, bool) {
-	return s.disk.touch(s.FileName(path, mtime, size))
+// Touch marks the grid called name as just used, which evicts it last, and returns its size; false
+// when it is not cached.
+func (s *VideoStore) Touch(name string) (int64, bool) {
+	if name == "" {
+		return 0, false
+	}
+	return s.disk.touch(name)
 }
 
-// Generate builds the video's grid, stores it and returns its size.
-func (s *VideoStore) Generate(ctx context.Context, path string, mtime, size int64) (int64, error) {
+// Generate builds the grid of the video at path, stores it as name and returns its size.
+func (s *VideoStore) Generate(ctx context.Context, path, name string) (int64, error) {
 	b, err := previewrun.ProbeVideoThumbJPEG(ctx, path, s.cfg.VideoThumbCols, s.cfg.VideoThumbRows, s.cfg.VideoMaxEdgePx, s.cfg.VideoThumbWorkers, nil)
 	if err != nil {
 		return 0, err
 	}
-	return int64(len(b)), s.disk.put(s.FileName(path, mtime, size), b)
+	if name == "" {
+		return 0, errors.New("the video could not be read when it was scanned")
+	}
+	return int64(len(b)), s.disk.put(name, b)
 }

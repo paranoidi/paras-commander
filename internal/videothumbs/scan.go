@@ -29,6 +29,7 @@ const (
 type video struct {
 	path        string
 	mtime, size int64
+	grid        string // its grid's name in the cache, shared by copies of the video; "" if unreadable
 }
 
 // Counts is what a scan found so far.
@@ -62,9 +63,10 @@ type Scan struct {
 	done   chan struct{}
 	avg    int64
 
-	mu     sync.Mutex
-	counts Counts
-	videos []video // complete once done is closed
+	mu       sync.Mutex
+	counts   Counts
+	newGrids int     // grids to generate: copies of a video share one
+	videos   []video // complete once done is closed
 }
 
 // StartScan starts walking roots (local directories or files). It follows no directory symlinks and
@@ -85,7 +87,7 @@ func (s *Scan) Counts() Counts {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	c := s.counts
-	c.NewBytes = int64(c.Missing()) * s.avg
+	c.NewBytes = int64(s.newGrids) * s.avg
 	return c
 }
 
@@ -100,6 +102,7 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 	s.mu.Unlock()
 
 	seen := make(map[string]struct{})
+	grids := make(map[string]struct{})
 	var lastNotify time.Time
 	for _, root := range roots {
 		walkVideos(ctx, root, opts, func(v video) {
@@ -107,12 +110,19 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 				return
 			}
 			seen[v.path] = struct{}{}
-			cached := s.store.Has(v.path, v.mtime, v.size)
+			v.grid = s.store.FileName(v.path, v.mtime, v.size)
+			cached := s.store.Has(v.grid)
+			_, copied := grids[v.grid]
+			if v.grid != "" {
+				grids[v.grid] = struct{}{}
+			}
 			s.mu.Lock()
 			s.videos = append(s.videos, v)
 			s.counts.Videos++
 			if cached {
 				s.counts.Cached++
+			} else if !copied {
+				s.newGrids++
 			}
 			s.mu.Unlock()
 			if now := time.Now(); opts.Notify != nil && now.Sub(lastNotify) >= notifyInterval {

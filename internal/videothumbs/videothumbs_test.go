@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ops"
@@ -117,6 +118,44 @@ func TestTaskGeneratesMissingGrids(t *testing.T) {
 		t.Fatalf("rerun items = %v, want lantern.mp4 skipped", r.items)
 	}
 
+	// A moved clip keeps its grid, also with another mtime.
+	moved := filepath.Join(root, "meadow", "willow.mp4")
+	if err := os.Mkdir(filepath.Dir(moved), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(clip, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(moved, time.Unix(1, 0), time.Unix(1, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if c := finished(t, store, Options{}, filepath.Dir(moved)).Counts(); c.Cached != 1 {
+		t.Fatalf("after moving the clip: %+v, want it cached", c)
+	}
+
+	// Copies of a video share one grid.
+	body, err := os.ReadFile(moved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(root, "meadow", "copy.mp4"), string(body))
+	cache := t.TempDir()
+	store = prefetch.NewVideoStore(prefetch.Config{Workers: 2, DiskDir: cache, VideoMaxEdgePx: 128})
+	r = fakeReporter{}
+	scan := finished(t, store, Options{}, filepath.Dir(moved))
+	if c := scan.Counts(); c.Missing() != 2 || c.NewBytes != fallbackGridBytes {
+		t.Fatalf("copies: %+v, want 2 missing and the size of 1 grid", c)
+	}
+	if err := scan.Task("Video thumbnails").Run(t.Context(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.items["copy.mp4"] != ops.ItemDone || r.items["willow.mp4"] != ops.ItemSkipped || r.last.DoneFiles != 2 {
+		t.Fatalf("copies: items = %v, progress = %+v", r.items, r.last)
+	}
+	if grids, _ := os.ReadDir(cache); len(grids) != 1 {
+		t.Fatalf("copies made %d grids, want 1", len(grids))
+	}
+
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	if err := finished(t, store, Options{}, root).Task("Video thumbnails").Run(ctx, &r); err == nil {
@@ -127,18 +166,18 @@ func TestTaskGeneratesMissingGrids(t *testing.T) {
 func TestTaskStopsWhenItsGridsFillTheCache(t *testing.T) {
 	root, cache := t.TempDir(), t.TempDir()
 	write(t, filepath.Join(root, "lantern.mkv"), "x")
-	write(t, filepath.Join(root, "willow.mkv"), "x")
+	write(t, filepath.Join(root, "willow.mkv"), "y")
 	store := prefetch.NewVideoStore(prefetch.Config{DiskDir: cache, VideoDiskMaxMB: 1})
 	s := finished(t, store, Options{}, root)
 	// Cache a grid of the full cap for the first video under the name the store uses for it.
-	name := store.FileName(s.videos[0].path, s.videos[0].mtime, s.videos[0].size)
+	name := s.videos[0].grid
 	write(t, filepath.Join(cache, name), strings.Repeat("x", 1<<20))
 
 	err := s.Task("Video thumbnails").Run(t.Context(), &fakeReporter{})
 	if err == nil || !strings.Contains(err.Error(), "cache is full") {
 		t.Fatalf("err = %v, want cache is full", err)
 	}
-	if !store.Has(s.videos[0].path, s.videos[0].mtime, s.videos[0].size) {
+	if !store.Has(name) {
 		t.Fatal("the cached grid was evicted")
 	}
 }

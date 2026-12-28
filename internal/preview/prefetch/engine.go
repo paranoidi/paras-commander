@@ -217,7 +217,7 @@ func (e *Engine) Schedule(items []Item, dir, pageSize, window int, box *RenderBo
 				continue
 			}
 		case KindVideo:
-			if e.cache.HasVideo(it.Path, it.Mtime, it.Size, e.cfg.VideoMaxEdgePx, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows) {
+			if e.cache.videoWarm(it.Path, it.Mtime, it.Size, e.cfg.VideoMaxEdgePx, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows) {
 				continue
 			}
 		default:
@@ -435,7 +435,7 @@ func (e *Engine) IsEntryWarm(ent localfs.Entry, box *RenderBox) bool {
 	case localfs.IsImagePath(ent.Path):
 		return e.isImageWarm(ent.Path, mtime, size, box)
 	case localfs.IsVideoPath(ent.Path):
-		return e.cache.HasVideo(ent.Path, mtime, size, e.cfg.VideoMaxEdgePx, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows)
+		return e.cache.videoWarm(ent.Path, mtime, size, e.cfg.VideoMaxEdgePx, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows)
 	default:
 		return false
 	}
@@ -496,7 +496,13 @@ func (e *Engine) runJob(it Item) {
 			})
 	case KindVideo:
 		maxEdge := e.cfg.VideoMaxEdgePx
-		// A failure (unreadable/corrupt video, no duration) is recorded by LoadVideo, so HasVideo
+		if e.cache.HasVideo(it.Path, it.Mtime, it.Size, maxEdge, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows) {
+			// On disk already: Schedule could not tell without reading the video. Now that its
+			// fingerprint is known the entry counts as warm, so let the warm marks refresh.
+			e.cache.notify()
+			return
+		}
+		// A failure (unreadable/corrupt video, no duration) is recorded by LoadVideo, so videoWarm
 		// reports warm and Schedule stops re-queuing it every reconcile.
 		_, _ = e.cache.LoadVideo(ctx, it.Path, it.Mtime, it.Size, maxEdge, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, nil, func(c context.Context, notify func(done, total int)) ([]byte, error) {
 			return previewrun.ProbeVideoThumbJPEG(c, it.Path, e.cfg.VideoThumbCols, e.cfg.VideoThumbRows, maxEdge, e.cfg.VideoThumbWorkers, notify)
