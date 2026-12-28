@@ -25,7 +25,7 @@ func TestExtractFramePNGAndMediaThumbs(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("ffmpeg generate: %v\n%s", err, out)
 	}
-	img, err := extractFramePNG(context.Background(), clip, 1.0, 0)
+	img, err := extractFramePNG(context.Background(), clip, 1.0, 0, 0)
 	if err != nil {
 		t.Fatalf("extractFramePNG: %v", err)
 	}
@@ -76,4 +76,40 @@ func TestExtractFramePNGAndMediaThumbs(t *testing.T) {
 		}
 	}
 	_ = os.Remove(clip)
+}
+
+// Each case overflows maxFFmpegFramePNGBytes unless frames are extracted as 8-bit (first) or at
+// tile rather than grid size (second).
+func TestVideoThumbGridStaysUnderFrameCap(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg not on PATH")
+	}
+	for _, tc := range []struct {
+		name, source, pixFmt string
+		grid, wantW, wantH   int
+	}{
+		{"10-bit", "testsrc2=s=1920x1080:d=1:r=10,noise=alls=12:allf=t", "yuv420p10le", 1, 2048, 1152},
+		{"noisy square", "testsrc2=s=2048x2048:d=1:r=10,noise=alls=100:allf=t", "yuv444p", 2, 2048, 2048},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			clip := filepath.Join(t.TempDir(), "clip.mkv")
+			cmd := exec.Command("ffmpeg", "-f", "lavfi", "-i", tc.source, "-pix_fmt", tc.pixFmt, "-c:v", "ffv1", "-y", clip)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("ffmpeg generate: %v\n%s", err, out)
+			}
+			b, err := BuildVideoThumbMaxEdgePNG(context.Background(), clip, 1, tc.grid, tc.grid, 2048, 2, nil)
+			if err != nil {
+				t.Fatalf("BuildVideoThumbMaxEdgePNG: %v", err)
+			}
+			img, err := DecodePNGBytes(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := img.Bounds(); got.Dx() != tc.wantW || got.Dy() != tc.wantH {
+				t.Fatalf("grid = %dx%d, want %dx%d", got.Dx(), got.Dy(), tc.wantW, tc.wantH)
+			}
+		})
+	}
 }

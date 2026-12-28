@@ -15,7 +15,7 @@ import (
 const maxFFprobeJSONBytes = 1 << 20
 
 // maxFFmpegFramePNGBytes bounds one extracted PNG frame. Scale-at-extract keeps
-// frames near the thumbnail edge; this rejects a runaway encode before decode.
+// frames near the grid tile size; this rejects a runaway encode before decode.
 const maxFFmpegFramePNGBytes = 8 << 20
 
 // ffprobeJSON runs ffprobe and returns the JSON document (format + streams). A nil ctx runs
@@ -39,10 +39,10 @@ func ffprobeJSON(ctx context.Context, path string) (string, error) {
 	return string(stdout.Data), nil
 }
 
-// ffmpegFramePNG seeks to timeSec and writes one PNG frame to stdout. maxEdge, when >= 1,
-// scales the frame so its longest side is at most that many pixels (no upscale). A nil ctx
-// runs unbounded (context.Background()). Truncated stdout is rejected, not returned.
-func ffmpegFramePNG(ctx context.Context, videoPath string, timeSec float64, maxEdge int) ([]byte, error) {
+// ffmpegFramePNG seeks to timeSec and writes one 8-bit RGB PNG frame to stdout. maxW and maxH,
+// when both >= 1, scale the frame to fit that box, preserving aspect. A nil ctx runs unbounded
+// (context.Background()). Truncated stdout is rejected, not returned.
+func ffmpegFramePNG(ctx context.Context, videoPath string, timeSec float64, maxW, maxH int) ([]byte, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -50,12 +50,13 @@ func ffmpegFramePNG(ctx context.Context, videoPath string, timeSec float64, maxE
 		"-ss", strconv.FormatFloat(timeSec, 'f', -1, 64),
 		"-i", videoPath,
 	}
-	if maxEdge >= 1 {
+	if maxW >= 1 && maxH >= 1 {
 		args = append(args, "-vf", fmt.Sprintf(
-			"scale=%d:%d:force_original_aspect_ratio=decrease", maxEdge, maxEdge))
+			"scale=%d:%d:force_original_aspect_ratio=decrease", maxW, maxH))
 	}
 	// image2pipe is required for stdout; plain image2 exits 0 with an empty pipe.
-	args = append(args, "-f", "image2pipe", "-vframes", "1", "-vcodec", "png", "pipe:")
+	// rgb24: 10-bit sources otherwise yield 16-bit PNGs, several times larger.
+	args = append(args, "-pix_fmt", "rgb24", "-f", "image2pipe", "-vframes", "1", "-vcodec", "png", "pipe:")
 	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 	stdout := cmdrun.CappedWriter{Max: maxFFmpegFramePNGBytes}
 	cmd.Stdout = &stdout

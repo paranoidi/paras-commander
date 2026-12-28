@@ -52,7 +52,7 @@ func TestFfmpegFramePNGRejectsOversizedStdout(t *testing.T) {
 	writeFakeBin(t, dir, "ffmpeg", fmt.Sprintf(`cat %q`, payload))
 	prependPATH(t, dir)
 
-	got, err := ffmpegFramePNG(context.Background(), filepath.Join(dir, "clip.mp4"), 1.0, 0)
+	got, err := ffmpegFramePNG(context.Background(), filepath.Join(dir, "clip.mp4"), 1.0, 0, 0)
 	if err == nil {
 		t.Fatal("expected error for oversized ffmpeg PNG")
 	}
