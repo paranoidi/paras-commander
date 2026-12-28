@@ -64,9 +64,8 @@ type JobOperationRow struct {
 
 // JobsOpsWindow is the part of the selected job's Operations rows the pane draws, prepared by
 // the jobs handler each frame (jobs.Handler.RefreshOpsWindow) so rendering never reads the
-// operation log or the disk. The pane's display rows are the active item (when Active is set)
-// followed by the records, newest first; Scroll is the JobsViewState.OpsScroll they were
-// prepared for, in display rows from that newest edge. Rows are the records Offset.. (record rows, not counting the active row); Total
+// operation log or the disk. The pane's display rows are the active items followed by the records, newest first; Scroll is the JobsViewState.OpsScroll they were
+// prepared for, in display rows from that newest edge. Rows are the records Offset.. (record rows, not counting the active rows); Total
 // is the record count of the current view (result filter and fuzzy query applied).
 type JobsOpsWindow struct {
 	JobID  string
@@ -76,20 +75,16 @@ type JobsOpsWindow struct {
 	Rows   []JobOperationRow
 	// Scanning is set while a fuzzy query is still being matched against the log.
 	Scanning bool
-	// Active is the label of the item the job is working on now, the newest display row, drawn
-	// with the job icon; empty when the pane shows none (jobs.Handler.RefreshOpsWindow).
-	Active string
+	// Active are the labels of the items the job is working on now, the newest display rows,
+	// newest first, drawn with the job icon; empty when the pane shows none
+	// (jobs.Handler.RefreshOpsWindow).
+	Active []string
 }
 
-// activeRows is 1 while the active item takes display row 0, else 0.
-func (w JobsOpsWindow) activeRows() int {
-	if w.Active != "" {
-		return 1
-	}
-	return 0
-}
+// activeRows is how many display rows, from row 0, the active items take.
+func (w JobsOpsWindow) activeRows() int { return len(w.Active) }
 
-// DisplayTotal is the pane's display row count: the records plus the active row.
+// DisplayTotal is the pane's display row count: the records plus the active rows.
 func (w JobsOpsWindow) DisplayTotal() int {
 	return w.Total + w.activeRows()
 }
@@ -99,7 +94,7 @@ func (w JobsOpsWindow) DisplayTotal() int {
 func (w JobsOpsWindow) RecordSpan(scroll, rows int) (offset, count int) {
 	act := w.activeRows()
 	if scroll < act {
-		return 0, max(rows-act, 0)
+		return 0, max(rows-(act-scroll), 0)
 	}
 	return scroll - act, rows
 }
@@ -133,7 +128,7 @@ type jobOperationLine struct {
 }
 
 // drawJobsOperationsPanel draws the Operations pane from the prepared window: one row per item
-// with a result icon, the item in progress first, and the active filters on the bottom border.
+// with a result icon, the items in progress first, and the active filters on the bottom border.
 // Rows run newest first from the top, or with newestLast oldest first so the newest is the last
 // line (a short list stays at the top). wrap word-wraps rows (maximized pane) instead of
 // fitting them to one line; scrolling stays by row.
@@ -186,7 +181,7 @@ func drawJobsOperationsPanel(screen tcell.Screen, rect Rect, state JobsViewState
 	for d := min(max(win.Scroll, 0), JobsOpsMaxScroll(win.DisplayTotal(), contentH)); d < win.DisplayTotal() && lines < contentH; d++ {
 		var g []jobOperationLine
 		if d < win.activeRows() {
-			g = []jobOperationLine{jobOperationActiveLine(win.Active, lineW, styles, body, chromeBlocked)}
+			g = []jobOperationLine{jobOperationActiveLine(win.Active[d], lineW, styles, body, chromeBlocked)}
 		} else if r, ok := win.row(d - win.activeRows()); !ok || r.Pending {
 			g = []jobOperationLine{{text: "…", style: pending}}
 		} else {
@@ -218,7 +213,7 @@ func drawJobsOperationsPanel(screen tcell.Screen, rect Rect, state JobsViewState
 	}
 }
 
-// jobOperationActiveLine is the row of the item the job is working on: the running status icon
+// jobOperationActiveLine is the row of an item the job is working on: the running status icon
 // (icons.jobs.list.running, as in the queue) and its path-fitted label.
 func jobOperationActiveLine(label string, lineW int, styles *theme.Theme, body tcell.Style, chromeBlocked bool) jobOperationLine {
 	iconStyle := body

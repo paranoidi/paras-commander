@@ -22,6 +22,7 @@ type fakeReporter struct {
 
 func (r *fakeReporter) Progress(p jobs.TaskProgress) { r.last = p }
 func (r *fakeReporter) Warn(msg string)              { r.warns = append(r.warns, msg) }
+func (r *fakeReporter) StartItem(string)             {}
 func (r *fakeReporter) RecordItem(path string, res ops.ItemResult, _ string) {
 	if r.items == nil {
 		r.items = map[string]ops.ItemResult{}

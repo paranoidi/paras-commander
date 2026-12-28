@@ -161,8 +161,9 @@ The Operations panel lists every item the selected job has processed, newest at
 the top. Set `operations_order = "newest_last"` under `[jobs]` in `config.toml`
 to list them the other way round, oldest first with the newest at the bottom
 like a log. While the job is running, the item it is working on right now is
-the newest row, marked with the hard-disk icon (the one panel rows show while a
-job works on them); it is hidden while a fuzzy query or result filter narrows
+the newest row, marked with the running icon of the Queue. A job that works on
+several items at once, such as the video thumbnails job, shows one such row for
+each. These rows are hidden while a fuzzy query or result filter narrows
 the list, or when a source row other than the active one is selected. Each
 processed row starts with a result icon:
 

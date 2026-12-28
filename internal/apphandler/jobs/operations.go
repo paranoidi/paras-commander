@@ -68,7 +68,6 @@ type opsInputs struct {
 	key          opsViewKey
 	ready        bool // the window was built at least once
 	scroll, rows int
-	active       string
 }
 
 // RefreshOpsWindow prepares Model.JobsOpsWindow, the rows the Operations pane draws, for the
@@ -103,10 +102,10 @@ func (h *Handler) refreshOpsWindow(force bool) {
 		return
 	}
 	key := opsViewKey{log: sel.Ops, mask: st.OpsResultShown().Mask(), source: st.SelectedSource(h.model.JobsList), query: st.OpsFilter.Query, ci: h.model.JobsFilterCaseInsensitive}
-	win.Active = opsActiveLabel(sel, key)
+	win.Active = opsActiveLabels(sel, key)
 	rows := h.opsContentRows()
-	inputs := opsInputs{jobID: sel.ID, key: key, ready: true, scroll: st.OpsScroll, rows: rows, active: win.Active}
-	if !force && h.opsThrottled(inputs) {
+	inputs := opsInputs{jobID: sel.ID, key: key, ready: true, scroll: st.OpsScroll, rows: rows}
+	if !force && h.opsThrottled(inputs, win.Active) {
 		return
 	}
 	query := search.Parse(key.query)
@@ -164,19 +163,26 @@ func (h *Handler) refreshOpsWindow(force bool) {
 	h.ops.lastInputs, h.ops.lastBuilt, h.ops.lastDisplayTotal = inputs, time.Now(), win.DisplayTotal()
 }
 
-// opsActiveLabel is the Operations label of the item job sel is working on now (worded like
-// its record will be, jobs.OperationLabel), or "" when the pane shows none: the job is not
-// transferring, a fuzzy query or result filter narrows the rows, a selected source sub-row is
-// not the source being worked on, or the newest record already is that item (it just finished).
-func opsActiveLabel(sel ui.JobEntry, key opsViewKey) string {
+// opsActiveLabels are the Operations labels of the items job sel is working on now, newest first
+// (worded like their records will be, jobs.OperationLabel): those its log lists (oplog.Log.Active),
+// else the current path of its progress. None when the job is not transferring, a fuzzy query or
+// result filter narrows the rows, a selected source sub-row is not the source being worked on, or
+// the newest record already is the current path (it just finished).
+func opsActiveLabels(sel ui.JobEntry, key opsViewKey) []string {
 	if st := jobs.Status(sel.Status); st != jobs.StatusRunning && st != jobs.StatusWaitingDecision {
-		return ""
+		return nil
 	}
-	if sel.CurrentPath == "" || key.query != "" || key.mask != oplog.MaskAll {
-		return ""
+	if key.query != "" || key.mask != oplog.MaskAll {
+		return nil
 	}
 	if key.source != oplog.NoSource && (key.source >= len(sel.SourcePhases) || sel.SourcePhases[key.source] != jobs.SourceStarted) {
-		return ""
+		return nil
+	}
+	if active := key.log.Active(); active != nil {
+		return active
+	}
+	if sel.CurrentPath == "" {
+		return nil
 	}
 	var item ops.PlanItem
 	item.Src, _ = pathloc.Parse(sel.CurrentPath)
@@ -190,19 +196,19 @@ func opsActiveLabel(sel ui.JobEntry, key opsViewKey) string {
 	label := jobs.OperationLabel(dest, item)
 	if nums := key.log.ViewNums(oplog.MaskAll, key.source, 0, 1); len(nums) == 1 {
 		if recs, ok := key.log.RecordsInMemory(nums); ok && recs[0].Label == label {
-			return ""
+			return nil
 		}
 	}
-	return label
+	return []string{label}
 }
 
-// opsThrottled reports whether the window must keep its current rows: inputs are unchanged, no
-// row is waiting for a spill read and the refresh interval has not passed since the last build.
-// It then arms the trailing wake (once) for when the interval ends.
-func (h *Handler) opsThrottled(inputs opsInputs) bool {
+// opsThrottled reports whether the window must keep its current rows: inputs and active items are
+// unchanged, no row is waiting for a spill read and the refresh interval has not passed since the
+// last build. It then arms the trailing wake (once) for when the interval ends.
+func (h *Handler) opsThrottled(inputs opsInputs, active []string) bool {
 	o := &h.ops
 	interval := time.Duration(h.config.Jobs.OperationsRefreshIntervalMS) * time.Millisecond
-	if interval <= 0 || inputs != o.lastInputs || opsWindowPending(h.model.JobsOpsWindow) {
+	if interval <= 0 || inputs != o.lastInputs || !slices.Equal(active, h.model.JobsOpsWindow.Active) || opsWindowPending(h.model.JobsOpsWindow) {
 		return false
 	}
 	wait := interval - time.Since(o.lastBuilt)

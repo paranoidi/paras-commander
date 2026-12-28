@@ -89,6 +89,9 @@ type Log struct {
 	supVersion    int
 	version       uint64
 
+	// active are the labels of the items being worked on, newest first; nil until the first Start.
+	active []string
+
 	merged map[viewKey]*mergedView // multi-result views, extended incrementally
 
 	// srcLists and srcCounts index records per source like lists and counts (nil unless
@@ -126,13 +129,37 @@ func (l *Log) sourceIndexed(src int32) bool {
 	return src >= 0 && int(src) < len(l.srcLists)
 }
 
-// Append records one item. A done or skipped record supersedes (hides) an earlier failure of
+// Start marks the item called label as being worked on, until its record is appended. Jobs that
+// work on several items at once use it; the others are followed by their progress events.
+func (l *Log) Start(label string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.closed {
+		l.active = slices.Insert(l.active, 0, label)
+	}
+}
+
+// Active returns the labels of the started items that have no record yet, newest first; nil when
+// Start was never called.
+func (l *Log) Active() []string {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.active)
+}
+
+// Append records one item, which is then no longer active. A done or skipped record supersedes (hides) an earlier failure of
 // the same label, as does a newer failure, so a retried item shows only its latest outcome.
 func (l *Log) Append(rec Record) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.closed {
 		return
+	}
+	if i := slices.Index(l.active, rec.Label); i >= 0 {
+		l.active = slices.Delete(l.active, i, i+1)
 	}
 	num := l.n
 	l.n++
@@ -249,6 +276,7 @@ func (l *Log) Close() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.closed = true
+	l.active = nil
 	l.removeFileUnlocked()
 	l.n, l.memBase, l.counts, l.version = 0, 0, [numResults]int{}, l.version+1
 	l.mem, l.lists, l.merged = nil, [numResults][]uint32{}, nil

@@ -337,3 +337,34 @@ func TestCanceledItemsRsyncKnowsNothingLeft(t *testing.T) {
 		t.Fatalf("CanceledItems(rsync) = %d, %v", n, count)
 	}
 }
+
+// TestTaskReporterSendsThrottledSample: a sample held back by the throttle is sent when the
+// interval ends, without another report.
+func TestTaskReporterSendsThrottledSample(t *testing.T) {
+	s := NewState()
+	s.SetScanConfig(ScanConfig{ProgressMinInterval: 20 * time.Millisecond})
+	stop := make(chan struct{})
+	s.StartWorker(stop)
+	defer close(stop)
+
+	release := make(chan struct{})
+	job := NewTaskJob(&Task{Title: "lantern", Lease: "lantern", Run: func(_ context.Context, r TaskReporter) error {
+		r.Progress(TaskProgress{Workers: 3})
+		r.Progress(TaskProgress{Workers: 4})
+		<-release
+		return nil
+	}}, nil)
+	s.AddJob(job)
+	timeout := time.After(5 * time.Second)
+	for sent := false; !sent; {
+		select {
+		case ev := <-s.Events():
+			sent = ev.Type == EventProgress && ev.Workers == 4
+			s.ApplyEvent(ev)
+		case <-timeout:
+			t.Fatal("the last sample was not sent while the task ran")
+		}
+	}
+	close(release)
+	applyUntilFinished(t, s, job.ID)
+}

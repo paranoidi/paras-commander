@@ -63,6 +63,9 @@ type TaskReporter interface {
 	Progress(TaskProgress)
 	// Warn adds a non-fatal line to the job's Warnings.
 	Warn(msg string)
+	// StartItem shows the local path in the job's Operations rows as being worked on, beside any
+	// others, until RecordItem. A task that never calls it shows TaskProgress.CurrentPath there.
+	StartItem(path string)
 	// RecordItem adds the outcome of one item, the local path, to the job's Operations rows. It does
 	// not fail the job: the result of Run decides that.
 	RecordItem(path string, res ops.ItemResult, reason string)
@@ -134,8 +137,10 @@ type taskReporter struct {
 	mu       sync.Mutex
 	last     TaskProgress
 	lastEmit time.Time
-	total    int   // TotalFiles last sent as EventPlanTotals
-	totalB   int64 // TotalBytes last sent as EventPlanTotals
+	total    int         // TotalFiles last sent as EventPlanTotals
+	totalB   int64       // TotalBytes last sent as EventPlanTotals
+	trailing *time.Timer // sends a throttled sample when the interval ends (nil: none waiting)
+	finished bool        // finish ran: the terminal event follows, so nothing more is sent
 }
 
 func (r *taskReporter) Progress(p TaskProgress) {
@@ -144,8 +149,21 @@ func (r *taskReporter) Progress(p TaskProgress) {
 	p.TotalFiles = max(p.TotalFiles, r.last.TotalFiles)
 	p.TotalBytes = max(p.TotalBytes, r.last.TotalBytes)
 	r.last = p
-	if now := time.Now(); now.Sub(r.lastEmit) >= r.min {
-		r.lastEmit = now
+	if wait := r.min - time.Since(r.lastEmit); wait <= 0 {
+		r.lastEmit = time.Now()
+		r.emitUnlocked()
+	} else if r.trailing == nil {
+		r.trailing = time.AfterFunc(wait, r.flush)
+	}
+}
+
+// flush sends the sample held back by the throttle.
+func (r *taskReporter) flush() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.trailing = nil
+	if !r.finished {
+		r.lastEmit = time.Now()
 		r.emitUnlocked()
 	}
 }
@@ -178,8 +196,12 @@ func (r *taskReporter) Warn(msg string) {
 	r.s.mu.Unlock()
 }
 
-// FinishSource sends the latest sample at once, so the file-list marks follow the new source
-// phases without waiting for the next progress report.
+func (r *taskReporter) StartItem(path string) {
+	if src, err := pathloc.Parse(path); err == nil {
+		r.job.StartOperation(ops.PlanItem{Src: src})
+	}
+}
+
 func (r *taskReporter) RecordItem(path string, res ops.ItemResult, reason string) {
 	src, err := pathloc.Parse(path)
 	if err != nil {
@@ -188,6 +210,8 @@ func (r *taskReporter) RecordItem(path string, res ops.ItemResult, reason string
 	r.job.RecordOperation(ops.PlanItem{Src: src}, res, reason)
 }
 
+// FinishSource sends the latest sample at once, so the file-list marks follow the new source
+// phases without waiting for the next progress report.
 func (r *taskReporter) FinishSource(i int) {
 	r.job.FinishSource(int32(i))
 	r.mu.Lock()
@@ -206,6 +230,10 @@ func (r *taskReporter) Journal(steps []ops.UndoStep) {
 func (r *taskReporter) finish() (doneFiles int, doneBytes int64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.finished = true
+	if r.trailing != nil {
+		r.trailing.Stop()
+	}
 	if r.last != (TaskProgress{}) {
 		r.emitUnlocked()
 	}

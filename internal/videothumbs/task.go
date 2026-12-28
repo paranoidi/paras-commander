@@ -137,6 +137,7 @@ func (g *generation) start(v video) bool {
 		return false
 	}
 	g.running = append(g.running, v.path)
+	g.r.StartItem(v.path)
 	g.reportUnlocked()
 	return true
 }

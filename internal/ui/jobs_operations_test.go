@@ -195,7 +195,7 @@ func TestDrawJobsOperationsPanelSourceDeletedIcon(t *testing.T) {
 func TestDrawJobsOperationsPanelActiveRow(t *testing.T) {
 	screen := newOpsScreen(t)
 	rect := Rect{X: 0, Y: 0, Width: 70, Height: 8}
-	win := JobsOpsWindow{JobID: "copy-1", Total: 1, Active: "harbor/willow.bin", Rows: []JobOperationRow{
+	win := JobsOpsWindow{JobID: "copy-1", Total: 1, Active: []string{"harbor/willow.bin"}, Rows: []JobOperationRow{
 		{Op: JobOperation{Result: oplog.Done, Label: "harbor/lantern.txt"}},
 	}}
 	th := theme.Default()
@@ -216,12 +216,26 @@ func TestDrawJobsOperationsPanelActiveRow(t *testing.T) {
 	if off, n := win.RecordSpan(3, 6); off != 2 || n != 6 {
 		t.Fatalf("RecordSpan(3, 6) = %d, %d, want 2, 6", off, n)
 	}
+
+	// Several items at once, scrolled past the newest of them.
+	win.Active = []string{"harbor/clover.bin", "harbor/sorrel.bin", "harbor/willow.bin"}
+	win.Scroll = 1
+	rect.Height = 5 // 3 content rows
+	if off, n := win.RecordSpan(1, 3); off != 0 || n != 1 {
+		t.Fatalf("RecordSpan(1, 3) = %d, %d, want 0, 1", off, n)
+	}
+	drawJobsOperationsPanel(screen, rect, JobsViewState{}, win, "", th, false, true, false, false)
+	for i, want := range []string{"harbor/sorrel.bin", "harbor/willow.bin", "harbor/lantern.txt"} {
+		if row := screenRowText(screen, rect, rect.Y+1+i); !strings.Contains(row, want) {
+			t.Fatalf("scrolled row %d = %q, want %q", i, row, want)
+		}
+	}
 }
 
 // opsWindowOf builds a window of n done records named by words, newest first, from record row
 // offset on, with total records in the view.
 func opsWindowOf(active string, total, offset int, words ...string) JobsOpsWindow {
-	win := JobsOpsWindow{JobID: "copy-1", Total: total, Offset: offset, Active: active}
+	win := JobsOpsWindow{JobID: "copy-1", Total: total, Offset: offset, Active: []string{active}}
 	for _, w := range words {
 		win.Rows = append(win.Rows, JobOperationRow{Op: JobOperation{Result: oplog.Done, Label: "orchard/" + w + ".txt"}})
 	}

@@ -519,6 +519,14 @@ func (j *Job) RetryClone() *Job {
 	return clone
 }
 
+// StartOperation shows an item in the Operations pane as being worked on until RecordOperation
+// records its outcome.
+func (j *Job) StartOperation(item ops.PlanItem) {
+	if j.Ops != nil {
+		j.Ops.Start(OperationLabel(j.Destination, item))
+	}
+}
+
 // RecordOperation appends one item outcome to the job's operation log (the Operations pane). It
 // is the single writer of Job.Ops and runs on the job or scan goroutine.
 func (j *Job) RecordOperation(item ops.PlanItem, res ops.ItemResult, reason string) {

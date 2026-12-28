@@ -19,6 +19,7 @@ type nopTaskReporter struct{}
 
 func (nopTaskReporter) Progress(jobs.TaskProgress)                {}
 func (nopTaskReporter) Warn(string)                               {}
+func (nopTaskReporter) StartItem(string)                          {}
 func (nopTaskReporter) RecordItem(string, ops.ItemResult, string) {}
 func (nopTaskReporter) FinishSource(int)                          {}
 func (nopTaskReporter) Journal([]ops.UndoStep)                    {}
