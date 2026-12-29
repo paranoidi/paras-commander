@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/primitive"
@@ -129,10 +130,32 @@ func etaIsLowerBound(j *Job, remain float64) bool {
 // ComputeQueueETAs returns cumulative queue ETAs keyed by job ID (unfinished jobs only). From the
 // first job whose size is not known yet on, they are lower bounds and end in etaLowerBoundSuffix.
 func ComputeQueueETAs(jobs []*Job, now time.Time) map[string]string {
+	labels, _, _ := computeQueueETAs(jobs, now)
+	return labels
+}
+
+// QueueETA returns the time until every unfinished job is done as a compact label of at most
+// QueueETAMaxWidth cells, "—" when nothing is known. It ends in etaLowerBoundSuffix when it leaves
+// out work of unknown size.
+func QueueETA(jobs []*Job, now time.Time) string {
+	_, total, lowerBound := computeQueueETAs(jobs, now)
+	if total < 0 || total == 0 && lowerBound {
+		return "—"
+	}
+	label := formatETACompact(total)
+	if lowerBound && !strings.HasSuffix(label, etaLowerBoundSuffix) {
+		label += etaLowerBoundSuffix
+	}
+	return label
+}
+
+// computeQueueETAs returns the ComputeQueueETAs labels, the time of the whole queue in seconds
+// (-1 when no job's time is known) and whether that time is a lower bound.
+func computeQueueETAs(jobs []*Job, now time.Time) (labels map[string]string, totalSecs float64, lowerBound bool) {
 	refB, refF := referenceTransferRates(jobs, now)
 	out := make(map[string]string)
 	var offsetSecs float64
-	lowerBound := false
+	known := false
 	for _, j := range jobs {
 		if j == nil || j.Status.IsFinished() {
 			continue
@@ -147,6 +170,7 @@ func ComputeQueueETAs(jobs []*Job, now time.Time) map[string]string {
 			out[j.ID] = string(primitive.Ellipsis)
 			continue
 		}
+		known = true
 		total := offsetSecs + remain
 		offsetSecs = total
 		label := formatETADuration(total)
@@ -159,7 +183,33 @@ func ComputeQueueETAs(jobs []*Job, now time.Time) map[string]string {
 		}
 		out[j.ID] = label
 	}
-	return out
+	if !known {
+		return out, -1, lowerBound
+	}
+	return out, offsetSecs, lowerBound
+}
+
+// QueueETAMaxWidth is the widest QueueETA label ("59m59s+", "99h59m+").
+const QueueETAMaxWidth = 7
+
+// formatETACompact formats secs with its two largest units ("12s", "4m05s", "2h14m", "4d03h"),
+// "99d+" beyond that.
+func formatETACompact(secs float64) string {
+	const minute, hour, day = 60, 60 * 60, 24 * 60 * 60
+	if secs >= 100*day {
+		return "99d" + etaLowerBoundSuffix
+	}
+	s := int64(secs)
+	switch {
+	case s < minute:
+		return fmt.Sprintf("%ds", s)
+	case s < hour:
+		return fmt.Sprintf("%dm%02ds", s/minute, s%minute)
+	case s < 100*hour:
+		return fmt.Sprintf("%dh%02dm", s/hour, s%hour/minute)
+	default:
+		return fmt.Sprintf("%dd%02dh", s/day, s%day/hour)
+	}
 }
 
 func formatETADuration(secs float64) string {

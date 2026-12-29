@@ -66,9 +66,15 @@ func (h *Handler) MenuBarStripSnapshot() ui.MenuBarJobsStrip {
 		// bar's colours change, so the bar does not jump.
 		strip.Deleting = prog.Type == jobs.TypeDelete
 		strip.Removing = prog.RemovingSources
-		strip.SpeedSlot = prog.Type != jobs.TypeDelete && prog.Type != jobs.TypeTask
-		if prog.Status == jobs.StatusRunning && strip.SpeedSlot {
-			bps := jobs.EffectiveDisplayThroughputBPS(prog.Status, prog.StartedAt, time.Now(), prog.DoneBytes, prog.DisplaySpeedBPS)
+		running := prog.Status == jobs.StatusRunning
+		now := time.Now()
+		strip.ETASlot = running
+		if running {
+			strip.ETA = jobs.QueueETA(all, now)
+		}
+		strip.SpeedSlot = running && prog.Type != jobs.TypeDelete && prog.Type != jobs.TypeTask
+		if strip.SpeedSlot {
+			bps := jobs.EffectiveDisplayThroughputBPS(prog.Status, prog.StartedAt, now, prog.DoneBytes, prog.DisplaySpeedBPS)
 			if bps > 0 {
 				strip.Speed = jobs.FormatThroughputWhole(bps)
 			}
@@ -79,7 +85,6 @@ func (h *Handler) MenuBarStripSnapshot() ui.MenuBarJobsStrip {
 			if j != nil && j.Status == jobs.StatusScanning {
 				strip.HasProgress = true
 				strip.ProgressIndeterminate = true
-				strip.SpeedSlot = true
 				break
 			}
 		}

@@ -28,8 +28,8 @@ func TestDevMoveBarDemoStripRemovalPhases(t *testing.T) {
 		if want := float64(tc.elapsed) / float64(devMoveBarDemoTotal); s.ProgressFrac != want {
 			t.Fatalf("at %v ProgressFrac = %v, want %v", tc.elapsed, s.ProgressFrac, want)
 		}
-		if !s.SpeedSlot || s.Speed == "" || len(s.Groups) != 1 {
-			t.Fatalf("at %v strip = %+v; want speed slot, speed and one group throughout", tc.elapsed, s)
+		if !s.SpeedSlot || s.Speed == "" || !s.ETASlot || s.ETA == "" || len(s.Groups) != 1 {
+			t.Fatalf("at %v strip = %+v; want speed, ETA and one group throughout", tc.elapsed, s)
 		}
 	}
 	if s := devMoveBarDemoStrip(20 * time.Second); s.ProgressFrac != 1 {

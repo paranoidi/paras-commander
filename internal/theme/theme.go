@@ -261,10 +261,14 @@ type Theme struct {
 	// sources it copied (menu.progress.remove.gfx.0..gfx.9). When empty the renderer uses
 	// MenuProgressDeleteGfx, then MenuProgressDoneGfx.
 	MenuProgressRemoveGfx []tcell.Style
-	// MenuSpeedCap and MenuSpeedText style the transfer-speed pill left of the menu-bar progress
-	// bar (menu.speed.cap, menu.speed.text).
-	MenuSpeedCap  tcell.Style
-	MenuSpeedText tcell.Style
+	// MenuPillText (menu.pill.text) styles the menu-bar job pills: its background fills the pills
+	// that need no attention. MenuPillSpeed (menu.pill.speed, the speed icon) and MenuPillDivider
+	// (menu.pill.divider) are drawn on that fill, MenuPillAlert (menu.pill.alert) on a fill of
+	// the status colour; only their foreground and attributes count.
+	MenuPillText    tcell.Style
+	MenuPillSpeed   tcell.Style
+	MenuPillDivider tcell.Style
+	MenuPillAlert   tcell.Style
 	// MenuStatusSeparator styles the glyph between (and after) status-command segments at the
 	// top-left of the menu bar (menu.status.separator).
 	MenuStatusSeparator              tcell.Style
@@ -881,8 +885,10 @@ const (
 	IconKeyMenuJobFailed         = "menu.job.failed"
 	IconKeyMenuJobDecision       = "menu.job.decision"
 	IconKeyMenuJobCompleted      = "menu.job.completed"
-	IconKeyMenuSpeedLeft         = "menu.speed.left"
-	IconKeyMenuSpeedRight        = "menu.speed.right"
+	IconKeyMenuPillLeft          = "menu.pill.left"
+	IconKeyMenuPillRight         = "menu.pill.right"
+	IconKeyMenuPillDivider       = "menu.pill.divider"
+	IconKeyMenuPillSpeed         = "menu.pill.speed"
 	IconKeyMenuStatusSeparator   = "menu.status.separator"
 )
 
@@ -1128,14 +1134,24 @@ func (t *Theme) IconMenuProgressRemaining() rune {
 	return t.iconRune(IconKeyMenuProgressRemaining) // ○
 }
 
-// IconMenuSpeedLeft returns the left cap icon for the menu-bar transfer-speed pill.
-func (t *Theme) IconMenuSpeedLeft() rune {
-	return t.iconRune(IconKeyMenuSpeedLeft)
+// IconMenuPillLeft returns the left cap icon of the menu-bar job pills.
+func (t *Theme) IconMenuPillLeft() rune {
+	return t.iconRune(IconKeyMenuPillLeft)
 }
 
-// IconMenuSpeedRight returns the right cap icon for the menu-bar transfer-speed pill.
-func (t *Theme) IconMenuSpeedRight() rune {
-	return t.iconRune(IconKeyMenuSpeedRight)
+// IconMenuPillRight returns the right cap icon of the menu-bar job pills.
+func (t *Theme) IconMenuPillRight() rune {
+	return t.iconRune(IconKeyMenuPillRight)
+}
+
+// IconMenuPillDivider returns the glyph between the parts of a menu-bar job pill.
+func (t *Theme) IconMenuPillDivider() rune {
+	return t.iconRune(IconKeyMenuPillDivider)
+}
+
+// IconMenuPillSpeed returns the icon before the transfer speed in the menu bar.
+func (t *Theme) IconMenuPillSpeed() rune {
+	return t.iconRune(IconKeyMenuPillSpeed)
 }
 
 // IconMenuStatusSeparator returns the glyph drawn between and after status-command segments
@@ -1436,7 +1452,7 @@ func gfxTrailOf(key string) string {
 }
 
 func extraStyleKeys() []string {
-	keys := []string{"menu.speed.cap", "menu.speed.text", "menu.status.separator", "message.sweep", "message.success", "footer.hover", "footer.hover.active", "jobs.row.hover", "panel.row.mark.other_match", "panel.row.mark.other_match.cursor",
+	keys := []string{"menu.pill.text", "menu.pill.speed", "menu.pill.divider", "menu.pill.alert", "menu.status.separator", "message.sweep", "message.success", "footer.hover", "footer.hover.active", "jobs.row.hover", "panel.row.mark.other_match", "panel.row.mark.other_match.cursor",
 		"panel.row.mark.duplicate", "panel.row.mark.duplicate.cursor",
 		"panel.row.mark.range_anchor", "panel.row.cursor.range", "panel.row.cursor.range.selected", "panel.row.range", "panel.row.range.unselect", "panel.row.hover", "dialog.text_select", "dialog.accent_alt", "panel.empty", "panel.scrollbar.match",
 		"jobs.operations.success", "jobs.operations.failed", "jobs.operations.skipped", "jobs.progress.completed.fill", "panel.row.mark.job.removing",
@@ -2073,8 +2089,10 @@ func build(src source) (Theme, error) {
 		MenuProgressDoneGfx:              menuProgressDoneGfx,
 		MenuProgressDeleteGfx:            menuProgressDeleteGfx,
 		MenuProgressRemoveGfx:            menuProgressRemoveGfx,
-		MenuSpeedCap:                     styles["menu.speed.cap"],
-		MenuSpeedText:                    styles["menu.speed.text"],
+		MenuPillText:                     styles["menu.pill.text"],
+		MenuPillSpeed:                    styles["menu.pill.speed"],
+		MenuPillDivider:                  styles["menu.pill.divider"],
+		MenuPillAlert:                    styles["menu.pill.alert"],
 		MenuStatusSeparator:              styles["menu.status.separator"],
 		PanelUsageNormal:                 styles["panel.usage.normal"],
 		PanelUsageSelected:               styles["panel.usage.selected"],

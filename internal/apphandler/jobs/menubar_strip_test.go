@@ -40,6 +40,9 @@ func TestMenuBarStripMoveRemovingSourcesKeepsLayout(t *testing.T) {
 	if !removing.SpeedSlot || !copying.SpeedSlot {
 		t.Fatal("speed slot must stay reserved while removing sources")
 	}
+	if !removing.ETASlot || !copying.ETASlot || copying.ETA == "" {
+		t.Fatalf("ETA slot = %v while removing, %v while copying (ETA %q); want both and a label", removing.ETASlot, copying.ETASlot, copying.ETA)
+	}
 	if len(removing.Groups) == 0 || len(removing.Groups) != len(copying.Groups) {
 		t.Fatalf("groups = %v while removing, %v while copying", removing.Groups, copying.Groups)
 	}

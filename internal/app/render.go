@@ -463,10 +463,11 @@ func (a *App) emitScreenAfterPartialPaint() {
 // refreshMenuBarJobsStrip rebuilds Model.MenuBarJobs from job state and stamps the light-bar head.
 func (a *App) refreshMenuBarJobsStrip() {
 	a.model.MenuBarJobs = a.jobsCtrl.MenuBarStripSnapshot()
-	if a.menuBarSpeedStale {
-		a.menuBarSpeed, a.menuBarSpeedStale = a.model.MenuBarJobs.Speed, false
+	if a.menuBarRatesStale {
+		a.menuBarSpeed, a.menuBarETA = a.model.MenuBarJobs.Speed, a.model.MenuBarJobs.ETA
+		a.menuBarRatesStale = false
 	}
-	a.model.MenuBarJobs.Speed = a.menuBarSpeed
+	a.model.MenuBarJobs.Speed, a.model.MenuBarJobs.ETA = a.menuBarSpeed, a.menuBarETA
 	if a.devDeleteBarDemoActive() {
 		frac := float64(time.Since(a.devDeleteBarDemoStart)) / float64(devDeleteBarDemoFill)
 		if frac > 1 {
@@ -507,8 +508,8 @@ func (a *App) devMoveBarDemoActive() bool {
 }
 
 // devMoveBarDemoStrip is the menu-bar strip of a simulated move elapsed into Dev → Move bar demo:
-// one running job filling over devMoveBarDemoTotal, switching to the removal colours (fill, speed
-// slot and groups unchanged) while a source removal is simulated.
+// one running job filling over devMoveBarDemoTotal, switching to the removal colours (fill, speed,
+// ETA and groups unchanged) while a source removal is simulated.
 func devMoveBarDemoStrip(elapsed time.Duration) ui.MenuBarJobsStrip {
 	return ui.MenuBarJobsStrip{
 		Groups:       []ui.MenuBarJobGroup{{Status: string(jobs.StatusRunning), Count: 1}},
@@ -517,6 +518,8 @@ func devMoveBarDemoStrip(elapsed time.Duration) ui.MenuBarJobsStrip {
 		Removing:     elapsed%devMoveBarDemoRemoveEvery >= devMoveBarDemoRemoveEvery-devMoveBarDemoRemoveFor,
 		SpeedSlot:    true,
 		Speed:        "120MB/s",
+		ETASlot:      true,
+		ETA:          "4m05s",
 	}
 }
 

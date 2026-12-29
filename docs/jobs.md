@@ -2,7 +2,7 @@
 
 Copy, move, delete and other file operations run as background jobs, so you can keep working. Press `M-j` to see them. When a job needs an answer, press `C-q`.
 
-The menu bar shows the number of jobs in each state, the progress and the transfer speed. Your terminal tab can show it too; see [Program status](program-status.md).
+The menu bar shows the progress of the running job, its speed and the time left for the whole queue. Your terminal tab can show progress too; see [Program status](program-status.md).
 
 | To | Read |
 |---|---|
@@ -12,6 +12,21 @@ The menu bar shows the number of jobs in each state, the progress and the transf
 | Slow a transfer down | [Transfer rate limit](#transfer-rate-limit) |
 | Find what failed | [Operations panel](#operations-panel) |
 | Understand why a job waits | [Run order](#run-order) |
+
+## Jobs in the menu bar
+
+From left to right:
+
+| Part | Shows |
+|---|---|
+| Grey counts | Completed, queued and scanning jobs, and jobs being canceled |
+| Colored counts | Jobs that need you: failed, waiting for an answer, or paused |
+| Running count | Jobs running now |
+| Speed | Transfer speed; not shown for deletes |
+| Bar | Progress of the running job |
+| Time | Time left until every job is done. `+` means at least this long, because some sizes are not known yet |
+
+In a narrow terminal the time is hidden first, then the speed, then the bar.
 
 ## Jobs view
 

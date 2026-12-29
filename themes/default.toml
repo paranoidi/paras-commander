@@ -34,7 +34,7 @@ bright_white = 15
 [roles]
 # Backgrounds
 bg = "default"                # base background of every cell without its own; also input and list backgrounds, progress tracks
-surface = "bright_black"      # dialog fill, chips, bar tracks, carousel header, speed pill
+surface = "bright_black"      # dialog fill, chips, bar tracks, carousel header, menu-bar job pills
 bar_bg = "bright_black"       # active panel tab and disk usage bars
 header_bg = "blue"            # panel headers
 inactive_header_bg = "bright_black"  # header of the inactive panel
@@ -120,9 +120,11 @@ remove.gfx.0 = { fg = "danger" }          # light bar head while a move removes 
 remove.gfx.1 = { fg = "warning" }
 remaining = { fg = "faint" }
 
-[menu.speed]                 # menu-bar transfer speed pill left of the progress bar
-cap = { fg = "surface" }
-text = { fg = "fg", bg = "surface" }
+[menu.pill]                  # menu-bar job pills
+text = { fg = "fg", bg = "surface", bold = true }  # counts, speed and ETA; bg fills the grey pills
+speed = { fg = "primary" }   # speed icon, on the pill's fill
+divider = { fg = "ink" }     # line between the parts of a grey pill
+alert = { fg = "ink", bold = true }  # text on a failed, waiting or paused pill; its fill is the status color
 
 [message]
 info = { fg = "ink", bg = "inverse_bg" }
@@ -591,7 +593,9 @@ running = "…"
 done = "■"
 remaining = "■"
 
-[icons.menu.speed]
+[icons.menu.pill]
+speed = "\U000f0874"    # nf-md-gauge_full
+divider = "\ue0bb"      # powerline thin slash
 left = ""   # powerline left half-circle
 right = ""  # powerline right half-circle
 

@@ -6,6 +6,8 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/mattn/go-runewidth"
+	"github.com/paranoidi/paras-commander/internal/jobs"
+	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -15,7 +17,7 @@ type MenuBarJobGroup struct {
 	Count  int
 }
 
-// MenuBarJobsStrip is a snapshot for the menu-bar jobs gap (status groups + optional progress bar).
+// MenuBarJobsStrip is a snapshot for the menu-bar jobs gap (status groups, progress bar, speed and ETA).
 type MenuBarJobsStrip struct {
 	Groups       []MenuBarJobGroup
 	ProgressFrac float64
@@ -31,86 +33,169 @@ type MenuBarJobsStrip struct {
 	// MenuProgressRemoveGfx (falling back to MenuProgressDeleteGfx, then MenuProgressDoneGfx);
 	// the fill and layout are unchanged.
 	Removing bool
-	// SpeedSlot reserves the fixed-width speed-pill slot left of the bar (a transfer job, not a
-	// delete), whether or not Speed is set, so the bar keeps its position.
+	// SpeedSlot reserves the fixed-width speed left of the bar (a running transfer, not a delete),
+	// whether or not Speed is set, so the bar keeps its position.
 	SpeedSlot bool
 	// LightbarHead is the light-bar gradient's frame counter: the done-span cell index of the
 	// head (MenuProgressDoneGfx[0]), trailing gradient cells behind it. The caller advances it
 	// one per animation frame and resets it to 0 when DrawMenuBarJobsGap reports lightbarExited.
 	LightbarHead int
-	// Speed is the formatted transfer throughput (e.g. "120MB/s") shown as a pill in the speed
-	// slot. Empty means no pill (no running transfer).
+	// Speed is the formatted transfer throughput (e.g. "120MB/s"); empty leaves the slot blank.
 	Speed string
+	// ETASlot reserves the fixed-width queue ETA right of the bar (a running job).
+	ETASlot bool
+	// ETA is the formatted time until the queue is done (jobs.QueueETA).
+	ETA string
 }
 
 const menuBarJobsProgressMinWidth = 3
 
-// menuBarSpeedTextMaxWidth is the widest jobs.FormatThroughputWhole output ("999MB/s" = 7 cells).
-const menuBarSpeedTextMaxWidth = 7
+// menuBarSpeedTextWidth is the widest jobs.FormatThroughputWhole output ("999MB/s").
+const menuBarSpeedTextWidth = 7
 
-// menuBarSpeedSlotWidth is the fixed-width speed-pill slot: cap, space, text, space, cap.
-const menuBarSpeedSlotWidth = 1 + 1 + menuBarSpeedTextMaxWidth + 1 + 1
+// barCell is one glyph of the jobs strip; barCells is a run of them, laid out before it is painted.
+type (
+	barCell struct {
+		r     rune
+		style tcell.Style
+	}
+	barCells []barCell
+)
 
-// MenuBarJobsGroupsWidth measures the cell width of the rendered group strip: each group is
-// "<icon> <count>", groups separated by one space.
-func MenuBarJobsGroupsWidth(groups []MenuBarJobGroup, styles *theme.Theme) int {
+func (c barCells) width() int {
 	w := 0
-	for i, g := range groups {
-		if i > 0 {
-			w++
-		}
-		icon := styles.IconMenuJob(g.Status)
-		w += runewidth.RuneWidth(icon) + 1 + decimalDigits(g.Count)
+	for _, cell := range c {
+		w += runewidth.RuneWidth(cell.r)
 	}
 	return w
 }
 
-func decimalDigits(n int) int {
-	if n <= 0 {
-		return 1
+func (c barCells) text(s string, style tcell.Style) barCells {
+	for _, r := range s {
+		c = append(c, barCell{r, style})
 	}
-	d := 0
-	for n > 0 {
-		d++
-		n /= 10
-	}
-	return d
+	return c
 }
 
-// LayoutMenuBarJobsStrip decides the group-strip width and progress width inside totalWidth cells.
-// stripWidth is the measured cell width of the group strip (0 when there are no groups).
-func LayoutMenuBarJobsStrip(totalWidth, stripWidth int, wantProgress bool) (queueW, progW int) {
-	if totalWidth <= 0 {
-		return 0, 0
+// menuBarStatusIsAlert reports whether a status needs the user's attention: it gets a pill filled
+// with the status colour.
+func menuBarStatusIsAlert(status string) bool {
+	switch jobs.Status(status) {
+	case jobs.StatusFailed, jobs.StatusWaitingDecision, jobs.StatusPaused:
+		return true
+	default:
+		return false
 	}
-	if wantProgress && stripWidth > 0 {
-		if totalWidth >= stripWidth+1+menuBarJobsProgressMinWidth {
-			progW = totalWidth - stripWidth - 1
-			if progW >= menuBarJobsProgressMinWidth {
-				return stripWidth, progW
+}
+
+// menuBarGroupCells is a "<icon> <count>" group on the grey pill.
+func menuBarGroupCells(g MenuBarJobGroup, styles *theme.Theme) barCells {
+	pill := styles.MenuPillText
+	return barCells{{styles.IconMenuJob(g.Status), styles.StatusStyleOn(g.Status, pill)}}.
+		text(" "+strconv.Itoa(g.Count), pill)
+}
+
+// menuBarPill puts round caps in the colour of fill's background around inner.
+func menuBarPill(inner barCells, fill tcell.Style, styles *theme.Theme) barCells {
+	_, bg, _ := tcellshim.StyleParts(fill)
+	capStyle := styles.MenuBarInactive.Foreground(bg)
+	out := append(make(barCells, 0, len(inner)+2), barCell{styles.IconMenuPillLeft(), capStyle})
+	out = append(out, inner...)
+	return append(out, barCell{styles.IconMenuPillRight(), capStyle})
+}
+
+// menuBarJoin puts a divider between the parts of a grey pill.
+func menuBarJoin(parts []barCells, styles *theme.Theme) barCells {
+	pill := styles.MenuPillText
+	var out barCells
+	for i, part := range parts {
+		if i > 0 {
+			out = out.text(" ", pill)
+			out = append(out, barCell{styles.IconMenuPillDivider(), onPill(styles.MenuPillDivider, styles)})
+			out = out.text(" ", pill)
+		}
+		out = append(out, part...)
+	}
+	return out
+}
+
+// onPill lays style on the grey pill's fill.
+func onPill(style tcell.Style, styles *theme.Theme) tcell.Style {
+	_, bg, _ := tcellshim.StyleParts(styles.MenuPillText)
+	return style.Background(bg)
+}
+
+// menuBarJobsParts selects what the jobs strip shows.
+type menuBarJobsParts struct {
+	quiet, alerts, running, speed, bar, eta bool
+}
+
+// menuBarJobsLayouts lists what to show from most to least; the first that fits is used.
+var menuBarJobsLayouts = []menuBarJobsParts{
+	{quiet: true, alerts: true, running: true, speed: true, bar: true, eta: true},
+	{quiet: true, alerts: true, running: true, speed: true, bar: true},
+	{quiet: true, alerts: true, running: true, bar: true},
+	{quiet: true, alerts: true, running: true},
+	{alerts: true, running: true},
+	{bar: true},
+}
+
+// menuBarJobsCells lays the strip out as pills with a barW-wide progress bar: the quiet counts,
+// one pill per alert status, then the main pill (running count, speed, bar, ETA).
+func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, styles *theme.Theme) (cells barCells, lightbarExited bool) {
+	pill := styles.MenuPillText
+	var quiet, active []barCells
+	var pills []barCells
+	for _, g := range strip.Groups {
+		switch {
+		case g.Status == string(jobs.StatusRunning):
+			if show.running {
+				active = append(active, menuBarGroupCells(g, styles))
 			}
+		case menuBarStatusIsAlert(g.Status):
+			if show.alerts {
+				statusColor, _, _ := tcellshim.StyleParts(styles.StatusStyle(g.Status))
+				fill := styles.MenuPillAlert.Background(statusColor)
+				text := string(styles.IconMenuJob(g.Status)) + " " + strconv.Itoa(g.Count)
+				pills = append(pills, menuBarPill(barCells(nil).text(text, fill), fill, styles))
+			}
+		case show.quiet:
+			quiet = append(quiet, menuBarGroupCells(g, styles))
 		}
-		if stripWidth <= totalWidth {
-			return stripWidth, 0
-		}
-		if wantProgress && totalWidth >= menuBarJobsProgressMinWidth {
-			return 0, totalWidth
-		}
-		return 0, 0
 	}
-	if wantProgress && stripWidth == 0 {
-		if totalWidth >= menuBarJobsProgressMinWidth {
-			return 0, totalWidth
+	if len(quiet) > 0 {
+		pills = append([]barCells{menuBarPill(menuBarJoin(quiet, styles), pill, styles)}, pills...)
+	}
+	if show.speed && strip.SpeedSlot {
+		speed := runewidth.FillLeft(runewidth.Truncate(strip.Speed, menuBarSpeedTextWidth, ""), menuBarSpeedTextWidth)
+		active = append(active, barCells{{styles.IconMenuPillSpeed(), onPill(styles.MenuPillSpeed, styles)}}.text(" "+speed, pill))
+	}
+	main := menuBarJoin(active, styles)
+	if show.bar {
+		if len(main) > 0 {
+			main = main.text(" ", pill)
 		}
-		return 0, 0
+		var bar barCells
+		bar, lightbarExited = menuBarProgressCells(strip, barW, styles)
+		main = append(main, bar...)
+		if show.eta && strip.ETASlot {
+			main = main.text(" "+runewidth.FillLeft(runewidth.Truncate(strip.ETA, jobs.QueueETAMaxWidth, ""), jobs.QueueETAMaxWidth), pill)
+		}
 	}
-	if stripWidth > totalWidth {
-		return 0, 0
+	if len(main) > 0 {
+		pills = append(pills, menuBarPill(main, pill, styles))
 	}
-	return stripWidth, 0
+	for i, p := range pills {
+		if i > 0 {
+			cells = cells.text(" ", styles.MenuBarInactive)
+		}
+		cells = append(cells, p...)
+	}
+	return cells, lightbarExited
 }
 
-// DrawMenuBarJobsGap clears the span with the menu bar background, then paints queue / progress.
+// DrawMenuBarJobsGap clears the span with the menu bar background, then paints the job pills; the
+// progress bar takes the width the rest leaves.
 // It returns lightbarExited: the light-bar gradient has completed its pass (slid past the done
 // edge, or bounced back to cell 0 when indeterminate); the caller resets LightbarHead to 0 and
 // repaints.
@@ -122,68 +207,46 @@ func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip Me
 		screen.SetContent(startX+i, y, ' ', nil, styles.MenuBarInactive)
 	}
 	wantProgress := strip.HasProgress && strip.ProgressFrac >= 0 && strip.ProgressFrac <= 1
-	if len(strip.Groups) == 0 && !wantProgress {
-		return false
-	}
-	stripWidth := MenuBarJobsGroupsWidth(strip.Groups, styles)
-	queueW, progW := LayoutMenuBarJobsStrip(totalWidth, stripWidth, wantProgress)
-	speedW := 0
-	if progW > 0 && strip.SpeedSlot && progW >= menuBarSpeedSlotWidth+1+menuBarJobsProgressMinWidth {
-		speedW = menuBarSpeedSlotWidth
-		progW -= speedW + 1 // slot + one-space margin before the bar
-	}
-	x := startX
-	end := startX + totalWidth
-	if queueW > 0 {
-		for i, g := range strip.Groups {
-			if x >= end {
-				break
-			}
-			if i > 0 {
-				screen.SetContent(x, y, ' ', nil, styles.MenuBarInactive)
-				x++
-				if x >= end {
-					break
-				}
-			}
-			style := styles.StatusStyle(g.Status)
-			icon := styles.IconMenuJob(g.Status)
-			screen.SetContent(x, y, icon, nil, style)
-			x += runewidth.RuneWidth(icon)
-			if x >= end {
-				break
-			}
-			screen.SetContent(x, y, ' ', nil, style)
-			x++
-			for _, d := range strconv.Itoa(g.Count) {
-				if x >= end {
-					break
-				}
-				screen.SetContent(x, y, d, nil, style)
-				x++
-			}
+	for _, show := range menuBarJobsLayouts {
+		show.bar = show.bar && wantProgress
+		barW := 0
+		if show.bar {
+			barW = menuBarJobsProgressMinWidth
 		}
-	}
-	if queueW > 0 && progW > 0 && x < end {
-		screen.SetContent(x, y, ' ', nil, styles.MenuBarInactive)
-		x++
-	}
-	if speedW > 0 {
-		if strip.Speed != "" {
-			drawMenuBarSpeedPill(screen, x, y, strip.Speed, styles)
+		cells, exited := menuBarJobsCells(strip, show, barW, styles)
+		spare := totalWidth - cells.width()
+		if spare < 0 {
+			continue
 		}
-		x += speedW + 1 // slot + one-space margin before the bar
+		if show.bar && spare > 0 {
+			cells, exited = menuBarJobsCells(strip, show, barW+spare, styles)
+		}
+		x := startX
+		for _, cell := range cells {
+			screen.SetContent(x, y, cell.r, nil, cell.style)
+			x += runewidth.RuneWidth(cell.r)
+		}
+		return exited
 	}
+	return false
+}
+
+// menuBarProgressCells is the progress bar, progW glyphs on the grey pill's fill. See
+// DrawMenuBarJobsGap for lightbarExited.
+func menuBarProgressCells(strip MenuBarJobsStrip, progW int, styles *theme.Theme) (cells barCells, lightbarExited bool) {
 	doneSym := styles.IconMenuProgressDone()
 	remSym := styles.IconMenuProgressRemaining()
 	doneStyle := styles.MenuProgressDone
-	remStyle := styles.MenuProgressRemaining
 	gfx := styles.MenuProgressDoneGfx
 	if (strip.Deleting || strip.Removing) && len(styles.MenuProgressDeleteGfx) > 0 {
 		gfx = styles.MenuProgressDeleteGfx
 	}
 	if strip.Removing && len(styles.MenuProgressRemoveGfx) > 0 {
 		gfx = styles.MenuProgressRemoveGfx
+	}
+	cells = make(barCells, 0, progW)
+	add := func(sym rune, style tcell.Style) {
+		cells = append(cells, barCell{sym, onPill(style, styles)})
 	}
 
 	if strip.ProgressIndeterminate {
@@ -197,59 +260,36 @@ func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip Me
 		if p >= progW {
 			head, right = period-p, false
 		}
-		for i := 0; i < progW && x < end; i++ {
+		for i := 0; i < progW; i++ {
 			k := head - i
 			if !right {
 				k = i - head
 			}
 			if k >= 0 && k < len(grad) {
-				screen.SetContent(x, y, doneSym, nil, grad[k])
+				add(doneSym, grad[k])
 			} else {
-				screen.SetContent(x, y, remSym, nil, remStyle)
+				add(remSym, styles.MenuProgressRemaining)
 			}
-			x++
 		}
 		// Exited once the head is back at cell 0 after a full bounce; the caller resets to 0
 		// (the same frame), keeping the counter bounded.
-		return strip.LightbarHead >= period
+		return cells, strip.LightbarHead >= period
 	}
 
 	cutoff := menuBarProgressCutoff(strip.ProgressFrac, progW)
-	for i := 0; i < progW && x < end; i++ {
+	for i := 0; i < progW; i++ {
 		switch k := strip.LightbarHead - i; {
 		case i < cutoff && k >= 0 && k < len(gfx):
-			screen.SetContent(x, y, doneSym, nil, gfx[k])
+			add(doneSym, gfx[k])
 		case i < cutoff:
-			screen.SetContent(x, y, doneSym, nil, doneStyle)
+			add(doneSym, doneStyle)
 		default:
-			screen.SetContent(x, y, remSym, nil, remStyle)
+			add(remSym, styles.MenuProgressRemaining)
 		}
-		x++
 	}
 	// Exited once no gradient cell is over the done span any more; the wrap is the caller's so
 	// the head never jumps when cutoff grows (a modulus on cutoff would).
-	return len(gfx) > 0 && strip.LightbarHead >= cutoff+len(gfx)-1
-}
-
-// drawMenuBarSpeedPill draws the transfer-speed pill filling the whole slotW-wide slot at slotX
-// (hugging the progress bar). The text is left-padded to menuBarSpeedTextMaxWidth inside the
-// pill, so the pill never changes width as the speed fluctuates (e.g. 99MB/s vs 100MB/s).
-func drawMenuBarSpeedPill(screen tcell.Screen, slotX, y int, speed string, styles *theme.Theme) {
-	text := runewidth.FillLeft(runewidth.Truncate(speed, menuBarSpeedTextMaxWidth, ""), menuBarSpeedTextMaxWidth)
-	capStyle := styles.MenuSpeedCap
-	textStyle := styles.MenuSpeedText
-	px := slotX
-	screen.SetContent(px, y, styles.IconMenuSpeedLeft(), nil, capStyle)
-	px++
-	screen.SetContent(px, y, ' ', nil, textStyle)
-	px++
-	for _, r := range text {
-		screen.SetContent(px, y, r, nil, textStyle)
-		px += runewidth.RuneWidth(r)
-	}
-	screen.SetContent(px, y, ' ', nil, textStyle)
-	px++
-	screen.SetContent(px, y, styles.IconMenuSpeedRight(), nil, capStyle)
+	return cells, len(gfx) > 0 && strip.LightbarHead >= cutoff+len(gfx)-1
 }
 
 // menuBarProgressCutoff returns the number of filled (done) cells for frac across progW cells.

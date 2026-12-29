@@ -106,6 +106,7 @@ Colors have three layers. Change the first two and you rarely need the third.
 | Section | Icons |
 |---|---|
 | `[icons.jobs.list]`, `[icons.menu.job]` | Job states, in the jobs view and the menu bar |
+| `[icons.menu.pill]` | Job display in the menu bar: `left` and `right` ends, `divider`, `speed` |
 | `[icons.jobs.operations]` | `success`, `failed`, `skipped` |
 | `[icons.dialog.button]` | [Button ends](#button-shape) |
 | `[icons.filelist]` | Marks after a name: new, renamed, selected, pinned |
