@@ -269,9 +269,6 @@ type State struct {
 	// DiskUsageIdleSortEligible is set by the app when DiskUsageShown is true (user started disk-usage analysis).
 	// Without it, a fully populated size cache (e.g. from selection-size scans) must not activate IdleDiskTotalsSort.
 	DiskUsageIdleSortEligible bool
-	// DiskUsageIdleSortActivated mirrors the disk-usage sort checkbox lifecycle (config/dialog apply).
-	// Idle-sort scheduling keys off Sort.DiskUsageIdleSizeSort; this flag stays in sync for UI/state parity.
-	DiskUsageIdleSortActivated bool
 
 	// NewFileMarksByDir maps listing directory paths to latest/previous new-file marks
 	// after completed copy/move/flatten into that directory. Marks are dropped when leaving the directory.
@@ -2409,9 +2406,7 @@ func (s *State) ApplySortFromDialog(sort SortState, viewportRows int) {
 	}
 	if !sort.DiskUsageIdleSizeSort {
 		s.IdleDiskTotalsSort = false
-		s.DiskUsageIdleSortActivated = false
 	} else {
-		s.DiskUsageIdleSortActivated = true
 		// Enabling (or keeping) the toggle over an already-analysed, fully cached listing
 		// orders by disk totals now instead of waiting for the next directory load.
 		s.activateDiskTotalsSortIfCached()
@@ -2431,7 +2426,6 @@ func (s *State) ApplySortFromDialog(sort SortState, viewportRows int) {
 // already covers the listing. Selection-size cache alone must not enable this.
 func (s *State) activateDiskTotalsSortIfCached() {
 	if s.Sort.DiskUsageIdleSizeSort && s.DiskUsageIdleSortEligible && len(s.Entries) > 0 && s.ListingFullyDiskCached() {
-		s.DiskUsageIdleSortActivated = true
 		s.IdleDiskTotalsSort = true
 	}
 }

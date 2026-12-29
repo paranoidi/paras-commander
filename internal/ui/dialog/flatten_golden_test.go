@@ -13,7 +13,7 @@ import (
 // flattenGoldenState builds a flatten dialog. value: empty, typed, prefill (unedited suggestion),
 // long (wider than the field, caret at the end), longmid (caret mid-text, scrolled), ghost (single
 // completion candidate), dropdown (3 candidates), scrollbar (8 candidates). opts: letters r
-// (Recursive), e (RemoveEmpty), i (DestPathInvalid), p (DestPathCheckPending).
+// (Recursive), e (RemoveEmpty), i (DestPathInvalid).
 func flattenGoldenState(value, opts, focus string) FlattenDialogState {
 	st := FlattenDialogState{
 		Open:        true,
@@ -21,7 +21,6 @@ func flattenGoldenState(value, opts, focus string) FlattenDialogState {
 		RemoveEmpty: strings.Contains(opts, "e"),
 	}
 	st.DestPathInvalid = strings.Contains(opts, "i")
-	st.DestPathCheckPending = strings.Contains(opts, "p")
 	names := func(n ...string) []pathpick.Candidate {
 		var items []pathpick.Candidate
 		for _, name := range n {
@@ -85,7 +84,6 @@ func TestFlattenGoldenRender(t *testing.T) {
 	add(80, 24, "long", "r", "ok")
 	add(80, 24, "typed", "ri", "dest") // invalid destination
 	add(80, 24, "typed", "ri", "ok")
-	add(80, 24, "typed", "rip", "dest") // validation still pending: not painted invalid
 	add(80, 24, "dropdown", "r", "rec") // an open dropdown stays painted off the input
 	add(60, 24, "long", "r", "dest")    // narrow: width = W-4
 	add(60, 24, "dropdown", "re", "ok")

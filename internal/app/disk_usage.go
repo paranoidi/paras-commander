@@ -155,8 +155,6 @@ func (a *App) setDiskUsageShown(shown bool) {
 
 func (a *App) diskIdleSortPanelEligible(p *panel.State) bool {
 	// DiskUsageIdleSizeSort is the user-visible toggle (config + sort dialog).
-	// Do not require DiskUsageIdleSortActivated here: it was only set after a successful apply,
-	// which prevented startup/dialog-enable paths from ever scheduling idle disk ordering.
 	// DiskUsageShown gates on a user-initiated disk-usage analysis — not merely on
 	// ListingFullyDiskCached, which becomes true after selection-size background scans too.
 	return a.model.ViewMode == ui.ViewBrowser &&
@@ -187,7 +185,6 @@ func (a *App) diskIdleSortSpec() idleSortSpec {
 		},
 		apply: func(panelID int) {
 			p := a.panelByID(panelID)
-			p.DiskUsageIdleSortActivated = true
 			p.IdleDiskTotalsSort = true
 			p.RefreshDiskUsageOrdering(a.panelViewportRows(panelID))
 		},
@@ -411,7 +408,6 @@ func (a *App) handlePanelDirChanged(panelID int) {
 		return
 	}
 	if p.ListingFullyDiskCached() {
-		p.DiskUsageIdleSortActivated = true
 		p.IdleDiskTotalsSort = true
 		p.RefreshDiskUsageOrdering(a.panelViewportRows(panelID))
 	}

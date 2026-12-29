@@ -88,7 +88,6 @@ func TestDiskUsageIdleArmingSurvivesPanelSwitchViaReconciler(t *testing.T) {
 
 	right := app.panelByID(ui.SecondaryPanel)
 	right.Sort.DiskUsageIdleSizeSort = true
-	right.DiskUsageIdleSortActivated = true
 	right.IdleDiskTotalsSort = false
 
 	if app.panelInst(ui.SecondaryPanel).diskIdle.timer != nil {
@@ -123,7 +122,6 @@ func TestApplyIdleDiskSortRequiresFullListingCache(t *testing.T) {
 	alphaPath := filepath.Join(root, "alpha")
 
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = true
 	left.IdleDiskTotalsSort = false
 	left.DiskSorter = func(abs string) (int64, bool) {
 		if filepath.Clean(abs) == filepath.Clean(alphaPath) {
@@ -153,7 +151,6 @@ func TestHandlePanelDirChangedRightDoesNotInvalidateLeftIdleTimer(t *testing.T) 
 	leftRoot := filepath.Clean(app.panelByID(ui.PrimaryPanel).Path.String())
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = true
 	left.IdleDiskTotalsSort = false
 	left.DiskSorter = func(abs string) (int64, bool) { return 1, true }
 	app.setDiskUsageShown(true)
@@ -167,7 +164,6 @@ func TestHandlePanelDirChangedRightDoesNotInvalidateLeftIdleTimer(t *testing.T) 
 
 	right := app.panelByID(ui.SecondaryPanel)
 	right.Sort.DiskUsageIdleSizeSort = true
-	right.DiskUsageIdleSortActivated = true
 	right.IdleDiskTotalsSort = false
 	vr := app.panelViewportRows(ui.SecondaryPanel)
 	if err := right.NavigateTo(filepath.Clean(alpha), "", vr); err != nil {
@@ -197,7 +193,6 @@ func TestHandlePanelDirChangedLeftClearsIdleTimerOnChdir(t *testing.T) {
 
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = true
 	left.IdleDiskTotalsSort = false
 	left.DiskSorter = func(abs string) (int64, bool) { return 1, true }
 	app.setDiskUsageShown(true)
@@ -231,7 +226,6 @@ func TestDiskIdleSortActivatesAfterScanWhenListingCached(t *testing.T) {
 
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = true
 	left.IdleDiskTotalsSort = false
 
 	app.startDiskUsageScanForPanel(ui.PrimaryPanel)
@@ -311,7 +305,7 @@ func TestPollDiskUsageUpdatesRechecksIdleSortOnceRegardlessOfEventBacklog(t *tes
 	app.invalidateIdleDiskSortPanel(ui.PrimaryPanel)
 }
 
-func TestHandlePanelDirChangedAppliesDiskSortWhenUsageSortEnabledWithoutActivatedLatch(t *testing.T) {
+func TestHandlePanelDirChangedAppliesDiskSortWhenUsageSortEnabledAndListingCached(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Mkdir(filepath.Join(root, "x"), 0o755); err != nil {
 		t.Fatal(err)
@@ -321,7 +315,6 @@ func TestHandlePanelDirChangedAppliesDiskSortWhenUsageSortEnabledWithoutActivate
 
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = false // must not deadlock idle disk ordering
 	left.IdleDiskTotalsSort = false
 	left.DiskSorter = func(abs string) (int64, bool) { return 1, true }
 	app.setDiskUsageShown(true)
@@ -351,7 +344,6 @@ func TestInvertSelectionDoesNotActivateIdleDiskSort(t *testing.T) {
 
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = true
 	left.IdleDiskTotalsSort = false
 	left.DiskSorter = app.disk.engine.Size
 
@@ -501,7 +493,6 @@ func TestApplyIdleDiskSortIgnoresStaleEpoch(t *testing.T) {
 
 	left := app.panelByID(ui.PrimaryPanel)
 	left.Sort.DiskUsageIdleSizeSort = true
-	left.DiskUsageIdleSortActivated = true
 	left.IdleDiskTotalsSort = false
 	left.DiskSorter = func(abs string) (int64, bool) { return 1, true }
 

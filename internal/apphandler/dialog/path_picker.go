@@ -507,7 +507,6 @@ func (h *Handler) ArmPathPickerValidateTimer() {
 		return
 	}
 	st := &h.model.PathPicker
-	st.QueryPathCheckPending = true
 	h.pathPickerValidateSeq++
 	seq := h.pathPickerValidateSeq
 	query := st.Query
@@ -552,7 +551,6 @@ func (h *Handler) ApplyPathPickerValidatePayload(d PathPickerValidatePayload) {
 	if !st.Vis.Open() || d.Gen != h.pathPickerValidateSeq || d.Query != st.Query {
 		return
 	}
-	st.QueryPathCheckPending = false
 	st.QueryPathInvalid = d.Invalid
 	h.SyncOpenPathInputsAfterFSChange()
 }
@@ -564,7 +562,6 @@ func (h *Handler) ArmTransferDestinationValidateTimer() {
 		return
 	}
 	d := &h.model.TransferDialog
-	d.DestPathCheckPending = true
 	h.armTransferDestValidate(d.Destination.Value, false)
 }
 
@@ -591,7 +588,6 @@ func (h *Handler) ArmFlattenDestinationValidateTimer() {
 		return
 	}
 	d := &h.model.FlattenDialog
-	d.DestPathCheckPending = true
 	h.armTransferDestValidate(d.Destination.Value, true)
 }
 
@@ -620,7 +616,6 @@ func (h *Handler) ApplyTransferDestValidatePayload(d TransferDestValidatePayload
 		if !st.Open || d.Gen != h.transferDestValidateSeq || d.Query != st.Destination.Value {
 			return
 		}
-		st.DestPathCheckPending = false
 		st.DestPathInvalid = d.Invalid
 		p := h.host.FocusedPanel()
 		h.updateDestinationTargetPanels(p.PathString(), st.Destination.Value, true)
@@ -632,7 +627,6 @@ func (h *Handler) ApplyTransferDestValidatePayload(d TransferDestValidatePayload
 		d.Gen != h.transferDestValidateSeq || d.Query != st.Destination.Value {
 		return
 	}
-	st.DestPathCheckPending = false
 	st.DestPathInvalid = d.Invalid
 	p := h.host.FocusedPanel()
 	h.updateDestinationTargetPanels(p.PathString(), st.Destination.Value, st.Kind == dialog.TransferKindMove)

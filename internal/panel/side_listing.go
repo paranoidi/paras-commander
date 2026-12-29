@@ -17,9 +17,8 @@ func NewSideListing(driver, follower *State) State {
 			DiskExcluded:            follower.DiskExcluded,
 			SuppressHeavyPathProbes: follower.SuppressHeavyPathProbes,
 		},
-		IdleDiskTotalsSort:         driver.IdleDiskTotalsSort,
-		DiskUsageIdleSortEligible:  follower.DiskUsageIdleSortEligible,
-		DiskUsageIdleSortActivated: follower.DiskUsageIdleSortActivated,
-		HistoryCursorByPath:        MergeHistoryCursorByPath(follower.HistoryCursorByPath, driver.HistoryCursorByPath),
+		IdleDiskTotalsSort:        driver.IdleDiskTotalsSort,
+		DiskUsageIdleSortEligible: follower.DiskUsageIdleSortEligible,
+		HistoryCursorByPath:       MergeHistoryCursorByPath(follower.HistoryCursorByPath, driver.HistoryCursorByPath),
 	}
 }

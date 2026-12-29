@@ -159,17 +159,11 @@ func TestPathPickerValidateQueryBSupersedesA(t *testing.T) {
 	if h.model.PathPicker.QueryPathInvalid {
 		t.Fatal("stale check A must not mark query B invalid")
 	}
-	if !h.model.PathPicker.QueryPathCheckPending {
-		t.Fatal("pending must stay set until check B is applied")
-	}
 
 	fake.release(validateQueryB)
 	applyNextPathPickerValidate(t, h, screen)
 	if h.model.PathPicker.QueryPathInvalid {
 		t.Fatal("query B exists; QueryPathInvalid should be false")
-	}
-	if h.model.PathPicker.QueryPathCheckPending {
-		t.Fatal("pending should clear when check B is applied")
 	}
 }
 
@@ -206,7 +200,6 @@ func TestPathPickerValidateTimerDoesNotRaceModel(t *testing.T) {
 
 	for i := 0; i < 1000; i++ {
 		_ = h.model.PathPicker.QueryPathInvalid
-		_ = h.model.PathPicker.QueryPathCheckPending
 		h.model.PathPicker.Query = validateQueryA
 		runtime.Gosched()
 	}
@@ -239,17 +232,11 @@ func TestTransferDestValidateQueryBSupersedesA(t *testing.T) {
 	if h.model.TransferDialog.DestPathInvalid {
 		t.Fatal("stale check A must not mark destination B invalid")
 	}
-	if !h.model.TransferDialog.DestPathCheckPending {
-		t.Fatal("pending must stay set until check B is applied")
-	}
 
 	fake.release(validateQueryB)
 	applyNextTransferDestValidate(t, h, screen)
 	if h.model.TransferDialog.DestPathInvalid {
 		t.Fatal("destination B exists; DestPathInvalid should be false")
-	}
-	if h.model.TransferDialog.DestPathCheckPending {
-		t.Fatal("pending should clear when check B is applied")
 	}
 }
 
@@ -296,17 +283,11 @@ func TestFlattenDestValidateQueryBSupersedesA(t *testing.T) {
 	if h.model.FlattenDialog.DestPathInvalid {
 		t.Fatal("stale check A must not mark flatten destination B invalid")
 	}
-	if !h.model.FlattenDialog.DestPathCheckPending {
-		t.Fatal("pending must stay set until check B is applied")
-	}
 
 	fake.release(validateQueryB)
 	applyNextTransferDestValidate(t, h, screen)
 	if h.model.FlattenDialog.DestPathInvalid {
 		t.Fatal("flatten destination B exists; DestPathInvalid should be false")
-	}
-	if h.model.FlattenDialog.DestPathCheckPending {
-		t.Fatal("pending should clear when check B is applied")
 	}
 }
 

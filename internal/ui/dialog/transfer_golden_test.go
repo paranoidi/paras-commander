@@ -39,18 +39,17 @@ func transferGoldenEntries(n int) []DeleteListEntry {
 // preview with entries entries. value: empty, typed, prefill, long, longmid, ghost, dropdown,
 // scrollbar (the destination in the dest phase, the new name in the self phase for the first
 // four). opts: p preserve permissions, t timestamps, d dereference, f flatten into destination,
-// i invalid destination, n validation pending, r remote source, s scrolled entries.
+// i invalid destination, r remote source, s scrolled entries.
 func transferGoldenState(kind TransferKind, phase string, entries int, value, opts, focus string) TransferDialogState {
 	st := TransferDialogState{
-		Open:                 true,
-		Kind:                 kind,
-		PreservePermissions:  strings.Contains(opts, "p"),
-		PreserveTimestamps:   strings.Contains(opts, "t"),
-		DereferenceSymlinks:  strings.Contains(opts, "d"),
-		FlattenIntoDest:      strings.Contains(opts, "f"),
-		DestPathInvalid:      strings.Contains(opts, "i"),
-		DestPathCheckPending: strings.Contains(opts, "n"),
-		SourceIsRemote:       strings.Contains(opts, "r"),
+		Open:                true,
+		Kind:                kind,
+		PreservePermissions: strings.Contains(opts, "p"),
+		PreserveTimestamps:  strings.Contains(opts, "t"),
+		DereferenceSymlinks: strings.Contains(opts, "d"),
+		FlattenIntoDest:     strings.Contains(opts, "f"),
+		DestPathInvalid:     strings.Contains(opts, "i"),
+		SourceIsRemote:      strings.Contains(opts, "r"),
 	}
 	if phase == "self" {
 		st.Phase = TransferPhaseSelfCopyRename
@@ -155,7 +154,6 @@ func TestTransferGoldenRender(t *testing.T) {
 	add(80, 24, copyK, "dest", 0, "long", "p", "ok")
 	add(80, 24, copyK, "dest", 0, "typed", "pi", "dest") // invalid destination
 	add(80, 24, copyK, "dest", 0, "typed", "pi", "ok")
-	add(80, 24, copyK, "dest", 0, "typed", "pin", "dest") // validation pending: not painted invalid
 	add(80, 24, copyK, "dest", 0, "typed", "pr", "deref") // dereference greyed out (remote source)
 	add(80, 24, copyK, "dest", 0, "typed", "pdr", "ok")
 	add(80, 24, copyK, "dest", 0, "dropdown", "p", "perm") // an open dropdown stays painted off the input
@@ -216,7 +214,7 @@ func TestTransferGoldenRender(t *testing.T) {
 	add(80, 30, copyK, "dest", 14, "dropdown", "p", "flat")
 	add(80, 30, copyK, "dest", 14, "scrollbar", "p", "dest")
 	add(80, 30, copyK, "dest", 14, "typed", "pi", "dest")
-	add(80, 30, copyK, "dest", 14, "typed", "pin", "ok")
+	add(80, 30, copyK, "dest", 14, "typed", "pi", "ok")
 	add(80, 30, copyK, "dest", 14, "typed", "pr", "deref")
 	add(80, 30, copyK, "dest", 14, "typed", "pdr", "deref")
 	add(80, 24, copyK, "dest", 14, "typed", "p", "dest") // viewport shrinks with the screen

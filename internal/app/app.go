@@ -1077,7 +1077,6 @@ func newBrowserPanel(path string, opts browserPanelOptions) (panel.State, error)
 	p.Sort.Reverse = opts.cfg.Panels.SortReverse
 	p.Sort.DirectoriesFirst = opts.cfg.Panels.DirectoriesFirst
 	p.Sort.DiskUsageIdleSizeSort = opts.cfg.DiskUsage.IdleSizeSort
-	p.DiskUsageIdleSortActivated = opts.cfg.DiskUsage.IdleSizeSort
 	p.Columns = opts.columns
 	p.ColumnProfile = opts.profile
 	p.DiskSorter = opts.diskEngine.Size

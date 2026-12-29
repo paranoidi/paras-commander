@@ -34,21 +34,18 @@ func TestApplyPathPickerPathValidation(t *testing.T) {
 	st := &app.model.PathPicker
 
 	st.Query = "fuzzyonly"
-	st.QueryPathCheckPending = false
 	app.dialogCtrl.ApplyPathPickerPathValidation()
 	if st.QueryPathInvalid {
 		t.Fatal("plain fuzzy filter must not set invalid")
 	}
 
 	st.Query = filepath.Join(root, "nope", "missing")
-	st.QueryPathCheckPending = false
 	app.dialogCtrl.ApplyPathPickerPathValidation()
 	if !st.QueryPathInvalid {
 		t.Fatal("expected invalid for missing path-shaped query")
 	}
 
 	st.Query = real
-	st.QueryPathCheckPending = false
 	app.dialogCtrl.ApplyPathPickerPathValidation()
 	if st.QueryPathInvalid {
 		t.Fatal("existing path must clear invalid")

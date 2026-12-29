@@ -75,8 +75,6 @@ type PathPickerState struct {
 	// QueryPathInvalid is the result of the last debounced check (filter looks like a path and
 	// os.Lstat fails); it is kept while a newer check is pending so the input color changes once.
 	QueryPathInvalid bool
-	// QueryPathCheckPending is true until debounced validation runs after Query changed.
-	QueryPathCheckPending bool
 	// Completion holds the filesystem-completion dropdown state for Query.
 	Completion PathCompletion
 	// IndexPanel makes PathPickerPurposeNavigateFile open fileindex:// paths (the panel it was

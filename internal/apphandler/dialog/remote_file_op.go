@@ -490,7 +490,6 @@ func (h *Handler) finishTransferEnqueue(st transferProbeApply) {
 		d.Focus = dialog.TransferNewName
 		h.transferDestValidate.Invalidate()
 		d.DestPathInvalid = false
-		d.DestPathCheckPending = false
 		h.model.DestinationTargetPrimary = false
 		h.model.DestinationTargetSecondary = false
 		return
