@@ -50,7 +50,7 @@ func TestSchedulePrefetchFromActivePanel_SkipsRebuildWhenUnchanged(t *testing.T)
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.QuickViewEnabled = true
+	handler.model.Inactive.Mode = ui.InactiveQuickView
 
 	handler.SchedulePrefetchFromActivePanel()
 	if ch.configCalls != 3 {
@@ -91,7 +91,7 @@ func TestSchedulePrefetchFromActivePanel_RebuildsWhenEntryCountChanges(t *testin
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.QuickViewEnabled = true
+	handler.model.Inactive.Mode = ui.InactiveQuickView
 
 	handler.SchedulePrefetchFromActivePanel()
 	if ch.configCalls != 3 {
@@ -124,7 +124,7 @@ func TestSchedulePrefetchFromActivePanel_HeldDuringNavCoalesce(t *testing.T) {
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.QuickViewEnabled = true
+	handler.model.Inactive.Mode = ui.InactiveQuickView
 
 	handler.SchedulePrefetchFromActivePanel()
 	ch.configCalls = 0
@@ -190,7 +190,7 @@ func TestSyncPrefetchLoadingMarksRefreshesWarmMap(t *testing.T) {
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.QuickViewEnabled = true
+	handler.model.Inactive.Mode = ui.InactiveQuickView
 
 	handler.SchedulePrefetchFromActivePanel()
 	if _, warm := handler.model.PreviewPrefetchWarm[aPath]; warm {

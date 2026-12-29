@@ -159,7 +159,7 @@ func (h *Handler) carouselFilePreviewEligible() bool {
 	if !ok {
 		return false
 	}
-	return panelcarousel.FilePreviewEligible(rect, h.model.HideInactivePanel || h.host.AutohideInactivePanel(), h.model.CarouselLayout)
+	return panelcarousel.FilePreviewEligible(rect, h.model.Inactive.Hidden() || h.host.AutohideInactivePanel(), h.model.CarouselLayout)
 }
 
 // carouselChildPreviewLayoutMetrics returns the embedded file preview's text width and content

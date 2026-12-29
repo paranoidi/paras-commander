@@ -917,9 +917,8 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 			app.stopWorker()
 			return nil, err
 		}
-		if opts.QuickPreview && !app.model.QuickViewEnabled {
-			app.model.QuickViewEnabled = true
-			app.model.QuickViewPanel = app.model.ActivePanel
+		if opts.QuickPreview && !app.model.Inactive.QuickView() {
+			app.setInactiveMode(ui.InactiveQuickView)
 			app.previewCtrl.ApplyQuickViewPreviewImmediately()
 		}
 	}
@@ -928,8 +927,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 			app.model.Primary.CarouselMode = true
 			app.model.ActivePanel = ui.PrimaryPanel
 		}
-		app.model.QuickViewEnabled = true
-		app.model.QuickViewPanel = app.model.ActivePanel
+		app.setInactiveMode(ui.InactiveQuickView)
 		app.previewCtrl.ApplyQuickViewPreviewImmediately()
 	}
 	if opts.Carousel {

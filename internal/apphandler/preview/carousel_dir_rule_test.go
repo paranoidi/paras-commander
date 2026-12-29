@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/tcelltest"
+	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
 // A directory under the carousel cursor that a [[preview.commands]] rule matches opens the child
@@ -29,7 +30,7 @@ func TestCarouselDirRuleOpensAndDeclines(t *testing.T) {
 	if err := h.model.Primary.Load(root); err != nil {
 		t.Fatal(err)
 	}
-	h.model.HideInactivePanel = true
+	h.model.Inactive.Mode = ui.InactiveHidden
 	h.model.Primary.CarouselMode = true
 	h.model.Primary.PreviewDirRule = h.CarouselDirRule
 	if !h.model.Primary.SelectVisibleEntry("lantern") {

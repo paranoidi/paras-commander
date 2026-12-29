@@ -331,7 +331,7 @@ func TestTabBarShrinksPanesAndHiddenPanelNeverRequestsARow(t *testing.T) {
 		t.Fatalf("panes must move down together: %+v vs %+v", l, plain)
 	}
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	hidden := app.layoutForTerminalSize(w, h)
 	if hidden.Secondary.Width != 0 || hidden.SecondaryTabs.Width != 0 || hidden.PrimaryTabs.Width != 0 {
 		t.Fatalf("a hidden panel's tabs took a row: %+v", hidden)

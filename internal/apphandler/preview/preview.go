@@ -275,7 +275,7 @@ func (h *Handler) TryDispatchFilePreviewFocus(actionID string) bool {
 		h.previewScrollTo(max(0, lc-ch2))
 		return true
 	case keymap.ActionPanelSwitch:
-		if h.model.QuickViewEnabled {
+		if h.model.Inactive.QuickView() {
 			h.host.SwitchPanel()
 		} else {
 			h.model.ActiveSubFocus = ui.SubFocusFileList
@@ -364,7 +364,7 @@ func (h *Handler) TryDispatchQuickViewPreviewScroll(actionID string) bool {
 		h.pageCarouselChildListing(pageDir)
 		return true
 	}
-	if !h.model.QuickViewEnabled {
+	if !h.model.Inactive.QuickView() {
 		return false
 	}
 	if h.quickViewFilePreviewScrollable() {
@@ -440,33 +440,15 @@ func (h *Handler) HandleQuickViewToggle() {
 	if h.host.InQuickFilterUI() {
 		return
 	}
-	active := h.model.ActivePanel
-	if h.model.QuickViewEnabled && h.model.QuickViewPanel == active {
-		h.model.QuickViewEnabled = false
-		h.model.QuickViewPanel = -1
-		h.ResetQuickViewFingerprint()
-		h.CloseFilePreview()
-		h.ClearQuickViewDirOverlay()
+	if h.model.Inactive.DrivenBy(ui.InactiveQuickView, h.model.ActivePanel) {
+		h.host.SetInactiveMode(ui.InactiveShown)
 		h.host.SetTransientMessage("Quick view off", ui.MessageUrgencyInfo)
 		return
 	}
-	h.model.QuickViewEnabled = true
-	h.model.QuickViewPanel = active
-	hadSync := h.model.SyncFollowEnabled
-	if hadSync {
-		h.model.SyncFollowEnabled = false
-		h.host.ClearPanelSyncFollowNavCoalesce()
-	}
-	hadHidden := h.model.HideInactivePanel
-	if hadHidden {
-		h.model.HideInactivePanel = false
-	}
-	switch {
-	case hadSync && hadHidden:
-		h.host.SetTransientMessage("Quick view on — sync disabled, panel shown", ui.MessageUrgencyWarn)
-	case hadSync:
+	switch h.host.SetInactiveMode(ui.InactiveQuickView) {
+	case ui.InactiveSync:
 		h.host.SetTransientMessage("Quick view on — sync disabled", ui.MessageUrgencyWarn)
-	case hadHidden:
+	case ui.InactiveHidden:
 		h.host.SetTransientMessage("Quick view on — panel shown", ui.MessageUrgencyInfo)
 	default:
 		h.host.SetTransientMessage("Quick view on", ui.MessageUrgencyInfo)

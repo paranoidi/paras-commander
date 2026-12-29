@@ -8,6 +8,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
 // Regression: with a fit-to-content split ("<33%") whose parent/center columns hold only short
@@ -29,7 +30,7 @@ func TestCarouselChildPreviewLayoutMetricsUsesMeasuredFitWidth(t *testing.T) {
 	if err := h.model.Primary.Load(work); err != nil {
 		t.Fatal(err)
 	}
-	h.model.HideInactivePanel = true
+	h.model.Inactive.Mode = ui.InactiveHidden
 	h.model.Primary.CarouselMode = true
 	if !h.model.Primary.SelectVisibleEntry("doc.txt") {
 		t.Fatal("doc.txt not found")

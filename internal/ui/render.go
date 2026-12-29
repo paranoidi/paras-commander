@@ -126,8 +126,9 @@ type Model struct {
 	ViMotionMode bool
 	// SplitOrientation selects side-by-side (SplitHorizontal) or stacked (SplitVertical) twin panes.
 	SplitOrientation SplitOrientation
-	// HideInactivePanel gives the active column full width and hides the inactive twin panel.
-	HideInactivePanel bool
+	// Inactive is what the inactive column is used for: its own listing, quick view, latched sync
+	// or nothing (hidden).
+	Inactive InactivePanelState
 	// Tabs is each file panel's tab bar (App.syncTabBar); TabLabels mirrors ui.tab_labels.
 	Tabs      [2]TabBar
 	TabLabels bool
@@ -136,14 +137,9 @@ type Model struct {
 	// forces its own; read EffectiveSwapPanes for what is drawn.
 	SwapPanes bool
 	// CarouselQuickViewOrdering is true while [carousel].autohide_inactive_panel is on and the
-	// hide-inactive-panel override is not set. Together with QuickViewEnabled, QuickViewPanel
+	// hide-inactive-panel override is not set. Together with Inactive
 	// and the panels' CarouselMode it makes QuickViewForcesSlotOrder true.
 	CarouselQuickViewOrdering bool
-	// SyncFollowEnabled gates latched panel sync. When true, SyncFollowPanel
-	// (PrimaryPanel or SecondaryPanel) names the driver whose caret moves auto-load
-	// the highlighted directory into the inactive panel.
-	SyncFollowEnabled bool
-	SyncFollowPanel   int
 	// DestinationTargetPrimary / DestinationTargetSecondary mark a panel as the resolved
 	// Copy/Move/Flatten/Duplicate destination (green border), updated on the debounced destination
 	// path validation tick (see App.updateDestinationTargetPanels).
@@ -322,10 +318,6 @@ type Model struct {
 	CarouselFilePreview FilePreviewState
 	// CarouselFilePreviewDraw is a snapshot copied in App.render before ui.Render.
 	CarouselFilePreviewDraw FilePreviewState
-	// QuickViewEnabled is true while Shift+F3 / menu "Quick view" is latched for QuickViewPanel.
-	QuickViewEnabled bool
-	// QuickViewPanel is the driver panel (PrimaryPanel or SecondaryPanel) when QuickViewEnabled, else -1.
-	QuickViewPanel int
 	// QuickViewDirOverlay holds a transient directory listing for quick-view directory preview (paint only).
 	QuickViewDirOverlay panel.State
 	// DedupPanel is the file-list panel under the dedup view's Copies pane (Dirs view).
@@ -425,10 +417,10 @@ func (m *Model) FirstSlotPanel() int {
 // inactive twin carousel autohide would otherwise hide; the preview then always takes the second
 // (right/bottom) slot, so the driver is drawn first.
 func (m *Model) QuickViewForcesSlotOrder() bool {
-	if !m.QuickViewEnabled || !m.CarouselQuickViewOrdering {
+	if !m.Inactive.QuickView() || !m.CarouselQuickViewOrdering {
 		return false
 	}
-	switch m.QuickViewPanel {
+	switch m.Inactive.Driver {
 	case PrimaryPanel:
 		return m.Primary.CarouselMode
 	case SecondaryPanel:
@@ -442,7 +434,7 @@ func (m *Model) QuickViewForcesSlotOrder() bool {
 // preview lands in the second slot. Layout, slot lookups and Compare's left column use this.
 func (m *Model) EffectiveSwapPanes() bool {
 	if m.QuickViewForcesSlotOrder() {
-		return m.QuickViewPanel == SecondaryPanel
+		return m.Inactive.Driver == SecondaryPanel
 	}
 	return m.SwapPanes
 }
@@ -456,13 +448,10 @@ func (m *Model) SecondSlotPanel() int {
 // or -1 when sync is disabled. The result is intended for renderers that need a sentinel
 // they can compare against the panel they are about to draw.
 func (m *Model) SyncDriverPanelID() int {
-	if !m.SyncFollowEnabled {
+	if !m.Inactive.Sync() {
 		return -1
 	}
-	if !IsBrowserPanel(m.SyncFollowPanel) {
-		return -1
-	}
-	return m.SyncFollowPanel
+	return m.Inactive.Driver
 }
 
 // showPanelDiskUsage is true when proportional disk-usage bars apply to panelID's listing.
@@ -485,16 +474,10 @@ func (m *Model) showPanelDiskUsage(panelID int) bool {
 // QuickViewDriverPanelID returns the PrimaryPanel/SecondaryPanel id whose cursor drives
 // quick view while it is latched, or -1 when disabled.
 func (m *Model) QuickViewDriverPanelID() int {
-	if !m.QuickViewEnabled {
+	if !m.Inactive.QuickView() {
 		return -1
 	}
-	if IsBrowserPanel(m.QuickViewPanel) {
-		return m.QuickViewPanel
-	}
-	if IsBrowserPanel(m.ActivePanel) {
-		return m.ActivePanel
-	}
-	return -1
+	return m.Inactive.Driver
 }
 
 // renderSubFocus returns ActiveSubFocus for focus styling, or -1 while the
@@ -538,7 +521,7 @@ func (m *Model) quickViewPainted() bool {
 // inactive column stays on preview even when preview state is briefly closed (e.g. between
 // pause/resume), avoiding a one-frame file-panel title with volume stats that flickers.
 func (m *Model) InactiveColumnShowsFilePreview(inactivePanelID int) bool {
-	if m.HideInactivePanel || m.previewYieldsToDestination() {
+	if m.Inactive.Hidden() || m.previewYieldsToDestination() {
 		return false
 	}
 	if m.QuickViewDisplayActive() && !m.QuickViewDirOverlayActive {
@@ -808,7 +791,7 @@ func Render(screen tcell.Screen, model Model, styles *theme.Theme) (out Rendered
 			ActivePanel:       model.ActivePanel,
 			ActivePercent:     model.PanelZoomActivePercent,
 			InactivePercent:   model.PanelZoomInactivePercent,
-			HideInactivePanel: LayoutHideInactivePanel(model.ViewMode, model.HideInactivePanel),
+			HideInactivePanel: LayoutHideInactivePanel(model.ViewMode, model.Inactive.Hidden()),
 			SwapPanes:         model.ViewMode == ViewBrowser && model.EffectiveSwapPanes(),
 		},
 		Orientation:    model.SplitOrientation,
@@ -990,7 +973,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			PanelID:     side.PanelID, FileListActive: side.FileListFocus,
 			CursorRowActive: side.FileListFocus && !model.LeaderMenu.Open, ChromeBlocked: side.ChromeBlocked,
 			ActivePanel: model.ActivePanel, OtherPanelPath: side.OtherPanelPath,
-			HideInactivePanel: model.HideInactivePanel, SyncDriverPanelID: syncDriver, QuickViewOn: model.QuickViewDriverPanelID() >= 0,
+			HideInactivePanel: model.Inactive.Hidden(), SyncDriverPanelID: syncDriver, QuickViewOn: model.QuickViewDriverPanelID() >= 0,
 			FindParked:       model.FindParkedOn(side.PanelID),
 			EntryCounts:      model.PanelEntryCounts,
 			SecondSlot:       side.PanelID == model.SecondSlotPanel(),

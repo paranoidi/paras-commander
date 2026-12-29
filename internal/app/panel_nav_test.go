@@ -50,24 +50,14 @@ func TestHideInactivePanelToggleAndTabShow(t *testing.T) {
 
 	app := newTestApp(t, screen, testOptions(dir))
 
-	app.model.SyncFollowEnabled = true
-	app.model.SyncFollowPanel = ui.PrimaryPanel
-	app.model.QuickViewEnabled = true
-
 	app.dispatch(keymap.ActionPanelToggleHideInactive)
-	if !app.model.HideInactivePanel {
-		t.Fatal("HideInactivePanel = false, want true")
-	}
-	if app.model.SyncFollowEnabled {
-		t.Fatal("sync still enabled after hiding inactive panel")
-	}
-	if app.model.QuickViewEnabled {
-		t.Fatal("quick view still enabled after hiding inactive panel")
+	if !app.model.Inactive.Hidden() {
+		t.Fatal("inactive panel shown, want hidden")
 	}
 
 	app.dispatch(keymap.ActionPanelSwitch)
-	if app.model.HideInactivePanel {
-		t.Fatal("HideInactivePanel = true after Tab, want shown")
+	if app.model.Inactive.Hidden() {
+		t.Fatal("inactive panel hidden after Tab, want shown")
 	}
 	if app.model.ActivePanel != ui.SecondaryPanel {
 		t.Fatalf("ActivePanel = %d, want right", app.model.ActivePanel)
@@ -400,12 +390,12 @@ func TestOpenInOtherPanelDisablesSync(t *testing.T) {
 	left := app.panelByID(ui.PrimaryPanel)
 	selectPanelEntryByName(t, left, "alpha")
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.SyncFollowEnabled = true
-	app.model.SyncFollowPanel = ui.PrimaryPanel
+	app.model.Inactive.Mode = ui.InactiveSync
+	app.model.Inactive.Driver = ui.PrimaryPanel
 
 	app.dispatch(keymap.ActionPanelOpenDirInOther)
 
-	if app.model.SyncFollowEnabled {
+	if app.model.Inactive.Sync() {
 		t.Fatal("sync should be disabled after open-dir-in-other")
 	}
 	if app.model.MessageUrgency != ui.MessageUrgencyWarn {
@@ -415,14 +405,14 @@ func TestOpenInOtherPanelDisablesSync(t *testing.T) {
 		t.Fatalf("message = %q, want sync disabled notice", app.model.Message)
 	}
 
-	app.model.SyncFollowEnabled = true
-	app.model.SyncFollowPanel = ui.PrimaryPanel
+	app.model.Inactive.Mode = ui.InactiveSync
+	app.model.Inactive.Driver = ui.PrimaryPanel
 	if _, err := left.Enter(app.focusedViewportRows()); err != nil {
 		t.Fatal(err)
 	}
 	app.dispatch(keymap.ActionPanelOpenActivePathInOther)
 
-	if app.model.SyncFollowEnabled {
+	if app.model.Inactive.Sync() {
 		t.Fatal("sync should be disabled after open-active-path-in-other")
 	}
 	if !strings.Contains(app.model.Message, "sync disabled") {
@@ -669,5 +659,42 @@ func TestShiftArrowOpensDirByOnScreenSideAfterSwap(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen)
 	if got := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()); got != filepath.Clean(alpha) {
 		t.Fatalf("left panel path = %q want %q", got, alpha)
+	}
+}
+
+// Quick view, latched sync and the hidden inactive panel replace one another; each toggle also
+// turns itself off, and the toast names what it ended.
+func TestInactiveModesReplaceOneAnother(t *testing.T) {
+	toggles := map[ui.InactiveMode]string{
+		ui.InactiveQuickView: keymap.ActionFileQuickView,
+		ui.InactiveSync:      keymap.ActionPanelToggleSync,
+		ui.InactiveHidden:    keymap.ActionPanelToggleHideInactive,
+	}
+	ended := map[ui.InactiveMode]string{
+		ui.InactiveQuickView: "quick view disabled",
+		ui.InactiveSync:      "sync disabled",
+		ui.InactiveHidden:    "panel shown",
+	}
+	for from, fromAction := range toggles {
+		for to, toAction := range toggles {
+			app := newTestApp(t, tcelltest.NewScreen(t, 80, 20), testOptions(t.TempDir()))
+			app.dispatch(fromAction)
+			if got := app.model.Inactive; got.Mode != from || got.Driver != ui.PrimaryPanel {
+				t.Fatalf("after %s: %+v, want mode %d", fromAction, got, from)
+			}
+			app.dispatch(toAction)
+			if from == to {
+				if app.model.Inactive.Mode != ui.InactiveShown {
+					t.Errorf("%s twice: mode %d, want off", toAction, app.model.Inactive.Mode)
+				}
+				continue
+			}
+			if app.model.Inactive.Mode != to || !strings.Contains(app.model.Message, ended[from]) {
+				t.Errorf("%s then %s: mode %d message %q", fromAction, toAction, app.model.Inactive.Mode, app.model.Message)
+			}
+			if to != ui.InactiveQuickView && app.previewCtrl.FilePreviewOpen() {
+				t.Errorf("%s then %s: preview still open", fromAction, toAction)
+			}
+		}
 	}
 }

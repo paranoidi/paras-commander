@@ -258,11 +258,10 @@ func TestPaintBrowserListNavPanelOnlyShowsQuickViewIndicator(t *testing.T) {
 	screen := tcelltest.NewScreen(t, w, h)
 
 	model := Model{
-		ViewMode:         ViewBrowser,
-		ActivePanel:      PrimaryPanel,
-		ActiveSubFocus:   SubFocusFileList,
-		QuickViewEnabled: true,
-		QuickViewPanel:   PrimaryPanel,
+		ViewMode:       ViewBrowser,
+		ActivePanel:    PrimaryPanel,
+		ActiveSubFocus: SubFocusFileList,
+		Inactive:       InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel},
 		Primary: panel.State{
 			Path: pathloc.MustParse("/local/home"),
 			Entries: []localfs.Entry{

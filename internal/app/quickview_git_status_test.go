@@ -43,7 +43,7 @@ func TestQuickViewDirOverlayLoadsGitStatus(t *testing.T) {
 	app := newApp(t, screen, root)
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
-	app.model.QuickViewEnabled = true
+	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 
 	if !app.model.QuickViewDirOverlayActive {

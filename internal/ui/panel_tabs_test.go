@@ -556,7 +556,7 @@ func TestTabLabelOfTagView(t *testing.T) {
 func previewModel(width int) (Model, Layout) {
 	model, _ := tabsModel(width)
 	model.Tabs[PrimaryPanel] = tabBarOf(1, map[int]string{1: "/srv/orchard"})
-	model.QuickViewEnabled, model.QuickViewPanel = true, PrimaryPanel
+	model.Inactive = InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel}
 	model.FilePreviewDraw = FilePreviewState{Open: true, TitleBase: "ember.txt"}
 	p, s := model.TabRows()
 	return model, CalculateLayoutWithOrientation(width, 24, true, PanelPaneSplit{ActivePanel: PrimaryPanel}, SplitHorizontal, 0, 0, p, s)
@@ -653,7 +653,7 @@ func TestOwnTabMarkedBesidePreview(t *testing.T) {
 func TestPreviewTabFollowsTheDriver(t *testing.T) {
 	for _, driver := range []int{PrimaryPanel, SecondaryPanel} {
 		model, _ := previewModel(80)
-		model.QuickViewPanel, model.ActivePanel, model.SwapPanes = driver, driver, true
+		model.Inactive.Driver, model.ActivePanel, model.SwapPanes = driver, driver, true
 		p, s := model.TabRows()
 		if p != (driver == SecondaryPanel) || s != (driver == PrimaryPanel) {
 			t.Fatalf("driver %d: TabRows = %v %v", driver, p, s)

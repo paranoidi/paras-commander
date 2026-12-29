@@ -37,7 +37,7 @@ func carouselMouseApp(t *testing.T) (app *App, root, mid string) {
 	app = newApp(t, newScreen(t, 200, 30), mid)
 	app.config.UI.Mouse = true
 	app.config.UI.KeyRepeatDebounceMS = 0
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	return app, root, mid
 }

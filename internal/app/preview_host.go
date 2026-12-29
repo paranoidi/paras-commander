@@ -63,7 +63,9 @@ func (h previewHost) ArmPanelSyncFollowNavCoalesceAfterListNav() {
 	h.app.armPanelSyncFollowNavCoalesceAfterListNav()
 }
 
-func (h previewHost) ClearPanelSyncFollowNavCoalesce() { h.app.clearPanelSyncFollowNavCoalesce() }
+func (h previewHost) SetInactiveMode(mode ui.InactiveMode) ui.InactiveMode {
+	return h.app.setInactiveMode(mode)
+}
 
 func (h previewHost) ArmCursorNameHintNavCoalesceAfterListNav() {
 	h.app.armCursorNameHintNavCoalesceAfterListNav()

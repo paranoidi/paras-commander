@@ -31,8 +31,8 @@ func TestQuickViewAndFullscreenKeepIndependentRunGensAcrossResize(t *testing.T) 
 	}
 	h.model.ActivePanel = ui.PrimaryPanel
 	h.model.ViewMode = ui.ViewBrowser
-	h.model.QuickViewEnabled = true
-	h.model.QuickViewPanel = ui.PrimaryPanel
+	h.model.Inactive.Mode = ui.InactiveQuickView
+	h.model.Inactive.Driver = ui.PrimaryPanel
 	fh.inactive = ui.SecondaryPanel
 
 	h.applyQuickViewPreviewNow()

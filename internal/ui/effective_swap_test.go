@@ -5,7 +5,7 @@ import "testing"
 func TestModelEffectiveSwapPanes(t *testing.T) {
 	forced := func(m *Model) { // quick view on a carousel driver with ordering on
 		m.CarouselQuickViewOrdering = true
-		m.QuickViewEnabled = true
+		m.Inactive.Mode = InactiveQuickView
 	}
 	tests := []struct {
 		name  string
@@ -16,43 +16,43 @@ func TestModelEffectiveSwapPanes(t *testing.T) {
 		{"ordering off", func(m *Model) {
 			forced(m)
 			m.CarouselQuickViewOrdering = false
-			m.QuickViewPanel = SecondaryPanel
+			m.Inactive.Driver = SecondaryPanel
 			m.Secondary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"quick view off", func(m *Model) {
 			forced(m)
-			m.QuickViewEnabled = false
-			m.QuickViewPanel = SecondaryPanel
+			m.Inactive.Mode = InactiveShown
+			m.Inactive.Driver = SecondaryPanel
 			m.Secondary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"driver unset", func(m *Model) {
 			forced(m)
-			m.QuickViewPanel = -1
+			m.Inactive.Driver = -1
 			m.Primary.CarouselMode, m.Secondary.CarouselMode = true, true
 		}, func(p bool) bool { return p }},
 		{"primary driver not carousel", func(m *Model) {
 			forced(m)
-			m.QuickViewPanel = PrimaryPanel
+			m.Inactive.Driver = PrimaryPanel
 			m.Secondary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"secondary driver not carousel", func(m *Model) {
 			forced(m)
-			m.QuickViewPanel = SecondaryPanel
+			m.Inactive.Driver = SecondaryPanel
 			m.Primary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"primary driver carousel", func(m *Model) {
 			forced(m)
-			m.QuickViewPanel = PrimaryPanel
+			m.Inactive.Driver = PrimaryPanel
 			m.Primary.CarouselMode = true
 		}, func(bool) bool { return false }},
 		{"secondary driver carousel", func(m *Model) {
 			forced(m)
-			m.QuickViewPanel = SecondaryPanel
+			m.Inactive.Driver = SecondaryPanel
 			m.Secondary.CarouselMode = true
 		}, func(bool) bool { return true }},
 		{"both carousel, primary driver", func(m *Model) {
 			forced(m)
-			m.QuickViewPanel = PrimaryPanel
+			m.Inactive.Driver = PrimaryPanel
 			m.Primary.CarouselMode, m.Secondary.CarouselMode = true, true
 		}, func(bool) bool { return false }},
 	}

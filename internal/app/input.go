@@ -1418,7 +1418,7 @@ func (a *App) dispatch(actionID string) bool {
 	case keymap.ActionPanelDirSize:
 		a.scanCursorDirSize()
 	case keymap.ActionPanelSwitch:
-		if a.model.QuickViewEnabled {
+		if a.model.Inactive.QuickView() {
 			a.switchPanel()
 		} else if a.previewCtrl.FilePreviewOpen() {
 			a.previewCtrl.CycleSubFocusForTabWithPreview()

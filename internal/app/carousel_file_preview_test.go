@@ -20,7 +20,7 @@ func TestReconcileCarouselFilePreviewStartsPreview(t *testing.T) {
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	if !app.model.Primary.SelectVisibleEntry("scroll.txt") {
 		t.Fatal("scroll.txt not found")
@@ -53,7 +53,7 @@ func TestReconcileCarouselFilePreviewClosesOnDirectoryCursor(t *testing.T) {
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	// Populate the preview (and its internal fingerprint) via the real flow first, so the
 	// subsequent directory-cursor reconcile has real prior state to close.
@@ -88,7 +88,7 @@ func TestReconcileCarouselFilePreviewPreservesOpenDuringQuickFilter(t *testing.T
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	if !app.model.Primary.SelectVisibleEntry("scroll.txt") {
 		t.Fatal("scroll.txt not found")
@@ -126,7 +126,7 @@ func TestReconcileCarouselFilePreviewUpdatesToMatchDuringQuickFilter(t *testing.
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	if !app.model.Primary.SelectVisibleEntry("alpha.txt") {
 		t.Fatal("alpha.txt not found")
@@ -163,8 +163,8 @@ func TestReconcileQuickViewPreviewUpdatesToMatchDuringQuickFilter(t *testing.T) 
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.QuickViewEnabled = true
-	app.model.QuickViewPanel = ui.PrimaryPanel
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.Driver = ui.PrimaryPanel
 	if !app.model.Primary.SelectVisibleEntry("alpha.txt") {
 		t.Fatal("alpha.txt not found")
 	}
@@ -202,7 +202,7 @@ func TestReconcileCarouselFilePreviewShowsTitleImmediatelyFromDirectory(t *testi
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 80 // debounce enabled (production default)
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 
 	// Cursor on the directory: no file preview.
@@ -275,7 +275,7 @@ func TestReconcileCarouselFilePreviewPreservesOpenDuringNavCoalesce(t *testing.T
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 10000 // large enough the timer never fires in this test
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	if !app.model.Primary.SelectVisibleEntry("brook.txt") {
 		t.Fatal("brook.txt not found")
@@ -327,7 +327,7 @@ func TestCarouselPreviewPageScrollWithCtrlJK(t *testing.T) {
 	screen := newScreen(t, 200, 30)
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
-	app.model.HideInactivePanel = true
+	app.model.Inactive.Mode = ui.InactiveHidden
 	app.model.Primary.CarouselMode = true
 	if !app.model.Primary.SelectVisibleEntry("scroll.txt") {
 		t.Fatal("scroll.txt not found")

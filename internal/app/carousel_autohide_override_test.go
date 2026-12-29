@@ -14,7 +14,7 @@ func TestHideInactiveToggleOverridesCarouselAutohide(t *testing.T) {
 		t.Fatal("autohide should hide the inactive panel in carousel")
 	}
 	app.toggleHideInactivePanel()
-	if app.carouselAutohideInactivePanel() || app.model.HideInactivePanel {
+	if app.carouselAutohideInactivePanel() || app.model.Inactive.Hidden() {
 		t.Fatal("toggle should show the inactive panel")
 	}
 	app.toggleHideInactivePanel()
@@ -37,8 +37,8 @@ func TestCarouselQuickViewPreviewTakesRightSlot(t *testing.T) {
 	app.config.Carousel.AutohideInactivePanel = true
 	app.model.Secondary.CarouselMode = true
 	app.model.ActivePanel = ui.SecondaryPanel
-	app.model.QuickViewEnabled = true
-	app.model.QuickViewPanel = ui.SecondaryPanel
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.Driver = ui.SecondaryPanel
 	lay := app.layoutForTerminalSize(120, 30)
 	if lay.Secondary.X >= lay.Primary.X {
 		t.Fatalf("Secondary.X=%d Primary.X=%d want carousel driver on the left", lay.Secondary.X, lay.Primary.X)
@@ -55,19 +55,16 @@ func TestToggleHideInactiveWhileQuickViewUsesCarouselSlot(t *testing.T) {
 	app.config.Carousel.AutohideInactivePanel = true
 	app.model.Secondary.CarouselMode = true
 	app.model.ActivePanel = ui.SecondaryPanel
-	app.model.QuickViewEnabled = true
-	app.model.QuickViewPanel = ui.SecondaryPanel
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.Driver = ui.SecondaryPanel
 	if !app.model.QuickViewForcesSlotOrder() {
 		t.Fatal("quick view should force right preview when carousel autohide is active")
 	}
 	app.toggleHideInactivePanel()
-	if app.model.QuickViewEnabled {
+	if app.model.Inactive.QuickView() {
 		t.Fatal("quick view should be disabled after toggle")
 	}
-	if app.model.QuickViewPanel != -1 {
-		t.Fatalf("quick view panel should be -1, got %d", app.model.QuickViewPanel)
-	}
-	if app.model.HideInactivePanel {
+	if app.model.Inactive.Hidden() {
 		t.Fatal("inactive panel should be shown, not hidden")
 	}
 	if app.carouselAutohideInactivePanel() {

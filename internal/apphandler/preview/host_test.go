@@ -106,7 +106,6 @@ func (f *fakeHost) SyncFollowTargetPath(p *panel.State) (string, bool) {
 }
 func (f *fakeHost) PanelSyncFollowHeldListNav(string, *tcell.EventKey) bool { return false }
 func (f *fakeHost) ArmPanelSyncFollowNavCoalesceAfterListNav()              {}
-func (f *fakeHost) ClearPanelSyncFollowNavCoalesce()                        {}
 func (f *fakeHost) ArmCursorNameHintNavCoalesceAfterListNav()               {}
 func (f *fakeHost) PathVolumeContendsWithActiveJob(string) bool             { return false }
 func (f *fakeHost) OpenPanel(*panel.State) int                              { return 2 }
@@ -167,3 +166,9 @@ func newTestHandler(t *testing.T, w, h int) (*Handler, *fakeHost) {
 }
 
 var _ Host = (*fakeHost)(nil)
+
+func (f *fakeHost) SetInactiveMode(mode ui.InactiveMode) ui.InactiveMode {
+	prev := f.model.Inactive.Mode
+	f.model.Inactive = ui.InactivePanelState{Mode: mode, Driver: f.model.ActivePanel}
+	return prev
+}

@@ -302,8 +302,7 @@ func TestOpenWithForcedQuickViewOrderPutsDrawnLeftPanelFirst(t *testing.T) {
 		Primary:                   panelStateAt(pathloc.MustParse(dirs[0])),
 		Secondary:                 panelStateAt(pathloc.MustParse(dirs[1])),
 		CarouselQuickViewOrdering: true,
-		QuickViewEnabled:          true,
-		QuickViewPanel:            ui.SecondaryPanel,
+		Inactive:                  ui.InactivePanelState{Mode: ui.InactiveQuickView, Driver: ui.SecondaryPanel},
 	}
 	model.Secondary.CarouselMode = true
 	h := New(Deps{Host: compareHandlerHost{}, Model: model})

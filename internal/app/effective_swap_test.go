@@ -41,8 +41,8 @@ func forceQuickViewOrder(app *App, driver int, preferSwap bool) {
 	app.model.SwapPanes = preferSwap
 	app.panelByID(driver).CarouselMode = true
 	app.model.ActivePanel = driver
-	app.model.QuickViewEnabled = true
-	app.model.QuickViewPanel = driver
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.Driver = driver
 }
 
 // drawnFirst reads the panel drawn first from the real layout, never from a swap flag.
@@ -110,8 +110,8 @@ func TestUnforcedOrderSlotConsumersFollowPreference(t *testing.T) {
 		for name, setup := range map[string]func(*App){
 			"plain": func(*App) {},
 			"quick view without carousel": func(a *App) {
-				a.model.QuickViewEnabled = true
-				a.model.QuickViewPanel = ui.SecondaryPanel
+				a.model.Inactive.Mode = ui.InactiveQuickView
+				a.model.Inactive.Driver = ui.SecondaryPanel
 			},
 			"carousel without quick view": func(a *App) { a.model.Secondary.CarouselMode = true },
 			"override set": func(a *App) {
@@ -170,7 +170,7 @@ func TestCarouselQuickViewOrderingFlagFollowsOverrideAndConfig(t *testing.T) {
 		t.Fatal("flag off at startup with autohide on")
 	}
 	app.toggleCarousel(ui.SecondaryPanel, false)
-	app.model.QuickViewEnabled, app.model.QuickViewPanel = true, ui.SecondaryPanel
+	app.model.Inactive = ui.InactivePanelState{Mode: ui.InactiveQuickView, Driver: ui.SecondaryPanel}
 	app.toggleHideInactivePanel() // forced quick view: gives the slot back and sets the override
 	if app.model.CarouselQuickViewOrdering {
 		t.Fatal("flag still on after the override was set")

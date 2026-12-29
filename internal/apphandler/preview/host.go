@@ -48,7 +48,9 @@ type Host interface {
 	SyncFollowTargetPath(driver *panel.State) (string, bool)
 	PanelSyncFollowHeldListNav(resolvedAction string, event *tcell.EventKey) bool
 	ArmPanelSyncFollowNavCoalesceAfterListNav()
-	ClearPanelSyncFollowNavCoalesce()
+	// SetInactiveMode changes what the inactive column is used for, driven by the active panel,
+	// ends what the previous mode left running and returns that mode.
+	SetInactiveMode(mode ui.InactiveMode) (prev ui.InactiveMode)
 	ArmCursorNameHintNavCoalesceAfterListNav()
 	PathVolumeContendsWithActiveJob(path string) bool
 	// OpenPanel registers state in the app's panel registry and returns its ID; ClosePanel

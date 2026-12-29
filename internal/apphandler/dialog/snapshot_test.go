@@ -143,7 +143,6 @@ func (f *identityTestHost) PanelSyncFollowHeldListNav(string, *tcell.EventKey) b
 	return false
 }
 func (f *identityTestHost) ArmPanelSyncFollowNavCoalesceAfterListNav() {}
-func (f *identityTestHost) ClearPanelSyncFollowNavCoalesce()           {}
 func (f *identityTestHost) ArmCursorNameHintNavCoalesceAfterListNav()  {}
 func (f *identityTestHost) OpenPanel(*panel.State) int                 { return 2 }
 func (f *identityTestHost) ClosePanel(int)                             {}
@@ -342,3 +341,5 @@ func assertQueuedDeletePath(t *testing.T, state *jobs.State, want, notWant strin
 
 func (f *identityTestHost) PinTogglePath(string, string, bool) {}
 func (f *identityTestHost) EditFile(string)                    {}
+
+func (f *identityTestHost) SetInactiveMode(ui.InactiveMode) ui.InactiveMode { return ui.InactiveShown }
