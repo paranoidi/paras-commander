@@ -3,9 +3,9 @@
                                                                                 
                                                                                 
   ┌─────────────────────────────── Find (49) ────────────────────────────────┐  
-  │ / zzzz                                           Depth      [ ] Advanced │  
+  │  zzzz                                                     󰄱 Advanced   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │ ( ) Only directories  ( ) Only files  [ ] Include hidden  [ ] Stay on c… │  
+  │ 󰐽 Only directories    󰐽 Only files    󰄱 Include hidden    󰄱 Stay on c…   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │                                                                          │  
   │                                                                          │  
@@ -39,9 +39,9 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbddeeeefeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebddddddgggbbbbbbbbbbbbbbbbaa
+aabbddeeeefeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebddgggbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

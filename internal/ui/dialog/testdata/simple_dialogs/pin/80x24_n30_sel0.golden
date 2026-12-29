@@ -5,18 +5,18 @@
   ┌────────────────────────────────── Pin ───────────────────────────────────┐  
   │ /                                                                        │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │  /srv/amber/dune-0                                                      ┃  
-  │  /srv/birch/ivory-1                                                     │  
-  │  /srv/cinder/nectar-2                                                   │  
-  │  /srv/dune/saffron-3                                                    │  
-  │  /srv/ember/yarrow-4                                                    │  
-  │  /srv/fable/amber-5                                                     │  
-  │  /srv/glacier/fable-6                                                   │  
-  │  /srv/harbor/kestrel-7                                                  │  
-  │  /srv/ivory/pebble-8                                                    │  
-  │  /srv/jasper/umber-9                                                    │  
-  │  /srv/kestrel/anchor-10                                                 │  
-  │  /srv/lantern/cinder-11                                                 │  
+  │ /srv/amber/dune-0                                                        ┃  
+  │ /srv/birch/ivory-1                                                       │  
+  │ /srv/cinder/nectar-2                                                     │  
+  │ /srv/dune/saffron-3                                                      │  
+  │ /srv/ember/yarrow-4                                                      │  
+  │ /srv/fable/amber-5                                                       │  
+  │ /srv/glacier/fable-6                                                     │  
+  │ /srv/harbor/kestrel-7                                                    │  
+  │ /srv/ivory/pebble-8                                                      │  
+  │ /srv/jasper/umber-9                                                      │  
+  │ /srv/kestrel/anchor-10                                                   │  
+  │ /srv/lantern/cinder-11                                                   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │                            [ OK ]  [ Cancel ]                            │  
   └──────────────────────────────────────────────────────────────────────────┘  

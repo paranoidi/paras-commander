@@ -44,6 +44,7 @@ func (a *App) applyIconLegendEvent(ev dlg.Event) {
 // painters use (panellist suffix styles, FolderIcon colours). Fileindex states have their own
 // legend (fileIndexLegend).
 func (a *App) fileListIconLegend() []primitive.LegendItem {
+	const iconStripRows = 5 // the leading rows: icons before the name
 	th := &a.styles
 	rows := []struct {
 		icon  string
@@ -75,6 +76,9 @@ func (a *App) fileListIconLegend() []primitive.LegendItem {
 		{string(th.IconFilelistDuplicate()), th.PanelRowMarkDuplicateCursor, "same content as cursor file"},
 		{string(th.IconFilelistSelectionSubtree()), th.PanelRowMarkSelectionSubtree, "selection inside"},
 		{string(th.IconFilelistNoPermission()), th.PanelRowMarkNoPermission, "no permission"},
+	}
+	if !th.UseNerdfontIcons {
+		rows = rows[iconStripRows:] // the list draws no icon strip
 	}
 	legend := make([]primitive.LegendItem, 0, len(rows))
 	for _, r := range rows {

@@ -161,7 +161,7 @@ func drawCommandsListPanel(screen tcell.Screen, rect Rect, state CommandsViewSta
 			if selected {
 				markStyle = lineStyle
 			}
-			primitive.Text(screen, contentX, y, commandsListColMarker, commandPhaseMark(entry), markStyle)
+			primitive.Text(screen, contentX, y, commandsListColMarker, commandPhaseMark(entry, styles), markStyle)
 			segs = CommandsFilterSegments(entry, userHomeDir)
 			segRanges = splitSegmentRanges(segs, state.Filter.Ranges(idx))
 			cmdFull := cmdIcon + segs[0]
@@ -293,23 +293,24 @@ const (
 	iconStatusError   = "\U0000f06a" //  error (red)
 )
 
-func commandPhaseMark(e CommandRunEntry) string {
-	switch e.Phase {
-	case CommandRunPending:
-		return iconStatusPaused + " "
-	case CommandRunRunning:
-		return iconStatusOngoing + " "
-	case CommandRunDone:
-		if e.ExitCode == 0 {
-			return iconStatusStopped + " "
-		}
-		if e.ExitCode == -1 && e.ErrorMsg == "Canceled" {
-			return iconStatusStopped + " "
-		}
-		return iconStatusError + " "
-	default:
-		return iconStatusError + " "
+// commandPhaseMark is the status mark of a run-list row: the icons above, or the text of the
+// matching job state without Nerd Font icons.
+func commandPhaseMark(e CommandRunEntry, styles *theme.Theme) string {
+	icon, status := iconStatusError, "failed"
+	switch {
+	case e.Phase == CommandRunPending:
+		icon, status = iconStatusPaused, "queued"
+	case e.Phase == CommandRunRunning:
+		icon, status = iconStatusOngoing, "running"
+	case e.Phase == CommandRunDone && e.ExitCode == 0:
+		icon, status = iconStatusStopped, "completed"
+	case e.Phase == CommandRunDone && e.ExitCode == -1 && e.ErrorMsg == "Canceled":
+		icon, status = iconStatusStopped, "canceled"
 	}
+	if !styles.UseNerdfontIcons {
+		icon = styles.IconJobsList(status)
+	}
+	return icon + " "
 }
 
 func commandPhaseStyle(e CommandRunEntry, styles *theme.Theme) tcell.Style {

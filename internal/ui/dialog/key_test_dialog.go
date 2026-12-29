@@ -304,20 +304,13 @@ func keyTestRows(state KeyTestDialogState, styles *theme.Theme) []dlg.ListRow {
 
 // setupStatusIcon is the status glyph and style of a setup-style row: the theme's job status in
 // its status style, or the dimmed untested mark when status is "". The Test keyboard rows and the
-// welcome screen's steps share it. Without Nerd Font icons the marks are ASCII (setupStatusASCII).
+// welcome screen's steps share it.
 func setupStatusIcon(styles *theme.Theme, status string) (string, tcell.Style) {
 	if status == "" {
 		return styles.IconDialogUntested(), styles.DialogOptionDisabledStyle()
 	}
-	icon := styles.IconJobsList(status)
-	if !styles.UseNerdfontIcons {
-		icon = setupStatusASCII[status] // the job-status glyphs are Nerd Font ones
-	}
-	return icon, styles.StatusStyleOn(status, styles.DialogSurface)
+	return styles.IconJobsList(status), styles.StatusStyleOn(status, styles.DialogSurface)
 }
-
-// setupStatusASCII are the setup-row status marks without Nerd Font icons.
-var setupStatusASCII = map[string]string{"completed": "*", "failed": "x", "canceled": "-", "running": ">"}
 
 // keyTestRow is one result row: the status icon (the theme's job status in its status style, or
 // the dimmed untested mark for a probe not asked yet), then the chord padded to its column and the

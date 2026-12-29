@@ -5,18 +5,18 @@
   ┌────────────────────────────────── Pin ───────────────────────────────────┐  
   │ /                                                                        │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │  /srv/saffron/jasper-18                                                 │  
-  │  /srv/thistle/orchard-19                                                │  
-  │  /srv/umber/thistle-20                                                  │  
-  │  /srv/velvet/zephyr-21                                                  │  
-  │  /srv/willow/birch-22                                                   │  
-  │  /srv/yarrow/glacier-23                                                 │  
-  │  /srv/zephyr/lantern-24                                                 │  
-  │  /srv/anchor/quartz-25                                                  │  
-  │  /srv/breeze/velvet-26                                                  │  
-  │  /srv/copper/breeze-27                                                  │  
-  │  /srv/amber/dune-28                                                     │  
-  │  /srv/birch/ivory-29                                                    ┃  
+  │ /srv/saffron/jasper-18                                                   │  
+  │ /srv/thistle/orchard-19                                                  │  
+  │ /srv/umber/thistle-20                                                    │  
+  │ /srv/velvet/zephyr-21                                                    │  
+  │ /srv/willow/birch-22                                                     │  
+  │ /srv/yarrow/glacier-23                                                   │  
+  │ /srv/zephyr/lantern-24                                                   │  
+  │ /srv/anchor/quartz-25                                                    │  
+  │ /srv/breeze/velvet-26                                                    │  
+  │ /srv/copper/breeze-27                                                    │  
+  │ /srv/amber/dune-28                                                       │  
+  │ /srv/birch/ivory-29                                                      ┃  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │                            [ OK ]  [ Cancel ]                            │  
   └──────────────────────────────────────────────────────────────────────────┘  

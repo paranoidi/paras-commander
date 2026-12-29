@@ -23,19 +23,18 @@ func TestJumpDialogGoldenRender(t *testing.T) {
 		results = append(results, dialog.JumpResult{Path: filepath.Join(root, rel), Rel: rel})
 	}
 	cases := []struct {
-		name            string
-		icons, nerdfont bool
+		name  string
+		icons bool
 	}{
-		{"80x24_icons", true, false},
-		{"80x24_nerdfont", true, true},
-		{"80x24_noicons", false, false},
+		{"80x24_nerdfont", true},
+		{"80x24_noicons", false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			screen := tcelltest.NewScreen(t, 80, 24)
 			styles := theme.Default()
-			styles.UseNerdfontIcons = c.nerdfont
+			styles.UseNerdfontIcons = c.icons
 			model := &Model{
 				UseNerdfontIcons: c.icons,
 				PanelScrollbar:   uiscrollbar.StyleThumb,

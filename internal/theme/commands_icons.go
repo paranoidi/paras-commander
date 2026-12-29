@@ -9,9 +9,6 @@ const IconKeyCommandsCommand = "commands.command"
 // IconCommandsCommand returns the leading glyph of a Commands-view row's command line
 // ("$" when UseNerdfontIcons is false).
 func (t *Theme) IconCommandsCommand() string {
-	if !t.UseNerdfontIcons {
-		return "$"
-	}
 	return t.icon(IconKeyCommandsCommand)
 }
 

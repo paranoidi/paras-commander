@@ -181,6 +181,7 @@ func TestSelectedStripTitleShowsMultiLocationIcon(t *testing.T) {
 	}
 
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	const width, height = 60, 8
 	screen := tcelltest.NewScreen(t, width, height)
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}

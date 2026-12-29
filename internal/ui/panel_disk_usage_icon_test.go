@@ -56,8 +56,10 @@ func drawBarIconPanel(t *testing.T, state panel.State, sizes map[string]int64, c
 	const w, h = 80, 14
 	screen := tcelltest.NewScreen(t, w, h)
 	ctx.SyncDriverPanelID = -1
+	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	drawPanel(screen, Rect{X: 0, Y: 0, Width: w, Height: h}, state,
-		PanelStyleConfig{Styles: theme.Default()},
+		PanelStyleConfig{Styles: styles},
 		ctx,
 		PanelDisplayConfig{
 			ShowIcons:     true,
@@ -146,6 +148,7 @@ func fgOf(st tcell.Style) tcell.Color {
 func TestDiskUsageBarIconColorStopsAtBarEnd(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	barIcon := barGroupColor(t, th, "panel.usage.normal", theme.BarIconFile)
 	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 	indexedFG := fgOf(th.PanelFileIndexStyle(localfs.IndexStatusIndexed))
@@ -174,6 +177,7 @@ func TestDiskUsageBarIconColorStopsAtBarEnd(t *testing.T) {
 func TestDiskUsageBarIconColorAppliesToSelectedRows(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	state, sizes := barIconRows()
 	state.AddSelection(state.Entries[1].Path)
 	screen := drawBarIconPanel(t, state, sizes, PanelContext{PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true}, nil)
@@ -215,6 +219,7 @@ func TestDiskUsageBarIconColorFollowsSuffixMarkCell(t *testing.T) {
 func TestDiskUsageBarCursorRowKeepsItsIconColors(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	const cursorEntry = 1
 
 	t.Run("active", func(t *testing.T) {
@@ -257,6 +262,7 @@ func TestDiskUsageBarCursorRowKeepsItsIconColors(t *testing.T) {
 func TestDiskUsageBarIconColorIgnoredWhenChromeBlocked(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 	state, sizes := barIconRows()
 	screen := drawBarIconPanel(t, state, sizes, PanelContext{PanelID: PrimaryPanel, ChromeBlocked: true}, nil)
@@ -286,6 +292,7 @@ func TestDiskUsageBarIconColorOnTreeRows(t *testing.T) {
 	}
 	state.SetListLayout(panel.ListLayoutTree, 10)
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	barIcon := barGroupColor(t, th, "panel.usage.normal", theme.BarIconFile)
 	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 
@@ -301,6 +308,7 @@ func TestDiskUsageBarIconColorOnTreeRows(t *testing.T) {
 func TestDiskUsageBarIconColorOnGitColumn(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	barIcon := barGroupColor(t, th, "panel.usage.normal", theme.BarIconGit)
 	_, barBG, _ := tcellshim.StyleParts(th.PanelUsageNormal)
 	modifiedFG := fgOf(th.PanelGitStyle(gitstatus.Modified.ThemeKey()))
@@ -397,6 +405,7 @@ func TestDiskUsageBarScanningFolderIconKeepsColor(t *testing.T) {
 func TestDiskUsageBarPreviewLoadingIconKeepsColor(t *testing.T) {
 	t.Parallel()
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	screen := tcelltest.NewScreen(t, 4, 1)
 	entry := localfs.Entry{Name: "meadow.png", Path: "/scan/root/meadow.png", Type: localfs.EntryFile}
 	paintPanelIconStrip(screen, 0, 0, entry, tcell.StyleDefault, th, PanelIconStripContext{

@@ -3,9 +3,9 @@
                                                                                 
                                                                                 
   ┌─────────────────────────────── Find (49) ────────────────────────────────┐  
-  │ /                                                Depth      [ ] Advanced │  
+  │                                                           󰄱 Advanced   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │ ( ) Only directories  ( ) Only files  [ ] Include hidden  [ ] Stay on c… │  
+  │ 󰐽 Only directories    󰐽 Only files    󰄱 Include hidden    󰄱 Stay on c…   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │  ember/fable_harbor.toml                                                │  
   │  ember/glacier_juniper.mp4                                              │  
@@ -45,9 +45,9 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbddefffffffffffffffffffffffffffffffffffffffffffffbddddddgggbbbbbbbbbbbbbbbbaa
+aabbddefffffffffffffffffffffffffffffffffffffffffffffffffbddgggbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbjbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

@@ -77,6 +77,7 @@ func TestDrawPanelUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	}
 	rect := Rect{X: 0, Y: 0, Width: 40, Height: 12}
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
 		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},
@@ -106,6 +107,7 @@ func TestDrawPanelCarouselUsesCachedExclusionOnlyWhenMeteringOn(t *testing.T) {
 	}
 	rect := Rect{X: 0, Y: 0, Width: width, Height: height}
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
 		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},

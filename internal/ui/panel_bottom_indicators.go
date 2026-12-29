@@ -175,12 +175,15 @@ func panelBottomIndicatorLabel(id PanelBottomIndicatorID, ctx PanelBottomIndicat
 		if n == 0 {
 			return ""
 		}
-		sym := ctx.Styles.IconStash()
+		icon := ctx.Styles.IconStash()
+		if icon != "" {
+			icon += " "
+		}
 		word := "selection"
 		if n != 1 {
 			word = "selections"
 		}
-		return fmt.Sprintf(" %s %d %s stashed ", sym, n, word)
+		return fmt.Sprintf(" %s%d %s stashed ", icon, n, word)
 	case PanelBottomIndicatorJobWrite:
 		return " " + string(ctx.Styles.IconFilelistJob()) + " "
 	case PanelBottomIndicatorFindParked:

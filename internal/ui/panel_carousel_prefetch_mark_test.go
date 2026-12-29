@@ -30,6 +30,7 @@ func carouselPrefetchMarkPainted(t *testing.T, root string, loading map[string]s
 
 	rect := Rect{X: 0, Y: 1, Width: width, Height: height - 3}
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	drawPanel(screen, rect, state,
 		PanelStyleConfig{Styles: styles},
 		PanelContext{PanelID: PrimaryPanel, FileListActive: true, ActivePanel: PrimaryPanel, SyncDriverPanelID: -1},

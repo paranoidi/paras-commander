@@ -90,13 +90,12 @@ func rankQuery(st *dialog.FindDialogState, needle string) {
 }
 
 type findGolden struct {
-	name     string
-	w, h     int
-	nerdfont bool
-	icons    bool
-	pinned   []PinnedItem
-	jobs     []JobPathMark
-	state    func(st *dialog.FindDialogState)
+	name   string
+	w, h   int
+	icons  bool
+	pinned []PinnedItem
+	jobs   []JobPathMark
+	state  func(st *dialog.FindDialogState)
 }
 
 // findFocusOrder lists the dialog's widgets in focus order; golden names number them by position
@@ -131,7 +130,6 @@ func findGoldenCases() []findGolden {
 	cases = append(cases,
 		findGolden{name: "80x24_empty_query", w: 80, h: 24, icons: true},
 		findGolden{name: "80x24_noicons", w: 80, h: 24},
-		findGolden{name: "80x24_nerdfont", w: 80, h: 24, icons: true, nerdfont: true},
 		findGolden{name: "80x24_typed_query", w: 80, h: 24, icons: true, state: func(st *dialog.FindDialogState) {
 			rankQuery(st, "harbor")
 			st.QueryScroll = 0
@@ -212,7 +210,7 @@ func findGoldenCases() []findGolden {
 			st.Focus = dialog.FindAdvFieldID(dialog.FindAdvModifiedNewer)
 			rankQuery(st, "an")
 		}},
-		findGolden{name: "100x30_advanced_focus_inert", w: 100, h: 30, icons: true, nerdfont: true, state: func(st *dialog.FindDialogState) {
+		findGolden{name: "100x30_advanced_focus_inert", w: 100, h: 30, icons: true, state: func(st *dialog.FindDialogState) {
 			st.Advanced.Expanded = true
 			st.AdvancedMnemonic = 'A'
 			st.Focus = dialog.FindAdvFieldID(dialog.FindAdvSizeMin)
@@ -222,12 +220,12 @@ func findGoldenCases() []findGolden {
 			st.Advanced.Expanded = true
 			st.Focus = dialog.FindAdvBroken
 		}},
-		findGolden{name: "100x22_advanced_tooltip_fallback", w: 100, h: 22, icons: true, nerdfont: true, state: func(st *dialog.FindDialogState) {
+		findGolden{name: "100x22_advanced_tooltip_fallback", w: 100, h: 22, icons: true, state: func(st *dialog.FindDialogState) {
 			// Too few result rows for the tooltip: it falls back above the focused input.
 			st.Advanced.Expanded = true
 			st.Focus = dialog.FindAdvFieldID(dialog.FindAdvExclude)
 		}},
-		findGolden{name: "100x24_advanced_summary", w: 100, h: 24, icons: true, nerdfont: true, state: func(st *dialog.FindDialogState) {
+		findGolden{name: "100x24_advanced_summary", w: 100, h: 24, icons: true, state: func(st *dialog.FindDialogState) {
 			st.Advanced.Mode = findcrit.ModeRegex
 			st.Advanced.Fields[dialog.FindAdvModifiedNewer].Value = "3d"
 			st.Advanced.Fields[dialog.FindAdvSizeMin].Value = "10M"
@@ -235,7 +233,7 @@ func findGoldenCases() []findGolden {
 			st.QueryInvalid = true
 			st.Query, st.QueryCursor = "(an", 3
 		}},
-		findGolden{name: "100x30_depth_tooltip", w: 100, h: 30, icons: true, nerdfont: true, state: func(st *dialog.FindDialogState) {
+		findGolden{name: "100x30_depth_tooltip", w: 100, h: 30, icons: true, state: func(st *dialog.FindDialogState) {
 			st.Focus = dialog.FindDepth
 		}},
 		findGolden{name: "57x24_too_narrow", w: 57, h: 24, icons: true},
@@ -250,7 +248,7 @@ func TestFindDialogGoldenRender(t *testing.T) {
 			t.Parallel()
 			screen := tcelltest.NewScreen(t, c.w, c.h)
 			styles := theme.Default()
-			styles.UseNerdfontIcons = c.nerdfont
+			styles.UseNerdfontIcons = c.icons
 			st := findGoldenState(c.state)
 			PaintFindDialog(screen, Layout{Width: c.w, Height: c.h}, st, styles, c.icons, uiscrollbar.StyleThumb, nil, c.pinned, c.jobs)
 			screen.Show()

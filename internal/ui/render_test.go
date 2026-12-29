@@ -123,6 +123,7 @@ func TestRenderDrawsOpenInOtherPanelIcon(t *testing.T) {
 	screen := tcelltest.NewScreen(t, width, height)
 
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	openIcon := th.FolderIcon(theme.FolderIconOpen)
 	model := Model{
 		Primary: panel.State{
@@ -136,7 +137,7 @@ func TestRenderDrawsOpenInOtherPanelIcon(t *testing.T) {
 		ActivePanel:      PrimaryPanel,
 		UseNerdfontIcons: true,
 	}
-	Render(screen, model, theme.Default())
+	Render(screen, model, th)
 
 	leftHalf := width / 2
 	row := tcelltest.TextAt(screen, 1, 3, leftHalf-2)

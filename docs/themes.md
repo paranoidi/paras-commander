@@ -113,7 +113,18 @@ Colors have three layers. Change the first two and you rarely need the third.
 | `[icons.menu.status]` | `separator` between status commands |
 | `[icons.dialog]`, `[icons.tree]`, `[icons.scrollbar]` | Dialogs, tree lines, scrollbar |
 
-With `use_nerdfont_icons = false`, ASCII markers are used instead.
+### Without a Nerd Font
+
+Set `use_nerdfont_icons = false` in [`[ui]`](config.md#ui). Plain text marks then replace the Nerd Font icons, whatever the theme sets. Tree lines, arrows and scrollbars stay as they are.
+
+| Where | Marks |
+|---|---|
+| After a file name | `+` new, `~` renamed, `.` loading, `p` pinned, `[` range start, `=` also in the other panel, `&` same content on another row, `#` selection inside, `!` no permission |
+| After a file name, for a job | `@` reading or writing, `q` queued, `>` will move, `x` will delete, `X` removing the moved source |
+| Folders in a tree | `+` closed, `-` expanded, `.` loading or sizing |
+| Find duplicates | `=` exact duplicate folder, `~` different names, `h` has skipped items, `?` potential duplicate, `!` no copy left, `+` copy of the cursor file, `>` contains copies, `k` contains kept files |
+| Jobs and commands | `.` scanning, `q` queued, `>` running, `=` paused, `-` canceled, `x` failed, `?` needs a decision, `*` completed |
+| Operations in a job | `*` success, `x` failed, `-` skipped, `X` source deleted |
 
 ### Button shape
 

@@ -5,14 +5,14 @@
   ┌────────────────────────────────── Pin ───────────────────────────────────┐  
   │ /                                                                        │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │  /srv/amber/dune-0                                                    ! │  
-  │  /srv/birch/ivory-1                                                     │  
-  │  /srv/cinder/nectar-2                                                   │  
-  │  /srv/dune/saffron-3                                                  ! │  
-  │  /srv/ember/yarrow-4                                                    │  
-  │  /srv/fable/amber-5                                                   ! │  
-  │  /srv/glacier/fable-6                                                   │  
-  │  /srv/harbor/kestrel-7                                                  │  
+  │ /srv/amber/dune-0                                                      ! │  
+  │ /srv/birch/ivory-1                                                       │  
+  │ /srv/cinder/nectar-2                                                     │  
+  │ /srv/dune/saffron-3                                                    ! │  
+  │ /srv/ember/yarrow-4                                                      │  
+  │ /srv/fable/amber-5                                                     ! │  
+  │ /srv/glacier/fable-6                                                     │  
+  │ /srv/harbor/kestrel-7                                                    │  
   │                                                                          │  
   │                                                                          │  
   │                                                                          │  

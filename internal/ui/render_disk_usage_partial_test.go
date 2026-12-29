@@ -275,6 +275,7 @@ func TestPaintBrowserListNavPanelOnlyShowsQuickViewIndicator(t *testing.T) {
 		},
 	}
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	layout := CalculateLayoutWithOrientation(w, h, true, PanelPaneSplit{
 		ActivePanel:     PrimaryPanel,
 		ActivePercent:   50,

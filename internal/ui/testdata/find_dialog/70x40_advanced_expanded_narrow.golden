@@ -3,22 +3,22 @@
                                                                       
                                                                       
   ┌────────────────────────── Find (49) ───────────────────────────┐  
-  │ /                                      Depth      [x] Advanced │  
+  │                                                 󰡖 Advanced   │  
   ├────────────────────────────────────────────────────────────────┤  
-  │ ( ) Only directories  ( ) Only files  [ ] Include hidden  [ ]  │  
+  │ 󰐽 Only directories    󰐽 Only files    󰄱 Include hidden    󰄱    │  
   ├─────────────────────────── Advanced ───────────────────────────┤  
-  │ Match     (*) Fuzzy             ( ) Glob                       │  
-  │           ( ) Regex             [ ] Case sensitive             │  
-  │ Kind      [ ] Empty             [ ] Symlinks                   │  
-  │           [ ] Broken symlinks   [ ] Executables                │  
-  │ Types     [ ] Videos            [ ] Pictures                   │  
-  │           [ ] Archives          [ ] Audio                      │  
-  │           [ ] Documents                                        │  
+  │ Match     󰐾 Fuzzy               󰐽 Glob                         │  
+  │           󰐽 Regex               󰄱 Case sensitive               │  
+  │ Kind      󰄱 Empty               󰄱 Symlinks                     │  
+  │           󰄱 Broken symlinks     󰄱 Executables                  │  
+  │ Types     󰄱 Videos              󰄱 Pictures                     │  
+  │           󰄱 Archives            󰄱 Audio                        │  
+  │           󰄱 Documents                                          │  
   │ Modified  newer              older                             │  
   │ Changed   newer              older                             │  
   │ Accessed  newer              older                             │  
   │ Size      min                max                               │  
-  │ Owner                   [ ] Not mine                           │  
+  │ Owner                   󰄱 Not mine                             │  
   │ Exclude                                                        │  
   ├────────────────────────────────────────────────────────────────┤  
   │ 󰉋 amber                                                        ┃  
@@ -54,22 +54,22 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebddddddeeebfffffbbbbbbbbbbaa
+aabbddeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebddeeebfffbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbcbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbfffffcbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbgggggcggggggggggggggbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbfffcbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbgggcggggggggggggggbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbeeeeeeeeeeebbbbbbbbeeeeeeeeeeebbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbeeeeeeeeeeebbbbbbbbeeeeeeeeeeebbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbeeeeeeeeeeebbbbbbbbeeeeeeeeeeebbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbeeeeeeeeeeebbbbbbbbeeeeeeeeeeebbbbbbbbbbbbbbbbbaa
-aabbbbbbbbbbbbeeeeeeeeeeeeebbbbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbbbbbbbbeeeeeeeeeeeeebbbbbcbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddbbaa

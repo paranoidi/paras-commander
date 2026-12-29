@@ -165,6 +165,7 @@ func TestDrawMenuBarJobsGapIndeterminatePingPong(t *testing.T) {
 func menuBarJobsText(t *testing.T, width int, strip MenuBarJobsStrip) (string, tcell.Screen) {
 	t.Helper()
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	screen := tcelltest.NewScreen(t, width, 3)
 	DrawMenuBarJobsGap(screen, 0, 0, width, strip, styles)
 	icon := func(status string) string { return string(styles.IconMenuJob(status)) }
@@ -259,5 +260,18 @@ func TestDrawMenuBarJobsGapRemovingKeepsLayout(t *testing.T) {
 	strip.Removing = true
 	if removing, _ := menuBarJobsText(t, 40, strip); removing != copying {
 		t.Fatalf("removing = %q, copying = %q; want the same layout", removing, copying)
+	}
+}
+
+func TestDrawMenuBarJobsGapWithoutNerdFont(t *testing.T) {
+	t.Parallel()
+	strip := MenuBarJobsStrip{
+		Groups:    []MenuBarJobGroup{{Status: "completed", Count: 3}, {Status: "queued", Count: 12}, {Status: "failed", Count: 2}, {Status: "running", Count: 1}},
+		SpeedSlot: true, Speed: "98MB/s",
+	}
+	screen := tcelltest.NewScreen(t, 60, 3)
+	DrawMenuBarJobsGap(screen, 0, 0, 60, strip, theme.Default())
+	if got, want := strings.TrimRight(tcelltest.TextAt(screen, 0, 0, 60), " "), " * 3 | q 12   x 2   > 1 |  98MB/s"; got != want {
+		t.Fatalf("strip = %q, want %q", got, want)
 	}
 }

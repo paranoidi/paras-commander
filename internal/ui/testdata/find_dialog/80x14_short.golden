@@ -1,9 +1,9 @@
 -- text --
                                                                                 
   ┌─────────────────────────────── Find (49) ────────────────────────────────┐  
-  │ /                                                Depth      [ ] Advanced │  
+  │                                                           󰄱 Advanced   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │ ( ) Only directories  ( ) Only files  [ ] Include hidden  [ ] Stay on c… │  
+  │ 󰐽 Only directories    󰐽 Only files    󰄱 Include hidden    󰄱 Stay on c…   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │ 󰉋 amber                                                                  ┃  
   │  amber/birch_delta.go                                                   │  
@@ -32,9 +32,9 @@ o fg=0x80000005 bg=0x80000000 attrs=1 ul=0 ulc=0x0
 -- styles --
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbddefffffffffffffffffffffffffffffffffffffffffffffbddddddgggbbbbbbbbbbbbbbbbaa
+aabbddefffffffffffffffffffffffffffffffffffffffffffffffffbddgggbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbiijjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjbbaa
 aabbkbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

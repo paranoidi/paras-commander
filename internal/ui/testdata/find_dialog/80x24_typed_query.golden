@@ -3,9 +3,9 @@
                                                                                 
                                                                                 
   ┌─────────────────────────────── Find (49) ────────────────────────────────┐  
-  │ / harbor                                         Depth      [ ] Advanced │  
+  │  harbor                                                   󰄱 Advanced   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
-  │ ( ) Only directories  ( ) Only files  [ ] Include hidden  [ ] Stay on c… │  
+  │ 󰐽 Only directories    󰐽 Only files    󰄱 Include hidden    󰄱 Stay on c…   │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │  amber/delta_harbor.png                                                 ┃  
   │ 󰈙 cinder/ember_harbor.txt                                                │  
@@ -48,9 +48,9 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbddeeeeeefeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebddddddgggbbbbbbbbbbbbbbbbaa
+aabbddeeeeeefeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebddgggbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
-aabbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbbbbhbbbbbbbbbbbbbbbbbbbbbbbhbbbbbbbbbbbbhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbibjjjjjjjjjjjjhhhhhhjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjbbaa
 aabbkbbbbbbbbbbbbbbhhhhhhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

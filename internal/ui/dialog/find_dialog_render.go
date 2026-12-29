@@ -69,6 +69,17 @@ func formatIndexedCount(n int) string {
 	return fmt.Sprintf("%.2fM", float64(n)/1e6)
 }
 
+// scanLevelSuffix is the walk progress in the Find and Jump titles: the depth, how much of that level
+// is read, and the scanning icon (none without Nerd Font icons).
+func scanLevelSuffix(depth, done, total int, styles *theme.Theme) string {
+	progress := fmt.Sprintf("%d · %d%%", depth, done*100/total)
+	if !styles.UseNerdfontIcons {
+		return " " + styles.IconDialogDepth() + " " + progress
+	}
+	// Two spaces: the depth glyph renders wide and crowds the number.
+	return " " + styles.IconDialogDepth() + "  " + progress + " " + string(styles.IconMenuJob("scanning"))
+}
+
 func findDialogTitle(state FindDialogState, styles *theme.Theme) string {
 	const name = "Find"
 	title := name
@@ -76,12 +87,7 @@ func findDialogTitle(state FindDialogState, styles *theme.Theme) string {
 	if state.Indexing {
 		title = fmt.Sprintf("%s (%s%s)", name, count, string(primitive.Ellipsis))
 		if state.LevelTotal > 0 {
-			icon := styles.IconMenuJob("scanning")
-			depth := styles.IconDialogDepth()
-			if styles.UseNerdfontIcons {
-				depth += " " // the glyph renders wide and crowds the number
-			}
-			title = fmt.Sprintf("%s %s %d · %d%% %c", title, depth, state.Depth, state.LevelDone*100/state.LevelTotal, icon)
+			title += scanLevelSuffix(state.Depth, state.LevelDone, state.LevelTotal, styles)
 		}
 	} else if state.IndexDone && state.IndexedCount > 0 {
 		title = fmt.Sprintf("%s (%s)", name, count)

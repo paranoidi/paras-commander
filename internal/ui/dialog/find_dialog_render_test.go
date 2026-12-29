@@ -15,9 +15,12 @@ func TestFindDialogTitleIndexingProgress(t *testing.T) {
 	th := theme.Default()
 	st := FindDialogState{Indexing: true, IndexedCount: 123, Depth: 4, LevelDone: 3, LevelTotal: 8}
 	got := findDialogTitle(st, th)
-	icon := string(th.IconMenuJob("scanning"))
-	want := "Find (123…) " + th.IconDialogDepth() + " 4 · 37% " + icon
-	if got != want {
+	if want := "Find (123…) Depth 4 · 37%"; got != want {
+		t.Fatalf("title = %q, want %q", got, want)
+	}
+	th.UseNerdfontIcons = true
+	got = findDialogTitle(st, th)
+	if want := "Find (123…) " + th.IconDialogDepth() + "  4 · 37% " + string(th.IconMenuJob("scanning")); got != want {
 		t.Fatalf("title = %q, want %q", got, want)
 	}
 }

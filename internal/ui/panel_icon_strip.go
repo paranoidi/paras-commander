@@ -86,6 +86,19 @@ func previewIconForeground(warm bool, th *theme.Theme, cursorStyleKey string) tc
 	return th.PanelRowIconForeground(cursorStyleKey, th.PanelIconPreviewCold)
 }
 
+// folderIconText is a folder's icon. Without Nerd Font icons (only the tree view paints the strip
+// then) it is the expander of the row: closed, expanded or loading. The other kinds, an open or
+// mounted folder say, still color it.
+func folderIconText(kind theme.FolderIconKind, folder panellist.FolderIconContext, th *theme.Theme) string {
+	if !th.UseNerdfontIcons && kind != theme.FolderIconScanning {
+		kind = theme.FolderIconDefault
+		if folder.TreeExpanded {
+			kind = theme.FolderIconTreeExpanded
+		}
+	}
+	return th.FolderIcon(kind)
+}
+
 func paintPanelIconStrip(
 	screen tcell.Screen,
 	x, y int,
@@ -104,7 +117,7 @@ func paintPanelIconStrip(
 			icon = " "
 			fg, _, _ = tcellshim.StyleParts(rowStyle)
 		} else {
-			icon = th.FolderIcon(kind)
+			icon = folderIconText(kind, ctx.Folder, th)
 			if ctx.ChromeBlocked {
 				fg = fileDeviconForeground(rowStyle, "", th, ctx.CursorStyleKey, true)
 			} else {
@@ -113,9 +126,8 @@ func paintPanelIconStrip(
 		}
 	} else if ctx.PreviewLoading {
 		group = theme.BarIconPreviewLoading
-		icon = string(th.IconFilelistPreviewLoading())
-		if icon == "" {
-			icon = " "
+		if r := th.IconFilelistPreviewLoading(); r != 0 {
+			icon = string(r)
 		}
 		if ctx.ChromeBlocked {
 			fg = fileDeviconForeground(rowStyle, "", th, ctx.CursorStyleKey, true)
@@ -125,9 +137,8 @@ func paintPanelIconStrip(
 		}
 	} else {
 		st := devicons.IconForInfo(fileInfoFromEntry(entry))
-		icon = st.Icon
-		if icon == "" {
-			icon = " "
+		if th.UseNerdfontIcons {
+			icon = st.Icon
 		}
 		switch {
 		case ctx.ChromeBlocked:

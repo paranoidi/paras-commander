@@ -79,7 +79,7 @@ func indexFindTitle(st *IndexFindDialogState, styles *theme.Theme) string {
 		title = fmt.Sprintf("%s (%d%s)", title, len(st.Results), suffix)
 	}
 	if st.Searching {
-		title = fmt.Sprintf("%s %c", title, styles.IconMenuJob("running"))
+		title = title + " " + styles.IconSearching()
 	}
 	return title
 }

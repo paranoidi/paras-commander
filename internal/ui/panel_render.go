@@ -350,11 +350,14 @@ func drawPanelQuickViewIndicator(screen tcell.Screen, rect Rect, state panel.Sta
 	if row < 0 || row >= visibleRows {
 		return
 	}
-	icon := quickViewIndicatorIconLeft
+	icon, ascii := quickViewIndicatorIconLeft, '<'
 	x := rect.X
 	if ctx.QuickViewIndicatorRight {
-		icon = quickViewIndicatorIconRight
+		icon, ascii = quickViewIndicatorIconRight, '>'
 		x = rect.X + rect.Width - 1
+	}
+	if !styles.UseNerdfontIcons {
+		icon = ascii
 	}
 	style, _, _ := panelRowStyle(entry, state.Cursor, state, ctx, styles)
 	_, rowBG, _ := tcellshim.StyleParts(style)

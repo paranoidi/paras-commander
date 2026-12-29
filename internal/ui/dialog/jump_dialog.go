@@ -48,15 +48,11 @@ func jumpDialogTitle(st *JumpDialogState, styles *theme.Theme) string {
 	case st.Scanning:
 		title := fmt.Sprintf("%s (%s%s)", name, formatIndexedCount(st.Scanned), string(primitive.Ellipsis))
 		if st.LevelTotal > 0 {
-			depth := styles.IconDialogDepth()
-			if styles.UseNerdfontIcons {
-				depth += " " // the glyph renders wide and crowds the number
-			}
-			title = fmt.Sprintf("%s %s %d · %d%% %c", title, depth, st.Depth, st.LevelDone*100/st.LevelTotal, styles.IconMenuJob("scanning"))
+			title += scanLevelSuffix(st.Depth, st.LevelDone, st.LevelTotal, styles)
 		}
 		return title
 	case st.Searching:
-		return fmt.Sprintf("%s %c", name, styles.IconMenuJob("running"))
+		return name + " " + styles.IconSearching()
 	case st.Source == JumpDisk && st.Scanned > 0 && st.Query == "":
 		return fmt.Sprintf("%s (%s)", name, formatIndexedCount(st.Scanned))
 	case st.Query != "" && st.Err == "":

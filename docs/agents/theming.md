@@ -34,6 +34,15 @@ UI theme TOML only; preview syntax highlighting (Chroma) is a separate system (`
 - **Footer**: `[footer]` `key`/`label`/`label.shift` and `hover` (the entry under the mouse pointer) and `hover.active` (its part a click presses: key and main hint, or the Shift word; drawn on `highlight_bg` while the rest of the entry is on `focus_bg`, so the two parts differ by background colour in every theme).
 - **Terminal**: `terminal.text` styles the embedded terminal panel (`internal/ui/terminal_panel_render.go`). `Theme.TerminalTextStyle()` falls back to `panel.text` on a zero `Theme`. There are no separator keys.
 
+## Icons without a Nerd Font
+
+- `iconASCII` (`internal/theme/icon_ascii.go`) is the single table of the texts shown with `ui.use_nerdfont_icons = false`; `Theme.icon` / `Theme.iconRune` consult it before the theme's own icon, so callers need no check. `""` draws nothing: a caller that adds spacing around the icon handles the empty value. Plain Unicode icons (tree lines, scrollbar, compare symbols) have no entry and are drawn either way.
+- Icons that build their text elsewhere: `DialogButtonCaps`, `PanelTabCaps`, `IconPanelTabQuickView`, `EntryCountText`, the fileindex states (`fileIndexStates`). `TestEveryNerdFontIconHasASCIIFallback` fails for a new Nerd Font icon with neither.
+- Marks that can share a row differ, since `panellist.SuffixSpanStyle` colors them by rune (`TestIconASCIIRowMarksDiffer`).
+- The tree view always reserves its icon cells: `folderIconText` puts `+` / `-` / `.` there and files get a blank. The kind (open in other panel, mount, excluded) then only sets the color.
+- Glyphs hardcoded in `internal/ui` choose their own text: the quick-view arrow (`drawPanelQuickViewIndicator`) and the Commands view marks (`commandPhaseMark`, which uses the job state texts).
+- `theme.Default()` has `UseNerdfontIcons` false; a test about Nerd Font glyphs sets it.
+
 ## Theme picker dialog
 
 Typing fuzzy-filters the themes; navigating live-previews the highlighted theme once motion settles; Enter applies and persists `theme` to XDG `config.toml`; Esc restores the previous theme; the auto reload toggle (`theme.toggle-auto-reload`, on at open) re-previews the highlighted theme when its file changes on disk, and the preview pages cycle with `theme.next-preview` / `theme.prev-preview` (wrapping; the picker opens on page 1; failures surface as a status message or message dialog).

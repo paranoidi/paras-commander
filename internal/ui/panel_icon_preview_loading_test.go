@@ -15,6 +15,7 @@ func TestPaintPanelIconStripPreviewLoadingUsesScanningColor(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	entry := localfs.Entry{Name: "clip.mp4", Path: "/tmp/clip.mp4", Type: localfs.EntryFile}
 	rowStyle := th.PanelListingEntryStyle(localfs.EntryFile, false)
 	paintPanelIconStrip(screen, 0, 1, entry, rowStyle, th, PanelIconStripContext{PreviewLoading: true})

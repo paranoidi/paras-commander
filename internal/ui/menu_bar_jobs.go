@@ -158,8 +158,13 @@ func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, s
 		pills = append([]barCells{menuBarPill(menuBarJoin(quiet, styles), pill, styles)}, pills...)
 	}
 	if show.speed && strip.SpeedSlot {
-		active = append(active, barCells(nil).glyph(styles.IconMenuPillSpeed(), styles.MenuPillOn(styles.MenuPillSpeed)).
-			slot(strip.Speed, jobs.ThroughputWholeMaxWidth, pill))
+		speed := barCells(nil).slot(strip.Speed, jobs.ThroughputWholeMaxWidth, pill)
+		if icon := styles.IconMenuPillSpeed(); icon != 0 {
+			speed = append(barCells(nil).glyph(icon, styles.MenuPillOn(styles.MenuPillSpeed)), speed...)
+		} else {
+			speed = speed[1:] // no icon to keep a space from
+		}
+		active = append(active, speed)
 	}
 	main := menuBarJoin(active, styles)
 	if show.bar {

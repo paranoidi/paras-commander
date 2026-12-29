@@ -69,7 +69,7 @@ A dialog of its own: package `internal/apphandler/jump` (`Handler`, built in `ap
 - **Index source** (`index.go`): `queryIndex` runs `fileindex.Index.Find` (`findcrit.IndexPattern`, `OnlyDirs`, depth, hidden; no cancellation) on a goroutine and posts `IndexResultPayload`, applied by `HandleIndexResult` when `Gen == rankGen`; an empty query clears the list. Results navigate via `host.ShowInPanel` as `fileindex://` paths; pins and row marks use `JumpDialogState.PanelPath`.
 - **Query timing**: an edited query bumps `rankGen`, sets `Searching` and arms the `[ui.find].query_debounce_ms` timer; option changes query at once (`queryNow`). Timers post `RankDuePayload{Seq}`; `stopRankTimer` bumps `rankSeq` so a wake from a stopped timer is dropped.
 - **Keys** (`HandleKey`): `panel.jump-dialog` closes, `panel.pin-toggle` pins the cursor directory, `[dialog.jump]` opens it in a panel without closing (`ReportOpenedInPanel`), then the dlg engine, the depth digits (as Find: 1-9 set, 0 / Backspace / Delete clear, focus returns to the query) and the query text (`scrollquery`). Enter / OK (`Activate`) changes the dialog's panel to the cursor directory and closes. The footer is `openInPanelFooterKeys(a.keys.JumpDialog)`.
-- **Title** (`jumpDialogTitle`): walk progress like Find's while scanning (count, `[icons.dialog] depth`, level percent, scanning icon), the running icon while a match or query is pending, then the count (`N+` when capped).
+- **Title** (`jumpDialogTitle`): walk progress like Find's while scanning (count, `[icons.dialog] depth`, level percent, scanning icon: `scanLevelSuffix`, shared with Find), `Theme.IconSearching` while a match or query is pending, then the count (`N+` when capped).
 
 ## Bookmarks and path pickers
 

@@ -1243,6 +1243,7 @@ func TestDrawDedupViewShowsPinIconOnFileAndDirRows(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	layout := Layout{
 		Primary:   Rect{X: 0, Y: 1, Width: 40, Height: 13},
 		Secondary: Rect{X: 40, Y: 1, Width: 40, Height: 13},
@@ -1514,6 +1515,7 @@ func TestDrawDedupViewFullDirIcons(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	layout := Layout{
 		Primary:   Rect{X: 0, Y: 1, Width: 40, Height: 13},
 		Secondary: Rect{X: 40, Y: 1, Width: 40, Height: 13},
@@ -1664,6 +1666,7 @@ func TestDrawDedupViewCollapsedAncestorOfTwinGetsWithinIcon(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 16)
 
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	layout := Layout{
 		Primary:   Rect{X: 0, Y: 1, Width: 40, Height: 13},
 		Secondary: Rect{X: 40, Y: 1, Width: 40, Height: 13},

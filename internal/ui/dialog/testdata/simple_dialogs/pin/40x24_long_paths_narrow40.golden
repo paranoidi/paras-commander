@@ -5,11 +5,11 @@
   ┌────────────── Pin ───────────────┐  
   │ / x                              │  
   ├──────────────────────────────────┤  
-  │  /h/a/b/c/d/e/f…final-amber.txt │  
-  │  /h/b/c/d/e/f/…inal-birch.txt ! │  
-  │  /h/c/d/e/f/g/h…inal-cinder.txt │  
-  │  /h/d/e/f/g/h/i…/final-dune.txt │  
-  │  /h/e/f/g/h/i/j…final-ember.txt │  
+  │ /h/a/b/c/d/e/f/…/final-amber.txt │  
+  │ /h/b/c/d/e/f/g…final-birch.txt ! │  
+  │ /h/c/d/e/f/g/h/…final-cinder.txt │  
+  │ /h/d/e/f/g/h/i/…l/final-dune.txt │  
+  │ /h/e/f/g/h/i/j/…/final-ember.txt │  
   │                                  │  
   │                                  │  
   │                                  │  
@@ -44,8 +44,8 @@ aabbddefffffffffffffffffffffffffffffbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbggggggggggggggggggggggggggggggggbbaa
-aabbhhhhhihhhhhhhhhhhhhhhhhhhhhhhhhhbbaa
-aabbbbbibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
+aabbhhhihhhhhhhhhhhhhhhhhhhhhhhhhhhhbbaa
+aabbbibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa
 aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaa

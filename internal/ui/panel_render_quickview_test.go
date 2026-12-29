@@ -25,6 +25,7 @@ func TestDrawPanelRowQuickViewIndicatorSurvivesScrollbar(t *testing.T) {
 	screen := tcelltest.NewScreen(t, width, height)
 
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	root := "/vol"
 	entries := make([]localfs.Entry, 30)
 	for i := range entries {
@@ -82,6 +83,7 @@ func TestDrawPanelRowQuickViewIndicatorIcon(t *testing.T) {
 			screen := tcelltest.NewScreen(t, width, height)
 
 			styles := theme.Default()
+			styles.UseNerdfontIcons = true
 			root := "/vol"
 			state := panel.State{
 				Path: pathloc.MustParse(root),
@@ -138,6 +140,8 @@ func TestDrawPanelRowQuickViewIndicatorIcon(t *testing.T) {
 // TestDrawPanelCarouselQuickViewIndicator guards the carousel path: drawPanelCarousel returns
 // early from drawPanel, and the cursor-row indicator must still be painted there.
 func TestDrawPanelCarouselQuickViewIndicator(t *testing.T) {
+	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	t.Parallel()
 	const width, height = 120, 10
 	screen := tcelltest.NewScreen(t, width, height)
@@ -158,7 +162,7 @@ func TestDrawPanelCarouselQuickViewIndicator(t *testing.T) {
 		t.Fatal("carousel layout does not fit; test would exercise the classic list instead")
 	}
 	drawPanel(screen, rect, state,
-		PanelStyleConfig{Styles: theme.Default()},
+		PanelStyleConfig{Styles: styles},
 		PanelContext{
 			PanelID: PrimaryPanel, FileListActive: true, CursorRowActive: true, ActivePanel: PrimaryPanel,
 			SyncDriverPanelID: -1, QuickViewOn: true,

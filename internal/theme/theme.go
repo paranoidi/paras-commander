@@ -440,7 +440,7 @@ type Theme struct {
 	roles map[string]tcell.Color
 
 	// UseNerdfontIcons is set at runtime from config.UI.UseNerdfontIcons; when false,
-	// dialogs use plain ASCII markers (forcing legacy mode regardless of theme icons).
+	// Nerd Font icons are replaced by plain text (iconASCII) whatever the theme sets.
 	UseNerdfontIcons bool
 	// HideTooltips is set at runtime from !config.UI.Tooltips; when true, dialogs draw no
 	// tooltips.
@@ -881,6 +881,7 @@ const (
 	IconKeyMenuJobQueued         = "menu.job.queued"
 	IconKeyMenuJobRunning        = "menu.job.running"
 	IconKeyMenuJobPaused         = "menu.job.paused"
+	IconKeyMenuJobCanceling      = "menu.job.canceling"
 	IconKeyMenuJobFailed         = "menu.job.failed"
 	IconKeyMenuJobDecision       = "menu.job.decision"
 	IconKeyMenuJobCompleted      = "menu.job.completed"
@@ -1020,9 +1021,6 @@ const IconKeyFileIndex = "fileindex"
 // IconFileIndex is the glyph shown instead of "fileindex" in a displayed fileindex:// path
 // ([icons] fileindex, nf-md-database), or "" without Nerd Font icons (the path is shown in full).
 func (t *Theme) IconFileIndex() string {
-	if !t.UseNerdfontIcons {
-		return ""
-	}
 	return t.icon(IconKeyFileIndex)
 }
 
@@ -1076,9 +1074,6 @@ func (t *Theme) IconLeaderMenuArrow() rune {
 // IconLeaderMenuScreen returns the icon appended to a leader-menu bottom-row link that opens
 // another menu; 0 without Nerd Font icons (decoration only).
 func (t *Theme) IconLeaderMenuScreen() rune {
-	if !t.UseNerdfontIcons {
-		return 0
-	}
 	return t.iconRune(IconKeyLeaderMenuScreen)
 }
 
@@ -1167,6 +1162,15 @@ func (t *Theme) IconMenuJob(status string) rune {
 		return g
 	}
 	return '\u00b7'
+}
+
+// IconSearching returns the mark at the end of a title while its lookup runs: the running icon,
+// "..." without Nerd Font icons.
+func (t *Theme) IconSearching() string {
+	if !t.UseNerdfontIcons {
+		return "..."
+	}
+	return string(t.IconMenuJob("running"))
 }
 
 // StatusStyle returns the [status] style of a job status string (JobsRow for an unknown one).
@@ -2563,9 +2567,15 @@ func themeLabel(name string) string {
 	return strings.Join(words, " ")
 }
 
-// icon is the [icons] value of key (trimmed); "" when unset, which only a hand-built zero Theme
-// leaves: a loaded theme inherits every key from themes/default.toml.
+// icon is the [icons] value of key (trimmed), or its iconASCII text when UseNerdfontIcons is false;
+// "" when unset, which only a hand-built zero Theme leaves: a loaded theme inherits every key from
+// themes/default.toml.
 func (t *Theme) icon(key string) string {
+	if !t.UseNerdfontIcons {
+		if text, ok := iconASCII[key]; ok {
+			return text
+		}
+	}
 	return strings.TrimSpace(t.Icons[key])
 }
 

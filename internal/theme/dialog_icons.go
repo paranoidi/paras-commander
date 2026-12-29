@@ -34,18 +34,12 @@ const (
 // When UseNerdfontIcons is false, returns IconDialogInfoASCII.
 // Otherwise consults the theme's [icons.dialog] info key or uses the Nerd Font default.
 func (t *Theme) IconDialogInfo() string {
-	if !t.UseNerdfontIcons {
-		return IconDialogInfoASCII
-	}
 	return t.icon(IconKeyDialogInfo)
 }
 
 // IconMessageSuccess returns the prefix of success toasts from [icons.message] success, or ""
 // when UseNerdfontIcons is false (success messages then carry no prefix).
 func (t *Theme) IconMessageSuccess() string {
-	if !t.UseNerdfontIcons {
-		return ""
-	}
 	return t.icon(IconKeyMessageSuccess)
 }
 
@@ -53,63 +47,42 @@ func (t *Theme) IconMessageSuccess() string {
 // pin) whose path no longer exists. When UseNerdfontIcons is false, returns "!".
 // Otherwise consults the theme's [icons.dialog] missing key or uses the Nerd Font default.
 func (t *Theme) IconDialogMissing() string {
-	if !t.UseNerdfontIcons {
-		return "!"
-	}
 	return t.icon(IconKeyDialogMissing)
 }
 
 // IconDialogHistory returns the prefix on History rows from the app's own panel history.
 // When UseNerdfontIcons is false, returns "h".
 func (t *Theme) IconDialogHistory() string {
-	if !t.UseNerdfontIcons {
-		return "h"
-	}
 	return t.icon(IconKeyDialogHistory)
 }
 
 // IconDialogZoxide returns the prefix on History rows that come from zoxide.
 // When UseNerdfontIcons is false, returns "z".
 func (t *Theme) IconDialogZoxide() string {
-	if !t.UseNerdfontIcons {
-		return "z"
-	}
 	return t.icon(IconKeyDialogZoxide)
 }
 
 // IconDialogDepth returns the marker before the find indexing depth in the find dialog
 // title and before the max-depth input. When UseNerdfontIcons is false, returns "Depth".
 func (t *Theme) IconDialogDepth() string {
-	if !t.UseNerdfontIcons {
-		return "Depth"
-	}
 	return t.icon(IconKeyDialogDepth)
 }
 
 // IconDialogCriteria returns the marker before the find dialog's advanced-criteria summary.
 // When UseNerdfontIcons is false, returns "Criteria:".
 func (t *Theme) IconDialogCriteria() string {
-	if !t.UseNerdfontIcons {
-		return "Criteria:"
-	}
 	return t.icon(IconKeyDialogCriteria)
 }
 
 // IconDialogCompletionCreate returns the prefix of the path completion dropdown's "Create
 // directory" row, or "" when UseNerdfontIcons is false (the icon is decoration only).
 func (t *Theme) IconDialogCompletionCreate() string {
-	if !t.UseNerdfontIcons {
-		return ""
-	}
 	return t.icon(IconKeyDialogCompletionCreate)
 }
 
 // IconDialogCompletionEnter returns the suffix of the "Create directory" row saying that Enter
 // runs it. When UseNerdfontIcons is false, returns "(Enter)".
 func (t *Theme) IconDialogCompletionEnter() string {
-	if !t.UseNerdfontIcons {
-		return "(Enter)"
-	}
 	return t.icon(IconKeyDialogCompletionEnter)
 }
 
@@ -128,12 +101,6 @@ func (t *Theme) DialogMissingIconForeground(cursor bool) tcell.Color {
 // When UseNerdfontIcons is false, returns ASCII markers ([x] / [ ]).
 // Otherwise consults the theme's [icons.dialog.checkbox] section or uses Nerd Font defaults.
 func (t *Theme) IconDialogCheckbox(checked bool) string {
-	if !t.UseNerdfontIcons {
-		if checked {
-			return "[x]"
-		}
-		return "[ ]"
-	}
 	if checked {
 		return t.icon(IconKeyDialogCheckboxChecked)
 	}
@@ -143,9 +110,6 @@ func (t *Theme) IconDialogCheckbox(checked bool) string {
 // IconDialogCheckboxMixed returns the marker of a tri-state checkbox set on only some of its
 // targets. When UseNerdfontIcons is false, returns the ASCII marker [-].
 func (t *Theme) IconDialogCheckboxMixed() string {
-	if !t.UseNerdfontIcons {
-		return "[-]"
-	}
 	return t.icon(IconKeyDialogCheckboxMixed)
 }
 
@@ -153,12 +117,6 @@ func (t *Theme) IconDialogCheckboxMixed() string {
 // When UseNerdfontIcons is false, returns ASCII markers ((*) / ( )).
 // Otherwise consults the theme's [icons.dialog.radio] section or uses Nerd Font defaults.
 func (t *Theme) IconDialogRadio(selected bool) string {
-	if !t.UseNerdfontIcons {
-		if selected {
-			return "(*)"
-		}
-		return "( )"
-	}
 	if selected {
 		return t.icon(IconKeyDialogRadioSelected)
 	}
@@ -205,8 +163,5 @@ func (t Theme) WithAltMnemonics() Theme {
 // IconDialogUntested returns the mark of a Test keyboard row whose key has not been asked yet.
 // When UseNerdfontIcons is false, returns "?".
 func (t *Theme) IconDialogUntested() string {
-	if !t.UseNerdfontIcons {
-		return "?"
-	}
 	return t.icon(IconKeyDialogUntested)
 }

@@ -137,7 +137,7 @@ Interface and timing.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `show_menu_bar` | bool | `true` | Show the menu bar. |
-| `use_nerdfont_icons` | bool | `true` | Use Nerd Font icons. `false`: ASCII markers and no file icons. |
+| `use_nerdfont_icons` | bool | `true` | Use Nerd Font icons. `false`: [plain text marks](themes.md#without-a-nerd-font) and no file icons. |
 | `mouse` | bool | `true` | [Mouse](mouse.md) support. |
 | `vi_motion` | bool | `true` | Allow [vi-motion mode](menus.md#vi-motion-mode). |
 | `prefer_function_keys` | bool | `true` | Show F-keys in the footer and menus. `false`: [other keys](keybindings.md#function-keys-or-other-keys). |

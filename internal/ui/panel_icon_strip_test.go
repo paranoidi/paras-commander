@@ -50,6 +50,7 @@ func TestPaintPanelIconStripOpenDirectory(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	entry := localfs.Entry{Name: "child", Path: "/tmp/child", Type: localfs.EntryDirectory}
 	rowStyle := th.PanelListingEntryStyle(localfs.EntryDirectory, false)
 	paintPanelIconStrip(screen, 0, 1, entry, rowStyle, th, PanelIconStripContext{
@@ -111,6 +112,7 @@ func paintBrokenLinkIcon(t *testing.T, th *theme.Theme, entry localfs.Entry, ctx
 
 func TestPaintPanelIconStripBrokenLinkUsesBrokenLinkColor(t *testing.T) {
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	wantFG, _, _ := tcellshim.StyleParts(th.PanelIconBrokenLink)
 	if rowFG, _, _ := tcellshim.StyleParts(th.PanelRowSymlink); wantFG == rowFG {
 		t.Fatalf("panel.icon.broken_link %v must differ from panel.row.symlink", wantFG)
@@ -158,6 +160,7 @@ func TestPaintPanelIconStripBlockedOpenDirectoryUsesRowForeground(t *testing.T) 
 	screen := tcelltest.NewScreen(t, 10, 3)
 
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	entry := localfs.Entry{Name: "child", Path: "/tmp/child", Type: localfs.EntryDirectory}
 	rowStyle := th.PanelListingEntryStyle(localfs.EntryDirectory, true)
 	paintPanelIconStrip(screen, 0, 1, entry, rowStyle, th, PanelIconStripContext{

@@ -43,6 +43,7 @@ func TestDrawHistoryDialogSmoke(t *testing.T) {
 func TestDrawHistoryDialogShowsPinIconOnlyForPinnedRow(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := HistoryDialogState{
 		Open:         true,

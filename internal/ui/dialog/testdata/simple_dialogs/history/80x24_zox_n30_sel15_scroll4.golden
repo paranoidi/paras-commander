@@ -6,17 +6,17 @@
   │ [x] Include zoxide                                                       │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │ h /home/ember/yarrow-4                                                   │  
-  │ h /home/fable/amber-5 󰋊                                                  │  
+  │ h /home/fable/amber-5 @                                                  │  
   │ h /home/glacier/fable-6                                                  ┃  
-  │ h /home/harbor/kestrel-7 󰋊 󰐃                                             │  
+  │ h /home/harbor/kestrel-7 @ p                                             │  
   │ h /home/ivory/pebble-8                                                   │  
   │ h /home/jasper/umber-9                                                   │  
   │ h /home/kestrel/anchor-10                                                │  
   │ h /home/lantern/cinder-11                                                │  
   │ h /home/meadow/harbor-12                                                 │  
-  │ h /home/nectar/meadow-13 󰐃                                               │  
+  │ h /home/nectar/meadow-13 p                                               │  
   │ h /home/orchard/river-14                                                 │  
-  │ h /home/pebble/willow-15 󰋊                                               │  
+  │ h /home/pebble/willow-15 @                                               │  
   ├──────────────────────────────────────────────────────────────────────────┤  
   │                            [ OK ]  [ Cancel ]                            │  
   └──────────────────────────────────────────────────────────────────────────┘  

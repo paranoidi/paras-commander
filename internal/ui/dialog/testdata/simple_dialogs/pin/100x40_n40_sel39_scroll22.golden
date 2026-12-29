@@ -5,24 +5,24 @@
            ┌─────────────────────────────────── Pin ────────────────────────────────────┐           
            │ /                                                                          │           
            ├────────────────────────────────────────────────────────────────────────────┤           
-           │  /srv/willow/birch-22                                                     │           
-           │  /srv/yarrow/glacier-23                                                   │           
-           │  /srv/zephyr/lantern-24                                                   │           
-           │  /srv/anchor/quartz-25                                                    │           
-           │  /srv/breeze/velvet-26                                                    │           
-           │  /srv/copper/breeze-27                                                    │           
-           │  /srv/amber/dune-28                                                       │           
-           │  /srv/birch/ivory-29                                                      │           
-           │  /srv/cinder/nectar-30                                                    │           
-           │  /srv/dune/saffron-31                                                     │           
-           │  /srv/ember/yarrow-32                                                     │           
-           │  /srv/fable/amber-33                                                      │           
-           │  /srv/glacier/fable-34                                                    │           
-           │  /srv/harbor/kestrel-35                                                   │           
-           │  /srv/ivory/pebble-36                                                     │           
-           │  /srv/jasper/umber-37                                                     │           
-           │  /srv/kestrel/anchor-38                                                   │           
-           │  /srv/lantern/cinder-39                                                   ┃           
+           │ /srv/willow/birch-22                                                       │           
+           │ /srv/yarrow/glacier-23                                                     │           
+           │ /srv/zephyr/lantern-24                                                     │           
+           │ /srv/anchor/quartz-25                                                      │           
+           │ /srv/breeze/velvet-26                                                      │           
+           │ /srv/copper/breeze-27                                                      │           
+           │ /srv/amber/dune-28                                                         │           
+           │ /srv/birch/ivory-29                                                        │           
+           │ /srv/cinder/nectar-30                                                      │           
+           │ /srv/dune/saffron-31                                                       │           
+           │ /srv/ember/yarrow-32                                                       │           
+           │ /srv/fable/amber-33                                                        │           
+           │ /srv/glacier/fable-34                                                      │           
+           │ /srv/harbor/kestrel-35                                                     │           
+           │ /srv/ivory/pebble-36                                                       │           
+           │ /srv/jasper/umber-37                                                       │           
+           │ /srv/kestrel/anchor-38                                                     │           
+           │ /srv/lantern/cinder-39                                                     ┃           
            ├────────────────────────────────────────────────────────────────────────────┤           
            │                             [ OK ]  [ Cancel ]                             │           
            └────────────────────────────────────────────────────────────────────────────┘           

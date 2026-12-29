@@ -14,7 +14,7 @@ The binary goes to `$GOBIN`, or to `$(go env GOPATH)/bin` (often `~/go/bin`) whe
 
 To build from a checkout, run `go build -o pc ./cmd/pc`.
 
-Without a Nerd Font, set `use_nerdfont_icons = false` in [`[ui]`](config.md#ui): dialogs then use ASCII markers and file icons are hidden.
+Without a Nerd Font, set `use_nerdfont_icons = false` in [`[ui]`](config.md#ui): [plain text marks](themes.md#without-a-nerd-font) then replace the icons, and file icons are hidden.
 
 ## Run
 

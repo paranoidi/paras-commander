@@ -87,6 +87,7 @@ func TestDrawPathPickerDialogInvalidPathRowStyle(t *testing.T) {
 func TestDrawPathPickerDialogShowsPinIconOnlyForPinnedRow(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 24)
 	styles := theme.Default()
+	styles.UseNerdfontIcons = true
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
 		Vis:   VisOpen,

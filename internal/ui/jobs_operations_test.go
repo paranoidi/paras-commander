@@ -178,6 +178,7 @@ func TestDrawJobsOperationsPanelSourceDeletedIcon(t *testing.T) {
 		{Op: JobOperation{Result: oplog.Skipped, Label: "harbor/meadow.txt", Reason: ops.ReasonSourceDeleted}}, // the reason text alone is not the outcome
 	}}
 	th := theme.Default()
+	th.UseNerdfontIcons = true
 	drawJobsOperationsPanel(screen, rect, JobsViewState{}, win, "", th, false, true, false, false)
 
 	for i, want := range []string{th.IconJobsOperation(theme.JobsOperationSourceDeleted), th.IconJobsOperation(theme.JobsOperationSkipped)} {
