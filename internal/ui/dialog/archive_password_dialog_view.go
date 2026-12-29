@@ -36,9 +36,14 @@ func ArchivePasswordView(s ArchivePasswordDialogState) dlg.Spec {
 func maskedPasswordItems(id dlg.ID, f FileDialogField) []dlg.Item {
 	return []dlg.Item{
 		{Kind: dlg.KindLabel, Label: "Password:"},
-		{
-			ID: id, Kind: dlg.KindInput,
-			Value: strings.Repeat("*", utf8.RuneCountInString(f.Value)), Cursor: f.Cursor, Scroll: f.Scroll,
-		},
+		maskedPasswordInput(id, f),
+	}
+}
+
+// maskedPasswordInput is the input row of every password prompt: one * per typed character.
+func maskedPasswordInput(id dlg.ID, f FileDialogField) dlg.Item {
+	return dlg.Item{
+		ID: id, Kind: dlg.KindInput,
+		Value: strings.Repeat("*", utf8.RuneCountInString(f.Value)), Cursor: f.Cursor, Scroll: f.Scroll,
 	}
 }

@@ -95,15 +95,14 @@ func TestFileDialogBookmarkGoldenRender(t *testing.T) {
 	runSimpleGoldens(t, "bookmark_add", cases)
 }
 
-// sftpPasswordGoldenState builds the SSH password prompt. opts: l a long user and host label, i
-// invalid input. The prompt has no suggested default, so the prefill variant is not used.
+// sftpPasswordGoldenState builds the SSH password prompt. opts: l a long user and host label.
+// The prompt has no suggested default, so the prefill variant is not used.
 func sftpPasswordGoldenState(value, opts, focus string) SFTPPasswordDialogState {
 	st := SFTPPasswordDialogState{Open: true, Login: "alice@example.com"}
 	if strings.Contains(opts, "l") {
 		st.Login = strings.Repeat("willow-", 6) + "alice@" + strings.Repeat("harbor.", 6) + "example.com"
 	}
 	formGoldenValue(&st.Password, value)
-	st.Password.InputInvalid = strings.Contains(opts, "i")
 	st.Focus = map[string]dlg.ID{"f0": SFTPPasswordInput, "ok": dlg.OK, "cancel": dlg.Cancel}[focus]
 	return st
 }
@@ -122,8 +121,6 @@ func TestSFTPPasswordGoldenRender(t *testing.T) {
 	for _, value := range []string{"empty", "long", "longmid"} {
 		add(80, 24, value, "-", "f0")
 	}
-	add(80, 24, "typed", "i", "f0") // invalid input
-	add(80, 24, "typed", "i", "ok")
 	add(80, 24, "typed", "l", "f0") // a long label widens the dialog
 	add(60, 24, "typed", "l", "f0")
 	add(60, 24, "typed", "-", "f0")

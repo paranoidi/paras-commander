@@ -17,7 +17,8 @@ const SFTPPasswordInput = dlg.ID("password")
 type SFTPPasswordDialogState struct {
 	Open bool
 	// Login is user@host.
-	Login    string
+	Login string
+	// Password is the masked input row.
 	Password FileDialogField
 	// Focus is the focused widget (SFTPPasswordInput, dlg.OK or dlg.Cancel); empty is the input.
 	Focus dlg.ID
@@ -35,7 +36,7 @@ func SFTPPasswordView(s SFTPPasswordDialogState) dlg.Spec {
 		Title: "SSH password", Width: max(PreferredFormDialogWidth, utf8.RuneCountInString(label)+5), Unclamped: true,
 		Groups: []dlg.Group{{Columns: [][]dlg.Item{{
 			{Kind: dlg.KindLabel, Label: label},
-			fileFieldInput(SFTPPasswordInput, s.Password, s.Password.InputInvalid),
+			maskedPasswordInput(SFTPPasswordInput, s.Password),
 		}}}},
 		Buttons: []dlg.Button{dlg.OKButton, dlg.CancelButton},
 	}

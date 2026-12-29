@@ -10,7 +10,7 @@ The SSH config is read from `[sftp].ssh_config_file`, else `$SSH_CONFIG`, else `
 
 ### Authentication
 
-In order, like OpenSSH: the stanza's `IdentityFile`, keys offered by ssh-agent (`SSH_AUTH_SOCK`, the stanza's `IdentityAgent`, and common socket locations), then the default `~/.ssh/id_*` keys when the stanza has no `IdentityFile` and not `IdentitiesOnly yes`. If those fail, a password dialog appears. Passphrase-protected key files on disk are skipped; load them into the agent instead.
+In order, like OpenSSH: the stanza's `IdentityFile`, keys offered by ssh-agent (`SSH_AUTH_SOCK`, the stanza's `IdentityAgent`, and common socket locations), then the default `~/.ssh/id_*` keys when the stanza has no `IdentityFile` and not `IdentitiesOnly yes`. If those fail, a password dialog appears (what you type is shown as `*`). Passphrase-protected key files on disk are skipped; load them into the agent instead.
 
 The first connection to an unknown host shows a host-key dialog: Accept (this session), Save (writes to `known_hosts`, `[sftp].known_hosts_file` or `~/.ssh/known_hosts`) or Reject.
 
