@@ -26,7 +26,7 @@ type TreeChildLoadScheduler func(req TreeChildLoadRequest) bool
 // stale (the node no longer exists — e.g. ApplyListing re-rooted TreeRoots on navigation — or is
 // no longer marked Loading, e.g. a superseded duplicate callback, or because abandonTreeChildLoads
 // cleared it on a whole-tree collapse/re-root/mode switch) and was silently dropped, or when the
-// apply is part of an ExpandAllTreeShallow coalesce (treeExpandQuiet > 0 after decrement) that
+// apply is part of an ExpandAllTreeShallow coalesce (other loads of its batch in treeExpandAwait) that
 // should not rebuild/redraw yet. A same-directory reload does not drop a load in flight: it
 // re-dispatches the folder (ApplyListing -> restoreTreeExpansions), so the result applied here
 // comes from the re-dispatched fetch. Returns true when the visible tree was rebuilt and the UI
@@ -125,21 +125,21 @@ func (s *State) LoadedTreeChildren() map[string][]localfs.Entry {
 	return out
 }
 
-// finishTreeChildLoadApply coalesces ExpandAllTreeShallow async applies: while treeExpandQuiet
-// remains positive, node state is already updated but treeRows/cursor/redraw wait for the last
-// in-flight load. Single-row expands (quiet=0) rebuild immediately. Cursor reattaches to
+// finishTreeChildLoadApply coalesces ExpandAllTreeShallow async applies: while other
+// loads of the batch (treeExpandAwait) are in flight, node state is already updated but treeRows/cursor/redraw wait for the last
+// in-flight load. Single-row expands rebuild immediately, also beside a
+// batch, and do not count toward it. Cursor reattaches to
 // treeCursorID when set (expand-all anchor, or the row ExpandTreeCursorRow/ToggleTreeExpand
 // targeted); otherwise falls back to dirID. When treeExpandAllAuto is armed (an ExpandAllTreeFully
 // cascade in progress), the last load of each level re-invokes driveExpandAllTreeAuto to dispatch
 // the next level instead of rebuilding/redrawing immediately.
 func (s *State) finishTreeChildLoadApply(dirID string, viewportRows int) bool {
-	if s.treeExpandQuiet > 0 {
-		s.treeExpandQuiet--
-		if s.treeExpandQuiet > 0 {
-			return false
-		}
+	awaited := s.treeExpandAwait[dirID]
+	delete(s.treeExpandAwait, dirID)
+	if awaited && len(s.treeExpandAwait) > 0 {
+		return false
 	}
-	if s.treeExpandAllAuto {
+	if s.treeExpandAllAuto && len(s.treeExpandAwait) == 0 {
 		// Rebuild treeRows now, before deciding whether to dispatch another level: the level that
 		// just fully landed has real children in TreeRoots already (ApplyTreeChildLoad sets them
 		// per-node as each fetch arrives), but treeRows is a flatten cache that's otherwise only
@@ -147,7 +147,7 @@ func (s *State) finishTreeChildLoadApply(dirID string, viewportRows int) bool {
 		// reads a stale, undercounted len(s.treeRows) and never stops the cascade in time.
 		s.rebuildTreeRows()
 		_ = s.driveExpandAllTreeAuto(viewportRows)
-		if s.treeExpandQuiet > 0 {
+		if len(s.treeExpandAwait) > 0 {
 			// The next cascade level was just dispatched and is itself async: ExpandAllTreeShallow
 			// already rebuilt treeRows again with the new level's Loading icons, so report a state
 			// change to trigger a render instead of swallowing it. That rebuild can insert new rows

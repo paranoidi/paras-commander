@@ -348,17 +348,18 @@ type State struct {
 	// was deleted): the rows that followed it, then the rows before it nearest first. Set by a
 	// same-directory reload, cleared by any user cursor move.
 	treeCursorFallback []string
-	// treeExpandQuiet is the number of in-flight async child loads coalesced by
+	// treeExpandAwait holds the node IDs of the in-flight async child loads coalesced by
 	// ExpandAllTreeShallow: ApplyTreeChildLoad updates node state but skips rebuild/redraw
-	// until this counter reaches zero, then reattaches the cursor to treeCursorID once.
-	treeExpandQuiet int
+	// until the last of them lands, then reattaches the cursor to treeCursorID once. Loads
+	// outside the batch (a single-row expand) are not in it and never complete it.
+	treeExpandAwait map[string]bool
 	// treeExpandAllDepth is how many successful ExpandAllTreeShallow presses have deepened
 	// this panel's tree (0 = none yet). Caps at MaxExpandAllShallowDepth; CollapseAllTree
 	// decrements it one level at a time. Snapshotted per directory in HistoryCursorByPath and
 	// restored on return; reset when re-entering tree mode.
 	treeExpandAllDepth int
 	// treeExpandAllAuto is true while an ExpandAllTreeFully cascade is in progress: each level's
-	// async loads (see treeExpandQuiet) complete on their own schedule, and
+	// async loads (see treeExpandAwait) complete on their own schedule, and
 	// finishTreeChildLoadApply re-drives the next level automatically until MaxExpandAllShallowDepth
 	// is reached. Reset alongside treeExpandAllDepth wherever that gets reset, so a cascade orphaned
 	// by mid-flight navigation can never misfire on a later, unrelated single-row expand.
@@ -1791,7 +1792,7 @@ func (s *State) ApplyListingPrefetched(listingLoc pathloc.Path, backendEntries [
 		s.TreeExpanded = keep
 		s.restoreTreeExpansions()
 		s.rebuildTreeRows()
-		if s.treeExpandAllAuto && s.treeExpandQuiet == 0 {
+		if s.treeExpandAllAuto && len(s.treeExpandAwait) == 0 {
 			// A mid-cascade reload re-fetched the in-flight level synchronously (prefetch), so no
 			// ApplyTreeChildLoad is left to drive the next level.
 			_ = s.driveExpandAllTreeAuto(viewportRows)

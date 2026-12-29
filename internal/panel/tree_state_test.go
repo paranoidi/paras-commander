@@ -1073,8 +1073,8 @@ func TestExpandAllTreeShallowAsyncCoalescesRedrawAndKeepsCursor(t *testing.T) {
 	if len(scheduled) != 2 {
 		t.Fatalf("scheduled = %v, want 2 child dirs", scheduled)
 	}
-	if state.treeExpandQuiet != 2 {
-		t.Fatalf("treeExpandQuiet = %d, want 2", state.treeExpandQuiet)
+	if len(state.treeExpandAwait) != 2 {
+		t.Fatalf("treeExpandAwait = %d, want 2", len(state.treeExpandAwait))
 	}
 	if got := state.VisibleEntryCount(); got != beforeCount {
 		t.Fatalf("VisibleEntryCount while quiet = %d, want %d (no intermediate rebuild)", got, beforeCount)
@@ -1099,8 +1099,8 @@ func TestExpandAllTreeShallowAsyncCoalescesRedrawAndKeepsCursor(t *testing.T) {
 	if !state.ApplyTreeChildLoad(bravo, bravoEntries, nil, 10) {
 		t.Fatal("last ApplyTreeChildLoad returned false, want true (final rebuild)")
 	}
-	if state.treeExpandQuiet != 0 {
-		t.Fatalf("treeExpandQuiet after final = %d, want 0", state.treeExpandQuiet)
+	if len(state.treeExpandAwait) != 0 {
+		t.Fatalf("treeExpandAwait after final = %d, want 0", len(state.treeExpandAwait))
 	}
 	if !state.TreeExpanded[alpha] || !state.TreeExpanded[bravo] {
 		t.Fatalf("TreeExpanded alpha/bravo = %v/%v, want both true", state.TreeExpanded[alpha], state.TreeExpanded[bravo])
@@ -1195,7 +1195,7 @@ func TestExpandAllTreeAsyncKeepsCursorViewportRow(t *testing.T) {
 // ScheduleTreeChildLoad is wired: each level's expand dispatches async loads, and
 // finishTreeChildLoadApply must drive the next level automatically as those loads land, until the
 // whole tree reaches max depth. Only the level-terminal ApplyTreeChildLoad call in each level's
-// batch (the one that drains treeExpandQuiet to 0) should report a redraw — that rebuild is what
+// batch (the one that drains treeExpandAwait to 0) should report a redraw — that rebuild is what
 // surfaces the next level's Loading icons (or, on the final level, the fully-settled result).
 // Also covers pressing Alt+Shift+Right again once fully expanded: it must return
 // ErrExpandAllDepthLimit rather than looping forever or re-expanding.
@@ -1226,8 +1226,8 @@ func TestExpandAllTreeFullyAsyncCascadesThroughLevels(t *testing.T) {
 	if err := state.ExpandAllTreeFully(10); err != nil {
 		t.Fatalf("ExpandAllTreeFully: %v", err)
 	}
-	if state.treeExpandQuiet == 0 {
-		t.Fatal("treeExpandQuiet = 0, want > 0 (level 0 dispatched asynchronously)")
+	if len(state.treeExpandAwait) == 0 {
+		t.Fatal("treeExpandAwait = 0, want > 0 (level 0 dispatched asynchronously)")
 	}
 	if !state.treeExpandAllAuto {
 		t.Fatal("treeExpandAllAuto = false, want true")
@@ -1235,7 +1235,7 @@ func TestExpandAllTreeFullyAsyncCascadesThroughLevels(t *testing.T) {
 
 	// Drain the dispatched loads level by level, feeding each directory's real (possibly empty)
 	// children back in via ApplyTreeChildLoad, until driveExpandAllTreeAuto stops scheduling more.
-	// Within a level's batch, only the last apply (which drains treeExpandQuiet to 0) should
+	// Within a level's batch, only the last apply (which drains treeExpandAwait to 0) should
 	// report a redraw: it rebuilds treeRows either with the next level's freshly-dispatched
 	// Loading icons, or — on the final level — with the fully-settled cascade result.
 	var levelCount int
@@ -1274,8 +1274,8 @@ func TestExpandAllTreeFullyAsyncCascadesThroughLevels(t *testing.T) {
 	if state.treeExpandAllAuto {
 		t.Fatal("treeExpandAllAuto = true, want false once the cascade completes")
 	}
-	if state.treeExpandQuiet != 0 {
-		t.Fatalf("treeExpandQuiet = %d, want 0", state.treeExpandQuiet)
+	if len(state.treeExpandAwait) != 0 {
+		t.Fatalf("treeExpandAwait = %d, want 0", len(state.treeExpandAwait))
 	}
 	if !state.TreeExpanded[alpha] || !state.TreeExpanded[bravo] {
 		t.Fatalf("TreeExpanded alpha/bravo = %v/%v, want both true", state.TreeExpanded[alpha], state.TreeExpanded[bravo])
@@ -1349,7 +1349,7 @@ func TestExpandAllTreeFullyOutrunsLaggingGitStatus(t *testing.T) {
 	// git-status fetch and, synchronously as part of the same call (driveExpandAllTreeAuto via
 	// finishTreeChildLoadApply), drives the cascade's attempt to descend into depth 1 — the exact
 	// moment the race matters. The call legitimately returns false here: it dispatched a further
-	// async load for alpha and is still coalescing (treeExpandQuiet > 0), so no redraw yet — that
+	// async load for alpha and is still coalescing (treeExpandAwait > 0), so no redraw yet — that
 	// alone is not the bug, it is what proves the cascade didn't stop at meadow.
 	state.ApplyTreeChildLoad(meadow, []localfs.Entry{{Name: "alpha", Path: alpha, Type: localfs.EntryDirectory}}, nil, 10)
 	if len(scheduledGitStatus) != 1 || scheduledGitStatus[0] != meadow {
@@ -1611,8 +1611,8 @@ func TestCollapseAllTreeAbandonsInFlightLoads(t *testing.T) {
 		t.Fatalf("bravo node Loading = %v (found=%v), want false after CollapseAllTree abandons it",
 			got != nil && got.Value.Loading, got != nil)
 	}
-	if state.treeExpandQuiet != 0 {
-		t.Fatalf("treeExpandQuiet = %d after CollapseAllTree, want 0", state.treeExpandQuiet)
+	if len(state.treeExpandAwait) != 0 {
+		t.Fatalf("treeExpandAwait = %d after CollapseAllTree, want 0", len(state.treeExpandAwait))
 	}
 	if cancels != 1 {
 		t.Fatalf("CancelTreeChildLoads called %d times, want 1", cancels)
@@ -1985,8 +1985,8 @@ func TestApplyListingAbandonsInFlightTreeLoads(t *testing.T) {
 	if cancels != 1 {
 		t.Fatalf("CancelTreeChildLoads called %d times after navigating away, want 1", cancels)
 	}
-	if state.treeExpandQuiet != 0 {
-		t.Fatalf("treeExpandQuiet = %d after navigating away, want 0", state.treeExpandQuiet)
+	if len(state.treeExpandAwait) != 0 {
+		t.Fatalf("treeExpandAwait = %d after navigating away, want 0", len(state.treeExpandAwait))
 	}
 	if changed := state.ApplyTreeChildLoad(inFlight, nil, nil, 10); changed {
 		t.Fatalf("ApplyTreeChildLoad(%s) = true after navigating away, want false (stale)", inFlight)

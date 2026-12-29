@@ -85,7 +85,7 @@ func (s *State) Duplicate() State {
 	d.treeByPath = maps.Clone(s.treeByPath)
 	d.treePriorChildren, d.treePrefetch = nil, nil
 	d.treeCursorFallback = slices.Clone(s.treeCursorFallback)
-	d.treeExpandQuiet = 0
+	d.treeExpandAwait = nil
 
 	d.listingByPath, d.filteredIdx, d.filteredTreeShape, d.treeRows, d.narrowed = nil, nil, nil, nil, false
 	d.quickRestorePending = false

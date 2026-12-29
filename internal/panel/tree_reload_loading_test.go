@@ -299,8 +299,8 @@ func TestExpandAllFullyCompletesAfterMidCascadeReload(t *testing.T) {
 			t.Errorf("%s not expanded after cascade", id)
 		}
 	}
-	if s.treeExpandQuiet != 0 || s.treeExpandAllAuto {
-		t.Fatalf("quiet = %d auto = %v, want 0 and disarmed", s.treeExpandQuiet, s.treeExpandAllAuto)
+	if len(s.treeExpandAwait) != 0 || s.treeExpandAllAuto {
+		t.Fatalf("quiet = %d auto = %v, want 0 and disarmed", len(s.treeExpandAwait), s.treeExpandAllAuto)
 	}
 }
 
@@ -328,8 +328,8 @@ func TestExpandAllFullyDrivenWhenReloadResolvesLevelFromPrefetch(t *testing.T) {
 		t.Fatalf("pending = %v, want the cascade to have moved on to birch", h.pending)
 	}
 	h.settle()
-	if !s.TreeExpanded[cedar] || s.treeExpandQuiet != 0 || s.treeExpandAllAuto {
-		t.Fatalf("cedar=%v quiet=%d auto=%v, want fully expanded and disarmed", s.TreeExpanded[cedar], s.treeExpandQuiet, s.treeExpandAllAuto)
+	if !s.TreeExpanded[cedar] || len(s.treeExpandAwait) != 0 || s.treeExpandAllAuto {
+		t.Fatalf("cedar=%v quiet=%d auto=%v, want fully expanded and disarmed", s.TreeExpanded[cedar], len(s.treeExpandAwait), s.treeExpandAllAuto)
 	}
 }
 
@@ -375,5 +375,104 @@ func TestEmptyTreeDirLoadsOnce(t *testing.T) {
 	}
 	if node := findTreeNode(s.TreeRoots, hollow); node == nil || node.Value.Loading {
 		t.Fatalf("empty dir still loading: %+v", node)
+	}
+}
+
+// A single-row expand already in flight when a cascade starts belongs to its first level, and one
+// started beside a level does not end that level early.
+func TestExpandAllFullyBesideSingleRowExpand(t *testing.T) {
+	root := t.TempDir()
+	dirs := []string{"apple", "birch", "cedar"}
+	for _, d := range dirs {
+		touchTreeFile(t, filepath.Join(root, d, "inner", "deep", "leaf.txt"))
+	}
+	for _, order := range [][]string{{"apple", "birch", "cedar"}, {"cedar", "birch", "apple"}} {
+		st, err := New(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := &st
+		s.SetListLayout(ListLayoutTree, 10)
+		h := newTreeLoadHarness(t, s)
+		if err := s.setTreeNodeExpanded(filepath.Join(root, "apple"), 0, true, false); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.ExpandAllTreeFully(10); err != nil {
+			t.Fatal(err)
+		}
+		for i, d := range order {
+			id := filepath.Join(root, d)
+			entries, err := s.loadTreeChildren(id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.ApplyTreeChildLoad(id, entries, nil, 10)
+			if want := 1; i < len(order)-1 && s.treeExpandAllDepth != want {
+				t.Fatalf("depth = %d after %d of 3 loads, want %d", s.treeExpandAllDepth, i+1, want)
+			}
+		}
+		h.settle()
+		for _, d := range dirs {
+			if id := filepath.Join(root, d, "inner", "deep"); !s.TreeExpanded[id] {
+				t.Errorf("order %v: %s not expanded", order, id)
+			}
+		}
+		if len(s.treeExpandAwait) != 0 || s.treeExpandAllAuto {
+			t.Errorf("await = %v auto = %v, want empty and disarmed", s.treeExpandAwait, s.treeExpandAllAuto)
+		}
+	}
+}
+
+func TestSingleRowLoadBesideBatchRedrawsAndKeepsBatch(t *testing.T) {
+	root := t.TempDir()
+	touchTreeFile(t, filepath.Join(root, "alder", "birch", "leaf.txt"))
+	touchTreeFile(t, filepath.Join(root, "alder", "cedar", "leaf.txt"))
+	touchTreeFile(t, filepath.Join(root, "willow", "leaf.txt"))
+	st, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &st
+	s.SetListLayout(ListLayoutTree, 10)
+	alder, willow := filepath.Join(root, "alder"), filepath.Join(root, "willow")
+	if err := s.setTreeNodeExpanded(alder, 0, true, false); err != nil {
+		t.Fatal(err)
+	}
+	_ = newTreeLoadHarness(t, s)
+	if err := s.deepenTreeUnderCursor(alder, 0, 10); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.setTreeNodeExpanded(willow, 0, true, false); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := s.loadTreeChildren(willow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.ApplyTreeChildLoad(willow, entries, nil, 10) {
+		t.Error("single-row load beside a batch did not redraw")
+	}
+	if len(s.treeExpandAwait) != 2 {
+		t.Errorf("await = %v, want the two batch loads", s.treeExpandAwait)
+	}
+}
+
+func TestExpandAllFullyDisarmsOnError(t *testing.T) {
+	root := t.TempDir()
+	touchTreeFile(t, filepath.Join(root, "alder", "leaf.txt"))
+	st, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &st
+	s.SetListLayout(ListLayoutTree, 10)
+	if err := os.RemoveAll(filepath.Join(root, "alder")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ExpandAllTreeFully(10); err == nil {
+		t.Fatal("want an error for the vanished directory")
+	}
+	if s.treeExpandAllAuto {
+		t.Fatal("cascade still armed after an error")
 	}
 }

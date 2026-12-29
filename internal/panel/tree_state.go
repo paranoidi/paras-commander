@@ -243,7 +243,7 @@ func (s *State) deepenTreeUnderCursor(rootID string, rootDepth, viewportRows int
 		return err
 	}
 	s.rebuildTreeRows()
-	if s.treeExpandQuiet > 0 {
+	if len(s.treeExpandAwait) > 0 {
 		return nil
 	}
 	s.reattachTreeCursorByID(rootID, viewportRows)
@@ -487,7 +487,7 @@ func (s *State) CollapseAllTreeFully(viewportRows int) {
 
 // abandonTreeChildLoads drops every in-flight child fetch dispatched via ScheduleTreeChildLoad:
 // clearing Loading on every node makes ApplyTreeChildLoad reject any late result via its existing
-// !node.Value.Loading check, the coalesce counter resets so nothing waits on results that will
+// !node.Value.Loading check, the coalesced batch empties so nothing waits on results that will
 // never come, and the app cancels the goroutines. dropIntent also clears TreeExpanded for each
 // dropped load (the collapse-all paths), so no folder is left expanded with neither children nor a
 // load; a re-root passes false because it re-dispatches those folders from the same set.
@@ -499,7 +499,7 @@ func (s *State) abandonTreeChildLoads(dropIntent bool) {
 	if abandonTreeChildLoadsIn(s.TreeRoots, expanded) {
 		s.TreeExpandGen++
 	}
-	s.treeExpandQuiet = 0
+	s.treeExpandAwait = nil
 	if s.CancelTreeChildLoads != nil {
 		s.CancelTreeChildLoads()
 	}
@@ -558,7 +558,7 @@ func (s *State) treeRootAncestorID() string {
 // ExpandAllTreeShallow deepens the whole tree by one level: each successive call expands every
 // loaded directory at depth == treeExpandAllDepth (press 1 → depth 0, press 2 → depth 1, …),
 // up to MaxExpandAllShallowDepth. Further presses return ErrExpandAllDepthLimit. Async child
-// loads are coalesced (treeExpandQuiet) so the list rebuilds once when all in-flight fetches
+// loads are coalesced (treeExpandAwait) so the list rebuilds once when all in-flight fetches
 // finish, and the cursor stays on the row the command was issued from. Does not itself enable
 // tree mode — same split of responsibility as ExpandTreeCursorRow.
 func (s *State) ExpandAllTreeShallow(viewportRows int) error {
@@ -594,7 +594,7 @@ func (s *State) ExpandAllTreeShallow(viewportRows int) error {
 	// once the whole level's async fetches land.
 	s.rebuildTreeRows()
 	// Async quiet batch: cursor reattach waits until the last ApplyTreeChildLoad settles.
-	if s.treeExpandQuiet > 0 {
+	if len(s.treeExpandAwait) > 0 {
 		return nil
 	}
 	if anchorID != "" {
@@ -633,7 +633,7 @@ func (s *State) ExpandAllTreeFully(viewportRows int) error {
 // driveExpandAllTreeAuto advances the tree through successive ExpandAllTreeShallow levels while
 // treeExpandAllAuto is armed. A level that resolves synchronously (nothing left to load, or no
 // scheduler wired) lets the loop continue immediately; a level that dispatches async loads
-// (treeExpandQuiet > 0) stops the loop here and returns — finishTreeChildLoadApply re-enters this
+// (treeExpandAwait non-empty) stops the loop here and returns — finishTreeChildLoadApply re-enters this
 // once that batch's ApplyTreeChildLoad calls finish, continuing the cascade until depth 5.
 func (s *State) driveExpandAllTreeAuto(viewportRows int) error {
 	for s.treeExpandAllDepth < MaxExpandAllShallowDepth {
@@ -642,9 +642,10 @@ func (s *State) driveExpandAllTreeAuto(viewportRows int) error {
 			return ErrExpandAllRowLimit
 		}
 		if err := s.ExpandAllTreeShallow(viewportRows); err != nil {
+			s.treeExpandAllAuto = false
 			return err
 		}
-		if s.treeExpandQuiet > 0 {
+		if len(s.treeExpandAwait) > 0 {
 			return nil
 		}
 	}
@@ -702,8 +703,8 @@ func (s *State) expandAllTreeDirsAtDepth(nodes []treeflat.Node[TreeEntry], depth
 // a load takes effect at once by clearing the intent: the late result still attaches Children but
 // leaves the folder collapsed, and expanding it again uses them without another fetch.
 //
-// quiet=true (ExpandAllTreeShallow) skips the per-dispatch rebuildTreeRows and increments
-// treeExpandQuiet so ApplyTreeChildLoad coalesces N async results into one rebuild/redraw.
+// quiet=true (ExpandAllTreeShallow) skips the per-dispatch rebuildTreeRows and adds the load to
+// treeExpandAwait so ApplyTreeChildLoad coalesces N async results into one rebuild/redraw.
 //
 // ponytail: no placeholder "Loading…"/error child row is synthesized while a fetch is in flight —
 // treeflat.Flatten only reveals a node's children once Node.Children is non-nil, so a loading
@@ -733,6 +734,14 @@ func (s *State) markTreeExpandIntent(id string, expand bool) {
 	s.TreeExpandGen++
 }
 
+// awaitTreeChildLoad adds id's in-flight child load to the current quiet batch.
+func (s *State) awaitTreeChildLoad(id string) {
+	if s.treeExpandAwait == nil {
+		s.treeExpandAwait = make(map[string]bool)
+	}
+	s.treeExpandAwait[id] = true
+}
+
 // expandTreeNode is the expand half of setTreeNodeExpanded for callers that already hold node (the
 // node with ID id, or nil when it is unknown): it skips the tree search. node must point into the
 // current TreeRoots/Children slices; the caller must not have replaced the slice holding it. Past
@@ -755,8 +764,12 @@ func (s *State) expandTreeNode(id string, node *treeflat.Node[TreeEntry], depth 
 		}
 		if node.Value.Loading {
 			// Already loading; don't dispatch a second concurrent fetch, the result expands it.
+			// A quiet batch waits for it like for the loads it dispatches itself.
 			s.TreeExpanded[id] = true
 			s.TreeExpandGen++
+			if quiet {
+				s.awaitTreeChildLoad(id)
+			}
 			return nil
 		}
 		node.Value.Loading = true
@@ -770,7 +783,7 @@ func (s *State) expandTreeNode(id string, node *treeflat.Node[TreeEntry], depth 
 				s.TreeExpanded[id] = true
 				s.TreeExpandGen++
 				if quiet {
-					s.treeExpandQuiet++
+					s.awaitTreeChildLoad(id)
 					return nil
 				}
 				s.rebuildTreeRows() // show the loading icon now; the children land on async apply
@@ -822,11 +835,11 @@ func (s *State) loadTreeChildren(dirPath string) ([]localfs.Entry, error) {
 // expand retries — same recovery as a failed manual expand.
 //
 // ponytail: outside an ExpandAllTreeFully cascade each restore dispatches one setTreeNodeExpanded
-// call rather than batching through the treeExpandQuiet coalescer; a stale dispatch from that
-// counter never decrements it (ApplyTreeChildLoad returns early on a vanished node), so sharing it
+// call rather than batching through treeExpandAwait; a stale dispatch in that set is never
+// removed from it (ApplyTreeChildLoad returns early on a vanished node), so sharing it
 // across independent per-directory restores risked wedging it permanently on rapid navigation.
 // During a cascade (treeExpandAllAuto) restores are quiet, so the next level waits for all of
-// them; abandonTreeChildLoads zeroes the counter before every re-root, so none can strand.
+// them; abandonTreeChildLoads empties the set before every re-root, so none can strand.
 func (s *State) restoreTreeExpansions() {
 	s.restoreTreeExpansionsIn(s.TreeRoots, 0)
 }
@@ -904,7 +917,7 @@ func findTreeNodeWalk(nodes []treeflat.Node[TreeEntry], id string) *treeflat.Nod
 }
 
 // PeekTreeRows rebuilds treeRows from the current TreeRoots/TreeExpanded state without touching
-// treeExpandQuiet bookkeeping. Safe to call at any time, including mid-cascade while an
+// treeExpandAwait bookkeeping. Safe to call at any time, including mid-cascade while an
 // ExpandAllTreeFully quiet batch is still landing — lets the app throttle a progress repaint
 // during a long batch instead of leaving the screen static until the whole level settles.
 //
