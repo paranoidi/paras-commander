@@ -8,26 +8,6 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
-// PrimaryModal identifies which exclusive modal occupies the primary dialog layer.
-// Overlay modals (Sort, GroupSelect, FileDialog) may draw on top; see Render.
-type PrimaryModal int
-
-const (
-	PrimaryModalNone PrimaryModal = iota
-	PrimaryModalTheme
-	PrimaryModalTransfer
-	PrimaryModalFlatten
-	PrimaryModalConflict
-	PrimaryModalQuit
-	PrimaryModalDedupEmptyDirs
-	PrimaryModalDedupKeep
-	PrimaryModalUndo
-	PrimaryModalOpenFiles
-	PrimaryModalDiskUsagePrompt
-	PrimaryModalVideoThumbs
-	PrimaryModalFindRelocate
-)
-
 // TransferKind selects copy vs move in the shared destination dialog.
 type TransferKind int
 

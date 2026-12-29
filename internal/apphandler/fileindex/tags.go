@@ -52,7 +52,7 @@ func (h *Handler) HandleTagsLoaded(p TagsLoadedPayload) {
 		h.host.SetErrorMessage(messageTitle, p.Err)
 		return
 	}
-	if h.model.AnyModalOpen() {
+	if h.model.ModalDialogOpen() {
 		return
 	}
 	h.model.IndexTagsDialog = dialog.NewIndexTagsDialog(p.Targets, p.State.Names, p.State.Counts, p.State.Targets, p.State.HasDir)

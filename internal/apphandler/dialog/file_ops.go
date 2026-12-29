@@ -331,7 +331,7 @@ func (h *Handler) PromptDanglingDirDelete(dirs []string) {
 	if len(dirs) == 0 {
 		return
 	}
-	if h.model.AnyModalOpen() {
+	if h.model.ModalDialogOpen() {
 		h.host.SetTransientMessage(fmt.Sprintf("%d empty %s left behind", len(dirs), jobbridge.Plural(len(dirs), "directory", "directories")), ui.MessageUrgencyInfo)
 		return
 	}

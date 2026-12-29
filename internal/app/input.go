@@ -66,107 +66,83 @@ const (
 	InputModeStatusCommandsDialog
 )
 
-// viewActiveForInput reports whether vm is the active view and eligible to receive
-// view-specific key handling (no blocking dialog keys, no quick-filter UI in front).
-func (a *App) viewActiveForInput(vm ui.ViewMode) bool {
-	return a.model.ViewMode == vm && !a.model.AuxiliaryViewDialogKeysBlocked() && !a.inQuickFilterUI()
+// dialogInputModes is the input mode of each ui.DialogID. The dialogs without an entry belong to
+// one view, whose own mode and key handler run them.
+var dialogInputModes = map[ui.DialogID]InputMode{
+	ui.DialogArchivePassword:   InputModeArchivePasswordDialog,
+	ui.DialogHostKey:           InputModeHostKeyDialog,
+	ui.DialogCommandOutput:     InputModeCommandOutputDialog,
+	ui.DialogMessage:           InputModeMessageDialog,
+	ui.DialogPathPicker:        InputModePathPicker,
+	ui.DialogHistory:           InputModeHistoryDialog,
+	ui.DialogPin:               InputModePinDialog,
+	ui.DialogSFTPConnect:       InputModeSFTPConnectDialog,
+	ui.DialogGroupSelect:       InputModeGroupSelect,
+	ui.DialogFilter:            InputModeFilterDialog,
+	ui.DialogLeaderMenu:        InputModeLeaderMenu,
+	ui.DialogFind:              InputModeFindDialog,
+	ui.DialogIndexFind:         InputModeIndexFindDialog,
+	ui.DialogJump:              InputModeJumpDialog,
+	ui.DialogIndexTags:         InputModeIndexTagsDialog,
+	ui.DialogIndexTagBrowse:    InputModeIndexTagBrowseDialog,
+	ui.DialogIndexTagManage:    InputModeIndexTagManageDialog,
+	ui.DialogColumns:           InputModeColumnsDialog,
+	ui.DialogHelp:              InputModeHelpView,
+	ui.DialogIconLegend:        InputModeIconLegendDialog,
+	ui.DialogTheme:             InputModeThemeDialog,
+	ui.DialogSort:              InputModeSortDialog,
+	ui.DialogStatusCommands:    InputModeStatusCommandsDialog,
+	ui.DialogConfig:            InputModeConfigDialog,
+	ui.DialogPreviewSettings:   InputModePreviewSettingsDialog,
+	ui.DialogDebounceCalibrate: InputModeDebounceCalibrateDialog,
+	ui.DialogKeyTest:           InputModeKeyTestDialog,
+	ui.DialogWelcome:           InputModeWelcomeDialog,
+	ui.DialogFile:              InputModeFileDialog,
+	ui.DialogDedupProgress:     InputModeDedupProgressDialog,
+	ui.DialogDedupReturn:       InputModeDedupReturnDialog,
+	ui.DialogConflict:          InputModeDialog,
+	ui.DialogTransfer:          InputModeDialog,
+	ui.DialogFlatten:           InputModeDialog,
+	ui.DialogQuit:              InputModeDialog,
+	ui.DialogDedupEmptyDirs:    InputModeDialog,
+	ui.DialogDedupKeep:         InputModeDialog,
+	ui.DialogUndo:              InputModeDialog,
+	ui.DialogOpenFiles:         InputModeDialog,
+	ui.DialogDiskUsagePrompt:   InputModeDialog,
+	ui.DialogVideoThumbs:       InputModeDialog,
+	ui.DialogFindRelocate:      InputModeDialog,
+	ui.DialogStashRestore:      InputModeDialog,
+	ui.DialogCompareSelection:  InputModeDialog,
 }
 
+// viewInputModes is the input mode of each view with its own key handler.
+var viewInputModes = map[ui.ViewMode]InputMode{
+	ui.ViewCompare:     InputModeCompareView,
+	ui.ViewDedup:       InputModeDedupView,
+	ui.ViewUnique:      InputModeUniqueView,
+	ui.ViewCopies:      InputModeCopiesView,
+	ui.ViewFilePreview: InputModeFilePreviewView,
+	ui.ViewCommands:    InputModeCommandsView,
+	ui.ViewMessages:    InputModeMessagesView,
+	ui.ViewJobs:        InputModeJobsView,
+}
+
+// inputMode is who gets the next key: the dialog on top, the pulldown menu, a quick filter being
+// typed, the open view, or the browser.
 func (a *App) inputMode() InputMode {
+	if mode, ok := dialogInputModes[a.model.OpenDialog()]; ok {
+		if mode == InputModeHelpView && a.model.HelpView.KeyPrompt {
+			return InputModeHelpKeyPrompt
+		}
+		return mode
+	}
 	switch {
-	case a.model.ArchivePasswordDialog.Open:
-		return InputModeArchivePasswordDialog
-	case a.model.GroupSelectOverOutput():
-		return InputModeGroupSelect
-	case a.model.CommandOutputDialog.Open:
-		return InputModeCommandOutputDialog
-	case a.model.MessageDialog.Open:
-		return InputModeMessageDialog
-	case a.model.PathPicker.Open:
-		return InputModePathPicker
-	case a.model.HistoryDialog.Open:
-		return InputModeHistoryDialog
-	case a.model.PinDialog.Open:
-		return InputModePinDialog
-	case a.model.SFTPConnectDialog.Open:
-		return InputModeSFTPConnectDialog
-	case a.model.GroupSelect.Open:
-		return InputModeGroupSelect
-	case a.model.FilterDialog.Open:
-		return InputModeFilterDialog
-	case a.model.LeaderMenu.Open:
-		return InputModeLeaderMenu
-	case a.model.FindDialog.Open:
-		return InputModeFindDialog
-	case a.model.IndexFindDialog.Open:
-		return InputModeIndexFindDialog
-	case a.model.JumpDialog.Open:
-		return InputModeJumpDialog
-	case a.model.IndexTagsDialog.Open:
-		return InputModeIndexTagsDialog
-	case a.model.IndexTagBrowseDialog.Open:
-		return InputModeIndexTagBrowseDialog
-	case a.model.IndexTagManageDialog.Open:
-		return InputModeIndexTagManageDialog
-	case a.model.ColumnsDialog.Open:
-		return InputModeColumnsDialog
-	case a.model.HelpView.KeyPrompt:
-		return InputModeHelpKeyPrompt
-	case a.model.HelpView.Open:
-		return InputModeHelpView
-	case a.model.IconLegendDialog.Open:
-		return InputModeIconLegendDialog
-	case a.model.ThemeDialog.Open:
-		return InputModeThemeDialog
-	case a.model.SortDialog.Open:
-		return InputModeSortDialog
-	case a.model.StatusCommandsDialog.Open:
-		return InputModeStatusCommandsDialog
-	case a.model.ConfigDialog.Open:
-		return InputModeConfigDialog
-	case a.model.PreviewSettingsDialog.Open:
-		return InputModePreviewSettingsDialog
-	case a.model.DebounceCalibrateDialog.Open:
-		return InputModeDebounceCalibrateDialog
-	case a.model.KeyTestDialog.Open:
-		return InputModeKeyTestDialog
-	case a.model.WelcomeDialog.Open: // after the step dialogs it launches, which run on top of it
-		return InputModeWelcomeDialog
-	case a.model.HostKeyDialog.Open:
-		return InputModeHostKeyDialog
-	case a.model.FileDialog.Open:
-		return InputModeFileDialog
-	case a.model.ConflictDialog.Open:
-		return InputModeDialog
-	case a.model.DedupProgressDialog.Open:
-		return InputModeDedupProgressDialog
-	case a.model.DedupReturnDialog.Open:
-		return InputModeDedupReturnDialog
-	case a.viewActiveForInput(ui.ViewCompare):
-		return InputModeCompareView
-	case a.viewActiveForInput(ui.ViewDedup):
-		return InputModeDedupView
-	case a.viewActiveForInput(ui.ViewUnique):
-		return InputModeUniqueView
-	case a.viewActiveForInput(ui.ViewCopies):
-		return InputModeCopiesView
-	case a.viewActiveForInput(ui.ViewFilePreview):
-		return InputModeFilePreviewView
-	case a.viewActiveForInput(ui.ViewCommands):
-		return InputModeCommandsView
-	case a.viewActiveForInput(ui.ViewMessages):
-		return InputModeMessagesView
-	case a.viewActiveForInput(ui.ViewJobs):
-		return InputModeJobsView
-	case a.model.PrimaryModal() != dialog.PrimaryModalNone, a.model.StashRestoreDialog.Open, a.model.CompareSelection.Open:
-		return InputModeDialog
 	case a.model.Menu.Open:
 		return InputModeMenu
 	case a.inQuickFilterUI():
 		return InputModeFilter
-	default:
-		return InputModeNormal
 	}
+	return viewInputModes[a.model.ViewMode] // InputModeNormal for the browser
 }
 
 // activeFooterKeys returns F-key hints filtered by current app state.
@@ -251,16 +227,6 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 	if a.keyTestCapturing() {
 		return nil // every key is taken raw, the footer's hints would lie
 	}
-	if a.model.AnyModalOpen() {
-		return a.primaryModalFooterKeys()
-	}
-	if a.model.Menu.Open {
-		// Menu open: Esc closes menu / pulldown; F9 and F10 as before.
-		return footerWithEscClose([]menu.FunctionKey{
-			menu.FunctionKeyMenu,
-			menu.FunctionKeyQuit,
-		})
-	}
 	if a.model.IconLegendDialog.Open {
 		return footerWithEscClose([]menu.FunctionKey{menu.FunctionKeyQuit})
 	}
@@ -276,6 +242,16 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 			return append([]menu.FunctionKey{esc}, rest...)
 		}
 		return footerWithEscClose(rest)
+	}
+	if id := a.model.OpenDialog(); id != ui.DialogNone && id != ui.DialogCompareFilter { // that one's footer is the view's
+		return a.primaryModalFooterKeys()
+	}
+	if a.model.Menu.Open {
+		// Menu open: Esc closes menu / pulldown; F9 and F10 as before.
+		return footerWithEscClose([]menu.FunctionKey{
+			menu.FunctionKeyMenu,
+			menu.FunctionKeyQuit,
+		})
 	}
 	if keys, ok := a.auxiliaryViewFooterKeys(); ok {
 		return keys
@@ -1264,7 +1240,7 @@ func (a *App) shouldStartFilter(event *tcell.EventKey) bool {
 	}
 	return a.fileListFocused() &&
 		(a.model.ViewMode != ui.ViewBrowser || a.model.ActiveSubFocus != ui.SubFocusInactivePreview) &&
-		!a.model.QuickFilterStartBlocked()
+		!a.model.Menu.Open && !a.model.ModalDialogOpen()
 }
 
 func (a *App) shouldHandleFilterKey(event *tcell.EventKey) bool {

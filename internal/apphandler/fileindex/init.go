@@ -68,7 +68,7 @@ func (h *Handler) promptInit(path string, upgrade bool, then func()) {
 		}
 		return
 	}
-	if h.model.AnyModalOpen() {
+	if h.model.ModalDialogOpen() {
 		problem := "no fileindex database at "
 		if upgrade {
 			problem = "fileindex database needs an upgrade: "

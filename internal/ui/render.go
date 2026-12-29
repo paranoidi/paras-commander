@@ -406,51 +406,6 @@ type Model struct {
 	TerminalPanel TerminalPanelState
 }
 
-// PrimaryModal identifies which exclusive modal occupies the primary dialog layer (see package dialog).
-
-// PrimaryModal returns the active primary modal, in the same priority order as Render.
-func (m *Model) PrimaryModal() dialog.PrimaryModal {
-	switch {
-	case m.ThemeDialog.Open:
-		return dialog.PrimaryModalTheme
-	case m.ConflictDialog.Open:
-		return dialog.PrimaryModalConflict
-	case m.TransferDialog.Open:
-		return dialog.PrimaryModalTransfer
-	case m.FlattenDialog.Open:
-		return dialog.PrimaryModalFlatten
-	case m.QuitConfirm.Open:
-		return dialog.PrimaryModalQuit
-	case m.DedupEmptyDirsConfirm.Open:
-		return dialog.PrimaryModalDedupEmptyDirs
-	case m.DedupKeepConfirm.Open:
-		return dialog.PrimaryModalDedupKeep
-	case m.UndoConfirm.Open:
-		return dialog.PrimaryModalUndo
-	case m.OpenFilesConfirm.Open:
-		return dialog.PrimaryModalOpenFiles
-	case m.DiskUsagePrompt.Open:
-		return dialog.PrimaryModalDiskUsagePrompt
-	case m.VideoThumbsDialog.Open:
-		return dialog.PrimaryModalVideoThumbs
-	case m.FindRelocate.Open:
-		return dialog.PrimaryModalFindRelocate
-	default:
-		return dialog.PrimaryModalNone
-	}
-}
-
-// AnyModalOpen reports whether any exclusive modal or standalone dialog overlay is
-// open (primary modal layer or an individual dialog). Single source of truth for
-// "a dialog owns the keyboard" checks.
-func (m *Model) AnyModalOpen() bool {
-	return m.PrimaryModal() != dialog.PrimaryModalNone ||
-		m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open ||
-		m.FileDialog.Open || m.SFTPConnectDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open ||
-		m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.IndexTagManageDialog.Open || m.ColumnsDialog.Open || m.LeaderMenu.Open || m.CompareMergeDialog.Open || m.PinDialog.Open ||
-		m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open
-}
-
 // FindParkedOn reports whether Find or Find in index is parked (hidden, state kept) from panelID.
 func (m *Model) FindParkedOn(panelID int) bool {
 	return (m.FindDialog.Parked && m.FindDialog.PanelID == panelID) ||
@@ -779,15 +734,6 @@ func (h PanelTitleHover) at(panelID int) (bool, int) {
 	return true, h.X
 }
 
-// PanelsChromeBlocked reports when file/jobs panel chrome should use panel.blocked.*
-// styles because a menu or modal has taken focus. The leader menu (Esc built-in / F2 user menu)
-// on its own is excluded: it docks above the footer without taking over navigation context, so the
-// active/inactive panel distinction must stay visible underneath it. A leader menu opened over
-// another modal (e.g. the find dialog's Find menu) keeps that modal's blocked chrome.
-func (m *Model) PanelsChromeBlocked() bool {
-	return m.Menu.Open || m.nonLeaderModalOpen()
-}
-
 // GroupSelectOverOutput reports the output-context group select, which stacks above the
 // command-output dialog it was opened from (input and paint order both follow this).
 func (m *Model) GroupSelectOverOutput() bool {
@@ -802,40 +748,6 @@ func DedupReturnSpec(model *Model) dlg.Spec {
 		wasted += g.Size * int64(len(g.Files)-1)
 	}
 	return dialog.DedupReturnView(model.DedupReturnDialog, model.DedupSnapshot.Root.String(), len(groups), wasted, model.UserHomeDir)
-}
-
-// ModalDialogOpen reports modals that block normal navigation and hide the menu bar row.
-func (m *Model) ModalDialogOpen() bool {
-	return m.LeaderMenu.Open || m.nonLeaderModalOpen()
-}
-
-// nonLeaderModalOpen is ModalDialogOpen minus the leader menu.
-func (m *Model) nonLeaderModalOpen() bool {
-	if m.PrimaryModal() != dialog.PrimaryModalNone {
-		return true
-	}
-	if m.SortDialog.Open || m.StatusCommandsDialog.Open || m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.IndexTagManageDialog.Open || m.ColumnsDialog.Open || m.HelpView.Open || m.IconLegendDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ArchivePasswordDialog.Open || m.MessageDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.CommandOutputDialog.Open || m.PinDialog.Open {
-		return true
-	}
-	return false
-}
-
-// QuickFilterStartBlocked reports UI states where the quick filter must not open from a plain printable key
-// in normal input mode (same modal/menu set as the legacy shouldStartFilter guard).
-func (m *Model) QuickFilterStartBlocked() bool {
-	return m.Menu.Open || m.PrimaryModal() != dialog.PrimaryModalNone ||
-		m.MessageDialog.Open || m.PathPicker.Open || m.HistoryDialog.Open || m.SFTPConnectDialog.Open || m.FindDialog.Open || m.JumpDialog.Open || m.IndexFindDialog.Open || m.IndexTagsDialog.Open || m.IndexTagBrowseDialog.Open || m.IndexTagManageDialog.Open || m.PinDialog.Open ||
-		m.ColumnsDialog.Open || m.SortDialog.Open || m.StatusCommandsDialog.Open ||
-		m.ConfigDialog.Open || m.PreviewSettingsDialog.Open || m.DebounceCalibrateDialog.Open || m.KeyTestDialog.Open || m.WelcomeDialog.Open || m.GroupSelect.Open || m.FilterDialog.Open || m.FileDialog.Open || m.HostKeyDialog.Open || m.ArchivePasswordDialog.Open ||
-		m.StashRestoreDialog.Open || m.CompareSelection.Open || m.LeaderMenu.Open ||
-		m.CommandOutputDialog.Open || m.DedupProgressDialog.Open || m.DedupReturnDialog.Open
-}
-
-// AuxiliaryViewDialogKeysBlocked reports the primary modals (transfer, conflict, quit, ...) plus the pulldown menu that block
-// dedicated Jobs/Commands view keyboard handling. inputMode checks this only after earlier cases have ruled
-// out other modals.
-func (m *Model) AuxiliaryViewDialogKeysBlocked() bool {
-	return m.PrimaryModal() != dialog.PrimaryModalNone || m.StashRestoreDialog.Open || m.CompareSelection.Open || m.Menu.Open
 }
 
 // MenuBarLayoutReserved is true when the top row is reserved for the menu strip (config
@@ -1197,30 +1109,30 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	if model.Menu.Open && model.MenuBarInteractive() {
 		drawPulldownMenu(screen, layout, model.Menu, menus, styles)
 	}
-	switch model.PrimaryModal() {
-	case dialog.PrimaryModalTheme:
+	switch { // one of these at a time
+	case model.ThemeDialog.Open:
 		dialog.DrawThemeDialog(screen, layout, model.ThemeDialog, styles, themeAppSamples(model))
-	case dialog.PrimaryModalTransfer:
+	case model.TransferDialog.Open:
 		dialog.DrawTransferDialog(screen, layout, model.TransferDialog, dialogRenderContext(model, styles), PaintDeleteDialogRowIcon)
-	case dialog.PrimaryModalFlatten:
+	case model.FlattenDialog.Open:
 		dialog.DrawFlattenDialog(screen, layout, model.FlattenDialog, styles, model.PanelScrollbar)
-	case dialog.PrimaryModalConflict:
+	case model.ConflictDialog.Open:
 		dialog.DrawConflictDialog(screen, layout, model.ConflictDialog, styles, model.UserHomeDir)
-	case dialog.PrimaryModalQuit:
+	case model.QuitConfirm.Open:
 		dialog.DrawQuitConfirmDialog(screen, layout, model.QuitConfirm, styles)
-	case dialog.PrimaryModalDedupEmptyDirs:
+	case model.DedupEmptyDirsConfirm.Open:
 		dialog.DrawDedupEmptyDirsConfirmDialog(screen, layout, model.DedupEmptyDirsConfirm, dialogRenderContext(model, styles), PaintDirRowIcon)
-	case dialog.PrimaryModalDedupKeep:
+	case model.DedupKeepConfirm.Open:
 		dialog.DrawDedupKeepConfirmDialog(screen, layout, model.DedupKeepConfirm, dialogRenderContext(model, styles))
-	case dialog.PrimaryModalUndo:
+	case model.UndoConfirm.Open:
 		dialog.DrawUndoConfirmDialog(screen, layout, model.UndoConfirm, styles)
-	case dialog.PrimaryModalOpenFiles:
+	case model.OpenFilesConfirm.Open:
 		dialog.DrawOpenFilesConfirmDialog(screen, layout, model.OpenFilesConfirm, styles)
-	case dialog.PrimaryModalVideoThumbs:
+	case model.VideoThumbsDialog.Open:
 		dialog.DrawVideoThumbsDialog(screen, layout, model.VideoThumbsDialog, styles)
-	case dialog.PrimaryModalDiskUsagePrompt:
+	case model.DiskUsagePrompt.Open:
 		dialog.DrawDiskUsagePromptDialog(screen, layout, model.DiskUsagePrompt, styles)
-	case dialog.PrimaryModalFindRelocate:
+	case model.FindRelocate.Open:
 		dialog.DrawFindRelocateDialog(screen, layout, model.FindRelocate, styles)
 	}
 	if model.ConfigDialog.Open {
@@ -1297,12 +1209,6 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	if model.FileDialog.Open {
 		out[OverlayFile] = dialog.DrawFileDialog(screen, layout, model.FileDialog, dialogRenderContext(model, styles), PaintDeleteDialogRowIcon)
 	}
-	if model.HostKeyDialog.Open {
-		dialog.DrawHostKeyDialog(screen, layout, model.HostKeyDialog, styles)
-	}
-	if model.ArchivePasswordDialog.Open {
-		dialog.DrawArchivePasswordDialog(screen, layout, model.ArchivePasswordDialog, styles)
-	}
 	if model.HelpView.Open {
 		dialog.DrawHelpDialog(screen, layout, model.HelpView, styles, model.PanelScrollbar)
 		if model.HelpView.KeyPrompt {
@@ -1340,6 +1246,13 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 		if model.GroupSelectOverOutput() {
 			dialog.DrawGroupSelectDialog(screen, layout, model.GroupSelect, styles)
 		}
+	}
+	// Connection prompts come from background work: on top of whatever is open, like OpenDialog.
+	if model.HostKeyDialog.Open {
+		dialog.DrawHostKeyDialog(screen, layout, model.HostKeyDialog, styles)
+	}
+	if model.ArchivePasswordDialog.Open {
+		dialog.DrawArchivePasswordDialog(screen, layout, model.ArchivePasswordDialog, styles)
 	}
 	return out
 }

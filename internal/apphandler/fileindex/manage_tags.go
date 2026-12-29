@@ -44,7 +44,7 @@ func (h *Handler) HandleManageTagsLoaded(p ManageTagsLoadedPayload) {
 		h.host.SetErrorMessage(messageTitle, p.Err)
 		return
 	}
-	if h.model.AnyModalOpen() {
+	if h.model.ModalDialogOpen() {
 		return
 	}
 	if len(p.Tags) == 0 {

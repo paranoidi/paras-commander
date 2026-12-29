@@ -34,7 +34,7 @@ func (h *Handler) HandleBrowseTagsLoaded(p BrowseTagsLoadedPayload) {
 		h.host.SetErrorMessage(messageTitle, p.Err)
 		return
 	}
-	if h.model.AnyModalOpen() {
+	if h.model.ModalDialogOpen() {
 		return
 	}
 	if len(p.Names) == 0 {
