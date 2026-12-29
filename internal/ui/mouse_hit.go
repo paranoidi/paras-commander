@@ -15,7 +15,7 @@ func MenuBarMenuAt(layout Layout, model *Model, x, y int) (int, bool) {
 		return 0, false
 	}
 	menus := menu.ActiveDefinitions(model.MenuDefinitions)
-	tailW := menuBarRightTailRuneCount(model.MenuBarJobsAttention, model.MenuBarPermission, model.MenuBarActivitySpinner)
+	tailW := menuBarPermissionTailRuneCount(model.MenuBarPermission, model.MenuBarActivitySpinner)
 	spans, _ := menuBarLabelSpans(layout.Menu, menus, menuBarMenusClipExclusive(layout.Menu, tailW))
 	for index, span := range spans {
 		if x >= span.X && x < span.X+span.Width {

@@ -2,12 +2,9 @@ package ui
 
 import (
 	"testing"
-	"unicode/utf8"
 
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
-	"github.com/paranoidi/paras-commander/internal/tcelltest"
-	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
 type panicStatDiskPainter struct {
@@ -124,63 +121,5 @@ func TestMenuBarPermissionTailRuneCountIncludesSpinnerSlot(t *testing.T) {
 	}
 	if got := menuBarPermissionTailRuneCount("", true); got != 1 {
 		t.Fatalf("spinner only: got %d", got)
-	}
-}
-
-func TestMenuBarRightTailJobsAttentionPaddingAndSpinnerGap(t *testing.T) {
-	// Verify padded attention width.
-	padded, ok := menuBarAttentionPadded("󰋗 1 job waiting")
-	if !ok || padded == "" {
-		t.Fatal("menuBarAttentionPadded returned empty for non-empty attention")
-	}
-	paddedRunes := []rune(padded)
-	if len(paddedRunes) != 17 {
-		t.Fatalf("padded attention has %d runes, want 17", len(paddedRunes))
-	}
-
-	const width = 120
-	screen := tcelltest.NewScreen(t, width, 12)
-
-	styles := theme.Default()
-	drawMenuBarRightTail(screen, Rect{X: 0, Y: 0, Width: width, Height: 1},
-		"󰋗 1 job waiting", "", styles.MenuBarAlert, styles.MenuDetail, styles.StatusScanning, true, 0)
-
-	spinnerCol := width - menuBarPermRightMargin - 1
-	gapCol := spinnerCol - 1
-	grCell, _, _ := screen.Get(gapCol, 0)
-	gr, _ := utf8.DecodeRuneInString(grCell)
-	if gr != ' ' {
-		t.Fatalf("gap before spinner = %q, want space", gr)
-	}
-
-	// For no-permission case the attention segment starts at cell 100 (see drawMenuBarRightTail).
-	attStart := 100
-	for col := attStart; col < attStart+len(paddedRunes); col++ {
-		_, st, _ := screen.Get(col, 0)
-		if st != styles.MenuBarAlert {
-			t.Fatalf("attention cell style at %d = %v, want MenuBarAlert", col, st)
-		}
-	}
-
-	// Verify attention icons (handling double-width Nerd Font icon).
-	var attentionText []rune
-	for col := attStart; col < attStart+len(paddedRunes); {
-		ch, _, cw := screen.Get(col, 0)
-		if cw < 1 {
-			cw = 1
-		}
-		r, _ := utf8.DecodeRuneInString(ch)
-		attentionText = append(attentionText, r)
-		col += cw
-	}
-	got := string(attentionText)
-	if got != padded {
-		t.Fatalf("attention text = %q, want %q", got, padded)
-	}
-
-	// Spinner cell
-	_, st, _ := screen.Get(spinnerCol, 0)
-	if st != styles.StatusScanning {
-		t.Fatalf("spinner cell style at %d = %v, want StatusScanning", spinnerCol, st)
 	}
 }

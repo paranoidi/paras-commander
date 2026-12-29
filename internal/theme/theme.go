@@ -42,7 +42,6 @@ type Theme struct {
 	MenuDropdownSelected tcell.Style
 	MenuDropdownFrame    tcell.Style
 	MenuBarAccent        tcell.Style
-	MenuBarAlert         tcell.Style // jobs need input (before permission tail)
 	MenuDropdownAccent   tcell.Style
 	MenuDropdownDisabled tcell.Style // fg of an item with nothing to act on (Item.Disabled)
 	MenuDetail           tcell.Style
@@ -1223,7 +1222,6 @@ var styleKeys = append([]string{
 	"menu.dropdown.selected",
 	"menu.dropdown.frame",
 	"menu.bar.accent",
-	"menu.bar.alert",
 	"menu.dropdown.accent",
 	"menu.dropdown.disabled",
 	"menu.detail",
@@ -1960,7 +1958,6 @@ func build(src source) (Theme, error) {
 		MenuDropdownSelected: styles["menu.dropdown.selected"],
 		MenuDropdownFrame:    styles["menu.dropdown.frame"],
 		MenuBarAccent:        styles["menu.bar.accent"],
-		MenuBarAlert:         styles["menu.bar.alert"],
 		MenuDropdownAccent:   styles["menu.dropdown.accent"],
 		MenuDropdownDisabled: styles["menu.dropdown.disabled"],
 		MenuDetail:           styles["menu.detail"],

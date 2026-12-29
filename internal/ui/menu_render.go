@@ -36,37 +36,6 @@ func menuBarPermissionTailRuneCount(perm string, showMenuBarSpinner bool) int {
 	return w
 }
 
-// menuBarAttentionPadded returns jobs/conflict attention text with single spaces before and
-// after the trimmed core so themes can paint a distinct background on the whole segment.
-func menuBarAttentionPadded(attention string) (padded string, ok bool) {
-	core := strings.TrimSpace(attention)
-	if core == "" {
-		return "", false
-	}
-	return " " + core + " ", true
-}
-
-// menuBarRightTailRuneCount includes optional jobs-attention text before the permission tail.
-func menuBarRightTailRuneCount(attention, perm string, showMenuBarSpinner bool) int {
-	padded, ok := menuBarAttentionPadded(attention)
-	attW := 0
-	if ok {
-		attW = utf8.RuneCountInString(padded)
-	}
-	base := menuBarPermissionTailRuneCount(perm, showMenuBarSpinner)
-	if attW == 0 {
-		return base
-	}
-	if base == 0 {
-		w := attW
-		if showMenuBarSpinner {
-			w += menuBarSpinnerCells + 1
-		}
-		return w
-	}
-	return attW + 1 + base
-}
-
 // statusCommandGap is the blank cell before each status-command segment and on both sides
 // of each separator glyph.
 const statusCommandGap = " "
@@ -134,26 +103,26 @@ func drawMenuBarJobsGapWithPinBadge(screen tcell.Screen, y, gapStart, gapWidth i
 }
 
 // drawMenuBarBlank fills the menu row with menu background and no labels (modal overlays block the menu).
-func drawMenuBarBlank(screen tcell.Screen, rect Rect, styles *theme.Theme, jobsStrip MenuBarJobsStrip, attention, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
+func drawMenuBarBlank(screen tcell.Screen, rect Rect, styles *theme.Theme, jobsStrip MenuBarJobsStrip, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
 	primitive.Text(screen, rect.X, rect.Y, rect.Width, "", styles.MenuBarInactive)
-	tailW := menuBarRightTailRuneCount(attention, perm, showMenuBarSpinner)
+	tailW := menuBarPermissionTailRuneCount(perm, showMenuBarSpinner)
 	clipExclusive := menuBarMenusClipExclusive(rect, tailW)
 	gapStart := min(menuBarContentStart(rect), clipExclusive)
 	gapWidth := clipExclusive - gapStart
 	drawMenuBarJobsGapWithPinBadge(screen, rect.Y, gapStart, gapWidth, jobsStrip, pinCount, styles)
-	drawMenuBarRightTail(screen, rect, attention, perm, styles.MenuBarAlert, styles.MenuDetail, styles.StatusScanning, showMenuBarSpinner, spinPhase)
+	drawMenuBarRightTail(screen, rect, perm, styles.MenuDetail, styles.StatusScanning, showMenuBarSpinner, spinPhase)
 }
 
 // drawMenuBar paints the top menu row; a title under the mouse pointer (hover) is drawn like the
 // open menu's title.
-func drawMenuBar(screen tcell.Screen, rect Rect, state menu.State, hover MenuHover, menus []menu.Definition, styles *theme.Theme, jobsStrip MenuBarJobsStrip, attention, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
+func drawMenuBar(screen tcell.Screen, rect Rect, state menu.State, hover MenuHover, menus []menu.Definition, styles *theme.Theme, jobsStrip MenuBarJobsStrip, perm string, showMenuBarSpinner bool, spinPhase uint8, pinCount int) {
 	x := rect.X
 	barStyle := styles.MenuBarInactive
 	if state.Open {
 		barStyle = styles.MenuBarActive
 	}
 	primitive.Text(screen, x, rect.Y, rect.Width, "", barStyle)
-	tailW := menuBarRightTailRuneCount(attention, perm, showMenuBarSpinner)
+	tailW := menuBarPermissionTailRuneCount(perm, showMenuBarSpinner)
 	clipExclusive := menuBarMenusClipExclusive(rect, tailW)
 	spans, x := menuBarLabelSpans(rect, menus, clipExclusive)
 	for index, span := range spans {
@@ -166,7 +135,7 @@ func drawMenuBar(screen tcell.Screen, rect Rect, state menu.State, hover MenuHov
 	gapStart := min(max(x, menuBarContentStart(rect)), clipExclusive)
 	gapWidth := clipExclusive - gapStart
 	drawMenuBarJobsGapWithPinBadge(screen, rect.Y, gapStart, gapWidth, jobsStrip, pinCount, styles)
-	drawMenuBarRightTail(screen, rect, attention, perm, styles.MenuBarAlert, styles.MenuDetail, styles.StatusScanning, showMenuBarSpinner, spinPhase)
+	drawMenuBarRightTail(screen, rect, perm, styles.MenuDetail, styles.StatusScanning, showMenuBarSpinner, spinPhase)
 }
 
 // menuBarContentStart is the first column menu-bar content may use: one cell past rect.X
@@ -228,7 +197,7 @@ func DrawMenuBarJobsGapOnly(screen tcell.Screen, layout Layout, model Model, men
 		return false, false
 	}
 	showMenuBarSpinner := model.MenuBarActivitySpinner
-	tailW := menuBarRightTailRuneCount(model.MenuBarJobsAttention, model.MenuBarPermission, showMenuBarSpinner)
+	tailW := menuBarPermissionTailRuneCount(model.MenuBarPermission, showMenuBarSpinner)
 	rect := layout.Menu
 	clipEx := menuBarMenusClipExclusive(rect, tailW)
 	var gapStart, gapWidth int
@@ -245,7 +214,7 @@ func DrawMenuBarJobsGapOnly(screen tcell.Screen, layout Layout, model Model, men
 	return true, exited
 }
 
-// DrawMenuBarPermissionTailOnly repaints the jobs-attention, permission, and spinner tail on the
+// DrawMenuBarPermissionTailOnly repaints the permission and spinner tail on the
 // menu row (used after file-list navigation updates the active row mode string).
 func DrawMenuBarPermissionTailOnly(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme) bool {
 	if !model.MenuBarLayoutReserved() || layout.Menu.Width <= 0 {
@@ -253,7 +222,7 @@ func DrawMenuBarPermissionTailOnly(screen tcell.Screen, layout Layout, model Mod
 	}
 	showSpinner := model.MenuBarActivitySpinner
 	rect := layout.Menu
-	tailW := menuBarRightTailRuneCount(model.MenuBarJobsAttention, model.MenuBarPermission, showSpinner)
+	tailW := menuBarPermissionTailRuneCount(model.MenuBarPermission, showSpinner)
 	if tailW <= 0 {
 		return false
 	}
@@ -266,7 +235,7 @@ func DrawMenuBarPermissionTailOnly(screen tcell.Screen, layout Layout, model Mod
 		barStyle = styles.MenuBarActive
 	}
 	primitive.Text(screen, tailStart, rect.Y, rect.X+rect.Width-tailStart, "", barStyle)
-	drawMenuBarRightTail(screen, rect, model.MenuBarJobsAttention, model.MenuBarPermission, styles.MenuBarAlert, styles.MenuDetail, styles.StatusScanning, showSpinner, model.SpinPhase)
+	drawMenuBarRightTail(screen, rect, model.MenuBarPermission, styles.MenuDetail, styles.StatusScanning, showSpinner, model.SpinPhase)
 	return true
 }
 
@@ -294,15 +263,13 @@ func menuBarSpinnerX(rect Rect) (x int, ok bool) {
 	return x, x >= rect.X && x < rect.X+rect.Width
 }
 
-func drawMenuBarRightTail(screen tcell.Screen, rect Rect, attention, perm string, alertStyle, detailStyle, spinnerStyle tcell.Style, showMenuBarSpinner bool, spinPhase uint8) {
+func drawMenuBarRightTail(screen tcell.Screen, rect Rect, perm string, detailStyle, spinnerStyle tcell.Style, showMenuBarSpinner bool, spinPhase uint8) {
 	perm = strings.TrimSpace(perm)
-	paddedAtt, attOk := menuBarAttentionPadded(attention)
 	permW := utf8.RuneCountInString(perm)
-	attRunes := []rune(paddedAtt)
 	if rect.Width <= 0 {
 		return
 	}
-	if permW == 0 && !attOk && !showMenuBarSpinner {
+	if permW == 0 && !showMenuBarSpinner {
 		return
 	}
 
@@ -313,11 +280,6 @@ func drawMenuBarRightTail(screen tcell.Screen, rect Rect, attention, perm string
 		}
 		last--
 		if permW > 0 {
-			if last >= rect.X && last < rect.X+rect.Width {
-				screen.SetContent(last, rect.Y, ' ', nil, detailStyle)
-			}
-			last--
-		} else if attOk {
 			if last >= rect.X && last < rect.X+rect.Width {
 				screen.SetContent(last, rect.Y, ' ', nil, detailStyle)
 			}
@@ -333,36 +295,6 @@ func drawMenuBarRightTail(screen tcell.Screen, rect Rect, attention, perm string
 		}
 		screen.SetContent(x, rect.Y, r, nil, detailStyle)
 		col++
-	}
-	if !attOk {
-		return
-	}
-	if permW > 0 {
-		gapX := startPerm - 1
-		if gapX >= rect.X && gapX < rect.X+rect.Width {
-			screen.SetContent(gapX, rect.Y, ' ', nil, detailStyle)
-		}
-		startAtt := startPerm - 1 - len(attRunes)
-		drawRunesClipped(screen, startAtt, rect.Y, attRunes, rect, alertStyle)
-		return
-	}
-	startAtt := last - len(attRunes) + 1
-	drawRunesClipped(screen, startAtt, rect.Y, attRunes, rect, alertStyle)
-}
-
-// drawRunesClipped paints runes starting at column startX on row y, skipping cells left of
-// rect and stopping at the first cell at or past rect's right edge, moved out of
-// drawMenuBarRightTail's two identical bounds-checked attention-icon paint loops.
-func drawRunesClipped(screen tcell.Screen, startX, y int, runes []rune, rect Rect, style tcell.Style) {
-	for i, r := range runes {
-		x := startX + i
-		if x < rect.X {
-			continue
-		}
-		if x >= rect.X+rect.Width {
-			break
-		}
-		screen.SetContent(x, y, r, nil, style)
 	}
 }
 

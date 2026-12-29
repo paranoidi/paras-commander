@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -355,7 +354,6 @@ func (a *App) render() {
 	// next redraw.
 	a.reconcileAfterEvent()
 	a.model.MenuBarPermission = a.menuBarPermissionText()
-	a.model.MenuBarJobsAttention = a.menuBarJobsAttentionText()
 	a.model.StatusCommands = a.statusCommandSegments()
 	a.refreshMenuBarJobsStrip()
 	a.model.MenuBarActivitySpinner = a.menuBarSpinnerVisible()
@@ -552,18 +550,6 @@ func (a *App) drawMenuBarJobsStripOnly() (painted, lightbarExited bool) {
 		return false, false
 	}
 	return true, lightbarExited
-}
-
-func (a *App) menuBarJobsAttentionText() string {
-	n := a.jobState.JobsWaitingDecision()
-	if n <= 0 {
-		return ""
-	}
-	word := "jobs"
-	if n == 1 {
-		word = "job"
-	}
-	return fmt.Sprintf("󰋗 %d %s waiting", n, word)
 }
 
 // statusCommandWidth returns the columns to reserve at the top-left of the menu bar for

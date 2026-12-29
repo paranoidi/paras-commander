@@ -86,7 +86,7 @@ func TestDrawMenuBarBlankKeepsMarginAfterStatusCommand(t *testing.T) {
 	screen := tcelltest.NewScreen(t, width, 24)
 	styles := theme.Default()
 	rect := Rect{X: statusW, Y: 0, Width: width - statusW, Height: 1}
-	drawMenuBarBlank(screen, rect, styles, MenuBarJobsStrip{}, "", "", false, 0, 3)
+	drawMenuBarBlank(screen, rect, styles, MenuBarJobsStrip{}, "", false, 0, 3)
 	if r, _, _ := screen.Get(statusW, 0); r != " " {
 		t.Fatalf("cell (%d,0) = %q, want margin space", statusW, r)
 	}

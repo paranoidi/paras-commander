@@ -73,9 +73,6 @@ canceled = { fg = "fg", bold = true }
 dropdown.base = { fg = "fg", bg = "menu_bg" }
 dropdown.accent = { fg = "accent"}
 
-[menu.bar]
-alert = { fg = "fg", bold = true }
-
 [message]
 error_text = { fg = "fg", bold = true } # error line on a panel/dialog surface (preview message, message dialog body, Messages view row)
 

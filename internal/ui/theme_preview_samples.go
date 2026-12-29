@@ -59,7 +59,7 @@ func drawThemeSampleMenuBar(screen tcell.Screen, x, y, width, maxY int, styles *
 	}
 	state := menu.State{Open: true, ActiveMenu: 0, PulldownOpen: true, SelectedItem: 0}
 	bar := Rect{X: x, Y: y, Width: width, Height: 1}
-	drawMenuBar(screen, bar, state, MenuHover{}, menus, styles, MenuBarJobsStrip{}, "", "", false, 0, 0)
+	drawMenuBar(screen, bar, state, MenuHover{}, menus, styles, MenuBarJobsStrip{}, "", false, 0, 0)
 	// The pulldown stops above maxY like the rest of the pane (Footer.Y is where it must end).
 	drawPulldownMenu(screen, Layout{Width: x + width, Menu: bar, Footer: Rect{Y: maxY}}, state, menus, styles)
 }

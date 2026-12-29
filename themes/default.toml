@@ -105,7 +105,6 @@ dropdown.selected = { fg = "focus_fg", bg = "focus_bg", bold = true }
 active = { fg = "fg" }
 inactive = { fg = "muted" }
 accent = { fg = "accent", bold = true }
-alert = { fg = "error", bold = true }
 selected = { fg = "focus_fg", bg = "focus_bg", bold = true }
 
 [menu.progress]              # menu-bar aggregate progress

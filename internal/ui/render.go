@@ -390,9 +390,6 @@ type Model struct {
 	// show order with empty outputs dropped, drawn at the top-left of the menu bar
 	// (layout.StatusCmd). Empty when none are shown or none has output yet.
 	StatusCommands []StatusCommandSegment
-	// MenuBarJobsAttention is the core jobs/conflict label (e.g. "! 1"); the menu bar pads it with
-	// spaces on both sides for themed backgrounds and separates it from the activity spinner.
-	MenuBarJobsAttention string
 	// MenuBarJobs is the jobs queue + progress snapshot for the menu-bar gap (App.render).
 	MenuBarJobs MenuBarJobsStrip
 	// TerminalPanel is the embedded terminal panel strip state (above the footer, browser view only).
@@ -814,9 +811,9 @@ func Render(screen tcell.Screen, model Model, styles *theme.Theme) (out Rendered
 	if reserveMenu {
 		pinCount := len(model.PinnedItems)
 		if model.ModalDialogOpen() {
-			drawMenuBarBlank(screen, layout.Menu, styles, model.MenuBarJobs, model.MenuBarJobsAttention, model.MenuBarPermission, showMenuBarSpinner, model.SpinPhase, pinCount)
+			drawMenuBarBlank(screen, layout.Menu, styles, model.MenuBarJobs, model.MenuBarPermission, showMenuBarSpinner, model.SpinPhase, pinCount)
 		} else {
-			drawMenuBar(screen, layout.Menu, model.Menu, model.MenuBarHover, menus, styles, model.MenuBarJobs, model.MenuBarJobsAttention, model.MenuBarPermission, showMenuBarSpinner, model.SpinPhase, pinCount)
+			drawMenuBar(screen, layout.Menu, model.Menu, model.MenuBarHover, menus, styles, model.MenuBarJobs, model.MenuBarPermission, showMenuBarSpinner, model.SpinPhase, pinCount)
 		}
 		if layout.StatusCmd.Width > 0 {
 			drawMenuBarStatusCommands(screen, layout.StatusCmd, model.StatusCommands, styles, model.StatusCommandsHover)

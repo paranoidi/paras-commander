@@ -202,7 +202,8 @@ func TestDrawMenuBarJobsGapPills(t *testing.T) {
 		{"then the speed", 30, busy, "[C 3 / Q 12] [F 2] [R 1 =====]"},
 		{"then the bar", 26, busy, "[C 3 / Q 12] [F 2] [R 1]"},
 		{"then the quiet counts", 20, busy, "[F 2] [R 1]"},
-		{"then every count", 8, busy, "[======]"},
+		{"then the running count", 8, busy, "[F 2]"},
+		{"bar when no count fits", 5, deleting, "[R 1]"},
 		{"no room", 4, busy, ""},
 		{"delete has no speed", 25, deleting, "[R 1 ===========      8s]"},
 		{"paused", 24, MenuBarJobsStrip{

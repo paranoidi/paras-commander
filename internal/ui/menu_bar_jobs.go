@@ -137,6 +137,7 @@ var menuBarJobsLayouts = []menuBarJobsParts{
 	{quiet: true, alerts: true, running: true, bar: true},
 	{quiet: true, alerts: true, running: true},
 	{alerts: true, running: true},
+	{alerts: true},
 	{bar: true},
 }
 
