@@ -51,7 +51,7 @@ func findGoldenEntries() []dialog.FindEntry {
 func findGoldenState(mut func(st *dialog.FindDialogState)) *dialog.FindDialogState {
 	entries := findGoldenEntries()
 	st := &dialog.FindDialogState{
-		Open: true, RootPath: findGoldenRoot, Entries: entries,
+		Vis: dialog.VisOpen, RootPath: findGoldenRoot, Entries: entries,
 		IndexDone: true, IndexedCount: len(entries),
 	}
 	for i := range entries {

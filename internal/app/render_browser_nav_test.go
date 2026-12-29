@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/ui"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestBrowserListNavPartialRenderEligibleSkipsSyncWithoutDebounce(t *testing.T) {
@@ -38,14 +39,14 @@ func TestBrowserListNavPartialRenderEligibleSkipsWhileOverlayOpen(t *testing.T) 
 	if !app.browserListNavPartialRenderEligible() {
 		t.Fatal("expected partial render with no overlay open")
 	}
-	app.model.FindDialog.Open = true
+	app.model.FindDialog.Vis = dialog.VisOpen
 	if app.browserListNavPartialRenderEligible() {
 		t.Fatal("expected full render while the find dialog is open")
 	}
 	if app.paintDiskUsageBrowserUpdate() {
 		t.Fatal("expected disk-usage partial paint to decline while the find dialog is open")
 	}
-	app.model.FindDialog.Open = false
+	app.model.FindDialog.Vis = dialog.VisClosed
 	app.model.FileDialog.Open = true
 	if app.browserListNavPartialRenderEligible() {
 		t.Fatal("expected full render while a file dialog (mass rename) is open")

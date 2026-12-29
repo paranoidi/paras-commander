@@ -18,12 +18,12 @@ func TestFindParkKeepsStateAndReopens(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 25)
 	h.screen = screen
 	h.Park()
-	if model.FindDialog.Open || !h.Hidden() || !h.live() || !model.FindParkedOn(ui.PrimaryPanel) {
-		t.Fatalf("park: open=%v hidden=%v live=%v", model.FindDialog.Open, h.Hidden(), h.live())
+	if model.FindDialog.Vis.Open() || !h.Hidden() || !h.live() || !model.FindParkedOn(ui.PrimaryPanel) {
+		t.Fatalf("park: open=%v hidden=%v live=%v", model.FindDialog.Vis.Open(), h.Hidden(), h.live())
 	}
 	h.RestoreParked()
 	st := model.FindDialog
-	if !st.Open || st.Parked || st.Query != "lantern" || st.Selected != 1 || len(st.Entries) != 2 {
+	if !st.Vis.Open() || st.Query != "lantern" || st.Selected != 1 || len(st.Entries) != 2 {
 		t.Fatalf("reopen lost state: %+v", st)
 	}
 }

@@ -16,7 +16,7 @@ func (a *App) reconcileFindDialogSelectionSizeScans() {
 		return
 	}
 	st := &a.model.FindDialog
-	if !st.Open || len(st.MarkedPaths) == 0 {
+	if !st.Vis.Open() || len(st.MarkedPaths) == 0 {
 		a.findDialogSelectionScanFP = ""
 		a.findDialogSelectionScanGen = 0
 		a.findDialogSelectionScanDebounce.Invalidate()
@@ -68,7 +68,7 @@ func (a *App) applyFindDialogSelectionScanNeed(d findDialogSelectionScanNeedPayl
 		return
 	}
 	st := &a.model.FindDialog
-	if !st.Open || st.MarkedSelGen() != d.Gen {
+	if !st.Vis.Open() || st.MarkedSelGen() != d.Gen {
 		return
 	}
 	fp := strings.Join(d.Need, "\n")

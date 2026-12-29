@@ -23,7 +23,7 @@ func TestHandleInterruptPayloadAppliesPostedBookmarkLoad(t *testing.T) {
 	app := newApp(t, screen, root)
 
 	app.model.PathPicker = dialog.PathPickerState{
-		Open:    true,
+		Vis:     dialog.VisOpen,
 		Title:   "Bookmarks",
 		Purpose: dialog.PathPickerPurposeNavigate,
 	}
@@ -34,7 +34,7 @@ func TestHandleInterruptPayloadAppliesPostedBookmarkLoad(t *testing.T) {
 
 	applyNextInterruptEvent(t, app, screen)
 
-	if !app.model.PathPicker.Open {
+	if !app.model.PathPicker.Vis.Open() {
 		t.Fatal("posted bookmark load closed the picker")
 	}
 	if len(app.model.PathPicker.Items) != 1 || app.model.PathPicker.Items[0].Path != harbor {

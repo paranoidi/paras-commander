@@ -131,7 +131,7 @@ func TestPathPickerButtonsSitUnderSeparator(t *testing.T) {
 	screen := buttonBlankRowScreen(t)
 	layout := Layout{Width: buttonBlankRowTermW, Height: buttonBlankRowTermH}
 	DrawPathPickerDialog(screen, layout, PathPickerState{
-		Open:   true,
+		Vis:    VisOpen,
 		Title:  "Bookmarks",
 		Items:  []PathPickerItem{{Source: "fzf-marks", Name: "harbor", Path: "/tmp/harbor"}},
 		Ranked: []int{0},

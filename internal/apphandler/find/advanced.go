@@ -113,7 +113,7 @@ func (h *Handler) loadAdvanced(st *dialog.FindDialogState) {
 func (h *Handler) commitAdvanced() {
 	st := &h.model.FindDialog
 	h.advEditing = ""
-	if !st.Open {
+	if !st.Vis.Open() {
 		return
 	}
 	h.loadAdvanced(st)

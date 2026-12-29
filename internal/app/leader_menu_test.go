@@ -142,7 +142,7 @@ func TestBuiltinLeaderMenuCasePairFindVsFilter(t *testing.T) {
 	if app.model.LeaderMenu.Open {
 		t.Fatal("leader menu should close after f")
 	}
-	if !app.model.FindDialog.Open {
+	if !app.model.FindDialog.Vis.Open() {
 		t.Fatal("expected find dialog after lowercase f")
 	}
 	app.model.FindDialog = dialog.FindDialogState{}

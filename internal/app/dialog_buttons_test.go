@@ -170,11 +170,11 @@ func TestBookmarkDialogOpenInPanelAndOK(t *testing.T) {
 	if got := app.model.Secondary.PathString(); got != filepath.Clean(target) {
 		t.Fatalf("secondary = %q, want %q", got, target)
 	}
-	if !app.model.PathPicker.Open {
+	if !app.model.PathPicker.Vis.Open() {
 		t.Fatal("picker must stay open after open-in-panel")
 	}
 	app.handleKey(keyAltEnter)
-	if app.model.PathPicker.Open {
+	if app.model.PathPicker.Vis.Open() {
 		t.Fatal("Alt+Enter is OK in the bookmarks picker")
 	}
 }

@@ -44,7 +44,7 @@ func waitFindIndexDone(t *testing.T, app *App) {
 		app.findCtrl.HandleThrottleRankWake()
 		app.findCtrl.HandleDebounceRankWake()
 		app.findCtrl.ApplyPendingRank()
-		if !app.model.FindDialog.Open {
+		if !app.model.FindDialog.Vis.Open() {
 			t.Fatal("find dialog closed unexpectedly")
 		}
 		if app.model.FindDialog.IndexDone && !app.model.FindDialog.RankPending {
@@ -331,7 +331,7 @@ func TestFindDialogSelectsFile(t *testing.T) {
 	app := newTestApp(t, screen, testOptions(root))
 
 	app.findCtrl.OpenDialog(ui.PrimaryPanel)
-	if !app.model.FindDialog.Open {
+	if !app.model.FindDialog.Vis.Open() {
 		t.Fatal("expected find dialog open")
 	}
 	waitFindIndexDone(t, app)
@@ -351,7 +351,7 @@ func TestFindDialogSelectsFile(t *testing.T) {
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return filepath.Clean(app.focusedPanel().Path.String()) == wantDir
 	})
-	if app.model.FindDialog.Open {
+	if app.model.FindDialog.Vis.Open() {
 		t.Fatal("expected dialog closed")
 	}
 	if got := filepath.Clean(app.focusedPanel().Path.String()); got != wantDir {
@@ -398,7 +398,7 @@ func TestFindDialogInsertMarksAndOKAddsToPanelSelection(t *testing.T) {
 	}
 
 	app.findCtrl.ActivateDialogOK()
-	if app.model.FindDialog.Open {
+	if app.model.FindDialog.Vis.Open() {
 		t.Fatal("expected dialog closed")
 	}
 	p := app.panelByID(ui.PrimaryPanel)
@@ -428,7 +428,7 @@ func assertFindDialogGroupSelectViaKey(t *testing.T, app *App, key tcell.Key, mo
 	if !app.model.GroupSelect.Open || app.model.GroupSelect.Mode != wantMode || app.model.GroupSelect.Context != "find" {
 		t.Fatalf("%v: group select = %+v", key, app.model.GroupSelect)
 	}
-	if !app.model.FindDialog.Open {
+	if !app.model.FindDialog.Vis.Open() {
 		t.Fatal("find dialog should stay open under group select")
 	}
 	for _, r := range "*.txt" {
@@ -445,7 +445,7 @@ func assertFindDialogGroupSelectViaKey(t *testing.T, app *App, key tcell.Key, mo
 	if app.model.GroupSelect.Open {
 		t.Fatal("Esc should close group select")
 	}
-	if !app.model.FindDialog.Open {
+	if !app.model.FindDialog.Vis.Open() {
 		t.Fatal("find dialog should stay open after Esc on group select")
 	}
 }
@@ -666,7 +666,7 @@ func TestFindDialogBulkOKApplyManyFiles(t *testing.T) {
 	if time.Now().After(deadline) {
 		t.Fatal("OK apply took too long")
 	}
-	if app.model.FindDialog.Open {
+	if app.model.FindDialog.Vis.Open() {
 		t.Fatal("expected dialog closed")
 	}
 	p := app.panelByID(ui.PrimaryPanel)

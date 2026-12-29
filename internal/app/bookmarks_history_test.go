@@ -37,13 +37,13 @@ func TestBookmarkDialogOpensAndNavigates(t *testing.T) {
 		Config: cfg,
 	})
 	app.dialogCtrl.OpenBookmarkDialog()
-	if !app.model.PathPicker.Open {
+	if !app.model.PathPicker.Vis.Open() {
 		t.Fatal("expected path picker open")
 	}
 	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
-	if app.model.PathPicker.Open {
+	if app.model.PathPicker.Vis.Open() {
 		t.Fatal("expected dialog closed")
 	}
 	// Opening the bookmark dialog also kicked off a background missing-path scan, so more than
@@ -469,7 +469,7 @@ func TestBookmarkDialogTypingODoesNotActivateWithoutEnter(t *testing.T) {
 	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyRune, "o", tcell.ModNone)); quit {
 		t.Fatal("unexpected quit")
 	}
-	if !app.model.PathPicker.Open {
+	if !app.model.PathPicker.Vis.Open() {
 		t.Fatal("typing o in filter must not close or navigate")
 	}
 	if app.model.PathPicker.Query != "o" {

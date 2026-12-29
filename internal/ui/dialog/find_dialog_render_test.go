@@ -99,7 +99,7 @@ func TestDrawFindDialogShowsPinIconOnlyForPinnedRow(t *testing.T) {
 	layout := Layout{Width: 80, Height: 24}
 	styles := theme.Default()
 	state := FindDialogState{
-		Open:     true,
+		Vis:      VisOpen,
 		RootPath: "/root",
 		Entries: []FindEntry{
 			{RelLine: "pinned.txt"},

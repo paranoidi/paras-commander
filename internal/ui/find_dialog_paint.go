@@ -46,7 +46,7 @@ func PaintFindDialog(
 	pinnedItems []PinnedItem,
 	jobMarks []JobPathMark,
 ) dialog.PaintedArea {
-	if state == nil || !state.Open {
+	if state == nil || !state.Vis.Open() {
 		return dialog.PaintedArea{}
 	}
 	selectionLabel := FindDialogSelectionSizeLabel(state, painter, styles.IconWorking())

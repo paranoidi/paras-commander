@@ -25,7 +25,7 @@ func TestPartialPaintShortToastMatchesFullRender(t *testing.T) {
 			name: "find overlay",
 			setup: func(t *testing.T, app *App) {
 				t.Helper()
-				app.model.FindDialog.Open = true
+				app.model.FindDialog.Vis = dialog.VisOpen
 			},
 			paint: func(app *App) {
 				if !app.paintFindDialogOverlay() {

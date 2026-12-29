@@ -97,7 +97,7 @@ func (h *Handler) tryPathFieldCompletionKey(event *tcell.EventKey, f *dialog.Fil
 // SyncOpenPathInputsAfterFSChange refreshes filesystem completion on open path fields
 // after the directory listing may have changed (panel refresh, validation tick, etc.).
 func (h *Handler) SyncOpenPathInputsAfterFSChange() {
-	if h.model.PathPicker.Open {
+	if h.model.PathPicker.Vis.Open() {
 		h.SyncPathPickerCompletion()
 	}
 	d := &h.model.TransferDialog

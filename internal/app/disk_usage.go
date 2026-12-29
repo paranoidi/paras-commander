@@ -81,7 +81,7 @@ drained:
 		a.stopDiskUsageRedrawDebounce()
 		a.resortPanelsDiskUsageSorted()
 		a.dialogCtrl.RefreshDeleteDialogSummary()
-		if a.model.FindDialog.Open {
+		if a.model.FindDialog.Vis.Open() {
 			a.model.FindDialog.InvalidateMarkedSelectionSizeLabel()
 			a.renderFindDialogUpdate()
 			return

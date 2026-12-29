@@ -15,7 +15,7 @@ import (
 // section (match mode and scope) expanded, collapsed to its summary and with tooltips.
 
 func indexFindGoldenState(n int) IndexFindDialogState {
-	st := IndexFindDialogState{Open: true, Root: "/home/meadow", Query: "lantern", QueryCursor: 7, Focus: IndexFindQuery}
+	st := IndexFindDialogState{Vis: VisOpen, Root: "/home/meadow", Query: "lantern", QueryCursor: 7, Focus: IndexFindQuery}
 	for i := 0; i < n; i++ {
 		a, b := historyGoldenWords[i%len(historyGoldenWords)], historyGoldenWords[(i*5+3)%len(historyGoldenWords)]
 		st.Results = append(st.Results, IndexFindResult{Path: fmt.Sprintf("/home/meadow/%s/%s-%d.txt", a, b, i), Rel: fmt.Sprintf("%s/%s-%d.txt", a, b, i), IsDir: i%4 == 0})

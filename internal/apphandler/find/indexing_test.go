@@ -147,7 +147,7 @@ func TestFindMaxConcurrentWalksForCount(t *testing.T) {
 func TestMaybeRenderFindIndexingThrottles(t *testing.T) {
 	t.Parallel()
 	h := &Handler{}
-	st := &dialog.FindDialogState{Open: true, Indexing: true, IndexedCount: 100}
+	st := &dialog.FindDialogState{Vis: dialog.VisOpen, Indexing: true, IndexedCount: 100}
 	if !h.maybeRenderFindIndexing(st) {
 		t.Fatal("first render should pass")
 	}

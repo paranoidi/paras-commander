@@ -31,7 +31,7 @@ func (a *App) viewOverlayKeys() *keymap.Map {
 // Find dialog's, the focused Selected strip's, or the view's.
 func (a *App) contextOverlayKeys() *keymap.Map {
 	switch {
-	case a.model.FindDialog.Open:
+	case a.model.FindDialog.Vis.Open():
 		return a.keys.FindDialog
 	case a.stripHasFocus():
 		return a.keys.SelectedStrip

@@ -76,7 +76,7 @@ func (h *Handler) ApplyBookmarkIO(p BookmarkIOPayload) {
 }
 
 func (h *Handler) applyBookmarkLoad(p BookmarkIOPayload) {
-	if !h.model.PathPicker.Open || p.Gen != h.pathPickerMissingGen {
+	if !h.model.PathPicker.Vis.Open() || p.Gen != h.pathPickerMissingGen {
 		return
 	}
 	st := &h.model.PathPicker
@@ -131,7 +131,7 @@ func (h *Handler) applyBookmarkRemove(p BookmarkIOPayload) {
 		return
 	}
 	st := &h.model.PathPicker
-	if st.Open && p.RemoveIndex >= 0 && p.RemoveIndex < len(st.Items) {
+	if st.Vis.Open() && p.RemoveIndex >= 0 && p.RemoveIndex < len(st.Items) {
 		st.Items = append(st.Items[:p.RemoveIndex], st.Items[p.RemoveIndex+1:]...)
 		h.SyncPathPickerRanks()
 	}

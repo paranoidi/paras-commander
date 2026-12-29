@@ -320,7 +320,7 @@ func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (Re
 // path of panelID, the inactive panel. It does not follow the focus inside the dialog: file
 // dialogs repaint only their own area on a focus move.
 func (m *Model) tabKeysInsertPath(panelID int) bool {
-	if panelID != m.inactivePanelID() || m.PathPicker.Open {
+	if panelID != m.inactivePanelID() || m.PathPicker.Vis.Open() {
 		return false
 	}
 	if t := &m.TransferDialog; t.Open {

@@ -84,7 +84,7 @@ func TestPathPickerCloseStopsValidateTimer(t *testing.T) {
 	if app.dialogCtrl.PathPickerValidateArmed() {
 		t.Fatal("closePathPicker should stop validate timer")
 	}
-	if app.model.PathPicker.Open {
+	if app.model.PathPicker.Vis.Open() {
 		t.Fatal("dialog should be closed")
 	}
 }

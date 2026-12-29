@@ -851,22 +851,22 @@ func TestPathPickerHostBookmarkOpenOpensPickerFromCopyAndSymlinkDialogs(t *testi
 		t.Fatalf("Focus = %q, want the destination", app.model.TransferDialog.Focus)
 	}
 	app.handleKey(tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModNone))
-	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
+	if !app.model.PathPicker.Vis.Open() || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
 		t.Fatalf("path picker = open %v purpose %v, want ApplyTransferDestination",
-			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
+			app.model.PathPicker.Vis.Open(), app.model.PathPicker.Purpose)
 	}
 	if app.model.PathPicker.Title != "Bookmarks" {
 		t.Fatalf("path picker title = %q, want Bookmarks", app.model.PathPicker.Title)
 	}
 	app.handleKey(tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone))
-	if app.model.PathPicker.Open {
+	if app.model.PathPicker.Vis.Open() {
 		t.Fatal("path picker should close")
 	}
 
 	app.handleKey(tcell.NewEventKey(tcell.KeyRune, "h", tcell.ModAlt))
-	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
+	if !app.model.PathPicker.Vis.Open() || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyTransferDestination {
 		t.Fatalf("history path picker = open %v purpose %v, want ApplyTransferDestination",
-			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
+			app.model.PathPicker.Vis.Open(), app.model.PathPicker.Purpose)
 	}
 	if app.model.PathPicker.Title != "History" {
 		t.Fatalf("path picker title = %q, want History", app.model.PathPicker.Title)
@@ -879,9 +879,9 @@ func TestPathPickerHostBookmarkOpenOpensPickerFromCopyAndSymlinkDialogs(t *testi
 		t.Fatal("symlink dialog should be open")
 	}
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyCtrlG, "", tcell.ModNone))
-	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyFileDialogField {
+	if !app.model.PathPicker.Vis.Open() || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyFileDialogField {
 		t.Fatalf("path picker = open %v purpose %v, want ApplyFileDialogField",
-			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
+			app.model.PathPicker.Vis.Open(), app.model.PathPicker.Purpose)
 	}
 	if app.model.PathPicker.Title != "Bookmarks" {
 		t.Fatalf("symlink path picker title = %q, want Bookmarks", app.model.PathPicker.Title)

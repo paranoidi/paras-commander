@@ -67,7 +67,7 @@ func settleFind(t *testing.T, app *App) {
 		app.findCtrl.ApplyPendingRank()
 		app.pollDiskUsageUpdates()
 		st := &app.model.FindDialog
-		if !st.Open || (st.IndexDone && !st.RankPending && !app.diskUsageScanBusy()) {
+		if !st.Vis.Open() || (st.IndexDone && !st.RankPending && !app.diskUsageScanBusy()) {
 			return
 		}
 		time.Sleep(2 * time.Millisecond)
@@ -178,7 +178,7 @@ func findKeyDialog(name string, withSelection bool) keyGoldenDialog {
 		},
 		settle:  settleFind,
 		state:   findKeyState,
-		open:    func(app *App) bool { return app.model.FindDialog.Open },
+		open:    func(app *App) bool { return app.model.FindDialog.Vis.Open() },
 		outcome: findKeyOutcome,
 	}
 }

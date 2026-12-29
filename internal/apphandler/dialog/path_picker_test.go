@@ -33,7 +33,7 @@ func TestPathPickerBookmarksLoadOffEventLoop(t *testing.T) {
 		t.Fatal("OpenPathPickerForTransfer blocked on delayed filesystem")
 	}
 
-	if !h.model.PathPicker.Open {
+	if !h.model.PathPicker.Vis.Open() {
 		t.Fatal("picker should open before the marks file becomes readable")
 	}
 	if len(h.model.PathPicker.Items) != 0 {
@@ -53,7 +53,7 @@ func TestPathPickerBookmarkLoadStaleCompletionDiscarded(t *testing.T) {
 	release := stallBookmarkIO(t)
 
 	h.OpenPathPickerForTransfer(pathPickerListBookmarks)
-	if !h.model.PathPicker.Open {
+	if !h.model.PathPicker.Vis.Open() {
 		t.Fatal("expected picker open")
 	}
 	staleGen := h.pathPickerMissingGen
@@ -65,7 +65,7 @@ func TestPathPickerBookmarkLoadStaleCompletionDiscarded(t *testing.T) {
 		t.Fatalf("payload gen = %d, want stalled open gen %d", p.Gen, staleGen)
 	}
 	h.ApplyBookmarkIO(p)
-	if h.model.PathPicker.Open {
+	if h.model.PathPicker.Vis.Open() {
 		t.Fatal("stale load must not reopen a closed picker")
 	}
 	if len(h.model.PathPicker.Items) != 0 {
@@ -78,7 +78,7 @@ func TestPathPickerBookmarksNotFilledByLoadAllOnCallerGoroutine(t *testing.T) {
 	release := stallBookmarkIO(t)
 
 	h.OpenPathPickerForTransfer(pathPickerListBookmarks)
-	if !h.model.PathPicker.Open {
+	if !h.model.PathPicker.Vis.Open() {
 		t.Fatal("picker should open without waiting for LoadAll")
 	}
 	if len(h.model.PathPicker.Items) != 0 {
@@ -126,8 +126,8 @@ func TestPathPickerAllOpensFromStarKeys(t *testing.T) {
 
 			h.HandleTransferDialogKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
 			st := &h.model.PathPicker
-			if !st.Open || st.Purpose != uidialog.PathPickerPurposeApplyTransferDestination {
-				t.Fatalf("picker open=%v purpose=%v", st.Open, st.Purpose)
+			if !st.Vis.Open() || st.Purpose != uidialog.PathPickerPurposeApplyTransferDestination {
+				t.Fatalf("picker open=%v purpose=%v", st.Vis.Open(), st.Purpose)
 			}
 			if got := h.model.TransferDialog.Destination.Value; got != "x" {
 				t.Fatalf("destination = %q, rune must not be inserted", got)
@@ -149,7 +149,7 @@ func TestPathPickerAllOpensFromStarKeys(t *testing.T) {
 			}
 
 			h.HandlePathPickerKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
-			if h.model.PathPicker.Open {
+			if h.model.PathPicker.Vis.Open() {
 				t.Fatal("picker should close on Enter")
 			}
 			if got := h.model.TransferDialog.Destination.Value; got == "x" || got == "" {

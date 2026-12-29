@@ -65,12 +65,12 @@ func (h *Handler) openSelectedBookmarkInPanel(panelID int) bool {
 
 func (h *Handler) bookmarkDialogOpen() bool {
 	st := &h.model.PathPicker
-	return st.Open && st.Purpose == dialog.PathPickerPurposeNavigate
+	return st.Vis.Open() && st.Purpose == dialog.PathPickerPurposeNavigate
 }
 
 func (h *Handler) pathPickerSelectedItem() (dialog.PathPickerItem, bool) {
 	st := &h.model.PathPicker
-	if !st.Open || len(st.Ranked) == 0 || st.Selected < 0 || st.Selected >= len(st.Ranked) {
+	if !st.Vis.Open() || len(st.Ranked) == 0 || st.Selected < 0 || st.Selected >= len(st.Ranked) {
 		return dialog.PathPickerItem{}, false
 	}
 	entIdx := st.Ranked[st.Selected]

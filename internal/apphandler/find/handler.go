@@ -28,7 +28,7 @@ func (h *Handler) OpenDialog(panelID int) {
 	if h.host.InQuickFilterUI() {
 		h.host.FocusedPanel().CancelFilter(h.host.FocusedViewportRows())
 	}
-	if st := &h.model.FindDialog; st.Parked {
+	if st := &h.model.FindDialog; st.Vis == dialog.VisParked {
 		if st.PanelID == panelID && st.RootPath == pathloc.Clean(h.host.PanelByID(panelID).PathString()) {
 			h.RestoreParked()
 			return
@@ -41,7 +41,6 @@ func (h *Handler) OpenDialog(panelID int) {
 
 // RestoreParked shows the parked Find as it was, wherever it was parked.
 func (h *Handler) RestoreParked() {
-	h.model.FindDialog.Parked = false
 	h.show()
 }
 
@@ -63,7 +62,7 @@ func (h *Handler) OpenFresh(panelID int) {
 	root := pathloc.Clean(p.PathString())
 	selRoots := panel.PruneNestedPaths(dirs)
 	h.model.FindDialog = dialog.FindDialogState{
-		Open:                       true,
+		Vis:                        dialog.VisOpen,
 		PanelID:                    panelID,
 		RootPath:                   root,
 		IncludeHidden:              false,
@@ -94,7 +93,6 @@ func (h *Handler) CloseDialog() {
 	if h.live() {
 		h.savedAdvanced = h.model.FindDialog.Advanced
 	}
-	h.hiddenForView = false
 	h.advEditing = ""
 	h.stopFindIndexer()
 	h.cancelPendingRank()
@@ -144,7 +142,7 @@ func findIndexingCountThrottle(indexed int) time.Duration {
 // maybeRenderFindIndexing reports whether the find dialog title/count should repaint now.
 // While indexing, repaints are throttled; non-indexing callers always get true.
 func (h *Handler) maybeRenderFindIndexing(st *dialog.FindDialogState) bool {
-	if !st.Open {
+	if !st.Vis.Open() {
 		return false
 	}
 	if !st.Indexing {
@@ -908,9 +906,7 @@ func (h *Handler) OpenSelectedFullscreenPreview() {
 		h.host.SetTransientMessage("View: not a file", ui.MessageUrgencyWarn)
 		return
 	}
-	st.Open, h.hiddenForView = false, true
-	if err := h.host.OpenFullscreenFilePreviewAt(path, false); err != nil {
-		st.Open, h.hiddenForView = true, false
+	if err := st.Vis.ViewBehind(func() error { return h.host.OpenFullscreenFilePreviewAt(path, false) }); err != nil {
 		h.host.SetTransientMessage("View: "+err.Error(), ui.MessageUrgencyWarn)
 	}
 }
@@ -918,12 +914,12 @@ func (h *Handler) OpenSelectedFullscreenPreview() {
 // live reports whether Find exists: open, parked, or hidden behind the viewer it opened.
 // Background work (ranking, size lookups) keeps applying while it is live.
 func (h *Handler) live() bool {
-	return h.model.FindDialog.Open || h.model.FindDialog.Parked || h.hiddenForView
+	return h.model.FindDialog.Vis.Live()
 }
 
 // Hidden reports whether Find is live but off screen (parked, or behind the fullscreen viewer
 // it opened), so its updates need no repaint.
-func (h *Handler) Hidden() bool { return h.hiddenForView || h.model.FindDialog.Parked }
+func (h *Handler) Hidden() bool { return h.model.FindDialog.Vis.Hidden() }
 
 // IsParkKey reports whether action id parks an open Find or Find in index: the actions that open
 // them (panel.find-dialog, fileindex.find).
@@ -934,24 +930,21 @@ func IsParkKey(id string) bool {
 // Park hides Find and keeps everything (walk, query, results, marks); opening Find again on
 // the same panel, directory and mode shows it as it was, anywhere else asks (FindRelocate).
 func (h *Handler) Park() {
-	st := &h.model.FindDialog
-	st.Open, st.Parked = false, true
+	h.model.FindDialog.Vis = dialog.VisParked
 }
 
 // ReopenAfterPreviewClose shows Find again, as it was, when the just-closed fullscreen viewer
 // was opened from it (find.view); no-op otherwise.
 func (h *Handler) ReopenAfterPreviewClose() {
-	if !h.hiddenForView {
-		return
+	if h.model.FindDialog.Vis.ViewerClosed() {
+		h.show()
 	}
-	h.hiddenForView = false
-	h.show()
 }
 
 // show puts the kept Find state back on screen.
 func (h *Handler) show() {
 	st := &h.model.FindDialog
-	st.Open = true
+	st.Vis = dialog.VisOpen
 	st.InvalidateMarkedSelectionSizeLabel()
 	dialog.EnsureFindListScroll(st, h.findDialogListRows()) // the terminal may have resized
 }

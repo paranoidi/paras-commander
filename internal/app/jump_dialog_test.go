@@ -40,14 +40,14 @@ func TestJumpLeavesParkedFindAlone(t *testing.T) {
 
 	app.dispatch(keymap.ActionPanelJumpDialog)
 	settleJump(t, app)
-	if app.model.FindRelocate.Open || !app.model.JumpDialog.Open || !app.model.FindDialog.Parked {
+	if app.model.FindRelocate.Open || !app.model.JumpDialog.Open || !app.model.FindDialog.Vis.Hidden() {
 		t.Fatalf("relocate=%v jump=%v parked=%v, want Jump open beside the parked Find",
-			app.model.FindRelocate.Open, app.model.JumpDialog.Open, app.model.FindDialog.Parked)
+			app.model.FindRelocate.Open, app.model.JumpDialog.Open, app.model.FindDialog.Vis.Hidden())
 	}
 	app.handleKey(tcell.NewEventKey(tcell.KeyEscape, "", tcell.ModNone))
 	app.dispatch(keymap.ActionPanelFindDialog)
-	if !app.model.FindDialog.Open || app.model.FindDialog.Query != "lantern" {
-		t.Fatalf("find open=%v query=%q, want the parked Find restored", app.model.FindDialog.Open, app.model.FindDialog.Query)
+	if !app.model.FindDialog.Vis.Open() || app.model.FindDialog.Query != "lantern" {
+		t.Fatalf("find open=%v query=%q, want the parked Find restored", app.model.FindDialog.Vis.Open(), app.model.FindDialog.Query)
 	}
 }
 

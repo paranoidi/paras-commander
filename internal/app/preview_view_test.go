@@ -247,7 +247,7 @@ func TestFullscreenFilePreviewIgnoresBrowserOnlyShortcuts(t *testing.T) {
 			if app.model.LeaderMenu.Open {
 				t.Fatal("user menu must stay closed")
 			}
-			if app.model.PathPicker.Open {
+			if app.model.PathPicker.Vis.Open() {
 				t.Fatal("bookmark picker must stay closed")
 			}
 			if got := app.focusedPanel().PathString(); got != pathBefore {

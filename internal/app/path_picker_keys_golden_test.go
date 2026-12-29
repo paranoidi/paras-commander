@@ -73,7 +73,7 @@ func pickerKeyApplyApp(t *testing.T, dir string, n int) *App {
 		items[i] = dialog.PathPickerItem{Path: fmt.Sprintf("/srv/%s/%s-%d", a, b, i)}
 	}
 	app.model.PathPicker = dialog.PathPickerState{
-		Open: true, Title: "History", Purpose: dialog.PathPickerPurposeApplyTransferDestination, Items: items,
+		Vis: dialog.VisOpen, Title: "History", Purpose: dialog.PathPickerPurposeApplyTransferDestination, Items: items,
 	}
 	app.dialogCtrl.SyncPathPickerRanks()
 	return app
@@ -89,7 +89,7 @@ func pickerKeyDialog(name string, setup func(t *testing.T, dir string) *App) key
 				pickerFocusName(app), st.Selected, st.ListScroll, st.Query, st.QueryCursor, len(st.Ranked), len(st.Items),
 				st.QueryPathInvalid, app.model.Message)
 		},
-		open: func(app *App) bool { return app.model.PathPicker.Open },
+		open: func(app *App) bool { return app.model.PathPicker.Vis.Open() },
 		outcome: func(app *App, quit bool) string {
 			return fmt.Sprintf("quit=%v dest=%q marks=%d message=%q", quit, app.model.TransferDialog.Destination.Value,
 				len(app.model.PinnedItems), app.model.Message)

@@ -39,7 +39,7 @@ func TestBookmarksPickerMissingScanAppliesAndIgnoresStaleGen(t *testing.T) {
 	}
 
 	h.OpenBookmarkDialog()
-	if !h.model.PathPicker.Open {
+	if !h.model.PathPicker.Vis.Open() {
 		t.Fatal("expected path picker open")
 	}
 	if len(h.model.PathPicker.Items) != 2 {

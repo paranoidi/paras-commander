@@ -15,7 +15,7 @@ func TestReconcileFindDialogSelectionSizeScansEarlyExitOnUnchangedGen(t *testing
 		model: ui.Model{
 			ViewMode: ui.ViewBrowser,
 			FindDialog: dialog.FindDialogState{
-				Open:    true,
+				Vis:     dialog.VisOpen,
 				PanelID: ui.PrimaryPanel,
 				MarkedPaths: map[string]bool{
 					filepath.Clean("/tmp/a"): true,

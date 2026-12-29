@@ -62,7 +62,7 @@ func (h *Handler) ClosePathPicker() {
 // query, clamping selection and list scroll.
 func (h *Handler) SyncPathPickerRanks() {
 	st := &h.model.PathPicker
-	if !st.Open {
+	if !st.Vis.Open() {
 		return
 	}
 	lines := make([]string, len(st.Items))
@@ -78,7 +78,7 @@ func (h *Handler) SyncPathPickerRanks() {
 // resyncPathPickerCompletion recomputes filesystem completion for the path picker's query.
 func (h *Handler) resyncPathPickerCompletion() {
 	st := &h.model.PathPicker
-	if !st.Open || st.Purpose == dialog.PathPickerPurposeNavigateFile { // the query only filters the listed files
+	if !st.Vis.Open() || st.Purpose == dialog.PathPickerPurposeNavigateFile { // the query only filters the listed files
 		return
 	}
 	h.syncPathCompletion(&st.Completion, st.Query, st.QueryCursor, false)
@@ -93,7 +93,7 @@ func (h *Handler) SyncPathPickerCompletion() {
 // SyncPathPickerScroll re-clamps the query input's cursor/scroll to keep the caret visible.
 func (h *Handler) SyncPathPickerScroll() {
 	st := &h.model.PathPicker
-	if !st.Open {
+	if !st.Vis.Open() {
 		return
 	}
 	width := h.PathPickerQueryWidth()
@@ -193,7 +193,7 @@ func (h *Handler) OpenFilePicker(title string, items []dialog.PathPickerItem, in
 		items[i].Path = pathloc.Clean(items[i].Path)
 	}
 	h.model.PathPicker = dialog.PathPickerState{
-		Open: true, Title: title, Purpose: dialog.PathPickerPurposeNavigateFile, IndexPanel: indexPanel, Items: items,
+		Vis: dialog.VisOpen, Title: title, Purpose: dialog.PathPickerPurposeNavigateFile, IndexPanel: indexPanel, Items: items,
 		Marked: map[string]bool{},
 	}
 	h.SyncPathPickerRanks()
@@ -353,7 +353,7 @@ func (h *Handler) startPathPickerMissingScan() {
 // picker's items. Ignored if the picker has since closed or a newer scan has been started.
 func (h *Handler) ApplyPathPickerMissing(p PathsMissingPayload) {
 	st := &h.model.PathPicker
-	if !st.Open || p.Gen != h.pathPickerMissingGen {
+	if !st.Vis.Open() || p.Gen != h.pathPickerMissingGen {
 		return
 	}
 	for i := range st.Items {
@@ -413,7 +413,7 @@ func (h *Handler) openPathPickerApply(purpose dialog.PathPickerPurpose, kind pat
 		return
 	}
 	h.model.PathPicker = dialog.PathPickerState{
-		Open:           true,
+		Vis:            dialog.VisOpen,
 		Title:          title,
 		Purpose:        purpose,
 		FileFieldIndex: fileFieldIndex,
@@ -450,7 +450,7 @@ func (h *Handler) openAllPathPicker(purpose dialog.PathPickerPurpose, fileFieldI
 	h.pathPickerMissingGen++
 	gen := h.pathPickerMissingGen
 	h.model.PathPicker = dialog.PathPickerState{
-		Open:           true,
+		Vis:            dialog.VisOpen,
 		Title:          "All paths",
 		Purpose:        purpose,
 		FileFieldIndex: fileFieldIndex,
@@ -467,7 +467,7 @@ func (h *Handler) openBookmarkPathPicker(purpose dialog.PathPickerPurpose, fileF
 	h.pathPickerMissingGen++
 	gen := h.pathPickerMissingGen
 	h.model.PathPicker = dialog.PathPickerState{
-		Open:           true,
+		Vis:            dialog.VisOpen,
 		Title:          "Bookmarks",
 		Purpose:        purpose,
 		FileFieldIndex: fileFieldIndex,
@@ -503,7 +503,7 @@ func (h *Handler) OpenPathPickerForFileField(fieldIndex int, kind pathPickerList
 // existing path" check for the open path picker. The timer goroutine only computes an
 // immutable result; ApplyPathPickerValidatePayload mutates ui.Model on the event loop.
 func (h *Handler) ArmPathPickerValidateTimer() {
-	if !h.model.PathPicker.Open || h.model.PathPicker.Purpose == dialog.PathPickerPurposeNavigateFile {
+	if !h.model.PathPicker.Vis.Open() || h.model.PathPicker.Purpose == dialog.PathPickerPurposeNavigateFile {
 		return
 	}
 	st := &h.model.PathPicker
@@ -534,7 +534,7 @@ func (h *Handler) ArmPathPickerValidateTimer() {
 // on the caller goroutine and applies it (used by tests that drive validation synchronously).
 func (h *Handler) ApplyPathPickerPathValidation() {
 	st := &h.model.PathPicker
-	if !st.Open {
+	if !st.Vis.Open() {
 		return
 	}
 	p := h.host.FocusedPanel()
@@ -549,7 +549,7 @@ func (h *Handler) ApplyPathPickerPathValidation() {
 // picker closed, a newer check was armed, or the typed query no longer matches.
 func (h *Handler) ApplyPathPickerValidatePayload(d PathPickerValidatePayload) {
 	st := &h.model.PathPicker
-	if !st.Open || d.Gen != h.pathPickerValidateSeq || d.Query != st.Query {
+	if !st.Vis.Open() || d.Gen != h.pathPickerValidateSeq || d.Query != st.Query {
 		return
 	}
 	st.QueryPathCheckPending = false

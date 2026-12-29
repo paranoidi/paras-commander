@@ -66,7 +66,7 @@ func overlayAreaChanged(onScreen *dialog.PaintedArea, area dialog.PaintedArea) b
 // Find is the top input layer; a higher overlay (Group Select opened from Find, a message
 // dialog, …) must go through a full render so that layer stays on top.
 func (a *App) paintFindDialogOverlay() bool {
-	if !a.model.FindDialog.Open || a.inputMode() != InputModeFindDialog {
+	if !a.model.FindDialog.Vis.Open() || a.inputMode() != InputModeFindDialog {
 		return false
 	}
 	return a.paintOverlay(ui.OverlayFind, func(layout ui.Layout) dialog.PaintedArea {
@@ -93,7 +93,7 @@ func (a *App) renderFindDialogUpdate() {
 	if a.findCtrl.Hidden() {
 		return // Find is parked or behind the viewer it opened: nothing of it is on screen
 	}
-	if a.model.FindDialog.Open && a.paintFindDialogOverlay() {
+	if a.model.FindDialog.Vis.Open() && a.paintFindDialogOverlay() {
 		return
 	}
 	a.render()

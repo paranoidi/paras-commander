@@ -56,7 +56,7 @@ func TestFindToggleSelectionDoesNotWaitOnStat(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:     true,
+			Vis:      dialog.VisOpen,
 			RootPath: root,
 			Focus:    dialog.FindQuery,
 			Entries:  []dialog.FindEntry{{RelLine: "cedar.txt"}},
@@ -92,7 +92,7 @@ func TestFindMarkedFileSizeFillsInBackground(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:     true,
+			Vis:      dialog.VisOpen,
 			RootPath: root,
 			Entries:  []dialog.FindEntry{{RelLine: name}},
 			MarkedPaths: map[string]bool{

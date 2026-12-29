@@ -191,12 +191,12 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 			menu.FunctionKeyQuit,
 		})
 	}
-	if a.model.FindDialog.Open {
+	if a.model.FindDialog.Vis.Open() {
 		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(findDialogOverlayFooterKeys(a.keys.FindDialog), rest...)
 		return footerWithEscClose(rest)
 	}
-	if a.model.IndexFindDialog.Open {
+	if a.model.IndexFindDialog.Vis.Open() {
 		rest := []menu.FunctionKey{menu.FunctionKeyQuit}
 		rest = append(findDialogOverlayFooterKeys(a.keys.FindDialog), rest...)
 		return footerWithEscClose(rest)
@@ -216,7 +216,7 @@ func (a *App) activeFooterKeys() []menu.FunctionKey {
 		rest = append(pinDialogOverlayFooterKeys(a.keys.PinDialog), rest...)
 		return footerWithEscClose(rest)
 	}
-	if a.model.PathPicker.Open || a.model.ColumnsDialog.Open {
+	if a.model.PathPicker.Vis.Open() || a.model.ColumnsDialog.Open {
 		return a.pathPickerColumnsFooterKeys()
 	}
 	if a.model.CommandOutputDialog.Open {
@@ -1020,13 +1020,13 @@ func (a *App) handleKey(event *tcell.EventKey) (quit bool, rendered bool) {
 			a.render()
 			return false, true
 		}
-		wasOpen := a.model.FindDialog.Open
+		wasOpen := a.model.FindDialog.Vis.Open()
 		gsWasOpen := a.model.GroupSelect.Open
 		primaryPath := a.model.Primary.PathString()
 		secondaryPath := a.model.Secondary.PathString()
 		a.findCtrl.HandleDialogKey(event)
 		panelsChanged := a.model.Primary.PathString() != primaryPath || a.model.Secondary.PathString() != secondaryPath
-		if !wasOpen || !a.model.FindDialog.Open || (!gsWasOpen && a.model.GroupSelect.Open) || panelsChanged {
+		if !wasOpen || !a.model.FindDialog.Vis.Open() || (!gsWasOpen && a.model.GroupSelect.Open) || panelsChanged {
 			a.render()
 		} else if !a.paintFindDialogOverlay() {
 			a.render()

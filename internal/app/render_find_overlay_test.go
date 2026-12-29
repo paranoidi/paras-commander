@@ -17,7 +17,7 @@ func TestRenderFindDialogUpdateDoesNotCoverGroupSelect(t *testing.T) {
 	if quit, _ := app.handleKey(tcell.NewEventKey(tcell.KeyF6, "", tcell.ModNone)); quit {
 		t.Fatal("F6 quit")
 	}
-	if !app.model.FindDialog.Open || !app.model.GroupSelect.Open {
+	if !app.model.FindDialog.Vis.Open() || !app.model.GroupSelect.Open {
 		t.Fatal("want Find open under Group Select")
 	}
 	if app.inputMode() != InputModeGroupSelect {

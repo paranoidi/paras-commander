@@ -31,7 +31,7 @@ func TestAltInsertPinsFromHistoryAndBookmarkDialogs(t *testing.T) {
 
 	app.dialogCtrl.OpenBookmarkDialog()
 	app.handleKey(altIns)
-	if !app.model.PathPicker.Open {
+	if !app.model.PathPicker.Vis.Open() {
 		t.Fatal("bookmark dialog closed on pin")
 	}
 	if len(app.model.PinnedItems) != 1 || app.model.PinnedItems[0].Path != filepath.Clean(target) {

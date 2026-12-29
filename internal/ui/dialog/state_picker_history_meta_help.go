@@ -58,7 +58,7 @@ func (i PathPickerItem) Empty() bool {
 
 // PathPickerState is a fuzzy-filtered list dialog (bookmarks, quick path, etc.).
 type PathPickerState struct {
-	Open           bool
+	Vis            Visibility // the file-list picker can hide behind the viewer it opened
 	Title          string
 	Purpose        PathPickerPurpose
 	FileFieldIndex int // when Purpose == PathPickerPurposeApplyFileDialogField
@@ -107,10 +107,8 @@ func (e FindEntry) AbsPath(rootPath string) string {
 // widgets are described by FindDialogView; Focus names the focused one (the Find* IDs, OK or
 // Cancel; empty = the query, which also drives the result list).
 type FindDialogState struct {
-	Open bool
-	// Parked: the dialog is hidden with its state kept (find.Handler.Park); the opener key
-	// on PanelID shows it again and the panel's bottom border shows a find icon meanwhile.
-	Parked              bool
+	// Vis: while parked (find.Handler.Park) the panel's bottom border shows a find icon.
+	Vis                 Visibility
 	PanelID             int
 	RootPath            string
 	IncludeHidden       bool

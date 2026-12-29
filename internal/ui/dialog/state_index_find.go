@@ -71,9 +71,7 @@ func (a IndexFindAdvanced) Summary(styles *theme.Theme, width int) string {
 // fileindex:// panel. Its widgets are described by IndexFindDialogView; Focus names the focused
 // one (the IndexFind* IDs, OK or Cancel; empty = the query, which also drives the result list).
 type IndexFindDialogState struct {
-	Open bool
-	// Parked: hidden with its state kept, like FindDialogState.Parked.
-	Parked  bool
+	Vis     Visibility
 	PanelID int
 	// FromIndexPanel is true when the dialog opened from a fileindex:// panel: results then
 	// navigate and select as fileindex:// paths, else as plain host paths.

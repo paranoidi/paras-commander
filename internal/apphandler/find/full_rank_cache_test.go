@@ -13,7 +13,7 @@ func TestFindDialogResultIndicesCachedZeroMatch(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:                 true,
+			Vis:                  dialog.VisOpen,
 			Query:                "zzzz-nomatch",
 			RootPath:             "/root",
 			Entries:              makeFindEntries(50),
@@ -55,7 +55,7 @@ func TestFindDialogResultIndicesCorpusGrowthInvalidates(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:                 true,
+			Vis:                  dialog.VisOpen,
 			Query:                "file",
 			RootPath:             "/root",
 			Entries:              entries,

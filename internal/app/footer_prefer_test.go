@@ -5,6 +5,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
 )
 
@@ -110,10 +111,10 @@ func TestPreferFunctionKeysOffFindFooterHasNoFunctionKey(t *testing.T) {
 			}
 		}
 	}
-	app.model.FindDialog.Open = true
+	app.model.FindDialog.Vis = dialog.VisOpen
 	check("find")
-	app.model.FindDialog.Open = false
-	app.model.IndexFindDialog.Open = true
+	app.model.FindDialog.Vis = dialog.VisClosed
+	app.model.IndexFindDialog.Vis = dialog.VisOpen
 	check("find in index")
 }
 

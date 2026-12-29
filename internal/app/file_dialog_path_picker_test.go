@@ -121,8 +121,8 @@ func TestSymlinkDialogBookmarkShortcutOpensPathPicker(t *testing.T) {
 	// The bookmarks path-picker keyboard shortcut (default Alt+B) opens the picker directly
 	// on a path-picker-capable field; there is no trailing icon to focus first.
 	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyRune, "b", tcell.ModAlt))
-	if !app.model.PathPicker.Open || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyFileDialogField {
+	if !app.model.PathPicker.Vis.Open() || app.model.PathPicker.Purpose != dialog.PathPickerPurposeApplyFileDialogField {
 		t.Fatalf("path picker = open %v purpose %v, want ApplyFileDialogField",
-			app.model.PathPicker.Open, app.model.PathPicker.Purpose)
+			app.model.PathPicker.Vis.Open(), app.model.PathPicker.Purpose)
 	}
 }

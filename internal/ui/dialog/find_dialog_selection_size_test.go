@@ -14,7 +14,7 @@ func TestDrawFindDialogSelectionSizeOnSeparator(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 24)
 
 	layout := Layout{Width: 80, Height: 24}
-	state := FindDialogState{Open: true}
+	state := FindDialogState{Vis: VisOpen}
 	styles := theme.Default()
 	selectionLabel := "2 items (1 KiB)"
 

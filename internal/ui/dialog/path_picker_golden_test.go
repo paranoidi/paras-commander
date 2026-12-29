@@ -57,7 +57,7 @@ func pickerGoldenMarks(path string) RowMarks {
 // pickerGoldenState builds an apply-purpose picker. focus is filter, ok or cancel.
 func pickerGoldenState(n, selected, scroll int, bookmarks bool, focus string) PathPickerState {
 	st := PathPickerState{
-		Open: true, Title: "Bookmarks", Purpose: PathPickerPurposeApplyTransferDestination,
+		Vis: VisOpen, Title: "Bookmarks", Purpose: PathPickerPurposeApplyTransferDestination,
 		Items: pickerGoldenItems(n, bookmarks), Selected: selected, ListScroll: scroll,
 	}
 	st.MatchRanges = make([][]search.Range, n)

@@ -145,7 +145,7 @@ func TestPathPickerValidateQueryBSupersedesA(t *testing.T) {
 	fake.set(validateQueryB, false, true)
 	h, screen := newPathValidateHandler(t, fake)
 
-	h.model.PathPicker.Open = true
+	h.model.PathPicker.Vis = uidialog.VisOpen
 	h.model.PathPicker.Query = validateQueryA
 	h.ArmPathPickerValidateTimer()
 	fake.waitStarted(t, validateQueryA)
@@ -178,13 +178,13 @@ func TestPathPickerValidateCloseReopenDropsStale(t *testing.T) {
 	fake.set(validateQueryA, true, true)
 	h, screen := newPathValidateHandler(t, fake)
 
-	h.model.PathPicker.Open = true
+	h.model.PathPicker.Vis = uidialog.VisOpen
 	h.model.PathPicker.Query = validateQueryA
 	h.ArmPathPickerValidateTimer()
 	fake.waitStarted(t, validateQueryA)
 
 	h.ClosePathPicker()
-	h.model.PathPicker.Open = true
+	h.model.PathPicker.Vis = uidialog.VisOpen
 	h.model.PathPicker.Query = validateQueryA
 
 	fake.release(validateQueryA)
@@ -199,7 +199,7 @@ func TestPathPickerValidateTimerDoesNotRaceModel(t *testing.T) {
 	fake.set(validateQueryA, true, true)
 	h, screen := newPathValidateHandler(t, fake)
 
-	h.model.PathPicker.Open = true
+	h.model.PathPicker.Vis = uidialog.VisOpen
 	h.model.PathPicker.Query = validateQueryA
 	h.ArmPathPickerValidateTimer()
 	fake.waitStarted(t, validateQueryA)

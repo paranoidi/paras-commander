@@ -22,7 +22,7 @@ func newAdvancedTestHandler(t *testing.T) *Handler {
 	h.screen = screen
 	h.config = config.Default()
 	st := &h.model.FindDialog
-	st.Open, st.RootPath, st.Focus = true, t.TempDir(), dialog.FindQuery
+	st.Vis, st.RootPath, st.Focus = dialog.VisOpen, t.TempDir(), dialog.FindQuery
 	h.startFindIndexer()
 	t.Cleanup(h.stopFindIndexer)
 	return h

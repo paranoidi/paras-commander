@@ -377,7 +377,7 @@ func TestRenderTabNumbersLitWhileDialogTakesTabPaths(t *testing.T) {
 		"copy rename": {func(m *Model) {
 			m.TransferDialog.Open, m.TransferDialog.Phase = true, dialog.TransferPhaseSelfCopyRename
 		}, false},
-		"path picker":  {func(m *Model) { m.TransferDialog.Open, m.PathPicker.Open = true, true }, false},
+		"path picker":  {func(m *Model) { m.TransferDialog.Open, m.PathPicker.Vis = true, dialog.VisOpen }, false},
 		"no path":      {func(m *Model) { m.FileDialog = dialog.FileDialogState{Open: true} }, false},
 		"active panel": {func(m *Model) { m.TransferDialog.Open, m.ActivePanel = true, PrimaryPanel }, false},
 	} {

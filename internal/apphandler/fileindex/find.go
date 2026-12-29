@@ -47,7 +47,7 @@ func (h *Handler) openFindDialog(panelID int) {
 		h.host.SetErrorMessage("Find in index", errNoHostPath)
 		return
 	}
-	if st := &h.model.IndexFindDialog; st.Parked {
+	if st := &h.model.IndexFindDialog; st.Vis == dialog.VisParked {
 		if st.PanelID == panelID && st.Root == root {
 			h.RestoreParkedFind()
 			return
@@ -60,8 +60,7 @@ func (h *Handler) openFindDialog(panelID int) {
 
 // RestoreParkedFind shows the parked Find in index as it was, wherever it was parked.
 func (h *Handler) RestoreParkedFind() {
-	st := &h.model.IndexFindDialog
-	st.Parked, st.Open = false, true
+	h.model.IndexFindDialog.Vis = dialog.VisOpen
 }
 
 // OpenFreshFind drops any Find in index (open or parked) and starts a new one on panelID.
@@ -96,17 +95,16 @@ func (h *Handler) openFreshFind(panelID int, p *panel.State, root string) {
 		Advanced:         adv,
 		AdvancedMnemonic: dialog.FindAdvancedMnemonic(h.keysFind.BindingsForAction(keymap.ActionFindToggleAdvanced)),
 		Gen:              h.model.IndexFindDialog.Gen, // keeps counting up, so a result of an earlier dialog is stale
-		Open:             true, PanelID: panelID, FromIndexPanel: p.Path.Scheme() == pathloc.SchemeFileIndex, Root: root, Focus: dialog.IndexFindQuery,
+		Vis:              dialog.VisOpen, PanelID: panelID, FromIndexPanel: p.Path.Scheme() == pathloc.SchemeFileIndex, Root: root, Focus: dialog.IndexFindQuery,
 	}
 }
 
 // CloseFindDialog closes the dialog, keeps its advanced section for the next one and drops any
 // query still in flight.
 func (h *Handler) CloseFindDialog() {
-	if st := &h.model.IndexFindDialog; st.Open || st.Parked || h.findHiddenForView {
+	if st := &h.model.IndexFindDialog; st.Vis.Live() {
 		h.savedAdvanced = st.Advanced
 	}
-	h.findHiddenForView = false
 	h.stopFind()
 	gen := h.model.IndexFindDialog.Gen + 1
 	h.model.IndexFindDialog = dialog.IndexFindDialogState{Gen: gen} // a late result never matches
@@ -172,7 +170,7 @@ func (h *Handler) scheduleFind(delay time.Duration) {
 // HandleFind applies a finished query unless the dialog closed or the query changed since.
 func (h *Handler) HandleFind(p FindPayload) {
 	st := &h.model.IndexFindDialog
-	if (!st.Open && !st.Parked && !h.findHiddenForView) || p.Gen != st.Gen {
+	if !st.Vis.Live() || p.Gen != st.Gen {
 		return
 	}
 	st.Searching = false
@@ -213,7 +211,7 @@ func (h *Handler) debounce() time.Duration {
 func (h *Handler) HandleFindKey(ev *tcell.EventKey) {
 	st := &h.model.IndexFindDialog
 	if id, ok := h.keys.Lookup(ev); ok && findctrl.IsParkKey(id) {
-		st.Open, st.Parked = false, true // hidden with its state kept; the opener key shows it again
+		st.Vis = dialog.VisParked // hidden with its state kept; the opener key shows it again
 		return
 	}
 	if h.keysFind != nil {
@@ -448,9 +446,7 @@ func (h *Handler) viewCursor() {
 		return
 	}
 	st := &h.model.IndexFindDialog
-	st.Open, h.findHiddenForView = false, true
-	if err := h.host.OpenFullscreenFilePreviewAt(r.Path, false); err != nil {
-		st.Open, h.findHiddenForView = true, false
+	if err := st.Vis.ViewBehind(func() error { return h.host.OpenFullscreenFilePreviewAt(r.Path, false) }); err != nil {
 		h.host.SetTransientMessage("View: "+err.Error(), ui.MessageUrgencyWarn)
 	}
 }
@@ -458,11 +454,7 @@ func (h *Handler) viewCursor() {
 // ReopenFindAfterPreviewClose shows the find-in-index dialog again, as it was, when the
 // just-closed fullscreen viewer was opened from it (find.view); no-op otherwise.
 func (h *Handler) ReopenFindAfterPreviewClose() {
-	if !h.findHiddenForView {
-		return
-	}
-	h.findHiddenForView = false
-	h.model.IndexFindDialog.Open = true
+	h.model.IndexFindDialog.Vis.ViewerClosed()
 }
 
 // editCursor opens the result under the cursor in the external editor and keeps the dialog open;

@@ -13,7 +13,7 @@ import (
 
 func (h *Handler) filePickerOpen() bool {
 	st := &h.model.PathPicker
-	return st.Open && st.Purpose == dialog.PathPickerPurposeNavigateFile
+	return st.Vis.Open() && st.Purpose == dialog.PathPickerPurposeNavigateFile
 }
 
 // FilePickerFooterEligible reports whether the file-list picker is open with a row under the
@@ -116,9 +116,7 @@ func (h *Handler) viewFilePickerCursor() {
 		return
 	}
 	st := &h.model.PathPicker
-	st.Open, h.filePickerHiddenForView = false, true
-	if err := h.preview.OpenFullscreenFilePreviewAt(file, false); err != nil {
-		st.Open, h.filePickerHiddenForView = true, false
+	if err := st.Vis.ViewBehind(func() error { return h.preview.OpenFullscreenFilePreviewAt(file, false) }); err != nil {
 		h.host.SetTransientMessage("View: "+err.Error(), ui.MessageUrgencyWarn)
 	}
 }
@@ -126,12 +124,10 @@ func (h *Handler) viewFilePickerCursor() {
 // ReopenFilePickerAfterPreviewClose shows the file-list picker again, as it was, when the
 // just-closed fullscreen viewer was opened from it (find.view); no-op otherwise.
 func (h *Handler) ReopenFilePickerAfterPreviewClose() {
-	if !h.filePickerHiddenForView {
+	st := &h.model.PathPicker
+	if !st.Vis.ViewerClosed() {
 		return
 	}
-	h.filePickerHiddenForView = false
-	st := &h.model.PathPicker
-	st.Open = true
 	dialog.EnsurePathPickerListScroll(st, h.PathPickerListRows()) // the terminal may have resized
 }
 

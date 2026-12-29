@@ -193,9 +193,6 @@ type Handler struct {
 	// lookPath replaces exec.LookPath for finding rsync; tests inject a fake.
 	lookPath func(file string) (string, error)
 
-	// filePickerHiddenForView: the file-list picker is hidden behind the fullscreen viewer it opened.
-	filePickerHiddenForView bool
-
 	// deleteDialogScanFP is the last enqueued directory set fingerprint for the delete
 	// confirmation dialog.
 	deleteDialogScanFP string

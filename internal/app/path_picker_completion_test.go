@@ -150,7 +150,7 @@ func TestPathPickerCreateDirRow(t *testing.T) {
 	if fi, err := os.Stat(target); err != nil || !fi.IsDir() {
 		t.Fatalf("directory not created: %v", err)
 	}
-	if !st.Open {
+	if !st.Vis.Open() {
 		t.Fatal("picker should stay open after creating")
 	}
 	if st.Query != target+"/" {

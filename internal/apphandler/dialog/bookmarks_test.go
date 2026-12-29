@@ -55,7 +55,7 @@ func TestOpenBookmarkDialogDoesNotBlockOnDelayedFilesystem(t *testing.T) {
 		t.Fatal("OpenBookmarkDialog blocked on delayed filesystem")
 	}
 
-	if !h.model.PathPicker.Open {
+	if !h.model.PathPicker.Vis.Open() {
 		t.Fatal("picker should open before the marks file becomes readable")
 	}
 	if len(h.model.PathPicker.Items) != 0 {
@@ -75,7 +75,7 @@ func TestBookmarkLoadStaleCompletionDiscarded(t *testing.T) {
 	release := stallBookmarkIO(t)
 
 	h.OpenBookmarkDialog()
-	if !h.model.PathPicker.Open {
+	if !h.model.PathPicker.Vis.Open() {
 		t.Fatal("expected picker open")
 	}
 	staleGen := h.pathPickerMissingGen
@@ -87,7 +87,7 @@ func TestBookmarkLoadStaleCompletionDiscarded(t *testing.T) {
 		t.Fatalf("payload gen = %d, want stalled open gen %d", p.Gen, staleGen)
 	}
 	h.ApplyBookmarkIO(p)
-	if h.model.PathPicker.Open {
+	if h.model.PathPicker.Vis.Open() {
 		t.Fatal("stale load must not reopen a closed picker")
 	}
 	if len(h.model.PathPicker.Items) != 0 {
@@ -221,7 +221,7 @@ func TestDeleteBookmarkStaleCompletionDiscarded(t *testing.T) {
 func TestApplyBookmarkIOLoadFillsOpenPicker(t *testing.T) {
 	h, host := newBookmarkTestHandler(t)
 	h.model.PathPicker = uidialog.PathPickerState{
-		Open:    true,
+		Vis:     uidialog.VisOpen,
 		Title:   "Bookmarks",
 		Purpose: uidialog.PathPickerPurposeNavigate,
 	}

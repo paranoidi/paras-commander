@@ -11,7 +11,7 @@ import (
 
 func editTestModel(selected int) *ui.Model {
 	return &ui.Model{FindDialog: dialog.FindDialogState{
-		Open:     true,
+		Vis:      dialog.VisOpen,
 		RootPath: "/meadow",
 		Entries: []dialog.FindEntry{
 			{RelLine: "harbor/lantern.txt"},
@@ -33,7 +33,7 @@ func TestFindEditOpensHighlightedFileAndKeepsDialog(t *testing.T) {
 	if host.editedPath != "/meadow/harbor/lantern.txt" {
 		t.Fatalf("edited %q, want /meadow/harbor/lantern.txt", host.editedPath)
 	}
-	if !model.FindDialog.Open {
+	if !model.FindDialog.Vis.Open() {
 		t.Fatal("find.edit closed the dialog")
 	}
 }
@@ -61,7 +61,7 @@ func TestFindRankAppliesWhileHiddenForView(t *testing.T) {
 	screen := tcelltest.NewScreen(t, 80, 25)
 	h.screen = screen
 	h.RunAction(keymap.ActionFindView)
-	if model.FindDialog.Open || !h.Hidden() {
+	if model.FindDialog.Vis.Open() || !h.Hidden() {
 		t.Fatal("find.view did not hide Find")
 	}
 	h.pendingRank = &rankResult{gen: h.rankGen, ranked: []int{0}}
@@ -69,8 +69,8 @@ func TestFindRankAppliesWhileHiddenForView(t *testing.T) {
 		t.Fatal("rank dropped while hidden for view")
 	}
 	h.ReopenAfterPreviewClose()
-	if !model.FindDialog.Open || len(model.FindDialog.Ranked) != 1 {
-		t.Fatalf("reopened open=%v ranked=%v", model.FindDialog.Open, model.FindDialog.Ranked)
+	if !model.FindDialog.Vis.Open() || len(model.FindDialog.Ranked) != 1 {
+		t.Fatalf("reopened open=%v ranked=%v", model.FindDialog.Vis.Open(), model.FindDialog.Ranked)
 	}
 
 	h.CloseDialog()

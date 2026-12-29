@@ -73,7 +73,7 @@ func TestStartGroupCountOnlyLastGenDelivered(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:     true,
+			Vis:      dialog.VisOpen,
 			RootPath: "/root",
 			Entries: []dialog.FindEntry{
 				{RelLine: "one.txt"},
@@ -109,7 +109,7 @@ func TestStartGroupCountOnlyLastGenDelivered(t *testing.T) {
 func TestHandleGroupCountDiscardsStaleGen(t *testing.T) {
 	t.Parallel()
 	host := &fakeFindHost{}
-	model := &ui.Model{FindDialog: dialog.FindDialogState{Open: true}}
+	model := &ui.Model{FindDialog: dialog.FindDialogState{Vis: dialog.VisOpen}}
 	h := newTestFindHandler(host, model)
 	h.groupCountGen = 5
 
@@ -138,7 +138,7 @@ func TestStopGroupCountThenMutateMarksIsRaceFree(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:         true,
+			Vis:          dialog.VisOpen,
 			RootPath:     "/root",
 			Entries:      entries,
 			IndexedCount: len(entries),
@@ -166,7 +166,7 @@ func TestExtendGroupCountAddsOnlyNewMatches(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:         true,
+			Vis:          dialog.VisOpen,
 			RootPath:     "/root",
 			Entries:      makeFindEntries(5),
 			IndexedCount: 5,
@@ -214,7 +214,7 @@ func TestFindResultIndicesCoveredUsesStaleFullRanked(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:                 true,
+			Vis:                  dialog.VisOpen,
 			Query:                "file",
 			RootPath:             "/root",
 			Entries:              makeFindEntries(8),
@@ -245,7 +245,7 @@ func TestExtendGroupCountRestartsOnEntriesShrink(t *testing.T) {
 	host := &fakeFindHost{}
 	model := &ui.Model{
 		FindDialog: dialog.FindDialogState{
-			Open:         true,
+			Vis:          dialog.VisOpen,
 			RootPath:     "/root",
 			Entries:      makeFindEntries(5),
 			IndexedCount: 5,

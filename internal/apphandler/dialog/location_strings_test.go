@@ -57,7 +57,7 @@ func TestBookmarkOfIndexLocationOpensAsWritten(t *testing.T) {
 			t.Fatalf("%s: items = %+v, err %v; want the path as written", want, items, err)
 		}
 		h.model.PathPicker = uidialog.PathPickerState{
-			Open: true, Purpose: uidialog.PathPickerPurposeNavigate, Items: items, Ranked: []int{0},
+			Vis: uidialog.VisOpen, Purpose: uidialog.PathPickerPurposeNavigate, Items: items, Ranked: []int{0},
 		}
 		if !h.openSelectedBookmarkInPanel(ui.PrimaryPanel) || len(host.navigated) != 1 || host.navigated[0] != want {
 			t.Fatalf("%s: navigated to %v", want, host.navigated)

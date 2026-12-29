@@ -78,7 +78,7 @@ func (m *Model) openDialog(leaderMenu bool) DialogID {
 		return DialogCommandOutput
 	case m.MessageDialog.Open:
 		return DialogMessage
-	case m.PathPicker.Open:
+	case m.PathPicker.Vis.Open():
 		return DialogPathPicker
 	case m.HistoryDialog.Open:
 		return DialogHistory
@@ -92,9 +92,9 @@ func (m *Model) openDialog(leaderMenu bool) DialogID {
 		return DialogFilter
 	case leaderMenu && m.LeaderMenu.Open:
 		return DialogLeaderMenu
-	case m.FindDialog.Open:
+	case m.FindDialog.Vis.Open():
 		return DialogFind
-	case m.IndexFindDialog.Open:
+	case m.IndexFindDialog.Vis.Open():
 		return DialogIndexFind
 	case m.JumpDialog.Open:
 		return DialogJump

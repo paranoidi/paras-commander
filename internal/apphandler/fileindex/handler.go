@@ -111,10 +111,6 @@ type Handler struct {
 	findCancel context.CancelFunc
 	// savedAdvanced is the find-in-index dialog's advanced section, kept for the session.
 	savedAdvanced dialog.IndexFindAdvanced
-	// findHiddenForView is set while the find-in-index dialog is hidden behind the fullscreen
-	// viewer it opened (find.view): IndexFindDialog.Open is false, a query in flight still lands,
-	// and ReopenFindAfterPreviewClose shows the dialog again as it was.
-	findHiddenForView bool
 	// pendingInit is the action waiting on the open "create the database?" prompt (nil: none).
 	pendingInit func()
 	// initRunning is set while a confirmed create or upgrade runs (menu-bar spinner).

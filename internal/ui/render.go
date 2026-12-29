@@ -408,8 +408,8 @@ type Model struct {
 
 // FindParkedOn reports whether Find or Find in index is parked (hidden, state kept) from panelID.
 func (m *Model) FindParkedOn(panelID int) bool {
-	return (m.FindDialog.Parked && m.FindDialog.PanelID == panelID) ||
-		(m.IndexFindDialog.Parked && m.IndexFindDialog.PanelID == panelID)
+	return (m.FindDialog.Vis == dialog.VisParked && m.FindDialog.PanelID == panelID) ||
+		(m.IndexFindDialog.Vis == dialog.VisParked && m.IndexFindDialog.PanelID == panelID)
 }
 
 // FirstSlotPanel is the panel identity drawn in the first visual slot (left/top); SecondSlotPanel
@@ -1158,7 +1158,7 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	if model.StatusCommandsDialog.Open {
 		dialog.DrawStatusCommandsDialog(screen, layout, model.StatusCommandsDialog, styles)
 	}
-	if model.PathPicker.Open {
+	if model.PathPicker.Vis.Open() {
 		rowMarks := rowMarksResolver(model.PinnedItems, model.JobPathMarks)
 		if model.PathPicker.IndexPanel {
 			rowMarks = withFileIndexPaths(rowMarks)
@@ -1174,7 +1174,7 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	if model.SFTPConnectDialog.Open {
 		dialog.DrawSFTPConnectDialog(screen, layout, model.SFTPConnectDialog, styles)
 	}
-	if model.IndexFindDialog.Open {
+	if model.IndexFindDialog.Vis.Open() {
 		dialog.DrawIndexFindDialog(screen, layout, model.IndexFindDialog, dialogRenderContext(model, styles), rowMarksResolver(model.PinnedItems, model.JobPathMarks))
 	}
 	if model.IndexTagsDialog.Open {
@@ -1186,7 +1186,7 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	if model.IndexTagManageDialog.Open {
 		dialog.DrawIndexTagManageDialog(screen, layout, model.IndexTagManageDialog, styles)
 	}
-	if model.FindDialog.Open {
+	if model.FindDialog.Vis.Open() {
 		selectionLabel := FindDialogSelectionSizeLabel(
 			&model.FindDialog,
 			model.DiskUsage,

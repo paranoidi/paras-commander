@@ -19,7 +19,7 @@ func TestDrawPathPickerDialogSmoke(t *testing.T) {
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
-		Open:  true,
+		Vis:   VisOpen,
 		Title: "Bookmarks",
 		Query: "pro",
 		Items: []PathPickerItem{{
@@ -46,7 +46,7 @@ func TestDrawPathPickerDialogInvalidPathRowStyle(t *testing.T) {
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
-		Open:  true,
+		Vis:   VisOpen,
 		Title: "Bookmarks",
 		Items: []PathPickerItem{{
 			Source:      "fzf-marks",
@@ -89,7 +89,7 @@ func TestDrawPathPickerDialogShowsPinIconOnlyForPinnedRow(t *testing.T) {
 	styles := theme.Default()
 	layout := geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{})
 	state := PathPickerState{
-		Open:  true,
+		Vis:   VisOpen,
 		Title: "Bookmarks",
 		Items: []PathPickerItem{
 			{Source: "fzf-marks", Name: "alpha", Path: "/tmp/pinned-alpha"},
@@ -154,7 +154,7 @@ func TestDrawPathPickerDialogScrollbarOnOverflow(t *testing.T) {
 		items[i] = PathPickerItem{Source: "fzf-marks", Name: fmt.Sprintf("meadow%02d", i), Path: fmt.Sprintf("/tmp/meadow%02d", i)}
 		ranked[i] = i
 	}
-	state := PathPickerState{Open: true, Title: "Bookmarks", Items: items, Ranked: ranked}
+	state := PathPickerState{Vis: VisOpen, Title: "Bookmarks", Items: items, Ranked: ranked}
 	render := func(sb uiscrollbar.Style) string {
 		screen := tcelltest.NewScreen(t, 80, 24)
 		DrawPathPickerDialog(screen, geom.CalculateLayout(80, 24, true, geom.PanelWidthSplit{}), state, theme.Default(), sb, nil)

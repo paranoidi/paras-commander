@@ -1916,7 +1916,7 @@ func TestPanelsChromeBlockedLeaderMenuOverModal(t *testing.T) {
 	if m.PanelsChromeBlocked() {
 		t.Fatal("leader menu alone must not block panel chrome")
 	}
-	m.FindDialog.Open = true
+	m.FindDialog.Vis = dialog.VisOpen
 	if !m.PanelsChromeBlocked() {
 		t.Fatal("leader menu over find dialog must keep panel chrome blocked")
 	}

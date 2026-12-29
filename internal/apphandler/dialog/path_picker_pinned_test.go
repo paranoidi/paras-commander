@@ -96,7 +96,7 @@ func TestPinDialogKeyOpensPinnedPickerInFlattenAndFileField(t *testing.T) {
 			t.Fatal("shortcut not handled")
 		}
 		st := h.model.PathPicker
-		if !st.Open || st.Title != "Pinned" || st.Purpose != dialog.PathPickerPurposeApplyFlattenDestination {
+		if !st.Vis.Open() || st.Title != "Pinned" || st.Purpose != dialog.PathPickerPurposeApplyFlattenDestination {
 			t.Fatalf("picker = %+v", st)
 		}
 	})
@@ -112,7 +112,7 @@ func TestPinDialogKeyOpensPinnedPickerInFlattenAndFileField(t *testing.T) {
 			t.Fatal("shortcut not handled")
 		}
 		st := h.model.PathPicker
-		if !st.Open || st.Title != "Pinned" || st.Purpose != dialog.PathPickerPurposeApplyFileDialogField || st.FileFieldIndex != 1 {
+		if !st.Vis.Open() || st.Title != "Pinned" || st.Purpose != dialog.PathPickerPurposeApplyFileDialogField || st.FileFieldIndex != 1 {
 			t.Fatalf("picker = %+v", st)
 		}
 	})
