@@ -105,6 +105,10 @@ type Handler struct {
 	quickViewDebounceGen     atomic.Uint64
 	quickViewDebounce        sched.Debouncer
 	quickViewLastFingerprint string
+	// quickViewPendingFingerprint is the target ReconcileQuickViewPreview has armed the debounce for.
+	// Reconcile runs on every render, so re-arming for the same target would let periodic repaints
+	// (a running job's progress) hold the preview off for good.
+	quickViewPendingFingerprint string
 	// quickViewNavSkipReconcile suppresses reconcileQuickViewPreview while file-list nav coalesce
 	// is holding a pending preview flush (mirrors syncFollowNavSkipReconcile in internal/app).
 	quickViewNavSkipReconcile atomic.Bool

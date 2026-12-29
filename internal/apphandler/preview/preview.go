@@ -1049,6 +1049,7 @@ func (h *Handler) previewReflowsAtDraw(target previewTarget) bool {
 func (h *Handler) clearQuickViewDebounce() {
 	h.quickViewDebounce.Stop()
 	h.quickViewDebounceGen.Add(1)
+	h.quickViewPendingFingerprint = ""
 	h.quickViewNavSkipReconcile.Store(false)
 }
 
@@ -1160,17 +1161,19 @@ func (h *Handler) ArmQuickViewNavCoalesceAfterListNav() {
 		return
 	}
 	gen := h.quickViewDebounceGen.Add(1)
+	h.quickViewPendingFingerprint = ""
 	h.quickViewNavSkipReconcile.Store(true)
 	h.scheduleQuickViewDebounceTimer(gen)
 }
 
-func (h *Handler) armQuickViewPreviewDebounce() {
+func (h *Handler) armQuickViewPreviewDebounce(fingerprint string) {
 	if h.host.Config().UI.KeyRepeatDebounceMS <= 0 {
 		h.applyQuickViewPreviewNow()
 		h.quickViewLastFingerprint = h.quickViewFingerprint()
 		return
 	}
 	gen := h.quickViewDebounceGen.Add(1)
+	h.quickViewPendingFingerprint = fingerprint
 	h.scheduleQuickViewDebounceTimer(gen)
 }
 
@@ -1180,6 +1183,7 @@ func (h *Handler) ApplyQuickViewPreviewFlush(p QuickViewFlushPayload) bool {
 	if p.gen != h.quickViewDebounceGen.Load() {
 		return false
 	}
+	h.quickViewPendingFingerprint = ""
 	h.quickViewNavSkipReconcile.Store(false)
 	if !h.model.QuickViewDisplayActive() || h.model.ViewMode != ui.ViewBrowser {
 		return false
@@ -1212,7 +1216,7 @@ func (h *Handler) ReconcileQuickViewPreview() {
 		return
 	}
 	sig := h.quickViewFingerprint()
-	if sig == h.quickViewLastFingerprint {
+	if sig == h.quickViewLastFingerprint || sig == h.quickViewPendingFingerprint {
 		return
 	}
 	h.mu.RLock()
@@ -1227,7 +1231,7 @@ func (h *Handler) ReconcileQuickViewPreview() {
 			h.patchFilePreviewPending(previewTargetInactive, path, false)
 		}
 	}
-	h.armQuickViewPreviewDebounce()
+	h.armQuickViewPreviewDebounce(sig)
 }
 
 func (h *Handler) previewRequest(path string, textW, contentH int, workDir string, chromeBlocked bool, gitStatus *gitstatus.Cell, target previewTarget, isDir bool) previewrun.Request {

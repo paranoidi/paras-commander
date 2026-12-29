@@ -997,6 +997,33 @@ func TestQuickViewDirToFileDebounceShowsPendingChromeImmediately(t *testing.T) {
 	}
 }
 
+// TestQuickViewDebounceSurvivesPeriodicReconcile verifies that repaints arriving faster than the
+// debounce (a running job's progress) do not keep pushing back the preview of a new highlight.
+func TestQuickViewDebounceSurvivesPeriodicReconcile(t *testing.T) {
+	root := t.TempDir()
+	notes := filepath.Join(root, "notes.txt")
+	readme := filepath.Join(root, "readme.txt")
+	writeFile(t, notes)
+	writeFile(t, readme)
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, root)
+	app.config.UI.KeyRepeatDebounceMS = 100
+
+	app.model.ActivePanel = ui.PrimaryPanel
+	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+
+	// The highlight changes without a list-nav key, as when a directory is entered.
+	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "readme.txt")
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
+		app.reconcileAfterEvent()
+		app.commandsMu.RLock()
+		defer app.commandsMu.RUnlock()
+		return app.model.FilePreview.Path == readme
+	})
+}
+
 func TestQuickViewOffRestoresInactivePanelState(t *testing.T) {
 	root := t.TempDir()
 	alpha := filepath.Join(root, "alpha")
