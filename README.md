@@ -26,6 +26,8 @@ Press `F1` for the keys and `F9` for the menu. Next: [Getting started](https://p
 
 ## Features
 
+The highlights are below. The [feature tour](https://paranoidi.github.io/paras-commander/features.html) shows more, with screenshots.
+
 - **Search everywhere:** fzf-style matching in file lists, dialogs and help. Find handles at least 2 million files.
 - **Background jobs:** copy, move and delete run in a queue with progress, transfer graphs, retry and undo.
 - **Git:** gitignore support and file status in eza notation.

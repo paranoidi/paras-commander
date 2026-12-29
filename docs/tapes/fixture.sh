@@ -6,6 +6,8 @@
 set -euo pipefail
 dir=${1:?usage: fixture.sh <dir>}
 mkdir -p "$dir/.config/pc"
+# The welcome screen would cover every shot.
+printf '[ui]\nshow_welcome = false\n' > "$dir/.config/pc/config.toml"
 m="$dir/media"
 
 # blob <bytes> <seed>: deterministic content, differs per seed
@@ -27,7 +29,33 @@ f "$m/parties/2025-10-costume-party/best-costume-vote.jpg" 70000 vote
 f "$m/parties/2025-10-costume-party/playlist.txt" 2300 playlist
 f "$m/game-nights/2025-11-14/final-scoreboard.jpg" 52000 score
 f "$m/game-nights/2025-11-14/table-setup.jpg" 66000 table
-f "$m/game-nights/house-rules.md" 2600 rules
+cat > "$m/game-nights/house-rules.md" <<'EOF'
+# House rules
+
+Doors open at **18:00**, first game starts at **18:30**.
+
+## Before the game
+
+- Whoever brings the game explains it
+- Snacks stay on the *side table*
+- Phones away, except for the scoreboard
+
+## Picking a game
+
+| Players | Good choice      | Time   |
+|---------|------------------|--------|
+| 2-3     | Tile laying      | 45 min |
+| 4-5     | Trading          | 90 min |
+| 6+      | Teams and bluffs | 60 min |
+
+## Ties
+
+1. Fewest turns used
+2. Most cards left
+3. The youngest player decides
+
+> The winner washes the coffee cups.
+EOF
 f "$m/aerial/coastline-flyover.mp4" 2400000 coast
 f "$m/aerial/forest-lake-orbit.mp4" 1900000 orbit
 f "$m/aerial/harbor-reveal-4k.mp4" 2100000 harbor

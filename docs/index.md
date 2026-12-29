@@ -4,7 +4,9 @@ Paras Commander (`pc`) is a twin-panel file manager for the Linux terminal, insp
 
 ![Twin-panel view](assets/overview.png)
 
-New here? Read [Getting started](getting-started.md), then keep [Shortcuts](shortcuts.md) at hand. Inside `pc`, `F1` lists every key for the current view.
+**Considering `pc`?** See the [Features](features.md) for what it can do.
+
+**New here?** Read [Getting started](getting-started.md), then keep [Shortcuts](shortcuts.md) at hand. Inside `pc`, `F1` lists every key for the current view.
 
 ## Find what you need
 
@@ -17,8 +19,11 @@ New here? Read [Getting started](getting-started.md), then keep [Shortcuts](shor
 | Change the split, zoom or carousel | [Layout](layout.md) |
 | Keep several directories open | [Tabs](tabs.md) |
 | Go to a directory: history, pins, bookmarks, jump | [Navigation](navigation.md) |
+| Complete a path as you type it | [Path completion](path-completion.md) |
 | Look inside a file | [Quick view and preview](quick-view-preview.md), [Graphics](graphics.md), [Video thumbnails](video-thumbnails.md) |
 | Use the mouse | [Mouse](mouse.md) |
+| Find a command without knowing its key | [Menus](menus.md) |
+| Read missed messages or look up a key | [Messages and help](messages.md) |
 
 **Find and select**
 
@@ -43,13 +48,13 @@ New here? Read [Getting started](getting-started.md), then keep [Shortcuts](shor
 | Sync with rsync | [Rsync](rsync.md) |
 | Work on a remote host | [SFTP](sftp.md) |
 | Work as root | [Elevation](elevation.md) |
-| Color folders | [Folder colors](folder-colors.md) |
 
 **Run commands**
 
 | To | Read |
 |---|---|
 | Run a command for selected files, or add your own menu commands | [Commands](commands.md) |
+| Choose which files a rule or command applies to | [Predicates](predicates.md) |
 | Use a shell without leaving `pc` | [Subshell](subshell.md) |
 | Leave the shell in the directory you browsed to | [Change directory on exit](cd-on-exit.md) |
 | Pick files for an editor such as Helix | [Chooser mode](chooser-mode.md) |
@@ -58,7 +63,10 @@ New here? Read [Getting started](getting-started.md), then keep [Shortcuts](shor
 
 | To | Read |
 |---|---|
+| Set up your terminal at first start | [Welcome screen](welcome.md) |
 | Change settings | [Config](config.md) |
 | Change keys | [Keybindings](keybindings.md) |
 | Change colors and icons | [Themes](themes.md) |
+| Color folders | [Folder colors](folder-colors.md) |
 | Show system or job status | [Status commands](status-commands.md), [Program status](program-status.md) |
+| Keep background scans from slowing a copy | [Background scan throttle](background-scan-throttle.md) |

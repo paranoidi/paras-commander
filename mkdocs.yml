@@ -8,6 +8,7 @@ exclude_docs: |
 
 nav:
   - Overview: index.md
+  - features.md
   - getting-started.md
   - shortcuts.md
   - welcome.md
@@ -18,6 +19,7 @@ nav:
       - layout.md
       - tabs.md
       - navigation.md
+      - path-completion.md
       - quick-view-preview.md
       - graphics.md
       - video-thumbnails.md
@@ -35,14 +37,11 @@ nav:
   - Change files:
       - fileoperations.md
       - jobs.md
-      - background-scan-throttle.md
       - mass-rename.md
-      - path-completion.md
       - archives.md
       - rsync.md
       - sftp.md
       - elevation.md
-      - folder-colors.md
   - Run commands:
       - commands.md
       - predicates.md
@@ -53,8 +52,10 @@ nav:
       - config.md
       - keybindings.md
       - themes.md
+      - folder-colors.md
       - status-commands.md
       - program-status.md
+      - background-scan-throttle.md
 
 theme:
   name: material

@@ -36,6 +36,8 @@ When side-by-side panels get narrow, `pc` keeps the file names readable. It drop
 
 The carousel shows three columns in one panel: the parent directory, the current directory, and the highlighted item (a directory listing or a [file preview](quick-view-preview.md)).
 
+![Carousel view with a Markdown preview](assets/carousel.png)
+
 Turn it on with `M-v`, or start with `pc --carousel`. The inactive panel hides automatically (`autohide_inactive_panel`). Set column widths and sizes in [`[carousel]`](config.md#carousel).
 
 ## Scrolling
