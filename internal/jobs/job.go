@@ -101,15 +101,6 @@ func (s Status) IsActive() bool {
 	return s == StatusScanning || s == StatusRunning || s == StatusWaitingDecision || s == StatusCanceling
 }
 
-// resumeRunning moves the job to StatusRunning unless a cancel is already winding it down. The
-// event loop applies EventStarted and EventJobResumed after the fact, so they can arrive after
-// CancelJob. Callers hold State.mu.
-func (j *Job) resumeRunning() {
-	if j.Status != StatusCanceling {
-		j.Status = StatusRunning
-	}
-}
-
 // Job represents a single background filesystem operation.
 type Job struct {
 	ID          string

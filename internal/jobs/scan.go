@@ -209,17 +209,15 @@ func (s *State) runJobScan(job *Job, ctx context.Context, cancel context.CancelF
 			return
 		}
 		s.mu.Lock()
-		if job.Status == StatusCanceling { // never make a canceled job runnable
-			s.mu.Unlock()
+		to := StatusQueued
+		if job.PausedAfterScan {
+			to = StatusPaused
+		}
+		flipped = job.setStatus(to) // refused for a canceled job: never make it runnable
+		s.mu.Unlock()
+		if !flipped {
 			return
 		}
-		flipped = true
-		if job.PausedAfterScan {
-			job.Status = StatusPaused
-		} else {
-			job.Status = StatusQueued
-		}
-		s.mu.Unlock()
 		s.signalWorker()
 	}
 
@@ -346,9 +344,8 @@ func (s *State) cancelJobScan(jobID string) bool {
 
 func (s *State) finishScanFailed(job *Job, msg string) {
 	s.mu.Lock()
-	job.Status = StatusFailed
+	job.setStatus(StatusFailed)
 	job.Error = msg
-	job.FinishedAt = time.Now()
 	s.mu.Unlock()
 	s.emit(Event{
 		Type:   EventFailed,
@@ -360,8 +357,7 @@ func (s *State) finishScanFailed(job *Job, msg string) {
 
 func (s *State) finishScanCanceled(job *Job) {
 	s.mu.Lock()
-	job.Status = StatusCanceled
-	job.FinishedAt = time.Now()
+	job.setStatus(StatusCanceled)
 	s.mu.Unlock()
 	s.emit(Event{
 		Type:   EventCanceled,

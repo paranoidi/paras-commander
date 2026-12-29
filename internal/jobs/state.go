@@ -303,10 +303,11 @@ func (s *State) leaseHolderUnlocked() *Job {
 func (s *State) AddJob(job *Job) {
 	job.ComputeVolumeDevs()
 	if job.Status == StatusScanning && !job.NeedsPreScan() {
-		job.Status = StatusQueued
+		to := StatusQueued
 		if job.PausedAfterScan {
-			job.Status = StatusPaused
+			to = StatusPaused
 		}
+		job.setStatus(to)
 	}
 	s.mu.Lock()
 	if job.Ops == nil {
@@ -600,8 +601,7 @@ func (s *State) ApplyEvent(ev Event) {
 				job.StartedAt = time.Now()
 			}
 			ResetProgressETA(job)
-			if !s.runOwnsUnlocked(job) {
-				job.resumeRunning()
+			if !s.runOwnsUnlocked(job) && job.setStatus(StatusRunning) {
 				s.addActiveUnlocked(job)
 			}
 		}
@@ -634,7 +634,7 @@ func (s *State) ApplyEvent(ev Event) {
 		if job != nil {
 			job.VerifyDone, job.VerifyTotal = 0, 0
 			if !s.runOwnsUnlocked(job) {
-				job.Status = StatusWaitingDecision
+				job.setStatus(StatusWaitingDecision)
 				if ev.Blocker != nil {
 					b := *ev.Blocker
 					job.PendingBlocker = &b
@@ -644,7 +644,7 @@ func (s *State) ApplyEvent(ev Event) {
 	case EventJobResumed:
 		job := s.findJobUnlocked(ev.JobID)
 		if job != nil && !s.runOwnsUnlocked(job) {
-			job.resumeRunning()
+			job.setStatus(StatusRunning)
 			job.PendingBlocker = nil
 			s.addActiveUnlocked(job)
 		}
@@ -695,7 +695,6 @@ func (s *State) ApplyEvent(ev Event) {
 		s.finalizeJob(ev, StatusFailed, ev.Error)
 		s.markUndoneUnlocked(ev.JobID, ev.DoneFiles)
 	case EventCanceled:
-		s.removeWaitingBlockerUnlocked(ev.JobID)
 		s.finalizeJob(ev, StatusCanceled, "")
 	}
 }
@@ -718,39 +717,32 @@ func (s *State) markUndoneUnlocked(undoID string, doneFiles int) {
 	}
 }
 
-// finalizeJob updates the active job pointer (if it matches jobID) and the job's own record to
-// a terminal status, collapsing the shared "update active job + update finished copy" shape of
-// EventCompleted/EventFailed/EventCanceled. errMsg is only set for EventFailed (Completed and
-// Canceled pass ""); a non-empty errMsg overwrites the active job's error and fills the job
-// record's error only when still unset (first error wins). ev's DoneFiles/DoneBytes/
-// ProcessedItems are the authoritative final totals and are applied with the status so a
-// dropped EventProgress cannot leave the job permanently incomplete.
+// finalizeJob applies a terminal event. The run set the status before it emitted, so this only
+// ends a job itself when no run does (a job driven by events alone). An event that does not match
+// the job is left over from the run before a retry, which reuses the ID, and changes nothing. ev's
+// DoneFiles/DoneBytes/ProcessedItems are the authoritative totals: a dropped EventProgress cannot
+// leave the job incomplete. The first error wins over errMsg.
 func (s *State) finalizeJob(ev Event, status Status, errMsg string) {
-	jobID := ev.JobID
-	if j := s.activeByIDUnlocked(jobID); j != nil {
-		j.Status = status
-		j.DoneFiles = ev.DoneFiles
-		j.DoneBytes = ev.DoneBytes
-		j.ProcessedItems = ev.ProcessedItems
-		if errMsg != "" {
-			j.Error = errMsg
-		}
-		j.FinishedAt = time.Now()
-		j.PendingBlocker = nil
-		s.removeActiveUnlocked(jobID)
+	j := s.findJobUnlocked(ev.JobID)
+	if j == nil {
+		return
 	}
-	if j := s.findJobUnlocked(jobID); j != nil {
-		j.Status = status
-		j.DoneFiles = ev.DoneFiles
-		j.DoneBytes = ev.DoneBytes
-		j.ProcessedItems = ev.ProcessedItems
-		j.PendingBlocker = nil
-		if errMsg != "" && j.Error == "" {
-			j.Error = errMsg
+	switch j.Status {
+	case StatusRunning, StatusWaitingDecision, StatusCanceling:
+		if s.cancelRun[j.ID] == nil {
+			j.setStatus(status)
 		}
-		if j.FinishedAt.IsZero() {
-			j.FinishedAt = time.Now()
-		}
+	}
+	if j.Status != status {
+		return
+	}
+	s.removeActiveUnlocked(j.ID)
+	j.DoneFiles = ev.DoneFiles
+	j.DoneBytes = ev.DoneBytes
+	j.ProcessedItems = ev.ProcessedItems
+	j.PendingBlocker = nil
+	if j.Error == "" {
+		j.Error = errMsg
 	}
 }
 
@@ -843,13 +835,13 @@ func (s *State) CancelJob(id string) bool {
 	job := s.activeByIDUnlocked(id)
 	if job == nil {
 		// Mid-run, waiting to take the lease back: the run ends it, as for an active job.
-		if i := slices.IndexFunc(s.pendingDequeued, func(j *Job) bool { return j.ID == id && !j.StartedAt.IsZero() }); i >= 0 {
+		if i := slices.IndexFunc(s.pendingDequeued, func(j *Job) bool { return j.ID == id && j.midRun() }); i >= 0 {
 			job = s.pendingDequeued[i]
 		}
 	}
 	if job != nil {
 		if cancel := s.cancelRun[id]; cancel != nil {
-			job.Status = StatusCanceling
+			job.setStatus(StatusCanceling)
 			s.mu.Unlock()
 			cancel()
 			return true
@@ -861,8 +853,9 @@ func (s *State) CancelJob(id string) bool {
 		if pj != nil && pj.ID == id {
 			job := pj
 			s.pendingDequeued = append(s.pendingDequeued[:i], s.pendingDequeued[i+1:]...)
-			job.Status = StatusCanceled
-			job.FinishedAt = time.Now()
+			job.setStatus(StatusCanceled)
+			job.after = nil // it never starts: do not keep the earlier jobs alive
+			s.finished = append(s.finished, job)
 			cancel := s.cancelRun[id]
 			delete(s.cancelRun, id)
 			s.mu.Unlock()
@@ -877,8 +870,15 @@ func (s *State) CancelJob(id string) bool {
 			return true
 		}
 	}
-	if s.removeWaitingBlockerUnlocked(id) {
+	if i := slices.IndexFunc(s.waitingBlocker, func(j *Job) bool { return j != nil && j.ID == id }); i >= 0 {
+		job := s.waitingBlocker[i]
+		s.removeWaitingBlockerUnlocked(id)
 		cancel := s.cancelRun[id]
+		if cancel != nil { // the run ends it; pendingDequeued keeps it listed until resumeRun
+			job.setStatus(StatusCanceling)
+			job.PendingBlocker = nil
+			s.appendPendingDequeuedUnlocked(job)
+		}
 		s.mu.Unlock()
 		if cancel != nil {
 			cancel()
@@ -886,7 +886,7 @@ func (s *State) CancelJob(id string) bool {
 		return true
 	}
 	if job := s.findJobUnlocked(id); job != nil && (job.Status == StatusScanning || job.Status == StatusCanceling) {
-		job.Status = StatusCanceling
+		job.setStatus(StatusCanceling)
 		s.mu.Unlock()
 		return true
 	}
@@ -988,9 +988,15 @@ func (s *State) runJob(job *Job) {
 		s.blockerRegMu.Unlock()
 
 		s.mu.Lock()
+		if !job.setStatus(StatusWaitingDecision) { // canceled since the check above
+			s.mu.Unlock()
+			s.blockerRegMu.Lock()
+			delete(s.blockerWait, job.ID)
+			s.blockerRegMu.Unlock()
+			return BlockerAnswer{Decision: DecisionCancel}
+		}
 		s.removeActiveUnlocked(job.ID)
 		s.removePendingDequeuedByID(job.ID)
-		job.Status = StatusWaitingDecision
 		job.PendingBlocker = &jobSnap
 		s.appendWaitingBlockerUnlocked(job)
 		s.mu.Unlock()
@@ -1049,8 +1055,7 @@ func (s *State) runJob(job *Job) {
 	if parent == nil {
 		parent = context.Background()
 	}
-	if job.Status.IsFinished() {
-		s.removePendingDequeuedByID(job.ID)
+	if job.Status.IsFinished() { // canceled: CancelJob took it out of the buckets
 		s.mu.Unlock()
 		return
 	}
@@ -1096,13 +1101,18 @@ func (s *State) runJob(job *Job) {
 	}
 
 	s.mu.Lock()
-	if job.Status.IsFinished() || jobCtx.Err() != nil {
+	if job.Status.IsFinished() {
+		// Canceled while it waited: CancelJob cleaned up, and a retry may use the same ID by now.
+		s.mu.Unlock()
+		return
+	}
+	if jobCtx.Err() != nil {
 		delete(s.cancelRun, job.ID)
 		s.removePendingDequeuedByID(job.ID)
 		s.mu.Unlock()
 		return
 	}
-	job.Status = StatusRunning
+	job.setStatus(StatusRunning)
 	job.StartedAt = time.Now() // from here on countQueuedMove leaves the job alone
 	job.Counting = false
 	s.removePendingDequeuedByID(job.ID)
@@ -1147,17 +1157,16 @@ func (s *State) runJob(job *Job) {
 	s.mu.Lock()
 	switch {
 	case errors.Is(transferErr, context.Canceled) || errors.Is(transferErr, ErrUserCanceled):
-		job.Status = StatusCanceled
+		job.setStatus(StatusCanceled)
 	case transferErr != nil:
-		job.Status = StatusFailed
+		job.setStatus(StatusFailed)
 		job.Error = ops.RootFirstErrorText(transferErr)
 	default:
-		job.Status = StatusCompleted
+		job.setStatus(StatusCompleted)
 	}
 	job.DoneFiles = lastDoneFiles
 	job.DoneBytes = lastDoneBytes
 	job.ProcessedItems = lastProcessed
-	job.FinishedAt = time.Now()
 
 	delete(s.cancelRun, job.ID)
 	if s.removeActiveUnlocked(job.ID) {
@@ -1226,15 +1235,16 @@ func (s *State) resumeRun(ctx context.Context, job *Job, needLease, canceling bo
 	defer s.mu.Unlock()
 	s.removeActiveUnlocked(job.ID)
 	s.removeWaitingBlockerUnlocked(job.ID)
+	s.removePendingDequeuedByID(job.ID)
 	job.PendingBlocker = nil
 	if needLease {
 		job.RenameExpected = false // an ordinary transfer from here on (needsTransferLease)
 	}
 	if busy {
 		if canceling {
-			job.Status = StatusCanceling
-		} else if job.Status != StatusCanceling {
-			job.Status = StatusQueued
+			job.setStatus(StatusCanceling)
+		} else {
+			job.setStatus(StatusQueued)
 		}
 		s.appendPendingDequeuedUnlocked(job)
 		s.mu.Unlock()
@@ -1243,7 +1253,7 @@ func (s *State) resumeRun(ctx context.Context, job *Job, needLease, canceling bo
 		s.removePendingDequeuedByID(job.ID)
 	}
 	s.addActiveUnlocked(job)
-	job.resumeRunning()
+	job.setStatus(StatusRunning)
 	return err
 }
 
@@ -1272,19 +1282,19 @@ func (s *State) workerShutdown() {
 	s.mu.Lock()
 	for _, j := range s.waitingBlocker {
 		if j != nil {
-			j.Status = StatusCanceled
+			j.setStatus(StatusCanceled)
 		}
 	}
 	s.waitingBlocker = nil
 	for _, j := range s.pendingDequeued {
-		if j != nil && !j.Status.IsFinished() {
-			j.Status = StatusCanceled
+		if j != nil {
+			j.setStatus(StatusCanceled)
 		}
 	}
 	s.pendingDequeued = nil
 	for _, j := range s.active {
-		if j != nil && !j.Status.IsFinished() {
-			j.Status = StatusCanceled
+		if j != nil {
+			j.setStatus(StatusCanceled)
 		}
 	}
 	s.mu.Unlock()

@@ -1,9 +1,6 @@
 package jobs
 
-import (
-	"sync"
-	"time"
-)
+import "sync"
 
 // Queue is an ordered pointer store for jobs. mu guards the slice only.
 // When a Queue is owned by State, Job.Status and Job.FinishedAt are written
@@ -73,7 +70,7 @@ func (q *Queue) PauseQueuedJob(id string) bool {
 func (q *Queue) pauseQueuedJobUnlocked(id string) bool {
 	for _, job := range q.jobs {
 		if job != nil && job.ID == id && job.Status == StatusQueued {
-			job.Status = StatusPaused
+			job.setStatus(StatusPaused)
 			return true
 		}
 	}
@@ -92,7 +89,7 @@ func (q *Queue) ResumePausedJob(id string) bool {
 func (q *Queue) resumePausedJobUnlocked(id string) bool {
 	for _, job := range q.jobs {
 		if job != nil && job.ID == id && job.Status == StatusPaused {
-			job.Status = StatusQueued
+			job.setStatus(StatusQueued)
 			return true
 		}
 	}
@@ -124,15 +121,11 @@ func (q *Queue) cancelQueuedJobByIDUnlocked(id string) bool {
 		if job == nil || job.ID != id {
 			continue
 		}
-		if job.Status.IsFinished() {
-			return false
-		}
 		if job.Status != StatusQueued && job.Status != StatusPaused && job.Status != StatusScanning {
 			return false
 		}
-		job.Status = StatusCanceled
+		job.setStatus(StatusCanceled)
 		job.after = nil // it never starts: do not keep the earlier jobs alive
-		job.FinishedAt = time.Now()
 		return true
 	}
 	return false
