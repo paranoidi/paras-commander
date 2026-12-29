@@ -172,6 +172,7 @@ func (s *screenWithTty) Tty() (tcell.Tty, bool) { return s.tty, true }
 // hash-cache may skip the Show() that has to follow fresh image bytes. It also checks that the
 // replaced image is deleted under its own id, not the new one's.
 func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing.T) {
+	t.Setenv("TMUX", fakeTmuxEnv) // placeholder images only exist under tmux
 	sim := tcelltest.NewScreen(t, 80, 24)
 	screen := &screenWithTty{Screen: sim, tty: &fakeTty{}}
 	a := &App{screen: screen}
