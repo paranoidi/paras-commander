@@ -1124,6 +1124,7 @@ func DefaultActionSpecs() []ActionSpec {
 			ID:          ActionPreviewGenerateVideoThumbs,
 			Views:       HelpBrowser,
 			Title:       "Generate video thumbnails",
+			LeaderLabel: "Pre-generate thumbnails",
 			Section:     "View",
 			DefaultKeys: []string{"M-V"},
 			Keywords:    []string{"preview", "movie", "cache", "ffmpeg", "recursive", "pregenerate"},
