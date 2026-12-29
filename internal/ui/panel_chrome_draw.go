@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 
@@ -101,32 +102,12 @@ func paintAuxPanelTopRow(screen tcell.Screen, titleX, innerRight, contentCols, y
 	// Leave one frame-dash column between the end label and the right border so the
 	// indicator (compare filter / dedup sort) isn't flush against the corner.
 	const endRightMargin = 1
-	endRunes := utf8.RuneCountInString(endLabel)
-	slots := titleEndLabelLayout(titleX, innerRight, contentCols, endRunes, endRightMargin, gapBeforePanelTitleEnd)
-	showEnd := slots.ShowEnd
-	endStartX := slots.EndStartX
-	pathSlotCols := slots.PathSlotCols
-	left := primitive.TruncateRight(leftTitle, pathSlotCols)
-	leftRunes := []rune(left)
-	endLabelRunes := []rune(endLabel)
-	endStartCol := endStartX - titleX
-
-	for col := 0; col < contentCols; col++ {
-		x := titleX + col
-		var ch rune
-		var st tcell.Style
-		switch {
-		case col < pathSlotCols && col < len(leftRunes):
-			ch = leftRunes[col]
-			st = titleStyle
-		case showEnd && col >= endStartCol && col < endStartCol+endRunes:
-			ch = endLabelRunes[col-endStartCol]
-			st = endStyle
-		default:
-			ch = '─'
-			st = borderStyle
-		}
-		screen.SetContent(x, y, ch, nil, st)
+	endCols := runewidth.StringWidth(endLabel)
+	slots := titleEndLabelLayout(titleX, innerRight, contentCols, endCols, endRightMargin, gapBeforePanelTitleEnd)
+	primitive.Fill(screen, primitive.Rect{X: titleX, Y: y, Width: contentCols, Height: 1}, '─', borderStyle)
+	primitive.TextOverlay(screen, titleX, y, slots.PathSlotCols, leftTitle, titleStyle)
+	if slots.ShowEnd {
+		primitive.TextOverlay(screen, slots.EndStartX, y, endCols, endLabel, endStyle)
 	}
 }
 

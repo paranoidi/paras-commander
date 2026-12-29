@@ -3,9 +3,12 @@ package ui
 import (
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/mattn/go-runewidth"
 
+	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -97,21 +100,17 @@ func drawStatusMessageOverlay(screen tcell.Screen, rect Rect, message string, ur
 		return
 	}
 	st := messageUrgencyStyle(styles, urgency)
-	msgRunes := []rune(msg)
-	if len(msgRunes) > maxW {
-		msgRunes = msgRunes[:maxW]
+	msg = runewidth.Truncate(msg, maxW, "")
+	msgW := runewidth.StringWidth(msg)
+	startCol := rect.X + (maxW-msgW)/2
+	if sweep >= 1 {
+		primitive.TextOverlay(screen, startCol, rowY, msgW, msg, st)
+		return
 	}
-	startCol := rect.X + (maxW-len(msgRunes))/2
-	shown, edge := len(msgRunes), -1
-	if sweep < 1 {
-		shown = int(sweep*float64(len(msgRunes))) + 1
-		edge = shown - 1
-	}
-	for i, r := range msgRunes[:shown] {
-		cst := st
-		if i == edge {
-			cst = styles.MessageSweep
-		}
-		screen.SetContent(startCol+i, rowY, r, nil, cst)
-	}
+	shown := runewidth.Truncate(msg, int(sweep*float64(msgW))+1, "")
+	shownW := runewidth.StringWidth(shown)
+	primitive.TextOverlay(screen, startCol, rowY, shownW, shown, st)
+	edge, _ := utf8.DecodeLastRuneInString(shown)
+	edgeW := runewidth.RuneWidth(edge)
+	primitive.TextOverlay(screen, startCol+shownW-edgeW, rowY, edgeW, string(edge), styles.MessageSweep)
 }

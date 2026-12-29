@@ -22,46 +22,30 @@ func DrawCenteredDialogTitle(screen tcell.Screen, rect Rect, title string, title
 	innerLeft := rect.X + 1
 	topY := rect.Y
 
-	titleRunes := paddedTitleRunes(title, innerWidth)
-	tlen := len(titleRunes)
-	leftPad := (innerWidth - tlen) / 2
-
-	col := innerLeft
-	for i := range innerWidth {
-		var r rune
-		var st tcell.Style
-		switch {
-		case i < leftPad || i >= leftPad+tlen:
-			r = '─'
-			st = edgeStyle
-		default:
-			r = titleRunes[i-leftPad]
-			st = titleStyle
-		}
-		screen.SetContent(col, topY, r, nil, st)
-		col++
-	}
+	padded := paddedTitle(title, innerWidth)
+	titleW := runewidth.StringWidth(padded)
+	primitive.Fill(screen, primitive.Rect{X: innerLeft, Y: topY, Width: innerWidth, Height: 1}, '─', edgeStyle)
+	primitive.TextOverlay(screen, innerLeft+(innerWidth-titleW)/2, topY, titleW, padded, titleStyle)
 }
 
-// paddedTitleRunes is title as the top border shows it: one space on each side, cut to width.
-func paddedTitleRunes(title string, width int) []rune {
+// paddedTitle is title as the top border shows it: one space on each side, cut to width cells.
+func paddedTitle(title string, width int) string {
 	tr := strings.TrimSpace(title)
 	if tr == "" {
-		return nil
+		return ""
 	}
-	runes := append(append([]rune{' '}, []rune(tr)...), ' ')
-	return runes[:min(len(runes), max(width, 0))]
+	return runewidth.Truncate(" "+tr+" ", max(width, 0), "")
 }
 
 // CenteredTitleX is the column DrawCenteredDialogTitle starts title at, including its leading
 // space; without a title it is the right corner, where the free part of the border ends.
 func CenteredTitleX(rect Rect, title string) int {
 	innerWidth := rect.Width - 2
-	titleRunes := paddedTitleRunes(title, innerWidth)
-	if len(titleRunes) == 0 {
+	padded := paddedTitle(title, innerWidth)
+	if padded == "" {
 		return rect.X + rect.Width - 1
 	}
-	return rect.X + 1 + (innerWidth-len(titleRunes))/2
+	return rect.X + 1 + (innerWidth-runewidth.StringWidth(padded))/2
 }
 
 // DrawDialogHSeparator draws ├ ─ ─ ┤ between left and right border at y.
@@ -82,8 +66,7 @@ func DrawDialogHSeparatorWithCenteredLabel(screen tcell.Screen, rect Rect, y int
 		screen.SetContent(rect.X+rect.Width-1, y, '┤', nil, borderStyle)
 		return
 	}
-	labelRunes := []rune(paddedLabel)
-	labelW := len(labelRunes)
+	labelW := runewidth.StringWidth(paddedLabel)
 	interiorW := lastIn - firstIn + 1
 	if labelW <= 0 || labelW > interiorW {
 		for x := firstIn; x <= lastIn; x++ {
@@ -97,9 +80,7 @@ func DrawDialogHSeparatorWithCenteredLabel(screen tcell.Screen, rect Rect, y int
 	for x := firstIn; x < labelStart; x++ {
 		screen.SetContent(x, y, '─', nil, borderStyle)
 	}
-	for i, r := range labelRunes {
-		screen.SetContent(labelStart+i, y, r, nil, labelStyle)
-	}
+	primitive.TextOverlay(screen, labelStart, y, labelW, paddedLabel, labelStyle)
 	for x := labelStart + labelW; x <= lastIn; x++ {
 		screen.SetContent(x, y, '─', nil, borderStyle)
 	}
@@ -116,24 +97,28 @@ func DrawSimpleDialogInput(screen tcell.Screen, x, y, width int, value string, c
 	display := primitive.TruncateRight(value, width)
 	runes := []rune(display)
 
-	cursorPos := cursor
-	if cursorPos > width-1 {
-		cursorPos = width - 1
+	// The caret sits on a rune or on the blank after the text; a full row has no such blank.
+	last := len(runes)
+	if runewidth.StringWidth(display) >= width {
+		last--
 	}
-	if cursorPos < 0 {
-		cursorPos = 0
-	}
+	cursorPos := min(max(cursor, 0), last)
 
-	for i := 0; i < width; i++ {
+	for i, col := 0, 0; col < width; i++ {
 		ch := ' '
 		if i < len(runes) {
 			ch = runes[i]
+		}
+		w := max(1, runewidth.RuneWidth(ch))
+		if col+w > width {
+			break
 		}
 		st := style
 		if focused && i == cursorPos {
 			st = style.Reverse(true)
 		}
-		screen.SetContent(x+i, y, ch, nil, st)
+		screen.SetContent(x+col, y, ch, nil, st)
+		col += w
 	}
 }
 

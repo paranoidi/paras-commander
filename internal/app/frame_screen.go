@@ -2,7 +2,9 @@ package app
 
 import (
 	"slices"
+	"unicode/utf8"
 
+	"github.com/clipperhouse/displaywidth"
 	"github.com/gdamore/tcell/v3"
 
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
@@ -30,6 +32,12 @@ type frameCell struct {
 // nothing. A base change repaints without a Sync: every frame rewrites every cell, and a cell whose
 // style changed is dirty to tcell's diff.
 //
+// It also keeps two-cell glyphs whole. tcell stores such a glyph in its first cell and skips the
+// second one when drawing, so a dialog border written over the second half would never be shown.
+// SetContent therefore blanks a glyph whose second half is overwritten, and writes a space into the
+// second cell of every glyph so nothing stale shows when only the first half is overwritten. Paint
+// code must advance by a rune's width, not by one cell per rune.
+//
 // No ColorNone handling is needed: this repo never uses tcell.ColorNone.
 //
 // Only the UI goroutine paints, so there is no mutex. Other goroutines only call PostEvent, which
@@ -43,6 +51,7 @@ type frameScreen struct {
 	tcell.Screen
 	pending []frameCell
 	index   []int32 // w*h entries; 0 = no pending write, else position in pending + 1
+	wide    []bool  // w*h entries; true = the last SetContent put a two-cell glyph here (survives flush)
 	w, h    int
 	base    tcell.Color // background substituted for tcell.ColorDefault (see above)
 }
@@ -66,8 +75,31 @@ func (f *frameScreen) SetContent(x, y int, mainc rune, combc []rune, style tcell
 	} else {
 		combc = nil
 	}
-	c := frameCell{x: x, y: y, mainc: mainc, combc: combc, style: f.withBase(style)}
-	i := y*f.w + x
+	style = f.withBase(style)
+	if x > 0 && f.wide[y*f.w+x-1] {
+		f.store(frameCell{x: x - 1, y: y, mainc: ' ', style: f.styleOf(x-1, y)}, false)
+	}
+	// displaywidth is what tcell measures with; go-runewidth widens borders in East Asian locales.
+	wide := mainc >= utf8.RuneSelf && displaywidth.Rune(mainc) > 1
+	f.store(frameCell{x: x, y: y, mainc: mainc, combc: combc, style: style}, wide)
+	if wide && x+1 < f.w {
+		f.store(frameCell{x: x + 1, y: y, mainc: ' ', style: style}, false)
+	}
+}
+
+// styleOf is the style last written to an in-bounds cell, pending or already flushed.
+func (f *frameScreen) styleOf(x, y int) tcell.Style {
+	if p := f.index[y*f.w+x]; p != 0 {
+		return f.pending[p-1].style
+	}
+	_, style, _ := f.Screen.Get(x, y)
+	return style
+}
+
+// store records c as the pending value of its in-bounds cell.
+func (f *frameScreen) store(c frameCell, wide bool) {
+	i := c.y*f.w + c.x
+	f.wide[i] = wide
 	if p := f.index[i]; p != 0 {
 		f.pending[p-1] = c
 		return
@@ -96,6 +128,7 @@ func (f *frameScreen) flush() {
 	if w, h := f.Size(); w != f.w || h != f.h {
 		f.w, f.h = w, h
 		f.index = make([]int32, w*h)
+		f.wide = make([]bool, w*h)
 	}
 }
 

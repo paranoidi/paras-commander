@@ -1,9 +1,8 @@
 package ui
 
 import (
-	"unicode/utf8"
-
 	"github.com/gdamore/tcell/v3"
+	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panellist"
@@ -26,7 +25,7 @@ func entryDisplayNameTruncated(entry localfs.Entry, nameWidth int, showFileIcons
 }
 
 func entryDisplayBodyLen(entry localfs.Entry, showFileIcons bool) int {
-	n := 1 + utf8.RuneCountInString(entry.Name)
+	n := 1 + runewidth.StringWidth(entry.Name)
 	if entry.Type == localfs.EntrySymlink {
 		n++
 	}
@@ -80,20 +79,12 @@ func paintPanelBottomCursorNameOverlay(
 	if spanW <= 0 {
 		return false
 	}
-	runes := []rune(fullName)
-	if len(runes) == 0 || len(runes) > spanW {
+	nameW := runewidth.StringWidth(fullName)
+	if nameW == 0 || nameW > spanW {
 		return false
 	}
-	leftPad := (spanW - len(runes)) / 2
-	for i, r := range runes {
-		screen.SetContent(startX+leftPad+i, y, r, nil, titleStyle)
-	}
-	for col := 0; col < leftPad; col++ {
-		screen.SetContent(startX+col, y, '─', nil, borderStyle)
-	}
-	for col := leftPad + len(runes); col < spanW; col++ {
-		screen.SetContent(startX+col, y, '─', nil, borderStyle)
-	}
+	primitive.Fill(screen, primitive.Rect{X: startX, Y: y, Width: spanW, Height: 1}, '─', borderStyle)
+	primitive.TextOverlay(screen, startX+(spanW-nameW)/2, y, nameW, fullName, titleStyle)
 	return true
 }
 
@@ -185,17 +176,10 @@ func drawScreenCenteredCursorNameHint(screen tcell.Screen, rect Rect, fullName s
 	if fullName == "" || rect.Width <= 0 || rect.Height <= 0 {
 		return
 	}
-	runes := []rune(fullName)
-	if len(runes) > rect.Width {
-		fullName = primitive.TruncateRight(fullName, rect.Width)
-		runes = []rune(fullName)
-	}
-	if len(runes) == 0 {
-		return
-	}
-	x := rect.X + (rect.Width-len(runes))/2
+	nameW := min(runewidth.StringWidth(fullName), rect.Width)
+	x := rect.X + (rect.Width-nameW)/2
 	y := rect.Y
-	primitive.TextOverlay(screen, x, y, len(runes), fullName, style)
+	primitive.TextOverlay(screen, x, y, nameW, fullName, style)
 }
 
 func drawPanelCursorNameHintForState(

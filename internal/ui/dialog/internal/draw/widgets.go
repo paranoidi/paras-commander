@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
@@ -104,7 +105,7 @@ func drawDialogItem(screen tcell.Screen, x, y int, label string, shortcut rune, 
 			highlighted = true
 		}
 		screen.SetContent(x+col, y, r, nil, style)
-		col++
+		col += max(1, runewidth.RuneWidth(r))
 	}
 }
 
@@ -112,5 +113,5 @@ func drawDialogItem(screen tcell.Screen, x, y int, label string, shortcut rune, 
 // DrawDialogRadio for label: the " (*) " / " [x] " marker (ASCII width, an upper bound for icon
 // markers) plus the label.
 func DialogOptionWidth(label string) int {
-	return 5 + utf8.RuneCountInString(label)
+	return 5 + runewidth.StringWidth(label)
 }

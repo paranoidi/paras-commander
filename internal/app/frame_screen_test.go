@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"strings"
 	"sync"
 	"testing"
 
@@ -252,5 +253,59 @@ func TestFrameScreenBaseBackground(t *testing.T) {
 	}
 	if got := bgAt(5, 1); got != base {
 		t.Errorf("filled cell bg = %v, want base %v", got, base)
+	}
+}
+
+// A border drawn over either half of a two-cell glyph reaches the terminal, also when the glyph
+// was flushed to tcell earlier in the frame, and the cut glyph leaves blanks in its own style.
+func TestFrameScreenOverlayCutsWideGlyphs(t *testing.T) {
+	row := tcell.StyleDefault.Foreground(color.Green)
+	for _, midFlush := range []bool{false, true} {
+		inner, tty := newTerminfoScreen(t)
+		f := newFrameScreen(inner)
+		paint := func(overlay bool) {
+			for x := range 40 {
+				f.SetContent(x, 1, '.', nil, row)
+			}
+			for i, r := range []rune("日本語日本語") {
+				f.SetContent(i*2, 1, r, nil, row)
+			}
+			if midFlush {
+				f.Get(0, 0)
+			}
+			if overlay { // cuts the second half of the glyph at 2 and the first half of the one at 6
+				for i, r := range []rune("│ab│") {
+					f.SetContent(3+i, 1, r, nil, tcell.StyleDefault)
+				}
+			}
+			f.Show()
+		}
+		line := func() string {
+			var sb strings.Builder
+			for x := 0; x < 12; {
+				str, _, w := f.Get(x, 1)
+				sb.WriteString(str)
+				x += w
+			}
+			return sb.String()
+		}
+
+		paint(false)
+		tty.take()
+		paint(true)
+		if got, want := line(), "日 │ab│ 本語"; got != want {
+			t.Errorf("midFlush=%v: row = %q, want %q", midFlush, got, want)
+		}
+		if n := bytes.Count(tty.take(), []byte("│")); n != 2 {
+			t.Errorf("midFlush=%v: %d borders reached the terminal, want 2", midFlush, n)
+		}
+		if _, st, _ := f.Get(2, 1); st != row {
+			t.Errorf("midFlush=%v: cut glyph's cell lost its row style", midFlush)
+		}
+
+		paint(false)
+		if got, want := line(), "日本語日本語"; got != want {
+			t.Errorf("midFlush=%v: row after closing = %q, want %q", midFlush, got, want)
+		}
 	}
 }

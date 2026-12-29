@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/gdamore/tcell/v3"
+	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
@@ -46,9 +47,18 @@ func drawTerminalPanel(screen tcell.Screen, rect Rect, state TerminalPanelState,
 	if state.Drawer == nil {
 		return
 	}
+	// The emulator gives every rune one cell, so the cell after a wide glyph has its own content.
+	// Skip it: writing it would erase the glyph (see frameScreen in internal/app).
+	skipX, skipY := -1, -1
 	setCell := func(x, y int, r rune, style tcell.Style) {
 		if x < 0 || y < 0 || x >= rect.Width || y >= rect.Height {
 			return
+		}
+		if x == skipX && y == skipY {
+			return
+		}
+		if runewidth.RuneWidth(r) > 1 {
+			skipX, skipY = x+1, y
 		}
 		screen.SetContent(rect.X+x, rect.Y+y, r, nil, style)
 	}

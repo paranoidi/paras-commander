@@ -402,7 +402,8 @@ func drawMenuLabel(screen tcell.Screen, x, y, width int, item menu.Item, style, 
 	column := 0
 	highlighted := false
 	for _, r := range item.Label {
-		if column >= width {
+		w := max(1, runewidth.RuneWidth(r))
+		if column+w > width {
 			break
 		}
 		nextStyle := style
@@ -411,7 +412,7 @@ func drawMenuLabel(screen tcell.Screen, x, y, width int, item menu.Item, style, 
 			highlighted = true
 		}
 		screen.SetContent(x+column, y, r, nil, nextStyle)
-		column++
+		column += w
 	}
 }
 

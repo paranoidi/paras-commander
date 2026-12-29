@@ -24,7 +24,7 @@ func newTerminalPanelTestModel(termPanel TerminalPanelState) Model {
 type stubTerminalDrawer struct{ marker string }
 
 func (d *stubTerminalDrawer) DrawTo(setCell func(x, y int, r rune, style tcell.Style)) (int, int, bool) {
-	for i, r := range d.marker {
+	for i, r := range []rune(d.marker) {
 		setCell(i, 0, r, tcell.StyleDefault)
 	}
 	return 0, 0, false

@@ -2,6 +2,7 @@ package dlg
 
 import (
 	"github.com/gdamore/tcell/v3"
+	"github.com/mattn/go-runewidth"
 	"github.com/paranoidi/paras-commander/internal/theme"
 )
 
@@ -19,20 +20,22 @@ func BarFilledCols(width int, frac float64) int {
 // label overlaid (blank label cells stay plain bar).
 func drawBar(screen tcell.Screen, r Rect, label string, frac float64, styles *theme.Theme) {
 	filled := BarFilledCols(r.Width, frac)
-	labelRunes := []rune(label)
 	for col := 0; col < r.Width; col++ {
-		onFill := col < filled
 		st := styles.DialogProgressTrack
-		if onFill {
+		if col < filled {
 			st = styles.DialogProgressFill
 		}
-		ch := ' '
-		if col < len(labelRunes) {
-			ch = labelRunes[col]
-			if ch != ' ' {
-				st = styles.DialogProgressLabelOnBar(onFill)
-			}
+		screen.SetContent(r.X+col, r.Y, ' ', nil, st)
+	}
+	col := 0
+	for _, ch := range label {
+		w := max(1, runewidth.RuneWidth(ch))
+		if col+w > r.Width {
+			break
 		}
-		screen.SetContent(r.X+col, r.Y, ch, nil, st)
+		if ch != ' ' {
+			screen.SetContent(r.X+col, r.Y, ch, nil, styles.DialogProgressLabelOnBar(col < filled))
+		}
+		col += w
 	}
 }
