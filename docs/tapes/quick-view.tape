@@ -10,7 +10,8 @@ Down 3
 Type ":"
 Sleep 500ms
 Type "V"
-Sleep 2s
+# Long enough for the "Quick view on" message to disappear.
+Sleep 6s
 Show
 Sleep 500ms
 Screenshot docs/assets/quick-view.png

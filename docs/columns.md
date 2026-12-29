@@ -1,52 +1,47 @@
 # Columns and column profiles
 
-Every panel shows the file name plus the columns you choose. Choose them in one dialog, save a choice as a named profile, and switch between profiles with one key. Each panel has its own columns unless you tick "Same columns in both panels".
+Press `M-,` to choose the columns of the active panel, and `M-t` to cycle through saved sets of columns, called profiles.
 
-## The Columns dialog
+## Choose columns
 
-`M-,` (leader `,`, Left/Right menu, Columns...) opens the dialog for the active panel. A right click on a panel's top border or column header row opens it for that panel ([Mouse](mouse.md)). Tick the columns you want and press OK; Cancel leaves the panel as it was.
+1. Press `M-,` (leader `,`, or the Left/Right menu). You can also right click the panel's top border or column headers.
+2. Tick the columns you want.
+3. Press OK.
 
-The file columns come first and are always shown:
-
-| Column | Shows |
-|---|---|
-| Size | size of a file, or of a directory once scanned ([Disk usage](disk-usage.md)) |
-| Modified | modification time |
-| Changed | inode change time (ctime): also changes on a rename, `chmod` or `chown` |
-| Accessed | last access time; many filesystems update it only coarsely (`relatime`) |
-| Created | birth time, where the filesystem records one |
-| Permissions | mode string, such as `-rw-r--r--` |
-| Owner | owner's name, or the numeric id when the name is not known |
-| Group | group's name, or the numeric id when the name is not known |
-| Links | number of hard links |
-
-**Meta** lists the [meta columns](meta-columns.md) from the `meta.toml` that applies to the panel's directory. It is hidden when there are none.
-
-**Fileindex** lists the [fileindex columns](fileindex.md#columns). It is hidden when there is no index database, or one this version of pc cannot open. When the database is from an older version, the section says `Database upgrade required`: tick any of its columns and press OK to [upgrade it](fileindex.md#upgrading-the-database).
-
-The checkboxes sit in three aligned columns, or fewer on a narrow terminal. A meta column's description, when its `meta.toml` entry has one, shows as a tooltip while its checkbox has focus.
-
-Below the columns, **Same columns in both panels** keeps both panels, and every open or future tab in them, on the same columns. OK applies the ticked columns to both panels and all their tabs, and cycling profiles changes both panels too. Index views still switch columns on their own. The box starts each session as set by `[panels].sync_columns` ([Configuration](config.md)); ticking it in the dialog lasts until you quit and is not saved.
-
-`F4` opens `meta.toml` in `$EDITOR` and reloads the list. A `meta.toml` that is skipped as untrusted or fails to load is reported as a message.
-
-Not every source has every fact, and a column with nothing to show stays blank:
-
-| Column | Local | SFTP | `fileindex://` |
+| Column | Shows | SFTP | Index view |
 |---|---|---|---|
-| Owner, Group | yes | numeric id | blank |
-| Links | yes | blank | blank |
-| Changed | yes (Linux) | blank | blank |
-| Accessed | yes (Linux) | yes | blank |
-| Created | yes (Linux) | blank | blank |
+| Size | file size, or directory size once [scanned](disk-usage.md) | yes | yes |
+| Modified | modification time | yes | yes |
+| Changed | time of the last content, name, permission or owner change (ctime) | blank | blank |
+| Accessed | last access time, often only approximate | yes | blank |
+| Created | creation time, where the filesystem records one | blank | blank |
+| Permissions | mode, such as `-rw-r--r--` | yes | not the real mode |
+| Owner, Group | name, or number when the name is unknown | number | blank |
+| Links | number of hard links | blank | blank |
 
-Created takes one extra system call per entry, so listings only fetch it while a panel shows that column; switching it on reloads the panel. Owner and group names come from `/etc/passwd` and `/etc/group`, so accounts known only through LDAP or SSSD show as numeric ids.
+Changed, Accessed and Created need Linux on local panels.
 
-The columns are drawn in a fixed order: name, meta columns, then file columns in the table order above. Size and Modified sort when you click their titles ([Mouse](mouse.md)). When a panel runs out of room it drops meta columns first, then file columns, each rightmost first, then shows names only ([Layout](layout.md)).
+Two more sections appear when they have something to offer:
+
+- **Meta**: your own [meta columns](meta-columns.md). `F4` opens `meta.toml` in your editor and reloads the list.
+- **Fileindex**: [fileindex columns](fileindex.md#columns). If it says `Database upgrade required`, tick a column and press OK to [upgrade](fileindex.md#upgrading-the-database).
+
+**Same columns in both panels** applies your choice to both panels and all their tabs until you quit. To make it the default, set `sync_columns` in [`[panels]`](config.md#panels).
+
+Column order is fixed: name, meta columns, then file columns. A narrow panel drops columns to keep [names readable](layout.md#narrow-panels).
 
 ## Profiles
 
-A profile is a saved set of ticked columns, both file and meta.
+A profile saves both file and meta columns. In the Columns dialog:
+
+| Key | Does |
+|---|---|
+| `F5` | Save the ticked columns as a profile. An existing name is replaced. |
+| `F2` | List the profiles. `Enter` loads one; then press OK to apply it. |
+| `F6` (in the list) | Make it the startup default |
+| `F8` (in the list) | Delete it |
+
+These profiles are built in and cannot be changed or deleted:
 
 | Profile | Columns |
 |---|---|
@@ -55,34 +50,18 @@ A profile is a saved set of ticked columns, both file and meta.
 | `ownership` | Size, Owner, Group |
 | `permissions-ownership` | Permissions, Owner, Group |
 | `brief` | Size |
-| `index` | Size, the fileindex Tags column |
-| `tag-list` | Size, the fileindex Tags and Directory columns |
+| `index` | Size, fileindex Tags |
+| `tag-list` | Size, fileindex Tags and Directory |
 
-These seven are built in. They always exist and can't be overwritten or deleted.
+`M-t` goes through the built-in profiles, except `index` and `tag-list`, and then your own. A profile replaces all columns, so one without meta columns turns them off. Meta columns that a directory does not offer come back in directories that do.
 
-In the Columns dialog:
+In [carousel view](layout.md#carousel-view), meta columns change at once and file columns change when you leave it.
 
-- `F5` saves the ticked columns: enter a name and an optional description. Saving under an existing saved name replaces it, and `F5` again in the prompt lists saved profiles to overwrite. A built-in name is refused.
-- `F2` opens the profile list; type to filter. `Enter` fills the checkboxes from the selected profile, then OK applies them.
-- In that list, `F6` makes the selected profile the startup default, and `F8` deletes it.
+## Settings and files
 
-A profile keeps the names of meta columns the current directory doesn't offer, so saving in one directory doesn't lose a column from another directory's local `meta.toml`. Those columns appear again in directories that offer them.
-
-The keys can be rebound under `[dialog.columns]` in `keybindings.toml`.
-
-## Cycling
-
-`M-t` moves the active panel to the next profile and shows its name in a message: `modified`, `permissions`, `ownership`, `permissions-ownership`, `brief`, then your saved profiles in file order, and back to the start. `index` and `tag-list` are left out of the cycle. After you choose columns that match no profile, `M-t` starts again from the first profile.
-
-A profile replaces both file and meta columns, so cycling to a profile with no meta columns switches meta columns off.
-
-In [carousel](quick-view-preview.md) view both the dialog and `M-t` work. Meta columns change at once on the centre column, and file columns take effect when you leave the carousel.
-
-## Defaults and files
-
-- `default_column_profile` under [`[panels]`](config.md#panels) picks the profile both panels start with, including its meta columns. `F6` in the profile list sets it. An unknown name shows a warning and uses `brief`.
-- `default_profile` under [`[fileindex]`](config.md#fileindex) is applied when a panel with no meta columns enters an index view, and the panel's previous columns come back when it leaves, unless you changed the columns in between. A flat [tag view](fileindex.md#browsing-by-tags) applies `tag-list` instead (and none when `default_profile` is empty). See [Fileindex](fileindex.md#columns).
-- Saved profiles live in `column-profiles.toml` in the config directory ([`[columns] file`](config.md#columns)). Editing that file by hand takes effect the next time the Columns dialog opens.
+- `default_column_profile` in [`[panels]`](config.md#panels): the profile both panels start with.
+- `default_profile` in [`[fileindex]`](config.md#fileindex): the profile for [index views](fileindex.md#columns).
+- `column-profiles.toml` in the config directory ([`[columns] file`](config.md#columns)): your profiles. Edits take effect the next time the dialog opens.
 
 ```toml
 [[profiles]]
@@ -92,4 +71,4 @@ columns = ["size", "permissions", "owner", "group"]
 meta = []
 ```
 
-The names in `columns` are the File column titles in lower case. The names in `meta` are `meta.toml` entry names or fileindex column names such as `fileindex.tags`.
+`columns` takes the file column names in lower case. `meta` takes `meta.toml` entry names or fileindex column names such as `fileindex.tags`.

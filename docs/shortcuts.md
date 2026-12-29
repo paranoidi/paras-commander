@@ -1,60 +1,65 @@
 # Shortcuts
 
-## Design philosophy
+Press `F1` for every key in the current view. These are the ones to learn first; `C-` is Ctrl, `M-` is Alt and `S-` is Shift.
 
-- **Midnight Commander first.** F-keys do the classic file-manager jobs (`F3` view, `F5` copy, `F6` move, `F7` mkdir, `F8` delete). Shift on an F-key gives a close variant of the same job; the footer shows that variant dimmed next to each F-key.
-- **Typing searches.** Arrows navigate and plain letters fuzzy-match the current list, so plain letters are never used as commands in panels.
-- **Modifiers say what kind of action it is.** Alt (`M`) changes what you see: views, columns, display modes. Ctrl (`C`) makes changes, to files or selections for example.
-- **Mnemonics favour common actions.** When two actions compete for a letter, the more common one gets it (`f` is find, not flatten).
-- **Leader menu for discovery.** `:` opens the leader menu, which lists commands by group with a one-letter key and the direct chord next to each. You can learn the chords from it or never learn them at all. `` ` `` (or `§`) toggles a persistent vi/leader mode, marked by a yellow border.
-- **Vim keys where reading matters.** Read-only views such as the fullscreen preview accept vim-style motion keys.
-- **Context decides.** A view or dialog can give a key its own meaning while it has focus, so the same chord can do different things in the jobs view, compare results or a dialog.
-- **Dialogs behave the same everywhere.** OK, Cancel and the mnemonics of buttons and options work the same way in every dialog: Alt+letter always, a plain letter too while no text input is focused. The job conflict dialog, delete confirmations and the remove empty directories confirm accept Alt+letter only.
-- **Terminal-safe chords.** Defaults avoid combinations that common terminals don't deliver reliably. A few shortcuts therefore have less obvious letters.
-- **Everything is rebindable.** Every action can be bound in `keybindings.toml`; see [Keybindings](keybindings.md).
+## File browser
+
+| Key | Does | Key | Does |
+|---|---|---|---|
+| `Tab` | Switch panel | `F3` | [Preview](quick-view-preview.md) |
+| typing | Jump to a name | `F4` | Edit |
+| `Insert`, `Space` | [Select](selections.md) | `F5` | [Copy](fileoperations.md) |
+| `/` | [Go to a path](navigation.md) | `F6` | Move |
+| `M-c` | Jump to a directory | `S-F6` | Rename |
+| `C-f` | [Find](find-files.md) | `F7` | New directory |
+| `M-f` | [Filter](panel-filter.md) | `F8` | Delete |
+| `M-←` / `M-→` | Back / forward | `F2` | [User menu](commands.md) |
+| `M-b` | Bookmarks | `F9` | [Menu bar](menus.md) |
+| `M-s` | [Sort](panels.md#sorting) | `:` | Leader menu |
+| `M-.` | Hidden files | `M-j` | [Jobs](jobs.md) |
+| `S-F3` | Quick view | `C-o` | [Shell](subshell.md) |
+
+## Panel tabs
+
+| Key | Does |
+|---|---|
+| `C-1` to `C-9` | Show that tab, or open it as a copy of the current one |
+| `C-M-1` to `C-M-9` | Move the tab to that slot of the other panel |
+| `C-w` | Close the tab |
+
+The number keys need a terminal with extended keys. See [Panel tabs](tabs.md#terminal-support).
 
 ## Dialogs
 
-These work in every dialog, whatever has focus (`[dialog.input]` in `keybindings.toml`):
-
-| Key | Action |
+| Key | Does |
 |---|---|
-| `M-o`, `M-Enter`, `C-Enter` | Press OK |
-| `Esc`, `M-c` | Press Cancel |
+| `M-o`, `M-Enter`, `C-Enter` | OK |
+| `Esc`, `M-c` | Cancel |
+| `Alt+letter` | The button or option with that letter underlined. The letter alone also works outside a text field, except in conflict, delete and remove-empty-directories dialogs. |
+| `F4` | Edit the configuration file, in the Configuration, Columns and user menu dialogs |
 
-A dialog with an inner layer (a sub-confirm, a rename tool page, an open completion list) closes that layer first. Where Esc means something else it keeps that meaning: in a running command-output dialog it leaves the command running. Some window managers take `M-Enter`; `M-o` always works. `C-Enter` needs a terminal that reports extended keys (see the keybindings guide); elsewhere it arrives as plain Enter. The Configuration, meta-column and user-menu dialogs use `F4` to edit their config file (rebindable in `keybindings.toml`). The meta-column dialog also binds `F5` (`[dialog.meta]`) to save the checked columns as the fileindex defaults.
+If `M-Enter` or `C-Enter` does nothing, your window manager or terminal takes it; use `M-o`.
 
 ## Text input
 
-Readline-style editing in every dialog text field. Kills go to one shared kill buffer that `C-y` pastes from; kills pressed back to back join into one entry, so `C-w` `C-w` `C-y` puts both words back. A word for `M-b`, `M-f`, `M-d`, `M-Backspace` and the case keys is a run of letters and digits; `C-w` deletes back to the previous space or `/`, so `my-file.txt` goes in one press and repeated presses walk up a path.
-
-| Key | Action |
+| Key | Does |
 |---|---|
 | `C-a` / `C-e` | Start / end of line |
 | `M-b` / `M-f` | Word left / right |
 | `C-w` | Delete back to the previous space or `/` |
-| `M-Backspace` | Delete previous word |
-| `M-d` | Delete next word |
-| `C-u` / `C-k` | Delete to line start / end |
+| `M-Backspace` / `M-d` | Delete the previous / next word |
+| `C-u` / `C-k` | Delete to the start / end of the line |
 | `C-l` | Delete the whole line |
-| `C-y` | Paste the last deleted text |
-| `M-u` / `M-l` | Upper- / lowercase to end of word |
-| `M-t` | Capitalize word (`M-c` is Cancel) |
-| `C-r`, `C-d` | Restore the field's default value |
-| `*`, `\|` | In path fields: pick from bookmarks, tabs, history and pins |
+| `C-y` | Paste what you last deleted. Deletions in a row come back together. |
+| `M-u` / `M-l` / `M-t` | Uppercase / lowercase / capitalize the word |
+| `C-r`, `C-d` | Restore the default value |
+| `*`, <code>&#124;</code> | In path fields: pick from bookmarks, tabs, history and pins |
 
-Inside Help (`F1`), `F2` lists these too.
+## How the keys are chosen
 
-## Panel tabs
+- **F-keys** follow Midnight Commander. Shift gives a variant of the same job.
+- **Plain letters** search, so they are never commands in a panel.
+- **Alt** changes what you see. **Ctrl** makes changes.
+- **Views and dialogs** can give a key their own meaning while they have the focus.
 
-| Key | Action |
-|---|---|
-| `C-1` to `C-9` | Switch to that tab of the active panel, or open the slot as a copy of the current tab |
-| `C-M-1` to `C-M-9` | Move the active tab to that slot of the other panel |
-| `C-w` | Close the active tab |
-
-`C-1` to `C-9` and `C-M-1` to `C-M-9` need a terminal that supports modifyOtherKeys, which `pc` requests at startup (tmux: `set -g extended-keys on`). See [Panel tabs](tabs.md).
-
-## Changing keys
-
-See [Keybindings](keybindings.md) for `keybindings.toml`, chord syntax, per-view tables and `pc --config-stub`.
+You can change every key. See [Keybindings](keybindings.md).

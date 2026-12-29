@@ -1,24 +1,26 @@
 # Chooser mode
 
-Chooser mode lets an editor use `pc` as a file picker. Pressing Enter on a regular file writes its absolute path to a file and exits, so the editor can open it.
-
-## Usage
+Use `pc` as the file picker of an editor. Press Enter on a file, and `pc` writes its path to a file and exits.
 
 ```sh
 pc --chooser-file=/path/to/output-file [--select=PATH] [--no-carousel]
 ```
 
-- `--chooser-file` : when you press `Enter` on a regular file, `pc` writes its absolute path (with a trailing newline) to this file and exits immediately, without asking for confirmation. Directories open as usual; only files complete the pick.
-- `--select` : open at a file or directory and highlight it (for example the active buffer of the editor). For a file, `pc` opens its parent directory with the file selected. If the path does not exist yet, the parent directory opens and the basename is selected if it is listed. `--select` requires `--chooser-file`.
-- Carousel view (parent | current | child columns, see [Layout](layout.md#carousel-view)) is on by default for the left panel. `--no-carousel` switches to a plain single list; it requires `--chooser-file`.
-- Quick View ([Quick view](quick-view-preview.md)) is on by default, so the other panel previews the highlighted file.
-- Quitting without selecting leaves the output file untouched. Remove it before each invocation so you can tell "nothing chosen" from an earlier result.
+| Flag | Effect |
+|---|---|
+| `--chooser-file` | Where to write the absolute path, followed by a newline |
+| `--select` | Start at this file or directory, such as the file open in the editor |
+| `--no-carousel` | Start with a plain list instead of the [carousel](layout.md#carousel-view) |
 
-Chooser mode takes no path arguments (use `--select`) and cannot be combined with `--carousel`.
+Enter on a directory opens it as usual. The other panel previews the highlighted file.
+
+**Delete the output file before each run.** If you quit without choosing, `pc` does not touch it, so an old result would remain.
+
+Do not combine chooser mode with path arguments or `--carousel`.
 
 ## Helix example
 
-Requires a Helix build with command extensions:
+This needs a Helix build with command extensions:
 
 ```toml
 [keys.normal]
@@ -31,4 +33,4 @@ C-p = [
 ]
 ```
 
-The `printf` restores the terminal modes Helix expects after `pc` exits. The idea is borrowed from the yazi file manager.
+The `printf` restores the terminal modes Helix expects. The idea comes from the yazi file manager.

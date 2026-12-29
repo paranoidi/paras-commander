@@ -1,34 +1,72 @@
 # Paras Commander
 
-A Linux terminal twin-panel file manager inspired by Midnight Commander and
-fzf, written in Go using a TUI.
+Paras Commander (`pc`) is a twin-panel file manager for the Linux terminal, inspired by Midnight Commander and fzf.
 
 ![Twin-panel view](assets/overview.png)
 
-New here? Start with [Getting started](getting-started.md), then
-[Shortcuts](shortcuts.md) and [Config](config.md).
+**Considering `pc`?** See the [Features](features.md) for what it can do.
 
-## Features
+**New here?** Read [Getting started](getting-started.md), then keep [Shortcuts](shortcuts.md) at hand. Inside `pc`, `F1` lists every key for the current view.
 
-- **Welcome screen** — setup steps for key-repeat calibration and a keyboard test at startup. See [Welcome screen](welcome.md).
-- **fzf-style everywhere** — type to fuzzy-match file lists, dialogs and keybinding help. See [Panels](panels.md), [Panel filter](panel-filter.md).
-- **Background job queue** — copy, move and delete run queued in the background with progress, transfer graphs, rate limits and retry. See [Jobs](jobs.md), [File operations](fileoperations.md).
-- **Program status** — the terminal tab can show whether jobs are running, waiting for you or finished. See [Program status](program-status.md).
-- **Rsync** — sync, mirror or dry-run the selection with the installed `rsync` as a background job with progress. See [Rsync](rsync.md).
-- **Undo** — undo a finished copy, move, rename or mass rename from the jobs view; items changed since are left alone and reported. See [Undoing a job](jobs.md#undoing-a-job).
-- **Git aware** — gitignore filtering and eza-style git status column, stage/unstage, diff preview. See [Panels](panels.md).
-- **Folder colors** — shows and sets the colors Nemo gives folders. See [Folder colors](folder-colors.md).
-- **Previews** — quick view, fullscreen preview, carousel, syntax highlighting, markdown, images, archives. See [Quick view and preview](quick-view-preview.md), [Graphics](graphics.md), [Video thumbnails](video-thumbnails.md), [Archives](archives.md).
-- **Selections** — across multiple paths, group select, stash and restore. See [Selections](selections.md).
-- **Tabs** — up to nine tabs per panel, each with its own directory, history, sort and view. See [Panel tabs](tabs.md).
-- **Navigation** — history, pins, bookmarks (`~/.fzf-marks`, GTK), panel sync, jump to directory, recursive find over millions of files. See [Navigation](navigation.md), [Find files](find-files.md).
-- **Tools** — [disk usage](disk-usage.md), [directory compare](compare-directories.md), [find duplicates](find-duplicates.md), [mass rename](mass-rename.md).
-- **Commands** — run a command for each selected file, user menu with background and worker-pool commands, [meta columns](meta-columns.md) fed by external commands, [column profiles](columns.md). See [Commands](commands.md).
-- **Remote** — browse SFTP hosts from `~/.ssh/config`. See [SFTP](sftp.md).
-- **fileindex** — browse a [fileindex](fileindex.md) content-hash index as `fileindex://`, browse just the entries carrying chosen tags as a flat list or a directory tree, show and edit its tags as a column, scan and prune it as background jobs.
-- **Subshell** — `C-o` shell with selected filenames at hand. See [Subshell](subshell.md).
-- **Status commands** — load average, memory, battery or your own commands at the top-left of the menu bar. See [Status commands](status-commands.md).
-- **Mouse** — click, double click, right click, drag select and wheel in the file browser. See [Mouse](mouse.md).
-- **cd on exit** — the shell follows the active panel's directory when `pc` quits. See [Change directory on exit](cd-on-exit.md).
-- **Editor integration** — file chooser mode for Helix and others. See [Chooser mode](chooser-mode.md).
-- **Configurable** — [config](config.md), [keybindings](keybindings.md), [themes](themes.md).
+## Find what you need
+
+**Browse**
+
+| To | Read |
+|---|---|
+| Sort, filter as you type, use the tree view or git status | [Panels](panels.md) |
+| Choose what each row shows | [Columns](columns.md), [Meta columns](meta-columns.md) |
+| Change the split, zoom or carousel | [Layout](layout.md) |
+| Keep several directories open | [Tabs](tabs.md) |
+| Go to a directory: history, pins, bookmarks, jump | [Navigation](navigation.md) |
+| Complete a path as you type it | [Path completion](path-completion.md) |
+| Look inside a file | [Quick view and preview](quick-view-preview.md), [Graphics](graphics.md), [Video thumbnails](video-thumbnails.md) |
+| Use the mouse | [Mouse](mouse.md) |
+| Find a command without knowing its key | [Menus](menus.md) |
+| Read missed messages or look up a key | [Messages and help](messages.md) |
+
+**Find and select**
+
+| To | Read |
+|---|---|
+| Search below a directory | [Find files](find-files.md) |
+| Show only some files | [Panel filter](panel-filter.md) |
+| Select files, also across directories | [Selections](selections.md) |
+| See what uses the space | [Disk usage](disk-usage.md) |
+| Compare two directories | [Compare directories](compare-directories.md) |
+| Find identical files | [Find duplicates](find-duplicates.md) |
+| Search, tag and compare files by content hash | [fileindex](fileindex.md) |
+
+**Change files**
+
+| To | Read |
+|---|---|
+| Copy, move, delete, rename or link | [File operations](fileoperations.md) |
+| Watch, pause, undo or retry the work | [Jobs](jobs.md) |
+| Rename many files | [Mass rename](mass-rename.md) |
+| Browse, create or extract archives | [Archives](archives.md) |
+| Sync with rsync | [Rsync](rsync.md) |
+| Work on a remote host | [SFTP](sftp.md) |
+| Work as root | [Elevation](elevation.md) |
+
+**Run commands**
+
+| To | Read |
+|---|---|
+| Run a command for selected files, or add your own menu commands | [Commands](commands.md) |
+| Choose which files a rule or command applies to | [Predicates](predicates.md) |
+| Use a shell without leaving `pc` | [Subshell](subshell.md) |
+| Leave the shell in the directory you browsed to | [Change directory on exit](cd-on-exit.md) |
+| Pick files for an editor such as Helix | [Chooser mode](chooser-mode.md) |
+
+**Set up**
+
+| To | Read |
+|---|---|
+| Set up your terminal at first start | [Welcome screen](welcome.md) |
+| Change settings | [Config](config.md) |
+| Change keys | [Keybindings](keybindings.md) |
+| Change colors and icons | [Themes](themes.md) |
+| Color folders | [Folder colors](folder-colors.md) |
+| Show system or job status | [Status commands](status-commands.md), [Program status](program-status.md) |
+| Keep background scans from slowing a copy | [Background scan throttle](background-scan-throttle.md) |

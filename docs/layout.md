@@ -1,46 +1,59 @@
 # Layout
 
-How the screen is divided: menu bar, two panels, footer, and the options that change their size, order and scrolling.
-
-## Panels
+Change how the screen is divided with these keys:
 
 | Action | Default key |
 |---|---|
-| Toggle split orientation (side by side / stacked) | `C-Space` |
+| Panels side by side or stacked | `C-Space` |
 | Swap the panels | `C-M-Space` |
-| Toggle zoom of the active panel | `M-z` |
+| Zoom the active panel | `M-z` |
 | Hide the inactive panel | `S-Tab` |
-| Toggle carousel view | `M-v` |
+| Carousel view | `M-v` |
 
-All are rebindable in `keybindings.toml` ([Keybindings](keybindings.md)). Split orientation and swap are also under the Command menu ("Toggle split orientation", "Swap panels").
+Each lasts for the session. Split orientation and swap are also in the Command menu. For several directories in one panel, see [Tabs](tabs.md).
 
-- **Orientation**: side by side (left | right) or stacked (top / bottom). The saved default is `[ui.zoom] orientation`; the key overrides it for the session, also in the Find duplicates and Find unique files views. The [Other copies](fileindex.md#other-copies) view has its own setting (`[ui] other_copies_orientation`). Stacked mode needs enough terminal rows. When the terminal is too small to draw, `pc` shows "Terminal too small".
-- **Swap** exchanges which panel is drawn first (left or top) for the session; the panels keep their contents and the Left/Right menus follow the screen position.
-- **Zoom** gives the active panel more room (default 70% active, 30% inactive). It is suppressed in favour of an even split when every file name in the active panel already fits its name column at an even split, or when that column is wide (`max_name_width` 60 cells; file, git and meta columns all narrow it, so a wider terminal still zooms when they take the row) or, when stacked, on tall terminals (`max_height` 45). See [`[ui.zoom]`](config.md#uizoom).
-- **Hide inactive panel** shows only the active panel at full width. In carousel view the inactive panel can hide automatically (`[carousel] autohide_inactive_panel`, default on).
-- **Narrow panels** keep file names readable. As a panel loses width it first drops meta columns, rightmost first, then its [file columns](columns.md), rightmost first, then shows names only, and an inactive panel too narrow even for that is hidden until there is room again. While it is hidden, the hide inactive panel key only shows a message. Side-by-side only; sync follow, quick view and file preview keep both columns on screen.
+## Orientation
 
-Each panel can hold several tabs; with more than one, a tab bar appears above the panel ([Panel tabs](tabs.md)).
+The saved default is `orientation` in [`[ui.zoom]`](config.md#uizoom). The key also works in the Find duplicates and Find unique files views; [Other copies](fileindex.md#other-copies) has its own setting. Stacked panels need enough terminal rows.
+
+After a swap, the Left and Right menus follow the screen position.
+
+## Zoom
+
+Zoom gives the active panel 70% of the space by default. `pc` keeps an even split when zooming would not help:
+
+- every name in the active panel already fits, or
+- the name column is already at least 60 cells wide (`max_name_width`), or
+- the panels are stacked on a tall terminal (`max_height`, 45 rows).
+
+See [`[ui.zoom]`](config.md#uizoom).
+
+## Narrow panels
+
+When side-by-side panels get narrow, `pc` keeps the file names readable. It drops meta columns first, then [file columns](columns.md), each from the right. If the inactive panel is too narrow even for names, it is hidden until there is room. Panel sync, quick view and file preview always keep both panels on screen.
 
 ## Carousel view
 
-The carousel shows the parent directory, the current directory and a child column (a listing of the highlighted directory or a preview of the highlighted file) in one panel. Column widths, size columns and autohide are set in [`[carousel]`](config.md#carousel). Start in it with `--carousel`. Preview behaviour is in [Quick view](quick-view-preview.md).
+The carousel shows three columns in one panel: the parent directory, the current directory, and the highlighted item (a directory listing or a [file preview](quick-view-preview.md)).
+
+![Carousel view with a Markdown preview](assets/carousel.png)
+
+Turn it on with `M-v`, or start with `pc --carousel`. The inactive panel hides automatically (`autohide_inactive_panel`). Set column widths and sizes in [`[carousel]`](config.md#carousel).
 
 ## Scrolling
 
-[`[ui.scroll]`](config.md#uiscroll) controls file lists, and also the Jobs, Messages, Compare and Duplicates lists:
+Set these in [`[ui.scroll]`](config.md#uiscroll). They apply to file lists and to the Jobs, Messages, Compare and Duplicates lists.
 
-- `mode`: `"edge"` (default; scroll when the cursor is within `edge_margin` rows of the border), `"center"` (keep the cursor centred) or `"minimal"`.
-- `scrollbar`: `"thumb"` (default), `"bar"` or `"none"`; `scrollbar_inactive` also draws it on the inactive panel. The bar is hidden when everything fits.
+| Key | Values |
+|---|---|
+| `mode` | `"edge"` (default): scroll within `edge_margin` rows of the border. `"center"`: keep the cursor centered. `"minimal"`. |
+| `scrollbar` | `"thumb"` (default), `"bar"`, `"none"`. Hidden when everything fits. |
+| `scrollbar_inactive` | Also draw it on the inactive panel. |
 
 ## Menu bar
 
-The top row is the menu bar ([Menus](menus.md)). Hide it with `show_menu_bar = false` in `[ui]`; panels then start at the top row. Between the menu labels and the right edge it shows job status groups and progress ([Jobs](jobs.md)).
-
-### Status commands
-
-The left end of the menu bar can show the output of small shell commands such as the load average or memory use, separated by a theme glyph. Choose them under Display → Status commands; define more in `status.toml`. See [Status commands](status-commands.md).
+The top row holds the [menus](menus.md), optional [status commands](status-commands.md) on the left, and [job](jobs.md) progress on the right. Hide it with `show_menu_bar = false` in [`[ui]`](config.md#ui).
 
 ## Footer
 
-The bottom row lists the function keys for the current view (`F1 Help`, `F3 View`, ...). Shift variants are shown alongside. When the terminal is too narrow for all of it, Help, Menu, Quick view and Duplicate are dropped first, then the other Shift variants, and then the remaining hints are shortened. In vi-motion mode the footer shows the leader letters instead; `` ` `` (or `§`) toggles the mode in the browser and in every view ([Menus](menus.md#vi-motion-mode)).
+The bottom row lists the function keys for the current view. On a narrow terminal the less important hints are dropped first. In [vi-motion mode](menus.md#vi-motion-mode) it shows the leader letters instead.

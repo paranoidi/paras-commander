@@ -1,159 +1,104 @@
 # `when` predicates
 
-A `when` field decides which rows a rule applies to. Four kinds of rules use the same predicate
-language:
+A `when` field decides which entries a rule applies to. For example, this rule applies to PNG and JPEG files:
 
-| Where | What it decides | Pattern default |
+```toml
+when = ["*.png", "*.jpg"]
+```
+
+You can use `when` in four places:
+
+| Where | What it decides | Patterns by default |
 |---|---|---|
-| `meta.toml` `[[entry]]` | which rows a meta column runs its `file`/`dirs` command for | glob |
-| `config.toml` `[[preview.commands]]` | which files/directories a preview command handles | regex |
-| `config.toml` `[[panels.execute_rules]]` | which executables Enter runs in the background | glob |
-| user menu (`menu.toml`) entries | which menu entries are visible | glob |
+| `meta.toml` `[[entry]]` | which rows a [meta column](meta-columns.md) runs for | glob |
+| `menu.toml` entries | which [user menu](commands.md) entries show | glob |
+| `config.toml` `[[panels.execute_rules]]` | which executables run in the background | glob |
+| `config.toml` `[[preview.commands]]` | which entries a preview command handles | regex |
+
+An empty or missing `when` matches everything.
 
 ## Syntax
 
-A predicate is a letter, a space, and an argument:
-
 | Predicate | Matches |
 |---|---|
-| `f <pattern>` | the entry's name (basename only, never the full path) |
-| `d <pattern>` | the directory the entry is listed in (full path, no trailing slash) |
-| `t <letters>` | the entry's type; any letter may match |
+| `f <pattern>` | the name, without its directory |
+| `d <pattern>` | the full path of the directory the entry is in, without a trailing slash |
+| `t <letters>` | the type; any letter may match |
 
-Type letters: `r` regular file, `d` directory, `l` symlink, `n` anything but a directory,
-`x` executable (any `x` bit), `c` char device, `b` block device, `f` FIFO, `s` socket.
-`t rl` means "regular file or symlink".
+Type letters: `r` regular file, `d` directory, `l` symlink, `n` not a directory, `x` executable, `c` char device, `b` block device, `f` FIFO, `s` socket.
 
-Predicates combine with `!` (not), `&` (and), `|` (or) and parentheses. `!` binds tightest, then
-`&`, then `|`.
+Combine predicates with `!` (not), `&` (and), `|` (or) and parentheses, in that order of priority:
 
 ```toml
 when = "t d & ! d /tmp"          # directories, except in /tmp
 when = "(f *.jpg | f *.png) & ! t l"
 ```
 
-A bare pattern with no predicate letter is shorthand for `f`: `"*.py"` is `"f *.py"`.
+- A pattern alone means `f`: `"*.py"` is `"f *.py"`. Inside a longer expression you must write the `f`.
+- In a list, any item may match: `["*.mkv", "t d"]`.
+- `[[preview.commands]]` and `[[panels.execute_rules]]` accept only a list. The others accept a string or a list.
 
-### Lists
+## Glob or regex
 
-`when` can also be a list. The rule matches when **any** item matches (OR). An empty or missing
-`when` matches everything.
+`shell_patterns` chooses how patterns are read. Set it in an `[[entry]]`, at the top of `meta.toml` or `menu.toml`, or under `[preview]` or `[panels]`.
 
-```toml
-when = ["*.mkv", "*.mp4", "t d"]  # video files, or any directory
-```
+| | `true`: glob | `false`: Go regex |
+|---|---|---|
+| Must match | the whole value | any part, unless you add `^` and `$` |
+| Ignore case | `*.[mM][kK][vV]` | `(?i)` |
+| Limits | `*` does not cross `/`; no `{a,b}` or `**` | <code>&#124;</code> must be inside parentheses |
 
-`meta.toml` and the user menu accept a single string or a list; `[[preview.commands]]` and
-`[[panels.execute_rules]]` require a list.
+Write a regex in single quotes so that backslashes survive: `'f \.tar\.(gz|xz)$'`.
 
-### Glob vs regex
-
-`shell_patterns` picks how `f`/`d` patterns are read:
-
-- `true`: glob (`filepath.Match`). The pattern must match the **whole** value. `*` does not cross
-  `/`, and there is no `{a,b}` brace expansion or `**`. Matching is case-sensitive;
-  `*.[mM][kK][vV]` covers both cases.
-- `false`: Go regex (RE2). Unanchored unless you add `^`/`$`, so `d aerial` matches any path
-  containing `aerial`. `(?i)` makes it case-insensitive.
-
-Set it per `[[entry]]` or at the top of `meta.toml` / the user menu file, under `[preview]` for
-preview commands, and under `[panels]` for execute rules.
-
-Write regexes as TOML literal strings (`'...'`) so backslashes survive: `'f \.tar\.(gz|xz)$'`.
-
-### Gotcha: `|` inside a regex
-
-`&` and `|` end a predicate's argument unless they are inside parentheses. A regex alternation
-must be wrapped in a group:
+`&` and `|` outside parentheses end the pattern:
 
 ```toml
 when = 'd ^/media/(aerial|drone)$'          # works
 when = 'd ^/media/aerial$|^/media/drone$'   # error: unknown predicate '^'
 ```
 
-## Multiple directories
-
-Yes, `when` can match several directories. There are three ways to write it, all equivalent:
-
-```toml
-# 1. List items (OR).
-when = ["t d & d /media/aerial", "t d & d /mnt/archive/aerial"]
-
-# 2. | inside one expression.
-when = "t d & (d /media/aerial | d /mnt/archive/aerial)"
-
-# 3. One regex alternation (shell_patterns = false).
-when = 't d & d ^(/media|/mnt/archive)/aerial$'
-```
-
 ## Examples
 
-### Any folder whose name starts with "aerial"
+### Several directories
 
-Rows listed inside `/data/aerial`, `/backup/aerial-raw`, and so on, at any depth:
+These three are equivalent:
+
+```toml
+when = ["t d & d /media/aerial", "t d & d /mnt/archive/aerial"]
+when = "t d & (d /media/aerial | d /mnt/archive/aerial)"
+when = 't d & d ^(/media|/mnt/archive)/aerial$'   # shell_patterns = false
+```
+
+### Folders whose name starts with "aerial"
+
+```toml
+when = "t d & f aerial*"      # the folders themselves
+```
 
 ```toml
 shell_patterns = false
-when = 'd /aerial[^/]*$'
+when = 'd /aerial[^/]*$'      # what is inside them, at any depth
 ```
 
-`d` checks the full directory path, so the regex pins "aerial" to the start of the last path
-component (`/aerial`) and allows anything but another `/` after it. It does not match
-`/data/aerial/raw` or `/data/old-aerial`. A glob can't express "at any depth" because `*` never
-crosses `/`; `d /*/aerial*` only works exactly one level below `/`.
+A glob cannot match at any depth, because `*` does not cross `/`.
 
-To match the folders themselves (rows named `aerial…`) rather than what is inside them, match the
-row name instead:
+### Meta columns
 
 ```toml
-when = "t d & f aerial*"
-```
-
-### Flight info only under the aerial libraries, not photos
-
-The meta column runs on each flight directory in two aerial-video libraries. The photo library
-right next to them never gets the command.
-
-```toml
-# meta.toml
-[[entry]]
-name = "flight-info"
-shell_patterns = false
-when = 't d & d ^(/media/aerial|/mnt/archive/aerial)$'
-cache = true
-dirs = "flight-info %f"
-```
-
-### Photo count in any trip day folder
-
-Glob `*` matches one path component, so `d /media/trips/*` means "directly inside a trip
-folder": the rows there are the day folders.
-
-```toml
+# Photo count for the folders directly inside each trip
 [[entry]]
 name = "photos"
 when = "t d & d /media/trips/*"
 dirs = "find %f -maxdepth 1 -name '*.jpg' | wc -l"
-```
 
-### Video duration for video files anywhere except the downloads scratch area
-
-```toml
+# Duration of videos, except under Downloads
 [[entry]]
 name = "duration"
 shell_patterns = false
 when = 'f (?i)\.(mkv|mp4|webm)$ & ! d ^/home/[^/]+/Downloads'
 file = "ffprobe -v error -show_entries format=duration -of csv=p=0 %f"
-```
 
-The `f` is required here. The bare-pattern shorthand only applies when the whole expression is
-one pattern, and an expression starting with `(` is read as a group, not a regex.
-
-### One column for both files and directories
-
-A bare glob filters out directory rows too, so add `t d` to keep them:
-
-```toml
+# One column for files and directories: a file pattern alone excludes directories
 [[entry]]
 name = "disk-size"
 when = ["*.iso", "*.img", "t d"]
@@ -161,26 +106,11 @@ file = "du -h %f | cut -f1"
 dirs = "du -sh %f | cut -f1"
 ```
 
-### Line counts for source files in your projects only
+### Preview commands
+
+If every matching command fails, the normal preview or directory listing is shown.
 
 ```toml
-[[entry]]
-name = "lines"
-shell_patterns = false
-when = 'd ^/home/[^/]+/projects/ & f \.(go|py)$'
-file = "wc -l < %f"
-```
-
-The unanchored end makes this match at any depth below `projects/`. Inside an expression every
-pattern needs its letter: `d ... & *.go` is an error, `d ... & f *.go` is not.
-
-### Preview: tree view for project directories, plain listing elsewhere
-
-A directory rule applies to quick view and the carousel child column; when every matching rule
-declines (non-zero exit), the plain directory listing is shown.
-
-```toml
-# config.toml
 [preview]
 shell_patterns = false
 
@@ -193,28 +123,24 @@ when = ['f (?i)\.(epub|mobi)$']
 command = "ebook-meta %f"
 ```
 
-### Background-launch GUI programs from two tool folders
+### Programs that run in the background
 
 ```toml
-# config.toml
 [[panels.execute_rules]]
 when = ["t x & (d /opt/apps | d /home/*/Applications)", "*.AppImage"]
 background = true
 ```
 
-## User menu extras
+## User menu only
 
-The user menu evaluates `when` against the cursor instead of a single row, which adds:
+In `menu.toml`, predicates test the entry under the cursor. These extra ones are available:
 
 | Predicate | Matches |
 |---|---|
-| `F <pattern>` | the name under the cursor in the **other** panel |
-| `D <pattern>` | the directory holding the other panel's cursor row |
+| `F <pattern>` | the name under the cursor in the other panel |
+| `D <pattern>` | the directory of the other panel's cursor entry |
 | `T <letters>` | the type of the other panel's cursor entry |
-| `t t` | `%t` would have tagged paths: the active panel has tagged entries in its directory, or in an expanded folder under it in the tree layout; tagged [ghost rows](fileindex.md#browsing-with-fileindex) count, so the entry shows and then refuses |
-
-`d` here is the directory holding the active panel's cursor row (in an expanded tree that is the subfolder the row is in; in the flat layout it is the panel directory). In meta, preview and execute rules, `F`/`D`/`T` are
-always false and `t t` never matches.
+| `t t` | files are selected in the active panel's directory, or in a folder expanded under it. Selected [ghost rows](fileindex.md#browsing-with-fileindex) count, but the command then refuses to run. |
 
 ```toml
 [archive_tagged]
@@ -222,3 +148,5 @@ title = "Archive tagged files"
 when = "t t"
 command = "tar czf tagged.tar.gz %t"
 ```
+
+In an expanded tree, `d` is the subfolder the cursor entry is in.

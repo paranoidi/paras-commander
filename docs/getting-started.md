@@ -1,71 +1,74 @@
 # Getting started
 
-Paras Commander (`pc`) is a twin-panel terminal file manager inspired by Midnight Commander. Two directory panels sit side by side; the active one takes your keys, and copy, move and similar commands use the other panel as the destination.
-
-## Requirements
-
-- Linux
-- Go 1.26+ (to install or build)
-- A Nerd Font or similar in the terminal. There is no icon fallback; with `use_nerdfont_icons = false` ([Config](config.md#ui)) dialogs use ASCII markers and file icons are hidden.
+Install `pc`, run it, and press `F1` whenever you need the keys for the current view.
 
 ## Install
+
+You need Linux, Go 1.26 or newer, and a Nerd Font (or similar) in your terminal.
 
 ```sh
 go install github.com/paranoidi/paras-commander/cmd/pc@latest
 ```
 
-The `pc` binary lands in `$GOBIN`, or in `$(go env GOPATH)/bin` (often `~/go/bin`) when `GOBIN` is unset. Put that directory on `PATH`. Replace `@latest` with a tag or commit (`@v0.1.0`, `@main`) to pin a version.
+The binary goes to `$GOBIN`, or to `$(go env GOPATH)/bin` (often `~/go/bin`) when `GOBIN` is unset. Put that directory on your `PATH`. To pin a version, replace `@latest` with a tag or commit such as `@v0.1.0`.
 
-To build from a checkout: `go build -o pc ./cmd/pc`.
+To build from a checkout, run `go build -o pc ./cmd/pc`.
 
-## Running
+Without a Nerd Font, set `use_nerdfont_icons = false` in [`[ui]`](config.md#ui): dialogs then use ASCII markers and file icons are hidden.
+
+## Run
 
 ```sh
-pc                       # both panels at the current directory
-pc ~/projects            # left panel opens the directory
+pc                         # both panels at the current directory
+pc ~/projects              # left panel opens the directory
 pc ~/projects ~/Downloads  # left, then right
-pc notes.txt             # opens the file in fullscreen preview
-pc notes.txt ~/Downloads # one file and one directory
+pc notes.txt               # opens the file in fullscreen preview
+pc notes.txt ~/Downloads   # one file and one directory
 ```
 
-- With one file argument, the left panel opens the file's parent with the file selected and the file opens in fullscreen preview; `Esc` returns to the listing.
-- With a file and a directory, each panel opens its path (the file's panel selects the file) and Quick View is turned on with the file's panel as the source. The argument order decides which panel is left.
-- Two file arguments are an error, as is a missing path.
-- Path arguments cannot be combined with `--chooser-file`.
+- **One file:** `Esc` closes the preview and shows the file's directory in the left panel.
+- **A file and a directory:** quick view starts on, showing the file. The argument order decides which is left.
+- **Errors:** two files, more than two paths, or a missing path.
+
+## First steps
+
+The screen has two directory panels. The active one takes your keys; copy, move and similar commands use the other panel as the destination.
+
+| Key | Does |
+|---|---|
+| `Tab` | Switch the active panel |
+| Arrow keys, `Enter` | Move, open |
+| Any letters | Jump to the best match in the listing |
+| `F1` or `?` | [Help](messages.md#help): every key for this view, searchable |
+| `F9` | [Menu bar](menus.md) |
+| `:` | Function menu: all commands by letter |
+| `` ` `` or `§` | [Vi-motion mode](menus.md#vi-motion-mode) on or off |
+
+The bottom row shows the function keys. Copy, move and delete run as background [jobs](jobs.md), so you can keep working. More keys are in [Shortcuts](shortcuts.md).
+
+The first start opens a [welcome screen](welcome.md) with two short setup steps.
+
+## Configure
+
+Every setting has a default, so configuration files are optional. To write a complete, commented set, run:
+
+```sh
+pc --config-stub
+```
+
+Files go to `$XDG_CONFIG_HOME/pc/`, or `~/.config/pc/` when that is unset. Existing files are kept. See [Config](config.md), [Keybindings](keybindings.md) and [Themes](themes.md).
+
+Inside `pc`, use Options -> Configuration. `F4` there opens `config.toml` in your editor.
 
 ## Flags
 
 | Flag | Effect |
 |---|---|
 | `-v`, `--version` | Print the version and exit. |
-| `--config-stub [DIR]` | Write example config files into `DIR` (default: the config directory) and exit. Existing files are kept. |
-| `--chooser-file=PATH` | File-chooser mode: Enter on a file writes its path to `PATH` and exits. See [Chooser mode](chooser-mode.md). |
+| `--config-stub [DIR]` | Write example config files into `DIR` (default: the config directory) and exit. |
+| `--carousel` | Start the left panel in [carousel view](layout.md#carousel-view). Not with `--chooser-file`. |
+| `-qp` | Start with [quick view](quick-view-preview.md) on. Needs a path argument. |
+| `--chooser-file=PATH` | [Chooser mode](chooser-mode.md): Enter on a file writes its path to `PATH` and exits. Not with path arguments. |
 | `--select=PATH` | Chooser mode only: open at this file or directory. |
 | `--no-carousel` | Chooser mode only: start without the carousel view. |
-| `--carousel` | Start with the left panel in the carousel view (not with `--chooser-file`). See [Layout](layout.md#carousel-view). |
-| `-qp` | Turn on Quick View at startup. Requires a path argument. See [Quick view](quick-view-preview.md). |
-| `-dev` | Add a Dev pulldown with test toasts to the menu bar. |
-
-At most two positional paths are accepted.
-
-## Configuration files
-
-Everything is optional: with no files, built-in defaults apply. Files live in `$XDG_CONFIG_HOME/pc/`, or `~/.config/pc/` when `XDG_CONFIG_HOME` is unset. `pc` does not create them on its own; generate a complete, commented set with:
-
-```sh
-pc --config-stub
-```
-
-This writes `config.toml`, `keybindings.toml`, `menu.toml`, `meta.toml`, `pools.toml` and `patterns.toml`, leaving existing files unchanged. Themes go in `themes/` in the same directory. Details: [Config](config.md), [Keybindings](keybindings.md), [Themes](themes.md).
-
-Inside the app, Options -> Configuration edits settings, and `F4` there opens `config.toml` in your editor (writing the default file first if it does not exist yet).
-
-## Orientation
-
-- The first start opens a [welcome screen](welcome.md) with two setup steps (calibrate key repeat, test your terminal's keys); untick its checkbox to stop it showing.
-- The top row is the [menu bar](menus.md) (`F9`); the bottom row shows function-key hints.
-- `Tab` switches the active panel. Arrow keys move; typing letters fuzzy-filters the current listing.
-- `F1` or `?` opens context-aware help that lists every key for the current view, searchable. See [Messages and help](messages.md#help).
-- `:` opens the function menu, a letter-driven list of all commands. `` ` `` (or `§`) toggles persistent vi-motion mode (also inside views; `[ui] vi_motion = false` turns the mode off). See [Menus](menus.md).
-- Long-running work (copy, move, delete) runs as background [jobs](jobs.md).
-- Default shortcuts: [Shortcuts](shortcuts.md).
+| `-dev` | Add a Dev menu with test toasts. |

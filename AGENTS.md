@@ -2,7 +2,7 @@
 
 This project is midnight commander inspired twin panel filesystem manager written in go using TUI.
 
-Currently the project is in implementation phase and not all features are implemented.
+The project is close to its 1.0 release.
 
 Tracked architecture, import, and state rules live in this file. Per-area agent notes live in `docs/agents/`: read the file for the area you are about to change, and update every file a change touches. Those files describe the current state of the code: write what is true now, as if written fresh today (no "used to be", "previously", "renamed from", or changelog entries). Refer to commands by action id (`panel.toggle-carousel`), never by default key: default keys live only in `internal/keymap/specs.go` and the overlay defaults. Mention a literal key only for key *behaviour* (terminal quirks, in-widget keys that are not actions).
 
@@ -48,8 +48,8 @@ pc uses `github.com/paranoidi/fileindex` only through its exported API: no SQL, 
 
 # Backwards compatibility (CRITICAL)
 
-The application is in prototyping phase. There is no need to make anything backwards compatible. Update all existing code to
-new requirements. Remember to update theme (themes/default.toml).
+The application is close to 1.0, but breaking backwards compatibility in configuration files is fine: do not add migrations, aliases or
+fallbacks for old keys or formats. Update all existing code to new requirements. Remember to update theme (themes/default.toml).
 
 # Menus
 
@@ -92,6 +92,12 @@ CRITICAL:
 - Features should be documented for end-user under ./docs/
 - Each feature should live it's own file, update the file as feature evolves
 - Feature is a large functionality, not a simple button or a toggle. Examples: (terminal graphics, job queue, panel comparison)
+- User-facing docs (`README.md` and everything under `./docs/` except `docs/agents/`) should follow the plain-language standard ISO 24495-1:2023:
+  - Main point first: open each page and section with what the reader can do and the default key that does it. Then tasks, then options, then limits and background.
+  - Easy to find: headings name the reader's task or question; use tables for keys and options and numbered steps for procedures.
+  - Easy to understand: short sentences, everyday words, one idea per bullet. Leave out implementation detail that does not help the user decide or act.
+  - Say it once: describe a feature on its own page and link to it from others.
+  - A new page goes in the `mkdocs.yml` nav and in the task tables of `docs/index.md`; a feature worth choosing the app for also goes in `docs/features.md`.
 - User-facing docs under `./docs/` (everything except `docs/agents/`) never mention action ids (`panel.toggle-carousel`) or internal source paths. Describe commands by feature name, default key and menu entry. `keybindings.toml` examples use the `"<action>"` placeholder; users get real names from `pc --config-stub`.
 - In user-facing docs give a shortcut as its chord only (`M-n`). Never append how to reach it through the leader menu as a key sequence ("(Esc then `N`)", "Esc menu `N`"). `Esc` does not open the leader menu, `:` does. Where a table or list of entry points names the leader letter, write "leader `N`".
 
