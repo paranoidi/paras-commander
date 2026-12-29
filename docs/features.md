@@ -4,7 +4,7 @@ Paras Commander (`pc`) is a keyboard-driven, twin-panel file manager for the Lin
 
 ![Twin-panel view](assets/overview.png)
 
-Want to try it? [Install it](getting-started.md#install) with one command. It needs a Nerd Font for its icons.
+Want to try it? [Install it](getting-started.md#install) with one command. A Nerd Font is highly recommended for the icons, but [not required](themes.md#without-a-nerd-font).
 
 ## Find your way quickly
 

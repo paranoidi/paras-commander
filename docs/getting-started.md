@@ -4,7 +4,7 @@ Install `pc`, run it, and press `F1` whenever you need the keys for the current 
 
 ## Install
 
-You need Linux, Go 1.26 or newer, and a Nerd Font (or similar) in your terminal.
+You need Linux and Go 1.26 or newer. A [Nerd Font](https://www.nerdfonts.com/) in your terminal is highly recommended, but not required.
 
 ```sh
 go install github.com/paranoidi/paras-commander/cmd/pc@latest

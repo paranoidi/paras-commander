@@ -8,7 +8,7 @@ A Linux terminal twin-panel file manager inspired by Midnight Commander and fzf,
 
 ## Install
 
-You need Linux, Go 1.26 or newer, and a Nerd Font (or similar) in your terminal.
+You need Linux and Go 1.26 or newer. A [Nerd Font](https://www.nerdfonts.com/) in your terminal is highly recommended, but not required. Without one, [turn the icons off](https://paranoidi.github.io/paras-commander/themes.html#without-a-nerd-font).
 
 ```bash
 go install github.com/paranoidi/paras-commander/cmd/pc@latest
