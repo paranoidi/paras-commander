@@ -1126,9 +1126,9 @@ func DefaultActionSpecs() []ActionSpec {
 			Title:       "Generate video thumbnails",
 			LeaderLabel: "Pre-generate thumbnails",
 			Section:     "View",
-			DefaultKeys: []string{"M-V"},
+			DefaultKeys: []string{"M-H"},
 			Keywords:    []string{"preview", "movie", "cache", "ffmpeg", "recursive", "pregenerate"},
-			LeaderKey:   "T",
+			LeaderKey:   "H",
 		},
 		{
 			ID:          ActionPanelDiskUsageClear,

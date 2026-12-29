@@ -25,7 +25,7 @@ func TestVideoThumbsDialogQueuesJob(t *testing.T) {
 	app := newApp(t, newScreen(t, 80, 24), dir)
 	open := func() {
 		t.Helper()
-		app.handleKey(tcell.NewEventKey(tcell.KeyRune, "V", tcell.ModAlt))
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, "H", tcell.ModAlt))
 		if !app.model.VideoThumbsDialog.Open {
 			t.Fatalf("dialog did not open: %q", app.model.Message)
 		}

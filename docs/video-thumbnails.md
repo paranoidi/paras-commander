@@ -1,13 +1,13 @@
 # Video thumbnails
 
-The preview of a video shows a grid of frames. The first time takes a moment; after that it comes from a cache. Press `M-V` to make the grids for a whole directory tree in advance.
+The preview of a video shows a grid of frames. The first time takes a moment; after that it comes from a cache. Press `M-H` to make the grids for a whole directory tree in advance.
 
 You need `ffmpeg` and `ffprobe`, and a local panel.
 
 ## Generate in advance
 
 1. Select files or directories, or select nothing to use the current directory. Subdirectories are always included.
-2. Press `M-V` (leader `T`, or Command -> Video thumbnails...). The dialog counts the videos, how many are missing a grid, and the space they need.
+2. Press `M-H` (leader `H`, or Command -> Video thumbnails...). The dialog counts the videos, how many are missing a grid, and the space they need.
 3. Choose **Generate**. You do not have to wait for the count to finish.
 
 The work runs as a [job](jobs.md) at low priority. You can cancel it and continue later; finished grids are kept. The Operations panel shows each video, and errors are under Messages.
