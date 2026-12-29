@@ -22,9 +22,7 @@ import (
 
 // CloseFileDialog closes the file dialog and clears its disk-usage scan reconcile cache.
 // Closing FileDialogDuplicate, FileDialogExtract or FileDialogRsync also clears its destination-target panel markers.
-// Closing FileDialogSFTPPassword also releases the SFTP password waiter.
 func (h *Handler) CloseFileDialog() {
-	wasSFTPPassword := h.model.FileDialog.Open && h.model.FileDialog.DialogType == dialog.FileDialogSFTPPassword
 	wasTargetMarking := h.model.FileDialog.Open && dialog.FileDialogMarksDestinationPanel(h.model.FileDialog.DialogType)
 	massRenameApplied := h.model.FileDialog.Open && h.model.FileDialog.DialogType == dialog.FileDialogMassRename && h.model.FileDialog.MassRenameApplied
 	h.ClearDeleteDialogReconcileCache()
@@ -35,9 +33,6 @@ func (h *Handler) CloseFileDialog() {
 	}
 	if massRenameApplied {
 		h.actionTargetPanel().ClearSelection()
-	}
-	if wasSFTPPassword {
-		h.host.CancelSFTPPassword()
 	}
 }
 
@@ -489,8 +484,6 @@ func (h *Handler) ExecuteFileDialog() {
 		h.ExecuteRsync()
 	case dialog.FileDialogAddBookmark:
 		h.ExecuteAddBookmark()
-	case dialog.FileDialogSFTPPassword:
-		h.host.ExecuteSFTPPassword()
 	case dialog.FileDialogIndexInit:
 		h.host.ExecuteIndexInit()
 	case dialog.FileDialogNavigateTo:

@@ -31,8 +31,9 @@ func formFocusName(st dialog.FileDialogState) string {
 	return "f0"
 }
 
-func formDialogState(app *App) string {
-	st := app.model.FileDialog
+func formDialogState(app *App) string { return formStateLine(app, app.model.FileDialog) }
+
+func formStateLine(app *App, st dialog.FileDialogState) string {
 	var fields []string
 	for _, f := range st.Fields {
 		cursor, scroll := fmt.Sprint(f.Cursor), fmt.Sprint(f.Scroll)
@@ -54,7 +55,7 @@ func formKeyDialog(name string, open func(t *testing.T, app *App, dir string), o
 			app.model.Message = ""
 			app.model.UserHomeDir = dir
 			open(t, app, dir)
-			if !app.model.FileDialog.Open {
+			if !app.model.ModalDialogOpen() {
 				t.Fatal("dialog should be open")
 			}
 			return app
@@ -144,6 +145,15 @@ func TestSFTPPasswordKeyScripts(t *testing.T) {
 				return "no reply"
 			}
 		})
+	d.state = func(app *App) string {
+		st := app.model.SFTPPasswordDialog
+		fd := dialog.FileDialogState{Focus: st.Focus}
+		if st.Open {
+			fd.Fields = []dialog.FileDialogField{st.Password}
+		}
+		return formStateLine(app, fd)
+	}
+	d.open = func(app *App) bool { return app.model.SFTPPasswordDialog.Open }
 	runKeyGoldenScripts(t, d, []simpleKeyScript{
 		{"type", "s e c r e t"},
 		{"edit-cursor", "x y z Left Left Backspace Home Delete End q Right Right"},

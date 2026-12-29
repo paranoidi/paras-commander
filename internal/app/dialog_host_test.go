@@ -7,38 +7,11 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 	sftpb "github.com/paranoidi/paras-commander/internal/fsbackend/sftp"
+	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
-func TestHandleFileDialogKeyEscAndAltCCancelSFTPPasswordWaiter(t *testing.T) {
-	t.Parallel()
-	keys := []struct {
-		name string
-		ev   *tcell.EventKey
-	}{
-		{name: "Esc", ev: tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone)},
-		{name: "Alt+C", ev: tcell.NewEventKey(tcell.KeyRune, "c", tcell.ModAlt)},
-	}
-	for _, tt := range keys {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			app := testAppMinimal(t)
-			result := make(chan passwordPromptResult, 1)
-			go func() {
-				pw, err := app.promptSFTPPassword(context.Background(), sftpb.PasswordPrompt{
-					User: "alice",
-					Host: "example.com",
-				})
-				result <- passwordPromptResult{password: pw, err: err}
-			}()
-			waitSFTPPasswordWait(t, app)
-			app.openSFTPPasswordDialog(sftpb.PasswordPrompt{User: "alice", Host: "example.com"})
-			app.handleKey(tt.ev)
-			assertSFTPPasswordCanceled(t, app, result)
-		})
-	}
-}
-
-func TestExecuteSFTPPasswordStillCompletesWaiter(t *testing.T) {
+func TestSFTPPasswordEnterCompletesWaiter(t *testing.T) {
 	t.Parallel()
 	app := testAppMinimal(t)
 	result := make(chan passwordPromptResult, 1)
@@ -51,8 +24,10 @@ func TestExecuteSFTPPasswordStillCompletesWaiter(t *testing.T) {
 	}()
 	waitSFTPPasswordWait(t, app)
 	app.openSFTPPasswordDialog(sftpb.PasswordPrompt{User: "alice", Host: "example.com"})
-	app.model.FileDialog.Fields[0].Value = "secret"
-	app.dialogCtrl.HandleFileDialogKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
+	for _, r := range "secret" {
+		app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
+	}
+	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	select {
 	case got := <-result:
 		if got.err != nil {
@@ -64,48 +39,42 @@ func TestExecuteSFTPPasswordStillCompletesWaiter(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("password waiter stranded after OK")
 	}
-	if app.model.FileDialog.Open {
+	if app.model.SFTPPasswordDialog.Open {
 		t.Fatal("password dialog still open after OK")
 	}
 }
 
-func TestCloseFileDialogCancelsSFTPPasswordWaiter(t *testing.T) {
+// A password prompt comes from a background connection: it owns the keys over an open file dialog
+// and leaves that dialog, with what was typed in it, as it was.
+func TestSFTPPasswordPromptKeepsOpenFileDialog(t *testing.T) {
 	t.Parallel()
-	app := testAppMinimal(t)
-	result := make(chan passwordPromptResult, 1)
-	go func() {
-		pw, err := app.promptSFTPPassword(context.Background(), sftpb.PasswordPrompt{
-			User: "alice",
-			Host: "example.com",
+	for name, key := range map[string]*tcell.EventKey{
+		"answered": tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone),
+		"canceled": tcell.NewEventKey(tcell.KeyEsc, "", tcell.ModNone),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			app := testAppMinimal(t)
+			app.dispatch(keymap.ActionFileMkdir)
+			if !app.model.FileDialog.Open {
+				t.Fatal("mkdir dialog did not open")
+			}
+			typeKeys := func(s string) {
+				for _, r := range s {
+					app.handleKey(tcell.NewEventKey(tcell.KeyRune, string(r), tcell.ModNone))
+				}
+			}
+			typeKeys("orchard")
+			app.openSFTPPasswordDialog(sftpb.PasswordPrompt{User: "alice", Host: "example.com"})
+			typeKeys("secret")
+			if got := app.model.SFTPPasswordDialog.Password.Value; got != "secret" {
+				t.Fatalf("password = %q, want the typed keys", got)
+			}
+			app.handleKey(key)
+			fd := app.model.FileDialog
+			if app.model.SFTPPasswordDialog.Open || !fd.Open || fd.DialogType != dialog.FileDialogMkdir || fd.Fields[0].Value != "orchard" {
+				t.Fatalf("after the prompt: prompt open=%v, dialog = %+v", app.model.SFTPPasswordDialog.Open, fd)
+			}
 		})
-		result <- passwordPromptResult{password: pw, err: err}
-	}()
-	waitSFTPPasswordWait(t, app)
-	app.openSFTPPasswordDialog(sftpb.PasswordPrompt{User: "alice", Host: "example.com"})
-	app.dialogCtrl.CloseFileDialog()
-	assertSFTPPasswordCanceled(t, app, result)
-}
-
-func assertSFTPPasswordCanceled(t *testing.T, app *App, result <-chan passwordPromptResult) {
-	t.Helper()
-	select {
-	case got := <-result:
-		if got.password != "" {
-			t.Fatalf("password retained after cancel: %q", got.password)
-		}
-		if got.err == nil {
-			t.Fatal("cancel must complete the waiter with an error")
-		}
-	case <-time.After(3 * time.Second):
-		t.Fatal("password waiter stranded after file-dialog cancel")
-	}
-	app.sftp.mu.Lock()
-	stranded := app.sftp.passwordWait != nil
-	app.sftp.mu.Unlock()
-	if stranded {
-		t.Fatal("passwordWait still set after cancel")
-	}
-	if app.model.FileDialog.Open {
-		t.Fatal("password dialog still open after cancel")
 	}
 }

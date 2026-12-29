@@ -157,6 +157,9 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 	case InputModeWelcomeDialog:
 		return found(fits(a.welcomeSpec), &m.WelcomeDialog.Focus, noQuit(a.applyWelcomeEvent),
 			dialogButtons{Cancel: a.closeWelcomeDialog})
+	case InputModeSFTPPasswordDialog:
+		return found(fits(func() dlg.Spec { return dialog.SFTPPasswordView(m.SFTPPasswordDialog) }), &m.SFTPPasswordDialog.Focus, noQuit(a.applySFTPPasswordEvent),
+			dialogButtons{OK: func() { a.finishSFTPPassword(true) }, Cancel: func() { a.finishSFTPPassword(false) }})
 	case InputModeHostKeyDialog:
 		return found(fits(func() dlg.Spec { return dialog.HostKeyView(m.HostKeyDialog) }), &m.HostKeyDialog.Focus, noQuit(a.applyHostKeyEvent),
 			dialogButtons{Cancel: func() { a.finishHostKeyDialog(sftpb.HostKeyReject) }})

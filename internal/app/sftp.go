@@ -308,49 +308,45 @@ func (a *App) finishHostKeyDialog(decision sftpb.HostKeyDecision) {
 
 func (a *App) openSFTPPasswordDialog(p sftpb.PasswordPrompt) {
 	if p.Host == sftpPromptDismissSentinel {
-		if a.model.FileDialog.DialogType == dialog.FileDialogSFTPPassword {
-			a.dialogCtrl.CloseFileDialog()
-		}
+		a.model.SFTPPasswordDialog = dialog.SFTPPasswordDialogState{}
 		return
 	}
-	label := "Password for " + p.User + "@" + p.Host
-	a.model.FileDialog = dialog.FileDialogState{
-		Open:       true,
-		DialogType: dialog.FileDialogSFTPPassword,
-		Fields: []dialog.FileDialogField{{
-			Label:  label,
-			Value:  "",
-			Cursor: 0,
-		}},
+	a.model.SFTPPasswordDialog = dialog.SFTPPasswordDialogState{Open: true, Login: p.User + "@" + p.Host}
+}
+
+// finishSFTPPassword closes the prompt and answers the waiting connection: with the typed
+// password, or as canceled when ok is false.
+func (a *App) finishSFTPPassword(ok bool) {
+	ans := sftpPasswordReply{password: a.model.SFTPPasswordDialog.Password.Value}
+	if !ok {
+		ans = sftpPasswordReply{err: errSFTPPromptCanceled}
+	}
+	a.model.SFTPPasswordDialog = dialog.SFTPPasswordDialogState{}
+	if wait := a.takePasswordWait(0); wait != nil {
+		wait.reply <- ans
 	}
 }
 
-func (a *App) finishSFTPPassword(password string) {
-	wait := a.takePasswordWait(0)
-	if wait != nil {
-		wait.reply <- sftpPasswordReply{password: password}
+// applySFTPPasswordEvent acts on a widget event of the password prompt (key or click): Enter in
+// the input and OK answer with the password, Cancel cancels the login.
+func (a *App) applySFTPPasswordEvent(e dlg.Event) {
+	switch {
+	case e.Kind == dlg.EventCaret:
+		a.model.SFTPPasswordDialog.Password.SetCursor(e.Index)
+	case e.ID != "":
+		a.finishSFTPPassword(e.ID != dlg.Cancel)
 	}
 }
 
-func (a *App) cancelSFTPPassword() {
-	wait := a.takePasswordWait(0)
-	if a.model.FileDialog.Open && a.model.FileDialog.DialogType == dialog.FileDialogSFTPPassword {
-		a.dialogCtrl.CloseFileDialog()
-	}
-	if wait != nil {
-		wait.reply <- sftpPasswordReply{err: errSFTPPromptCanceled}
-	}
-}
-
-func (a *App) executeSFTPPassword() {
-	if len(a.model.FileDialog.Fields) == 0 {
-		a.dialogCtrl.CloseFileDialog()
-		a.finishSFTPPassword("")
+func (a *App) handleSFTPPasswordDialogKey(ev *tcell.EventKey) {
+	d := &a.model.SFTPPasswordDialog
+	if e, ok := dlg.HandleKey(dialog.SFTPPasswordView(*d), &d.Focus, ev); ok {
+		a.applySFTPPasswordEvent(e)
 		return
 	}
-	pw := a.model.FileDialog.Fields[0].Value
-	a.dialogCtrl.CloseFileDialog()
-	a.finishSFTPPassword(pw)
+	if d.FocusOnInput() {
+		dialog.HandleFileDialogFieldKey(ev, &d.Password, a.keys.DialogInput, nil)
+	}
 }
 
 // handleHostKeyDialogKey drives the host key prompt; Accept trusts the key for the session, Save

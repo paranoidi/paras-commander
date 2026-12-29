@@ -60,6 +60,7 @@ const (
 	InputModeHelpKeyPrompt
 	InputModeIconLegendDialog
 	InputModeHostKeyDialog
+	InputModeSFTPPasswordDialog
 	InputModeArchivePasswordDialog
 	InputModeSFTPConnectDialog
 	InputModeCommandOutputDialog
@@ -70,6 +71,7 @@ const (
 // one view, whose own mode and key handler run them.
 var dialogInputModes = map[ui.DialogID]InputMode{
 	ui.DialogArchivePassword:   InputModeArchivePasswordDialog,
+	ui.DialogSFTPPassword:      InputModeSFTPPasswordDialog,
 	ui.DialogHostKey:           InputModeHostKeyDialog,
 	ui.DialogCommandOutput:     InputModeCommandOutputDialog,
 	ui.DialogMessage:           InputModeMessageDialog,
@@ -924,6 +926,10 @@ var inputModeKeyHandlers = map[InputMode]func(*App, *tcell.EventKey) bool{
 	},
 	InputModeArchivePasswordDialog: func(a *App, ev *tcell.EventKey) bool {
 		a.handleArchivePasswordDialogKey(ev)
+		return false
+	},
+	InputModeSFTPPasswordDialog: func(a *App, ev *tcell.EventKey) bool {
+		a.handleSFTPPasswordDialogKey(ev)
 		return false
 	},
 	InputModeHostKeyDialog: func(a *App, ev *tcell.EventKey) bool {

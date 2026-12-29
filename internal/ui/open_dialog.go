@@ -7,6 +7,7 @@ type DialogID int
 const (
 	DialogNone DialogID = iota
 	DialogArchivePassword
+	DialogSFTPPassword
 	DialogHostKey
 	DialogCommandOutput
 	DialogMessage
@@ -70,6 +71,8 @@ func (m *Model) openDialog(leaderMenu bool) DialogID {
 	// The connection prompts come from background work and are painted over everything.
 	case m.ArchivePasswordDialog.Open:
 		return DialogArchivePassword
+	case m.SFTPPasswordDialog.Open:
+		return DialogSFTPPassword
 	case m.HostKeyDialog.Open:
 		return DialogHostKey
 	case m.GroupSelectOverOutput():

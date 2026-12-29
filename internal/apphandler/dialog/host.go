@@ -68,16 +68,8 @@ type Host interface {
 	// repaints on return. Used by the mass-rename dialog's "External $EDITOR" mode.
 	OpenFileInExternalEditor(path string) error
 
-	// ExecuteSFTPPassword runs the SFTP password prompt's OK action; the SFTP connect/password
-	// dialogs and their state remain owned by internal/app.
-	ExecuteSFTPPassword()
-
 	// ExecuteIndexInit runs the "create the fileindex database?" prompt's Yes (FileDialogIndexInit).
 	ExecuteIndexInit()
-
-	// CancelSFTPPassword releases the SFTP password waiter when FileDialogSFTPPassword is
-	// dismissed (Esc, Alt+C, or CloseFileDialog).
-	CancelSFTPPassword()
 
 	// HandlePathPickerScrollingQueryKey handles a focused edit key on the path picker's query
 	// row through internal/app's shared scrollquery glue (internal/app/scrolling_query.go).

@@ -364,6 +364,7 @@ type Model struct {
 	FlattenDialog          dialog.FlattenDialogState
 	ConflictDialog         dialog.ConflictDialogState
 	HostKeyDialog          dialog.HostKeyDialogState
+	SFTPPasswordDialog     dialog.SFTPPasswordDialogState
 	ArchivePasswordDialog  dialog.ArchivePasswordDialogState
 	QuitConfirm            dialog.QuitConfirmState
 	DedupEmptyDirsConfirm  dialog.DedupEmptyDirsConfirmState
@@ -1233,6 +1234,9 @@ func drawModalOverlays(screen tcell.Screen, layout geom.Layout, model Model, men
 	// Connection prompts come from background work: on top of whatever is open, like OpenDialog.
 	if model.HostKeyDialog.Open {
 		dialog.DrawHostKeyDialog(screen, layout, model.HostKeyDialog, styles)
+	}
+	if model.SFTPPasswordDialog.Open {
+		dialog.DrawSFTPPasswordDialog(screen, layout, model.SFTPPasswordDialog, styles)
 	}
 	if model.ArchivePasswordDialog.Open {
 		dialog.DrawArchivePasswordDialog(screen, layout, model.ArchivePasswordDialog, styles)

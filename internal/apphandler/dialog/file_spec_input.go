@@ -95,7 +95,7 @@ func (h *Handler) cancelFileDialogLayer() {
 }
 
 // handleFileDialogSpecKey routes a key for the open file dialog (rename, duplicate, mkdir, delete,
-// chmod, chown, symlink, hardlink, add bookmark, SFTP password, extract, run-for-each, mass rename
+// chmod, chown, symlink, hardlink, add bookmark, extract, run-for-each, mass rename
 // and their sub-screens). Order: the sub-screen pickers, the dialog's own chords,
 // Alt mnemonics (they win over everything, also in an input), the path-picker shortcuts and the
 // completion dropdown, then the widget engine; what it declines is text editing of the focused

@@ -102,8 +102,6 @@ func fileDialogTitle(dialogType FileDialogType) string {
 		return "Rsync"
 	case FileDialogSFTPConnect:
 		return "SFTP"
-	case FileDialogSFTPPassword:
-		return "SSH password"
 	case FileDialogIndexInit:
 		return "fileindex"
 	case FileDialogNavigateTo:

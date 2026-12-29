@@ -29,7 +29,6 @@ const (
 	// indexes of Fields.
 	FileDialogRsync
 	FileDialogSFTPConnect
-	FileDialogSFTPPassword
 	// FileDialogIndexInit asks whether to create the missing fileindex database at Message, or
 	// with IndexUpgrade whether to upgrade the outdated one there.
 	FileDialogIndexInit

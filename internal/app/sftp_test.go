@@ -11,7 +11,6 @@ import (
 	sftpb "github.com/paranoidi/paras-commander/internal/fsbackend/sftp"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui"
-	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
 func TestPromptSFTPHostKeyWaitsForDialog(t *testing.T) {
@@ -82,7 +81,7 @@ func TestPromptSFTPPasswordEscAndAltCCompleteWaiter(t *testing.T) {
 			if stranded {
 				t.Fatal("passwordWait still set after cancel")
 			}
-			if app.model.FileDialog.Open {
+			if app.model.SFTPPasswordDialog.Open {
 				t.Fatal("password dialog still open after cancel")
 			}
 		})
@@ -120,7 +119,8 @@ func TestOverlappingSFTPPasswordPromptsDoNotStealWaiter(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 
-	app.finishSFTPPassword("one")
+	app.model.SFTPPasswordDialog.Password.Value = "one"
+	app.finishSFTPPassword(true)
 	select {
 	case got := <-first:
 		if got.err != nil {
@@ -143,7 +143,8 @@ func TestOverlappingSFTPPasswordPromptsDoNotStealWaiter(t *testing.T) {
 	if host != "second.example" {
 		t.Fatalf("second waiter host = %q, want second.example", host)
 	}
-	app.finishSFTPPassword("two")
+	app.model.SFTPPasswordDialog.Password.Value = "two"
+	app.finishSFTPPassword(true)
 	select {
 	case got := <-second:
 		if got.err != nil {
@@ -270,11 +271,11 @@ func TestDismissSFTPPasswordOpenPayloadClosesDialog(t *testing.T) {
 	t.Parallel()
 	app := testAppMinimal(t)
 	app.openSFTPPasswordDialog(sftpb.PasswordPrompt{User: "alice", Host: "example.com"})
-	if !app.model.FileDialog.Open || app.model.FileDialog.DialogType != dialog.FileDialogSFTPPassword {
+	if !app.model.SFTPPasswordDialog.Open {
 		t.Fatal("expected SFTP password dialog open")
 	}
 	app.openSFTPPasswordDialog(sftpb.PasswordPrompt{Host: sftpPromptDismissSentinel})
-	if app.model.FileDialog.Open {
+	if app.model.SFTPPasswordDialog.Open {
 		t.Fatal("dismiss payload should close the password dialog")
 	}
 }

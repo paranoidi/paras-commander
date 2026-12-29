@@ -97,26 +97,24 @@ func TestFileDialogBookmarkGoldenRender(t *testing.T) {
 
 // sftpPasswordGoldenState builds the SSH password prompt. opts: l a long user and host label, i
 // invalid input. The prompt has no suggested default, so the prefill variant is not used.
-func sftpPasswordGoldenState(value, opts, focus string) FileDialogState {
-	label := "Password for alice@example.com"
+func sftpPasswordGoldenState(value, opts, focus string) SFTPPasswordDialogState {
+	st := SFTPPasswordDialogState{Open: true, Login: "alice@example.com"}
 	if strings.Contains(opts, "l") {
-		label = "Password for " + strings.Repeat("willow-", 6) + "alice@" + strings.Repeat("harbor.", 6) + "example.com"
+		st.Login = strings.Repeat("willow-", 6) + "alice@" + strings.Repeat("harbor.", 6) + "example.com"
 	}
-	st := FileDialogState{
-		Open:       true,
-		DialogType: FileDialogSFTPPassword,
-		Fields:     []FileDialogField{{Label: label}},
-	}
-	formGoldenValue(&st.Fields[0], value)
-	st.Fields[0].InputInvalid = strings.Contains(opts, "i")
-	setFormGoldenFocus(&st, focus)
+	formGoldenValue(&st.Password, value)
+	st.Password.InputInvalid = strings.Contains(opts, "i")
+	st.Focus = map[string]dlg.ID{"f0": SFTPPasswordInput, "ok": dlg.OK, "cancel": dlg.Cancel}[focus]
 	return st
 }
 
-func TestFileDialogSFTPPasswordGoldenRender(t *testing.T) {
+func TestSFTPPasswordGoldenRender(t *testing.T) {
 	var cases []simpleGolden
 	add := func(w, h int, value, opts, focus string) {
-		addFormGolden(&cases, w, h, sftpPasswordGoldenState(value, opts, focus), fmt.Sprintf("%s_opts-%s_focus-%s", value, opts, focus))
+		st := sftpPasswordGoldenState(value, opts, focus)
+		cases = append(cases, simpleGolden{fmt.Sprintf("%dx%d_%s_opts-%s_focus-%s", w, h, value, opts, focus), w, h, func(s tcell.Screen, l Layout) {
+			DrawSFTPPasswordDialog(s, l, st, fileGoldenCtx().Styles)
+		}})
 	}
 	for _, focus := range []string{"f0", "ok"} {
 		add(80, 24, "typed", "-", focus)

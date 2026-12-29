@@ -117,9 +117,9 @@ func (a *App) renderJumpDialogUpdate() {
 	}
 }
 
-// renderDeleteDialogUpdate repaints the delete overlay when it is open; otherwise falls back to a full render.
+// renderDeleteDialogUpdate repaints the delete overlay when it is on top; otherwise falls back to a full render.
 func (a *App) renderDeleteDialogUpdate() {
-	if a.deleteDialogOpen() && a.paintFileDialogOverlay() {
+	if a.deleteDialogOpen() && a.inputMode() == InputModeFileDialog && a.paintFileDialogOverlay() {
 		return
 	}
 	a.render()

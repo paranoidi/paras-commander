@@ -139,12 +139,6 @@ func runRemoteOpUILoop(h *Handler, screen tcell.Screen) (accepted bool) {
 		case startOpPayload:
 			d.fn()
 		case passwordRequestPayload:
-			h.model.FileDialog = uidialog.FileDialogState{
-				Open:       true,
-				DialogType: uidialog.FileDialogSFTPPassword,
-				Fields:     []uidialog.FileDialogField{{Label: "Password"}},
-			}
-			h.host.ExecuteSFTPPassword()
 			accepted = true
 			close(d.reply)
 		case RemoteFileOpPayload:
