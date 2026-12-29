@@ -9,6 +9,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/theme"
+	"github.com/paranoidi/paras-commander/internal/ui/previewpanel"
 )
 
 // MenuBarJobGroup is one status group in the menu-bar jobs strip: a icon plus a decimal count.
@@ -50,31 +51,32 @@ type MenuBarJobsStrip struct {
 
 const menuBarJobsProgressMinWidth = 3
 
-// menuBarSpeedTextWidth is the widest jobs.FormatThroughputWhole output ("999MB/s").
-const menuBarSpeedTextWidth = 7
+// barCells is a run of the jobs strip's glyphs, laid out before it is painted.
+type barCells []AnsiCell
 
-// barCell is one glyph of the jobs strip; barCells is a run of them, laid out before it is painted.
-type (
-	barCell struct {
-		r     rune
-		style tcell.Style
-	}
-	barCells []barCell
-)
-
+// width is the number of cells previewpanel.DrawCells paints c into.
 func (c barCells) width() int {
 	w := 0
 	for _, cell := range c {
-		w += runewidth.RuneWidth(cell.r)
+		w += max(runewidth.RuneWidth(cell.R), 1)
 	}
 	return w
 }
 
+func (c barCells) glyph(r rune, style tcell.Style) barCells {
+	return append(c, AnsiCell{R: r, St: style})
+}
+
 func (c barCells) text(s string, style tcell.Style) barCells {
 	for _, r := range s {
-		c = append(c, barCell{r, style})
+		c = c.glyph(r, style)
 	}
 	return c
+}
+
+// slot adds s left-padded to w cells after a space.
+func (c barCells) slot(s string, w int, style tcell.Style) barCells {
+	return c.text(" "+runewidth.FillLeft(runewidth.Truncate(s, w, ""), w), style)
 }
 
 // menuBarStatusIsAlert reports whether a status needs the user's attention: it gets a pill filled
@@ -88,20 +90,17 @@ func menuBarStatusIsAlert(status string) bool {
 	}
 }
 
-// menuBarGroupCells is a "<icon> <count>" group on the grey pill.
-func menuBarGroupCells(g MenuBarJobGroup, styles *theme.Theme) barCells {
-	pill := styles.MenuPillText
-	return barCells{{styles.IconMenuJob(g.Status), styles.StatusStyleOn(g.Status, pill)}}.
-		text(" "+strconv.Itoa(g.Count), pill)
+// menuBarGroupCells is a "<icon> <count>" group.
+func menuBarGroupCells(g MenuBarJobGroup, iconStyle, countStyle tcell.Style, styles *theme.Theme) barCells {
+	return barCells(nil).glyph(styles.IconMenuJob(g.Status), iconStyle).text(" "+strconv.Itoa(g.Count), countStyle)
 }
 
 // menuBarPill puts round caps in the colour of fill's background around inner.
 func menuBarPill(inner barCells, fill tcell.Style, styles *theme.Theme) barCells {
 	_, bg, _ := tcellshim.StyleParts(fill)
 	capStyle := styles.MenuBarInactive.Foreground(bg)
-	out := append(make(barCells, 0, len(inner)+2), barCell{styles.IconMenuPillLeft(), capStyle})
-	out = append(out, inner...)
-	return append(out, barCell{styles.IconMenuPillRight(), capStyle})
+	out := make(barCells, 0, len(inner)+2).glyph(styles.IconMenuPillLeft(), capStyle)
+	return append(out, inner...).glyph(styles.IconMenuPillRight(), capStyle)
 }
 
 // menuBarJoin puts a divider between the parts of a grey pill.
@@ -110,19 +109,11 @@ func menuBarJoin(parts []barCells, styles *theme.Theme) barCells {
 	var out barCells
 	for i, part := range parts {
 		if i > 0 {
-			out = out.text(" ", pill)
-			out = append(out, barCell{styles.IconMenuPillDivider(), onPill(styles.MenuPillDivider, styles)})
-			out = out.text(" ", pill)
+			out = out.text(" ", pill).glyph(styles.IconMenuPillDivider(), styles.MenuPillOn(styles.MenuPillDivider)).text(" ", pill)
 		}
 		out = append(out, part...)
 	}
 	return out
-}
-
-// onPill lays style on the grey pill's fill.
-func onPill(style tcell.Style, styles *theme.Theme) tcell.Style {
-	_, bg, _ := tcellshim.StyleParts(styles.MenuPillText)
-	return style.Background(bg)
 }
 
 // menuBarJobsParts selects what the jobs strip shows.
@@ -151,25 +142,24 @@ func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, s
 		switch {
 		case g.Status == string(jobs.StatusRunning):
 			if show.running {
-				active = append(active, menuBarGroupCells(g, styles))
+				active = append(active, menuBarGroupCells(g, styles.StatusStyleOn(g.Status, pill), pill, styles))
 			}
 		case menuBarStatusIsAlert(g.Status):
 			if show.alerts {
 				statusColor, _, _ := tcellshim.StyleParts(styles.StatusStyle(g.Status))
 				fill := styles.MenuPillAlert.Background(statusColor)
-				text := string(styles.IconMenuJob(g.Status)) + " " + strconv.Itoa(g.Count)
-				pills = append(pills, menuBarPill(barCells(nil).text(text, fill), fill, styles))
+				pills = append(pills, menuBarPill(menuBarGroupCells(g, fill, fill, styles), fill, styles))
 			}
 		case show.quiet:
-			quiet = append(quiet, menuBarGroupCells(g, styles))
+			quiet = append(quiet, menuBarGroupCells(g, styles.StatusStyleOn(g.Status, pill), pill, styles))
 		}
 	}
 	if len(quiet) > 0 {
 		pills = append([]barCells{menuBarPill(menuBarJoin(quiet, styles), pill, styles)}, pills...)
 	}
 	if show.speed && strip.SpeedSlot {
-		speed := runewidth.FillLeft(runewidth.Truncate(strip.Speed, menuBarSpeedTextWidth, ""), menuBarSpeedTextWidth)
-		active = append(active, barCells{{styles.IconMenuPillSpeed(), onPill(styles.MenuPillSpeed, styles)}}.text(" "+speed, pill))
+		active = append(active, barCells(nil).glyph(styles.IconMenuPillSpeed(), styles.MenuPillOn(styles.MenuPillSpeed)).
+			slot(strip.Speed, jobs.ThroughputWholeMaxWidth, pill))
 	}
 	main := menuBarJoin(active, styles)
 	if show.bar {
@@ -180,7 +170,7 @@ func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, s
 		bar, lightbarExited = menuBarProgressCells(strip, barW, styles)
 		main = append(main, bar...)
 		if show.eta && strip.ETASlot {
-			main = main.text(" "+runewidth.FillLeft(runewidth.Truncate(strip.ETA, jobs.QueueETAMaxWidth, ""), jobs.QueueETAMaxWidth), pill)
+			main = main.slot(strip.ETA, jobs.QueueETAMaxWidth, pill)
 		}
 	}
 	if len(main) > 0 {
@@ -210,23 +200,15 @@ func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip Me
 	wantProgress := strip.HasProgress && strip.ProgressFrac >= 0 && strip.ProgressFrac <= 1
 	for _, show := range menuBarJobsLayouts {
 		show.bar = show.bar && wantProgress
-		barW := 0
-		if show.bar {
-			barW = menuBarJobsProgressMinWidth
-		}
-		cells, exited := menuBarJobsCells(strip, show, barW, styles)
+		cells, exited := menuBarJobsCells(strip, show, menuBarJobsProgressMinWidth, styles)
 		spare := totalWidth - cells.width()
 		if spare < 0 {
 			continue
 		}
 		if show.bar && spare > 0 {
-			cells, exited = menuBarJobsCells(strip, show, barW+spare, styles)
+			cells, exited = menuBarJobsCells(strip, show, menuBarJobsProgressMinWidth+spare, styles)
 		}
-		x := startX
-		for _, cell := range cells {
-			screen.SetContent(x, y, cell.r, nil, cell.style)
-			x += runewidth.RuneWidth(cell.r)
-		}
+		previewpanel.DrawCells(screen, startX, y, cells.width(), cells, styles.MenuBarInactive)
 		return exited
 	}
 	return false
@@ -247,7 +229,7 @@ func menuBarProgressCells(strip MenuBarJobsStrip, progW int, styles *theme.Theme
 	}
 	cells = make(barCells, 0, progW)
 	add := func(sym rune, style tcell.Style) {
-		cells = append(cells, barCell{sym, onPill(style, styles)})
+		cells = cells.glyph(sym, styles.MenuPillOn(style))
 	}
 
 	if strip.ProgressIndeterminate {

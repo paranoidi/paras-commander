@@ -27,6 +27,7 @@ func TestMenuBarStripMoveRemovingSourcesKeepsLayout(t *testing.T) {
 	state.ApplyEvent(jobs.Event{Type: jobs.EventPlanTotals, JobID: job.ID, Status: jobs.StatusRunning, TotalFiles: 10, TotalBytes: 1000, TotalsComplete: true})
 	state.ApplyEvent(jobs.Event{Type: jobs.EventProgress, JobID: job.ID, Status: jobs.StatusRunning, DoneFiles: 4, DoneBytes: 400})
 
+	h.menuBarRatesStale = true // as after PollEvents
 	copying := h.MenuBarStripSnapshot()
 	state.ApplyEvent(jobs.Event{Type: jobs.EventRemovingSources, JobID: job.ID, Status: jobs.StatusRunning, Removing: true})
 	removing := h.MenuBarStripSnapshot()
@@ -42,6 +43,14 @@ func TestMenuBarStripMoveRemovingSourcesKeepsLayout(t *testing.T) {
 	}
 	if !removing.ETASlot || !copying.ETASlot || copying.ETA == "" {
 		t.Fatalf("ETA slot = %v while removing, %v while copying (ETA %q); want both and a label", removing.ETASlot, copying.ETASlot, copying.ETA)
+	}
+	h.menuBarETA = "cached"
+	if got := h.MenuBarStripSnapshot().ETA; got != "cached" {
+		t.Fatalf("ETA = %q without new events, want the cached text", got)
+	}
+	h.menuBarRatesStale = true
+	if got := h.MenuBarStripSnapshot().ETA; got == "cached" {
+		t.Fatal("ETA not sampled again after new events")
 	}
 	if len(removing.Groups) == 0 || len(removing.Groups) != len(copying.Groups) {
 		t.Fatalf("groups = %v while removing, %v while copying", removing.Groups, copying.Groups)

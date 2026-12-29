@@ -56,10 +56,14 @@ type Handler struct {
 
 	affectVisible             bool
 	lastBatchMenuBarStripOnly bool
-	listStale                 bool
-	jobsViewVisited           bool // jobs view was shown; cleared when finished jobs are marked seen
-	listVersion               uint64
-	pathMarksVersion          uint64
+	// menuBarSpeed and menuBarETA are the texts MenuBarStripSnapshot last sampled; it samples them
+	// again when menuBarRatesStale.
+	menuBarSpeed, menuBarETA string
+	menuBarRatesStale        bool
+	listStale                bool
+	jobsViewVisited          bool // jobs view was shown; cleared when finished jobs are marked seen
+	listVersion              uint64
+	pathMarksVersion         uint64
 
 	// pendingDanglingSources accumulates Sources from completed jobs with
 	// PromptDanglingDirs set, stashed in scanBatchFlags and drained (FS-checked,

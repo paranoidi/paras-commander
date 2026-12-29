@@ -72,7 +72,7 @@ func (h *Handler) OpenVideoThumbsDialog() {
 }
 
 // HandleVideoThumbsScan shows the running scan's latest counts in the dialog. It returns true when a
-// repaint is needed: a scan taken over by its job keeps reporting with no dialog to show it.
+// repaint is needed: a wake may arrive after the dialog closed.
 func (h *Handler) HandleVideoThumbsScan() bool {
 	if h.videoThumbs == nil {
 		return false

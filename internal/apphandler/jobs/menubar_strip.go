@@ -38,7 +38,8 @@ func menuBarJobGroups(statuses []string) []ui.MenuBarJobGroup {
 	return groups
 }
 
-// MenuBarStripSnapshot builds menu-bar job progress data from current job state.
+// MenuBarStripSnapshot builds menu-bar job progress data from current job state. The speed and ETA
+// texts are sampled only after PollEvents applied events: light-bar frames repaint far more often.
 func (h *Handler) MenuBarStripSnapshot() ui.MenuBarJobsStrip {
 	var strip ui.MenuBarJobsStrip
 	strip.Groups = menuBarJobGroups(h.state.MenuBarStripStatuses())
@@ -69,11 +70,11 @@ func (h *Handler) MenuBarStripSnapshot() ui.MenuBarJobsStrip {
 		running := prog.Status == jobs.StatusRunning
 		now := time.Now()
 		strip.ETASlot = running
-		if running {
+		if running && h.menuBarRatesStale {
 			strip.ETA = jobs.QueueETA(all, now)
 		}
 		strip.SpeedSlot = running && prog.Type != jobs.TypeDelete && prog.Type != jobs.TypeTask
-		if strip.SpeedSlot {
+		if strip.SpeedSlot && h.menuBarRatesStale {
 			bps := jobs.EffectiveDisplayThroughputBPS(prog.Status, prog.StartedAt, now, prog.DoneBytes, prog.DisplaySpeedBPS)
 			if bps > 0 {
 				strip.Speed = jobs.FormatThroughputWhole(bps)
@@ -89,6 +90,11 @@ func (h *Handler) MenuBarStripSnapshot() ui.MenuBarJobsStrip {
 			}
 		}
 	}
+	if h.menuBarRatesStale {
+		h.menuBarSpeed, h.menuBarETA = strip.Speed, strip.ETA
+		h.menuBarRatesStale = false
+	}
+	strip.Speed, strip.ETA = h.menuBarSpeed, h.menuBarETA
 	return strip
 }
 

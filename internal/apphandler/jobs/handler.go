@@ -1369,6 +1369,7 @@ func (h *Handler) PollEvents() bool {
 		return false
 	}
 	h.applyJobEventBatch(batch)
+	h.menuBarRatesStale = true
 	return true
 }
 

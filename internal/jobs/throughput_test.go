@@ -55,8 +55,8 @@ func TestFormatThroughputWhole(t *testing.T) {
 		}
 	}
 
-	// Widest output must fit the menu-bar speed pill's fixed text width (7 cells).
-	const maxWidth = 7
+	// The menu-bar speed is painted into a slot of this width.
+	const maxWidth = ThroughputWholeMaxWidth
 	for bps := 1.0; bps <= 999*1024*1024*1024; bps *= 1.7 {
 		if got := FormatThroughputWhole(bps); len(got) > maxWidth {
 			t.Fatalf("FormatThroughputWhole(%v) = %q (len %d), want len <= %d", bps, got, len(got), maxWidth)

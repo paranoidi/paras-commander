@@ -44,22 +44,22 @@ func TestDrawMenuBarJobsGapLightbar(t *testing.T) {
 	}
 
 	_, gotHeadStyle, _ := screen.Get(2, 0)
-	if gotHeadStyle != onPill(gfxHead, styles) {
+	if gotHeadStyle != styles.MenuPillOn(gfxHead) {
 		t.Fatalf("cell 1 style = %v, want light-bar head %v", gotHeadStyle, gfxHead)
 	}
 	_, gotTrailStyle, _ := screen.Get(1, 0)
-	if gotTrailStyle != onPill(gfxTrail, styles) {
+	if gotTrailStyle != styles.MenuPillOn(gfxTrail) {
 		t.Fatalf("cell 0 style = %v, want light-bar trail %v", gotTrailStyle, gfxTrail)
 	}
 	for x := 2; x < 5; x++ {
 		_, gotStyle, _ := screen.Get(x+1, 0)
-		if gotStyle != onPill(styles.MenuProgressDone, styles) {
+		if gotStyle != styles.MenuPillOn(styles.MenuProgressDone) {
 			t.Fatalf("cell %d style = %v, want plain done style %v", x, gotStyle, styles.MenuProgressDone)
 		}
 	}
 	// The exited frame paints no gradient cell; the caller resets the head and repaints.
 	for x := 0; x < 5; x++ {
-		if _, gotStyle, _ := screen.Get(x+1, 1); gotStyle != onPill(styles.MenuProgressDone, styles) {
+		if _, gotStyle, _ := screen.Get(x+1, 1); gotStyle != styles.MenuPillOn(styles.MenuProgressDone) {
 			t.Fatalf("exited frame: cell %d style = %v, want plain done style", x, gotStyle)
 		}
 	}
@@ -83,11 +83,11 @@ func TestDrawMenuBarJobsGapDeleteLightbar(t *testing.T) {
 	}
 
 	_, gotHeadStyle, _ := screen.Get(2, 0)
-	if gotHeadStyle != onPill(delGfxHead, styles) {
+	if gotHeadStyle != styles.MenuPillOn(delGfxHead) {
 		t.Fatalf("cell 1 style = %v, want delete light-bar head %v", gotHeadStyle, delGfxHead)
 	}
 	_, gotTrailStyle, _ := screen.Get(1, 0)
-	if gotTrailStyle != onPill(delGfxTrail, styles) {
+	if gotTrailStyle != styles.MenuPillOn(delGfxTrail) {
 		t.Fatalf("cell 0 style = %v, want delete light-bar trail %v", gotTrailStyle, delGfxTrail)
 	}
 }
@@ -112,11 +112,11 @@ func TestDrawMenuBarJobsGapRemovingUsesRemoveGradient(t *testing.T) {
 		return head, trail
 	}
 
-	if head, trail := headAndTrail(styles); head != onPill(delGfx[0], styles) || trail != onPill(delGfx[1], styles) {
+	if head, trail := headAndTrail(styles); head != styles.MenuPillOn(delGfx[0]) || trail != styles.MenuPillOn(delGfx[1]) {
 		t.Fatalf("no remove gradient: head/trail = %v/%v, want delete gradient %v/%v", head, trail, delGfx[0], delGfx[1])
 	}
 	styles.MenuProgressRemoveGfx = remGfx
-	if head, trail := headAndTrail(styles); head != onPill(remGfx[0], styles) || trail != onPill(remGfx[1], styles) {
+	if head, trail := headAndTrail(styles); head != styles.MenuPillOn(remGfx[0]) || trail != styles.MenuPillOn(remGfx[1]) {
 		t.Fatalf("head/trail = %v/%v, want remove gradient %v/%v", head, trail, remGfx[0], remGfx[1])
 	}
 }
@@ -145,7 +145,7 @@ func TestDrawMenuBarJobsGapIndeterminatePingPong(t *testing.T) {
 	}
 	for x, want := range wantStyle {
 		_, got, _ := screen.Get(x+1, 0)
-		if want = onPill(want, styles); got != want {
+		if want = styles.MenuPillOn(want); got != want {
 			t.Fatalf("cell %d style = %v, want %v", x, got, want)
 		}
 	}
@@ -203,7 +203,7 @@ func TestDrawMenuBarJobsGapPills(t *testing.T) {
 		{"then the bar", 26, busy, "[C 3 / Q 12] [F 2] [R 1]"},
 		{"then the quiet counts", 20, busy, "[F 2] [R 1]"},
 		{"then the running count", 8, busy, "[F 2]"},
-		{"bar when no count fits", 5, deleting, "[R 1]"},
+		{"running count only", 5, deleting, "[R 1]"},
 		{"no room", 4, busy, ""},
 		{"delete has no speed", 25, deleting, "[R 1 ===========      8s]"},
 		{"paused", 24, MenuBarJobsStrip{

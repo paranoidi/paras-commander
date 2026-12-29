@@ -24,6 +24,9 @@ import (
 // The job stops with an error once the grids of its videos fill the cache, because every further
 // one would evict one of them.
 func (s *Scan) Task(title string) *jobs.Task {
+	s.mu.Lock()
+	s.notify = nil // the job reports the scan's progress itself
+	s.mu.Unlock()
 	return &jobs.Task{
 		Title: title,
 		Lease: "video-thumbs",

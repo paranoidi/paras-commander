@@ -56,7 +56,8 @@ type Options struct {
 	ShowHidden bool
 	// Gitignore filters git-ignored entries when ShowHidden is off (nil: no filtering).
 	Gitignore *gitignore.Cache
-	// Notify is called from the scan's goroutines as counts change, and once when it is done.
+	// Notify is called from the scan's goroutines as counts change, and once when it is done, until
+	// Task takes the scan over.
 	Notify func()
 }
 
@@ -68,6 +69,7 @@ type Scan struct {
 	avg    int64
 
 	mu       sync.Mutex
+	notify   func() // Options.Notify; nil once Task took over
 	counts   Counts
 	dir      string  // the directory being searched
 	newGrids int     // grids to generate: copies of a video share one
@@ -81,7 +83,7 @@ type Scan struct {
 // stays on each root's file system.
 func StartScan(ctx context.Context, store *prefetch.VideoStore, roots []string, opts Options) *Scan {
 	ctx, cancel := context.WithCancel(ctx)
-	s := &Scan{store: store, cancel: cancel, done: make(chan struct{}), grids: make(map[string]struct{}), lastSave: time.Now()}
+	s := &Scan{store: store, cancel: cancel, done: make(chan struct{}), notify: opts.Notify, grids: make(map[string]struct{}), lastSave: time.Now()}
 	s.counts.MaxBytes = store.MaxBytes()
 	go s.run(ctx, roots, opts)
 	return s
@@ -121,7 +123,7 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 			for j := range found {
 				if v, ok := openVideo(j.path); ok && ctx.Err() == nil {
 					v.n = j.n
-					s.add(v, opts.Notify)
+					s.add(v)
 				}
 			}
 		})
@@ -157,15 +159,16 @@ func (s *Scan) run(ctx context.Context, roots []string, opts Options) {
 	s.grids = nil
 	s.mu.Lock()
 	s.counts.Done = true
+	notify := s.notify
 	s.mu.Unlock()
 	close(s.done)
-	if opts.Notify != nil && ctx.Err() == nil {
-		opts.Notify()
+	if notify != nil && ctx.Err() == nil {
+		notify()
 	}
 }
 
 // add counts v and looks its grid up, which may read the video. The scan's workers call it.
-func (s *Scan) add(v video, notify func()) {
+func (s *Scan) add(v video) {
 	v.grid = s.store.FileName(v.path, v.mtime, v.size)
 	cached := s.store.Has(v.grid)
 	now := time.Now()
@@ -182,6 +185,7 @@ func (s *Scan) add(v video, notify func()) {
 	} else if !copied {
 		s.newGrids++
 	}
+	notify := s.notify
 	notifyDue := notify != nil && now.Sub(s.lastNotify) >= notifyInterval
 	if notifyDue {
 		s.lastNotify = now

@@ -1200,6 +1200,11 @@ func (t *Theme) StatusStyleOn(status string, surface tcell.Style) tcell.Style {
 	return mergeForegroundOnSurface(t.StatusStyle(status), surface)
 }
 
+// MenuPillOn is style's foreground and attributes on the grey menu-bar pill's fill.
+func (t *Theme) MenuPillOn(style tcell.Style) tcell.Style {
+	return mergeForegroundOnSurface(style, t.MenuPillText)
+}
+
 type styleSpec struct {
 	FG   string
 	BG   string

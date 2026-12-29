@@ -267,10 +267,6 @@ type App struct {
 	spinnerRedrawTimer sched.Debouncer
 	// lightbarHead is the menu-bar progress light bar's frame counter (ui.MenuBarJobsStrip.LightbarHead).
 	lightbarHead int
-	// menuBarSpeed and menuBarETA are the menu-bar texts last taken from a jobs progress wake;
-	// light-bar frames repaint the strip far more often than the samples change, so they reuse them.
-	menuBarSpeed, menuBarETA string
-	menuBarRatesStale        bool
 	// devDeleteBarDemoStart is the wall time when Dev → Delete bar demo began; zero when inactive.
 	devDeleteBarDemoStart time.Time
 	// devMoveBarDemoStart is the wall time when Dev → Move bar demo began; zero when inactive.
@@ -1494,7 +1490,7 @@ func (a *App) handlePreviewInterruptPayload(data any) (eventOutcome, bool) {
 		a.render()
 		out.didRender = true
 	case previewctrl.VideoThumbsScanPayload:
-		out.pollDiskUsageAfter = false // render reconciles
+		out.pollDiskUsageAfter = false // a repaint reconciles, and without one nothing changed
 		if a.previewCtrl.HandleVideoThumbsScan() {
 			a.render()
 			out.didRender = true
@@ -1634,7 +1630,6 @@ func (a *App) Run() error {
 
 		if pollJobsAfter {
 			jobsDirty = a.jobsCtrl.PollEvents()
-			a.menuBarRatesStale = a.menuBarRatesStale || jobsDirty
 			shouldRenderJobs = jobsDirty && a.jobsCtrl.AffectVisible()
 		}
 		if applyJobRefreshesAfter {

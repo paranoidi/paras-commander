@@ -201,10 +201,8 @@ func formatETACompact(secs float64) string {
 	}
 	s := int64(secs)
 	switch {
-	case s < minute:
-		return fmt.Sprintf("%ds", s)
 	case s < hour:
-		return fmt.Sprintf("%dm%02ds", s/minute, s%minute)
+		return formatETADuration(secs)
 	case s < 100*hour:
 		return fmt.Sprintf("%dh%02dm", s/hour, s%hour/minute)
 	default:

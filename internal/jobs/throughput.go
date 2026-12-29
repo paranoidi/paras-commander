@@ -9,8 +9,11 @@ import (
 // FormatThroughput renders bytes/sec compactly for the jobs UI (e.g. "82MB/s", "1.5KB/s").
 func FormatThroughput(bps float64) string { return formatThroughput(bps, true) }
 
-// FormatThroughputWhole is FormatThroughput without decimals ("97MB/s"), for the menu-bar speed
-// pill. Output is at most 7 cells ("999MB/s"): a value rounding to 1024 moves to the next unit.
+// ThroughputWholeMaxWidth is the widest FormatThroughputWhole output ("999MB/s").
+const ThroughputWholeMaxWidth = 7
+
+// FormatThroughputWhole is FormatThroughput without decimals ("97MB/s"), for the menu-bar speed.
+// Output is at most ThroughputWholeMaxWidth cells: a value rounding to 1024 moves to the next unit.
 func FormatThroughputWhole(bps float64) string { return formatThroughput(bps, false) }
 
 func formatThroughput(bps float64, decimals bool) string {
