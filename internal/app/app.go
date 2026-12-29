@@ -1494,9 +1494,11 @@ func (a *App) handlePreviewInterruptPayload(data any) (eventOutcome, bool) {
 		a.render()
 		out.didRender = true
 	case previewctrl.VideoThumbsScanPayload:
-		a.previewCtrl.HandleVideoThumbsScan()
-		a.render()
-		out.didRender = true
+		out.pollDiskUsageAfter = false // render reconciles
+		if a.previewCtrl.HandleVideoThumbsScan() {
+			a.render()
+			out.didRender = true
+		}
 	case previewctrl.QuickViewFlushPayload:
 		if a.previewCtrl.ApplyQuickViewPreviewFlush(d) {
 			a.render()

@@ -71,11 +71,14 @@ func (h *Handler) OpenVideoThumbsDialog() {
 	}
 }
 
-// HandleVideoThumbsScan shows the running scan's latest counts.
-func (h *Handler) HandleVideoThumbsScan() {
-	if h.videoThumbs != nil {
-		h.model.VideoThumbsDialog.Counts = h.videoThumbs.Counts()
+// HandleVideoThumbsScan shows the running scan's latest counts in the dialog. It returns true when a
+// repaint is needed: a scan taken over by its job keeps reporting with no dialog to show it.
+func (h *Handler) HandleVideoThumbsScan() bool {
+	if h.videoThumbs == nil {
+		return false
 	}
+	h.model.VideoThumbsDialog.Counts = h.videoThumbs.Counts()
+	return true
 }
 
 // AnswerVideoThumbs closes the dialog and, on Generate, queues the job; it takes over a scan that

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v3"
+	previewctrl "github.com/paranoidi/paras-commander/internal/apphandler/preview"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 )
 
@@ -42,6 +43,9 @@ func TestVideoThumbsDialogQueuesJob(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 		app.previewCtrl.HandleVideoThumbsScan()
 	}
+	if !app.handleInterruptPayload(previewctrl.VideoThumbsScanPayload{}).didRender {
+		t.Fatal("a scan update must repaint the open dialog")
+	}
 	if c := app.model.VideoThumbsDialog.Counts; c.Videos != 1 || c.Missing() != 1 {
 		t.Fatalf("counts = %+v, want 1 video to generate", c)
 	}
@@ -49,5 +53,8 @@ func TestVideoThumbsDialogQueuesJob(t *testing.T) {
 	all := app.jobState.AllJobs()
 	if app.model.VideoThumbsDialog.Open || len(all) != 1 || all[0].Type != jobs.TypeTask {
 		t.Fatalf("Generate queued %d jobs, want one task job", len(all))
+	}
+	if app.handleInterruptPayload(previewctrl.VideoThumbsScanPayload{}).didRender {
+		t.Fatal("a scan taken over by its job must not repaint")
 	}
 }
