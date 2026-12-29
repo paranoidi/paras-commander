@@ -50,7 +50,7 @@ func TestNavigateToDialogEnterMovesActivePanel(t *testing.T) {
 	}
 	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
 		p := app.focusedPanel()
-		return p.PathString() == target && !p.ListingPending
+		return p.PathString() == target && !p.Loading.Pending()
 	})
 	if got := app.focusedPanel().PathString(); got != target {
 		t.Fatalf("active panel path = %q, want %q", got, target)
@@ -68,7 +68,7 @@ func TestNavigateToDialogMissingPathLeavesPanel(t *testing.T) {
 	app.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 
 	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
-		return !app.focusedPanel().ListingPending
+		return !app.focusedPanel().Loading.Pending()
 	})
 	if got := app.focusedPanel().PathString(); got != start {
 		t.Fatalf("active panel path = %q, want unchanged %q", got, start)

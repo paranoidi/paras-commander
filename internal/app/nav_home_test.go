@@ -23,7 +23,7 @@ func TestNavHomeInHomeKeepsCursor(t *testing.T) {
 	row := app.focusedPanel().Cursor
 
 	app.dispatch(keymap.ActionNavHome)
-	if app.focusedPanel().ListingPending {
+	if app.focusedPanel().Loading.Pending() {
 		applyNextInterruptEvent(t, app, screen)
 	}
 

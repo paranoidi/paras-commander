@@ -441,17 +441,17 @@ func TestOpenInOtherPanelKeepsCursorWhenAlreadyThere(t *testing.T) {
 	selectPanelEntryByName(t, left, "alpha")
 	app.model.ActivePanel = ui.PrimaryPanel
 	app.dispatch(keymap.ActionPanelOpenDirInOther)
-	if right.ListingPending || right.Cursor != wantCursor {
+	if right.Loading.Pending() || right.Cursor != wantCursor {
 		t.Fatalf("open-dir-in-other: pending=%v cursor=%d, want no reload and cursor %d",
-			right.ListingPending, right.Cursor, wantCursor)
+			right.Loading.Pending(), right.Cursor, wantCursor)
 	}
 
 	navigatePanelIntoDir(t, app, screen, ui.PrimaryPanel, "alpha")
 	app.model.ActivePanel = ui.PrimaryPanel
 	app.dispatch(keymap.ActionPanelOpenActivePathInOther)
-	if right.ListingPending || right.Cursor != wantCursor {
+	if right.Loading.Pending() || right.Cursor != wantCursor {
 		t.Fatalf("open-active-path-in-other: pending=%v cursor=%d, want no reload and cursor %d",
-			right.ListingPending, right.Cursor, wantCursor)
+			right.Loading.Pending(), right.Cursor, wantCursor)
 	}
 }
 

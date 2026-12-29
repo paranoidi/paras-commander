@@ -25,7 +25,7 @@ func copiesPanelSettle(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool {
 		a.reconcileAfterEvent()
 		e, ok := p.CurrentEntry()
-		return p.PathString() == dir && !p.ListingPending && ok && e.Name == "harbor.txt"
+		return p.PathString() == dir && !p.Loading.Pending() && ok && e.Name == "harbor.txt"
 	})
 }
 
@@ -108,7 +108,7 @@ func TestCopiesViewPanelFollowsOnlyTheListCursor(t *testing.T) {
 	if err := p.NavigateTo(dir, "", 20); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.PathString() == dir && !p.ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.PathString() == dir && !p.Loading.Pending() })
 
 	// Switching back and forth keeps what the user did there.
 	copiesKey(a, tcell.KeyTab, 0, tcell.ModNone)
@@ -262,7 +262,7 @@ func TestCopiesViewLeftClosesOnlyFromTheList(t *testing.T) {
 	copiesKey(a, tcell.KeyTab, 0, tcell.ModNone)
 	copiesKey(a, tcell.KeyLeft, 0, tcell.ModNone)
 	p := &a.model.CopiesPanel
-	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.PathString() == dir && !p.ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.PathString() == dir && !p.Loading.Pending() })
 	if a.model.ViewMode != ui.ViewCopies {
 		t.Fatal("Left in the panel closed the view")
 	}
@@ -304,7 +304,7 @@ func TestCopiesViewOpensCopyInBrowserPanel(t *testing.T) {
 		a.handleKey(tcell.NewEventKey(key, "", tcell.ModShift))
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			e, ok := wantPanel.CurrentEntry()
-			return wantPanel.PathString() == target && !wantPanel.ListingPending && ok && e.Name == "harbor.txt"
+			return wantPanel.PathString() == target && !wantPanel.Loading.Pending() && ok && e.Name == "harbor.txt"
 		})
 		if a.model.ViewMode != ui.ViewCopies {
 			t.Fatalf("right=%v: opening in a panel left the view", right)
@@ -474,14 +474,14 @@ func TestCopiesPanelRefreshDeferredWhileHidden(t *testing.T) {
 
 	a.model.ViewMode = ui.ViewBrowser
 	a.dialogCtrl.RefreshBothPanels()
-	if !a.panelInst(a.model.CopiesPanelID).stale || a.model.CopiesPanel.ListingPending || has("lantern.txt") {
-		t.Fatalf("hidden panel: stale=%v pending=%v", a.panelInst(a.model.CopiesPanelID).stale, a.model.CopiesPanel.ListingPending)
+	if !a.panelInst(a.model.CopiesPanelID).stale || a.model.CopiesPanel.Loading.Pending() || has("lantern.txt") {
+		t.Fatalf("hidden panel: stale=%v pending=%v", a.panelInst(a.model.CopiesPanelID).stale, a.model.CopiesPanel.Loading.Pending())
 	}
 
 	a.model.ViewMode = ui.ViewCopies
 	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool {
 		a.reconcileAfterEvent()
-		return !a.model.CopiesPanel.ListingPending && has("lantern.txt")
+		return !a.model.CopiesPanel.Loading.Pending() && has("lantern.txt")
 	})
 	if a.panelInst(a.model.CopiesPanelID).stale {
 		t.Fatal("stale flag survives the re-list")

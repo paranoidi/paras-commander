@@ -129,7 +129,7 @@ func allIndexed(app *App, id int, want int) bool {
 			n++
 		}
 	}
-	return !p.ListingPending && n == want
+	return !p.Loading.Pending() && n == want
 }
 
 // pc's own moves are followed by the index (Index.Apply), so they never trigger an automatic scan,

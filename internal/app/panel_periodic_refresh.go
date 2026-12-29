@@ -107,7 +107,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 	if p == nil || p.Path.IsZero() {
 		return false
 	}
-	if p.ListingPending {
+	if p.Loading.Pending() {
 		return true
 	}
 	if panelID < 0 || panelID > ui.SecondaryPanel {
@@ -217,7 +217,7 @@ func (a *App) applyPanelListingRefresh(p panelRefreshApplyPayload) bool {
 	}
 	// A pending load is newer than this read. Applying this one would bump the epoch and get
 	// that load's result dropped as stale, leaving rows that are already gone.
-	if pan.ListingPending {
+	if pan.Loading.Pending() {
 		return false
 	}
 	if p.ListingEpoch != pan.ListingEpoch {

@@ -120,7 +120,7 @@ func selectionBasenameUnderDirectory(st *State, dir string) (string, bool) {
 
 // ListingAtPath reports whether st is a loaded listing for canonical dir.
 func (s *State) ListingAtPath(dir string) bool {
-	if s == nil || s.ListingPending {
+	if s == nil || s.Loading.Pending() {
 		return false
 	}
 	return pathloc.Canonical(s.Path.String()) == pathloc.Canonical(dir) && s.VisibleEntryCount() > 0
@@ -149,7 +149,7 @@ func (dst *State) CloneListingFrom(src *State) {
 	dst.WithIndex = src.WithIndex
 	dst.GitPending = src.GitPending
 	dst.GitByPath = src.GitByPath
-	dst.ListingPending = false
+	dst.Loading.Finish()
 }
 
 func (s *State) buildListingSnapshot(loc pathloc.Path, selectedName string, indexFallback int, viewportRows int, centerRecalled bool) (ListingSnapshot, error) {

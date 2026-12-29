@@ -645,7 +645,7 @@ func (m *Model) QuickViewSlowRowPath(panelID int) string {
 	}
 	if m.QuickViewDirOverlayActive {
 		ov := &m.QuickViewDirOverlay
-		if ov.ListingPending && ov.ListingPendingPath == m.QuickViewSlowPath {
+		if ov.Loading.Pending() && ov.Loading.Path() == m.QuickViewSlowPath {
 			return m.QuickViewSlowPath
 		}
 		return ""

@@ -2,7 +2,6 @@ package app
 
 import (
 	"sync/atomic"
-	"time"
 
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -79,13 +78,9 @@ type panelInstance struct {
 	// used slots (panel_tabs.go). The active slot's entry is always nil.
 	activeTab int
 	tabs      [config.TabSlots]*panelTab
-	// pendingReq is the newest listing request in flight (set by asyncLoadScheduler, cleared when
-	// its result applies), so leaving a tab can roll it back while its state is still live.
-	pendingReq *panel.AsyncLoadRequest
 
-	// dirLoadIndicatorTimer/Epoch arm the row working-indicator icon (dir_loading_indicator.go).
-	dirLoadIndicatorTimer *time.Timer
-	dirLoadIndicatorEpoch uint64
+	// dirLoadSlow delays the working indicator of state.Loading (dir_loading_indicator.go).
+	dirLoadSlow sched.Debouncer
 }
 
 // panelRegistry maps panel IDs to live instances. IDs 0 and 1 (ui.PrimaryPanel, ui.SecondaryPanel)

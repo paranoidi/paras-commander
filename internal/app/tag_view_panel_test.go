@@ -73,7 +73,7 @@ func tvWait(t *testing.T, a *App, screen tcell.Screen, path string) {
 	want := pathloc.MustParse(path).String()
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == want && !p.ListingPending
+		return p.PathString() == want && !p.Loading.Pending()
 	})
 }
 
@@ -208,7 +208,7 @@ func TestTagViewUntaggingTheLastMatchLeavesAnEmptyList(t *testing.T) {
 	a.refreshIndexViews()
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return !p.ListingPending && p.VisibleEntryCount() == 0
+		return !p.Loading.Pending() && p.VisibleEntryCount() == 0
 	})
 	if a.model.Message != "" && a.model.MessageUrgency >= ui.MessageUrgencyWarn {
 		t.Fatalf("untagging showed %q", a.model.Message)
@@ -249,7 +249,7 @@ func TestTagViewTreeLayoutInAFlatList(t *testing.T) {
 		t.Fatal(err)
 	}
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
-		return !p.ListingPending && treeShows(p, child)
+		return !p.Loading.Pending() && treeShows(p, child)
 	})
 	if got := tvCursor(t, a); got != child {
 		t.Fatalf("refresh moved the cursor to %s, want %s", got, child)
@@ -320,7 +320,7 @@ func TestTagViewScanCommitDoesNotReloadButAChangeDoes(t *testing.T) {
 		t.Fatal("a scan commit reloaded the tag list")
 	}
 	a.refreshIndexViewsIn([]string{"/elsewhere"})
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.ListingEpoch != epoch && !p.ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.ListingEpoch != epoch && !p.Loading.Pending() })
 
 	tvGoTo(t, a, screen, tvStruct)
 	p = a.focusedPanel()

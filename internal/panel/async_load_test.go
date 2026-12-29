@@ -37,7 +37,7 @@ func TestScheduleAsyncLoadReturnsBeforeListingCompletes(t *testing.T) {
 				go func() {
 					<-block
 					_ = state.ApplyListing(req.Loc, []fsbackend.Entry{}, req.SelectedName, req.ViewportRows, req.IndexFallback, req.CenterRecalledCursor)
-					state.ListingPending = false
+					state.Loading.Finish()
 				}()
 				return true
 			}
@@ -58,8 +58,8 @@ func TestScheduleAsyncLoadReturnsBeforeListingCompletes(t *testing.T) {
 			if !started.Load() {
 				t.Fatal("ScheduleAsyncLoad was not invoked")
 			}
-			if !state.ListingPending {
-				t.Fatal("ListingPending should be true while listing is in flight")
+			if !state.Loading.Pending() {
+				t.Fatal("Loading.Pending should be true while listing is in flight")
 			}
 			close(block)
 		})

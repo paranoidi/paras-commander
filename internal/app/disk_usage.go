@@ -343,7 +343,7 @@ func (a *App) menuBarSpinnerVisible() bool {
 // disk-usage scans, running commands, directory loads, and fileindex database creates/upgrades.
 func (a *App) menuBarOtherActivity() bool {
 	return a.diskUsageScanBusy() || a.commandsCtrl.HasRunning() || a.fileindexCtrl.InitRunning() ||
-		a.model.Primary.ShowLoadingIcon || a.model.Secondary.ShowLoadingIcon
+		a.model.Primary.Loading.Slow() || a.model.Secondary.Loading.Slow()
 }
 
 const (

@@ -108,7 +108,7 @@ func TestDanglingPromptRemovesPanelDirectoryWithIndex(t *testing.T) {
 	// The removal reaches the index asynchronously; it reloads the panels again.
 	a.refreshIndexViewsIn([]string{hollow, dir})
 	drainInterruptEventsUntil(t, a, screen, 2*time.Second, func() bool {
-		return !a.model.Primary.ListingPending && !a.model.Secondary.ListingPending
+		return !a.model.Primary.Loading.Pending() && !a.model.Secondary.Loading.Pending()
 	})
 	if a.model.MessageUrgency == ui.MessageUrgencyError {
 		t.Fatalf("error message %q", a.model.Message)

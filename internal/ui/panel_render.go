@@ -143,7 +143,7 @@ type PanelContext struct {
 	// WorkingRowPath, when non-empty, is a row that gets the icons.working suffix because
 	// background work behind it (a quick-view preview or directory overlay load, see
 	// Model.QuickViewSlowRowPath) has been pending past panel.LoadingIndicatorDelay — the same
-	// indicator a slow navigation load paints via state.ShowLoadingIcon.
+	// indicator a slow navigation load paints via state.Loading.Slow().
 	WorkingRowPath string
 }
 
@@ -490,7 +490,7 @@ func drawPanelRow(screen tcell.Screen, row int, p panelRowParams) {
 			}
 		}
 		rowSuffix = panellist.NewRowSuffix(jobSuffix, newFileTier, renameMark, subtreeMark)
-		rowSuffix.Working = (state.ShowLoadingIcon && entry.Type == localfs.EntryDirectory && entry.Path == state.ListingPendingPath) ||
+		rowSuffix.Working = (state.Loading.Slow() && entry.Type == localfs.EntryDirectory && entry.Path == state.Loading.Path()) ||
 			(ctx.WorkingRowPath != "" && entry.Path == ctx.WorkingRowPath)
 		_, rowSuffix.Pinned = display.PinnedPaths[entry.Path]
 		rowSuffix.RangeAnchor = state.RangeAnchor != "" && entry.Path == state.RangeAnchor

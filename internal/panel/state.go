@@ -85,7 +85,7 @@ type Hooks struct {
 	// blocked inside a real blocking syscall — running it off-thread is what keeps the UI
 	// responsive even when the underlying Stat/ReadDir never returns.
 	ScheduleAsyncLoad AsyncLoadScheduler
-	// OnAsyncLoadPending is called once whenever ListingPending transitions to true (set by the
+	// OnAsyncLoadPending is called after each Loading.Begin (set by the
 	// app; nil = no-op). Same pattern as OnDirectoryChange.
 	OnAsyncLoadPending func()
 	// ScheduleGitStatus runs git status for the current listing off the UI thread (set by app).
@@ -281,20 +281,12 @@ type State struct {
 	// in that directory. Marks are dropped when leaving the directory.
 	RenameMarksByDir map[string]map[string]struct{}
 
-	// ListingPending is true while an asynchronous listing is in flight.
-	ListingPending bool
-	// ListingPendingPath is the path being loaded while ListingPending is true. Path/Entries
-	// still hold the pre-navigation listing until the load applies, so this is how a renderer
-	// identifies which row in that old listing the in-flight load corresponds to.
-	ListingPendingPath string
+	// Loading is the asynchronous listing in flight, if any.
+	Loading ListingLoad
 	// ListingEpoch increments on every in-memory listing mutation (ApplyListing, rename/insert
 	// via RenameEntry/InsertEntry/InsertEntries). Async and periodic applies that started
 	// against an older epoch are dropped so a pre-mutation ReadDir cannot overwrite newer rows.
 	ListingEpoch uint64
-	// ShowLoadingIcon is set by the app once a pending load has been in flight longer than
-	// LoadingIndicatorDelay; render checks this (not just ListingPending) so nothing is drawn
-	// before that threshold.
-	ShowLoadingIcon bool
 	// WithIndex is "browse with fileindex": the local listing carries the fileindex overlay
 	// (IndexStatus per row, ghost rows) and the git strip shows index states instead of git
 	// status. It persists across navigation and clears when the listing is not local.
@@ -443,7 +435,7 @@ func (s *State) Load(path string) error {
 // otherwise the prior row index is restored (clamped), matching MC-style behavior after moves/deletes.
 // When the current path vanished (a job removed it), it walks up to the nearest existing ancestor
 // in one step instead, highlighting the first missing child name.
-// A no-op while a load is already in flight to a *different* directory (ListingPendingPath != Path):
+// A no-op while a load is already in flight to a *different* directory (NavigationPending):
 // Path still holds the pre-navigation directory until that load lands, so scheduling a same-dir
 // refresh here would race it on the shared generation counter and could clobber a real navigation.
 // An in-flight *same-directory* load is superseded (generation bump drops the stale result) so a
@@ -475,7 +467,7 @@ func (s *State) ListingUnchanged(loc pathloc.Path, entries []fsbackend.Entry) bo
 // NavigationPending reports a listing load in flight to another directory than Path: the
 // rows shown are not that load's. A same-directory reload does not count.
 func (s *State) NavigationPending() bool {
-	return s.ListingPending && s.ListingPendingPath != "" && s.ListingPendingPath != s.Path.String()
+	return s.Loading.Pending() && s.Loading.Path() != s.Path.String()
 }
 
 // refresh reloads the current path with opts (see Refresh).
@@ -969,7 +961,7 @@ func (s *State) NavigateToPathWithHook(loc pathloc.Path, selectedName string, vi
 	}); err != nil {
 		return err
 	}
-	if !s.ListingPending && s.HistoryIndex == 0 && len(s.History) > 0 {
+	if !s.Loading.Pending() && s.HistoryIndex == 0 && len(s.History) > 0 {
 		s.History[0] = pathloc.Canonical(s.Path.String())
 	}
 	return nil
@@ -1014,7 +1006,7 @@ func (s *State) historyNavigate(viewportRows int, step int) (bool, string, error
 			s.HistoryIndex = prevIdx
 			return false, "", err
 		}
-		if !s.ListingPending && s.HistoryIndex >= 0 && s.HistoryIndex < len(s.History) {
+		if !s.Loading.Pending() && s.HistoryIndex >= 0 && s.HistoryIndex < len(s.History) {
 			s.History[s.HistoryIndex] = pathloc.Canonical(s.Path.String())
 		}
 		return true, historySkipWarning(skipped), nil
@@ -1553,7 +1545,7 @@ func (s *State) load(loc pathloc.Path, selectedName string, viewportRows int, in
 	}
 	selectedName, indexFallback, centerRecalled := s.resolveLoadCursor(loc, selectedName, indexFallback)
 	if s.ScheduleAsyncLoad != nil {
-		if s.ScheduleAsyncLoad(AsyncLoadRequest{
+		req := AsyncLoadRequest{
 			Loc:                  loc,
 			SelectedName:         selectedName,
 			ViewportRows:         viewportRows,
@@ -1567,9 +1559,9 @@ func (s *State) load(loc pathloc.Path, selectedName string, viewportRows int, in
 			TreePrefetch:         s.TreePrefetchIDs(loc),
 			HistoryVisit:         remote.historyVisit,
 			HistoryPath:          remote.historyPath,
-		}) {
-			s.ListingPending = true
-			s.ListingPendingPath = loc.String()
+		}
+		if s.ScheduleAsyncLoad(req) {
+			s.Loading.Begin(&req)
 			if s.OnAsyncLoadPending != nil {
 				s.OnAsyncLoadPending()
 			}

@@ -417,7 +417,7 @@ func (a *App) reconcileIndexAutoScan(panelID int) {
 	if !p.Path.Equal(inst.autoScanDir) {
 		inst.autoScanDir = pathloc.Path{}
 	}
-	if !a.config.FileIndex.AutoScan || !p.WithIndex || !p.Path.IsLocal() || p.ListingPending ||
+	if !a.config.FileIndex.AutoScan || !p.WithIndex || !p.Path.IsLocal() || p.Loading.Pending() ||
 		!inst.autoScanDir.IsZero() || !autoScanWanted(p.Entries) {
 		return
 	}

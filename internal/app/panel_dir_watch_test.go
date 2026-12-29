@@ -159,11 +159,11 @@ func TestScheduleReportsTransientSkipsAsRetry(t *testing.T) {
 	app := testAppMinimal(t)
 	p := app.panelByID(ui.PrimaryPanel)
 
-	p.ListingPending = true
+	p.Loading.Begin(&panel.AsyncLoadRequest{Loc: p.Path})
 	if !app.schedulePanelListingRefresh(ui.PrimaryPanel) {
 		t.Error("a pending load is transient")
 	}
-	p.ListingPending = false
+	p.Loading.Finish()
 
 	app.panelInst(ui.PrimaryPanel).panelRefreshNotBefore.Store(time.Now().Add(time.Hour).UnixNano())
 	if !app.schedulePanelListingRefresh(ui.PrimaryPanel) {
@@ -406,7 +406,7 @@ func indexedFixture(t *testing.T) (*App, tcell.Screen, string, time.Time) {
 	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool {
 		p := app.focusedPanel()
 		st, _ := entryStatus(app, "orchard")
-		return p.WithIndex && !p.ListingPending && st == localfs.IndexStatusIndexed
+		return p.WithIndex && !p.Loading.Pending() && st == localfs.IndexStatusIndexed
 	})
 	return app, screen, dir, harborMtime
 }

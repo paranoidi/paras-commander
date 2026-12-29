@@ -663,7 +663,7 @@ func (a *App) syncFollowFromActive() {
 	// A load to targetPath already in flight is left alone: re-issuing it every reconcile pass
 	// would bump the async-load generation and drop each result before it lands, so a slow
 	// follower listing could never complete while any other event kept the loop busy.
-	if follower.ListingPending && pathloc.Canonical(follower.ListingPendingPath) == targetPath {
+	if follower.Loading.Pending() && pathloc.Canonical(follower.Loading.Path()) == targetPath {
 		return
 	}
 	if a.pathVolumeContendsWithActiveJob(targetPath) {

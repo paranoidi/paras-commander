@@ -21,7 +21,7 @@ func dedupBrowseSettle(t *testing.T, app *App, screen tcell.Screen) {
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
 		drainScreenInterrupts(app, screen)
-		if !app.model.DedupPanel.ListingPending && len(app.model.DedupPanel.Entries) > 0 {
+		if !app.model.DedupPanel.Loading.Pending() && len(app.model.DedupPanel.Entries) > 0 {
 			return
 		}
 		time.Sleep(5 * time.Millisecond)
@@ -292,7 +292,7 @@ func TestDedupAltArrowsWalkHistoryOnlyInBrowsePanel(t *testing.T) {
 		deadline := time.Now().Add(5 * time.Second)
 		for time.Now().Before(deadline) {
 			drainScreenInterrupts(app, screen)
-			if !p.ListingPending && p.PathString() == want {
+			if !p.Loading.Pending() && p.PathString() == want {
 				return
 			}
 			time.Sleep(5 * time.Millisecond)
@@ -340,7 +340,7 @@ func dedupBrowseFocusApp(t *testing.T) (app *App, screen tcell.Screen, dir, mead
 	if err := p.NavigateTo(meadow, "beacon.txt", 20); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.Loading.Pending() })
 	return app, screen, dir, meadow, dest
 }
 
@@ -447,16 +447,16 @@ func TestDedupBrowsePanelActsAsFileList(t *testing.T) {
 	}
 	dedupBrowseKey(app, tcell.KeyEnter)
 	thicket := filepath.Join(meadow, "thicket")
-	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == thicket && !p.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == thicket && !p.Loading.Pending() })
 	dedupBrowseKey(app, tcell.KeyBackspace)
-	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.Loading.Pending() })
 	if !p.SelectVisibleEntry("thicket") {
 		t.Fatal("no thicket entry after parent")
 	}
 	dedupBrowseKey(app, tcell.KeyRight)
-	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == thicket && !p.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == thicket && !p.Loading.Pending() })
 	dedupBrowseKey(app, tcell.KeyLeft)
-	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return p.PathString() == meadow && !p.Loading.Pending() })
 
 	// The view's close key still closes the view.
 	dedupBrowseKey(app, tcell.KeyEsc)

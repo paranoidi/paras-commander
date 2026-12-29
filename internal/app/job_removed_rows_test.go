@@ -79,7 +79,7 @@ func TestMoveDropsMovedSourceRowWhileJobRuns(t *testing.T) {
 		for _, j := range app.jobState.AllJobs() {
 			job = j
 		}
-		return job != nil && job.Status == jobs.StatusWaitingDecision && !p.ListingPending && !panelListsRow(p, "alder")
+		return job != nil && job.Status == jobs.StatusWaitingDecision && !p.Loading.Pending() && !panelListsRow(p, "alder")
 	})
 	if _, err := os.Stat(filepath.Join(dest, "alder")); err != nil {
 		t.Fatalf("alder should have moved: %v", err)
@@ -115,7 +115,7 @@ func TestFinishedJobsDropRemovedSourceRows(t *testing.T) {
 			p := app.focusedPanel()
 			start(app, source)
 			pumpJobsUntil(t, app, screen, func() bool {
-				return !app.jobState.HasUnfinishedWork() && !p.ListingPending && !slices.ContainsFunc(names, func(n string) bool { return panelListsRow(p, n) })
+				return !app.jobState.HasUnfinishedWork() && !p.Loading.Pending() && !slices.ContainsFunc(names, func(n string) bool { return panelListsRow(p, n) })
 			})
 			if !panelListsRow(p, "keeper") {
 				t.Fatal("untouched row keeper vanished")
@@ -158,7 +158,7 @@ func TestPeriodicRefreshYieldsToPendingReload(t *testing.T) {
 	entries := panel.BackendEntriesFromPanel(p.Entries)
 	entries = append(entries, fsbackend.Entry{Name: "ghost", Type: fsbackend.EntryDirectory})
 	epoch := p.ListingEpoch
-	p.ListingPending, p.ListingPendingPath = true, source
+	p.Loading.Begin(&panel.AsyncLoadRequest{Loc: pathloc.MustParse(source)})
 
 	if app.applyPanelListingRefresh(panelRefreshApplyPayload{PanelID: ui.PrimaryPanel, Path: p.Path, Entries: entries, ListingEpoch: epoch}) {
 		t.Fatal("stale periodic listing applied over a pending reload")

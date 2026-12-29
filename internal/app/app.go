@@ -116,11 +116,11 @@ func (a *App) applyIdleSortPayload(d idleSortPayload) {
 // diskUsageRedrawPayload flushes debounced disk-usage cache/paint updates while a scan is busy.
 type diskUsageRedrawPayload struct{}
 
-// dirLoadingIndicatorPayload arms the row working-indicator icon for one panel's pending
+// dirLoadingIndicatorPayload shows the row working-indicator icon for one panel's pending
 // navigation load once it has been in flight longer than panel.LoadingIndicatorDelay.
 type dirLoadingIndicatorPayload struct {
 	PanelID int
-	Epoch   uint64
+	Load    *panel.AsyncLoadRequest
 }
 
 type diskIdleSortPanel struct {
@@ -1098,7 +1098,7 @@ func newBrowserPanel(path string, opts browserPanelOptions) (panel.State, error)
 // alone. Failures surface as the usual "List failed" message when the result arrives.
 func (a *App) loadStartupPanelListings() {
 	for _, p := range []*panel.State{&a.model.Primary, &a.model.Secondary} {
-		if p.ListingPending {
+		if p.Loading.Pending() {
 			continue
 		}
 		if err := p.Load(p.PathString()); err != nil {
@@ -1145,9 +1145,7 @@ func (a *App) handleInterruptPayload(data any) eventOutcome {
 		a.render()
 		out.didRender = true
 	case dirLoadingIndicatorPayload:
-		a.applyDirLoadingIndicator(d.PanelID, d.Epoch)
-		a.render()
-		out.didRender = true
+		out.didRender = a.applyDirLoadingIndicator(d)
 	case diskUsageRedrawPayload:
 		out.pollDiskUsageAfter = false
 		a.resortPanelsDiskUsageSorted()

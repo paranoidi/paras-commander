@@ -148,7 +148,7 @@ func TestUniqueViewRefusesIndexRoot(t *testing.T) {
 	}
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == "fileindex:///" && !p.ListingPending
+		return p.PathString() == "fileindex:///" && !p.Loading.Pending()
 	})
 	a.dispatch(keymap.ActionFileIndexFindUnique)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.Message != "" })
@@ -163,7 +163,7 @@ func TestUniqueViewClassifiesIndexSelection(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == "fileindex://"+dir && !p.ListingPending
+		return p.PathString() == "fileindex://"+dir && !p.Loading.Pending()
 	})
 	a.focusedPanel().AddSelection("fileindex://" + orchard)
 	openUnique(t, a, screen)
@@ -264,7 +264,7 @@ func TestUniqueViewCopyAndMoveTargetOtherPanel(t *testing.T) {
 	if err := a.navigatePanelToDirectory(a.otherBrowserPanelID(), dest, ""); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().Loading.Pending() })
 	panelSelected := filepath.Join(dir, "meadow.txt")
 	a.focusedPanel().AddSelection(panelSelected)
 	openUnique(t, a, screen)
@@ -473,7 +473,7 @@ func TestUniqueViewDestinationPanelFocus(t *testing.T) {
 	if err := a.navigatePanelToDirectory(a.otherBrowserPanelID(), dir, ""); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().Loading.Pending() })
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
 	active := a.model.ActivePanel
@@ -486,7 +486,7 @@ func TestUniqueViewDestinationPanelFocus(t *testing.T) {
 		t.Fatal("no orchard entry in the destination")
 	}
 	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.PathString() == orchard && !p.ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.PathString() == orchard && !p.Loading.Pending() })
 	if a.model.ActivePanel != active || a.model.ViewMode != ui.ViewUnique {
 		t.Fatalf("active = %d view = %v", a.model.ActivePanel, a.model.ViewMode)
 	}
@@ -590,7 +590,7 @@ func TestUniqueViewDestinationSelectsAndCopiesTreeFiles(t *testing.T) {
 	if err := a.navigatePanelToDirectory(a.otherBrowserPanelID(), willow, ""); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return !a.otherBrowserPanel().Loading.Pending() })
 	openUnique(t, a, screen)
 	st := &a.model.UniqueView
 	a.handleKey(tcell.NewEventKey(tcell.KeyRight, "", tcell.ModNone)) // orchard open

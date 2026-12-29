@@ -20,8 +20,7 @@ func loadPanelSync(t *testing.T, p *panel.State, dir string) {
 	t.Helper()
 	sched := p.ScheduleAsyncLoad
 	p.ScheduleAsyncLoad = nil
-	p.ListingPending = false
-	p.ListingPendingPath = ""
+	p.Loading.Finish()
 	if err := p.Load(dir); err != nil {
 		t.Fatalf("Load(%s): %v", dir, err)
 	}
@@ -45,7 +44,7 @@ func TestRefreshBothPanelsInactiveWalksUpWhenDirectoryDeleted(t *testing.T) {
 
 	app.dialogCtrl.RefreshBothPanels()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
 	})
 
 	want := filepath.Clean(parent)
@@ -74,7 +73,7 @@ func TestRefreshBothPanelsActiveWalksUpWhenDirectoryDeleted(t *testing.T) {
 
 	app.dialogCtrl.RefreshBothPanels()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
 	})
 
 	want := filepath.Clean(parent)
@@ -120,7 +119,7 @@ func TestRefreshBothPanelsReturnsImmediatelyWhenListingBlocks(t *testing.T) {
 	}
 	close(block)
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
 	})
 	if got := app.focusedPanel().PathString(); got != filepath.Clean(parent) {
 		t.Fatalf("active path after apply = %q, want ancestor %q", got, parent)
@@ -152,7 +151,7 @@ func TestRefreshBothPanelsStaleClimbDoesNotNavigate(t *testing.T) {
 		t.Fatalf("NavigateTo other: %v", err)
 	}
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
 	})
 	if got := active.PathString(); got != filepath.Clean(other) {
 		t.Fatalf("path = %q, want %q (stale ancestor climb must not win)", got, other)
@@ -261,7 +260,7 @@ func TestQuickViewUpdatesAfterDeletedDirectoryRefresh(t *testing.T) {
 	app.model.Inactive.Driver = ui.PrimaryPanel
 	app.previewCtrl.ApplyQuickViewPreviewImmediately()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()); got != filepath.Clean(alpha) {
 		t.Fatalf("overlay path = %q, want %q", got, alpha)
@@ -278,8 +277,8 @@ func TestQuickViewUpdatesAfterDeletedDirectoryRefresh(t *testing.T) {
 	// next highlight (beta) is a further async load that can land after both panels (always on a
 	// single CPU), so wait for it too.
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending &&
-			!app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending() &&
+			!app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 
 	if !app.model.QuickViewDirOverlayActive {
@@ -387,7 +386,7 @@ func TestTreeReentryPrefetchesExpandedChildrenInOneApply(t *testing.T) {
 	if err := left.NavigateTo(root, "", 20); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !left.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !left.Loading.Pending() })
 	if got := left.VisibleEntryCount(); got != 3 {
 		t.Fatalf("VisibleEntryCount = %d, want 3 (tree fully restored in one apply)", got)
 	}

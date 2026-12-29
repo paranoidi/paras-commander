@@ -100,7 +100,7 @@ func TestQuickViewDirRecallsFromInactivePanelHistory(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 
 	entry, ok := app.model.QuickViewDirOverlay.CurrentEntry()
@@ -159,7 +159,7 @@ func TestQuickViewDirOverlayLoadDoesNotBlockOnSlowFetch(t *testing.T) {
 	if !app.model.QuickViewDirOverlayActive {
 		t.Fatal("quick view dir overlay should be active immediately")
 	}
-	if !app.model.QuickViewDirOverlay.ListingPending {
+	if !app.model.QuickViewDirOverlay.Loading.Pending() {
 		t.Fatal("overlay listing should be pending while the fetch is blocked")
 	}
 	if got := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()); got == filepath.Clean(orchard) {
@@ -168,7 +168,7 @@ func TestQuickViewDirOverlayLoadDoesNotBlockOnSlowFetch(t *testing.T) {
 
 	closeBlock()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got, want := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()), filepath.Clean(orchard); got != want {
 		t.Fatalf("overlay path after fetch unblocks = %q, want %q", got, want)
@@ -200,7 +200,7 @@ func TestQuickViewDirOverlayHoldsPreviousListingUntilSlow(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending && len(app.model.QuickViewDirOverlay.Entries) > 0
+		return !app.model.QuickViewDirOverlay.Loading.Pending() && len(app.model.QuickViewDirOverlay.Entries) > 0
 	})
 
 	block := make(chan struct{})
@@ -215,7 +215,7 @@ func TestQuickViewDirOverlayHoldsPreviousListingUntilSlow(t *testing.T) {
 	app.reconcileAfterEvent()
 
 	ov := &app.model.QuickViewDirOverlay
-	if !ov.ListingPending {
+	if !ov.Loading.Pending() {
 		t.Fatal("overlay listing should be pending while the quarry fetch is blocked")
 	}
 	if entry, ok := ov.CurrentEntry(); !ok || entry.Name != "clover.txt" {
@@ -224,7 +224,7 @@ func TestQuickViewDirOverlayHoldsPreviousListingUntilSlow(t *testing.T) {
 	if got := app.model.QuickViewSlowRowPath(ui.PrimaryPanel); got != "" {
 		t.Fatalf("no slow indicator expected before the delay fires, got %q", got)
 	}
-	if got, want := ov.ListingPendingPath, filepath.Clean(quarry); got != want {
+	if got, want := ov.Loading.Path(), filepath.Clean(quarry); got != want {
 		t.Fatalf("overlay pending path (used for the title) = %q, want %q", got, want)
 	}
 
@@ -246,7 +246,7 @@ func TestQuickViewDirOverlayHoldsPreviousListingUntilSlow(t *testing.T) {
 
 	closeBlock()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if entry, ok := ov.CurrentEntry(); !ok || entry.Name != "granite.txt" {
 		t.Fatalf("overlay should show quarry once its listing lands, cursor entry = %+v (%v)", entry, ok)
@@ -321,7 +321,7 @@ func TestQuickViewDirRecallsLastSelectedEntry(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 
 	entry, ok := app.model.QuickViewDirOverlay.CurrentEntry()
@@ -369,7 +369,7 @@ func TestQuickViewTabPreservesLatchedDirectoryPreview(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got, want := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()), filepath.Clean(alpha); got != want {
 		t.Fatalf("overlay path = %q, want %q", got, want)
@@ -398,7 +398,7 @@ func TestQuickViewTabPreservesLatchedDirectoryPreview(t *testing.T) {
 
 	app.dispatch(keymap.ActionPanelSwitch)
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 
 	if app.model.ActivePanel != ui.PrimaryPanel {
@@ -482,7 +482,7 @@ func TestQuickViewDirOverlayPageScrollWithCtrlJK(t *testing.T) {
 		t.Fatal("expected directory overlay for orchard")
 	}
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	ov := &app.model.QuickViewDirOverlay
 	ov.Cursor = 0
@@ -811,7 +811,7 @@ func TestQuickViewFollowsDirectoryHighlight(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 
 	if got, want := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()), filepath.Clean(alpha); got != want {
@@ -847,7 +847,7 @@ func TestQuickViewFollowsCursorBetweenSubdirectories(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got, want := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()), filepath.Clean(alpha); got != want {
 		t.Fatalf("overlay after alpha = %q, want %q", got, want)
@@ -859,7 +859,7 @@ func TestQuickViewFollowsCursorBetweenSubdirectories(t *testing.T) {
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "beta")
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return filepath.Clean(app.model.QuickViewDirOverlay.Path.String()) == filepath.Clean(beta) && !app.model.QuickViewDirOverlay.ListingPending
+		return filepath.Clean(app.model.QuickViewDirOverlay.Path.String()) == filepath.Clean(beta) && !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got, want := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()), filepath.Clean(beta); got != want {
 		t.Fatalf("overlay after beta = %q, want %q", got, want)
@@ -1023,7 +1023,7 @@ func TestQuickViewOffRestoresInactivePanelState(t *testing.T) {
 	app.model.Inactive.Mode = ui.InactiveQuickView
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got, want := filepath.Clean(app.model.QuickViewDirOverlay.Path.String()), filepath.Clean(alpha); got != want {
 		t.Fatalf("overlay during quick view = %q, want %q", got, want)
@@ -1287,7 +1287,7 @@ func quickViewDiskSortFixture(t *testing.T, dirs ...string) (*App, *panel.State,
 	if err := follower.NavigateTo(t.TempDir(), "", app.panelViewportRows(ui.SecondaryPanel)); err != nil {
 		t.Fatalf("NavigateTo: %v", err)
 	}
-	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return !follower.ListingPending })
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return !follower.Loading.Pending() })
 	for _, dir := range dirs {
 		app.disk.engine.SetSize(filepath.Join(root, dir), 1, 300)
 		app.disk.engine.SetSize(filepath.Join(root, dir, "anchor"), 1, 100)
@@ -1311,12 +1311,12 @@ func overlayEntryNames(app *App) []string {
 func TestQuickViewDirOverlayKeepsDiskSortWhileLoading(t *testing.T) {
 	app, driver, screen := quickViewDiskSortFixture(t, "harbor", "lantern")
 	ov := &app.model.QuickViewDirOverlay
-	landed := func() bool { return !ov.ListingPending }
+	landed := func() bool { return !ov.Loading.Pending() }
 
 	selectPanelEntryByName(t, driver, "harbor")
 	app.reconcileAfterEvent()
-	if !ov.ListingPending || !ov.IdleDiskTotalsSort {
-		t.Fatalf("first frame: pending=%v idleDiskTotals=%v, want both true", ov.ListingPending, ov.IdleDiskTotalsSort)
+	if !ov.Loading.Pending() || !ov.IdleDiskTotalsSort {
+		t.Fatalf("first frame: pending=%v idleDiskTotals=%v, want both true", ov.Loading.Pending(), ov.IdleDiskTotalsSort)
 	}
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, landed)
 	if got := strings.Join(overlayEntryNames(app), ","); got != "meadow,anchor" {
@@ -1325,8 +1325,8 @@ func TestQuickViewDirOverlayKeepsDiskSortWhileLoading(t *testing.T) {
 
 	selectPanelEntryByName(t, driver, "lantern")
 	app.reconcileAfterEvent()
-	if !ov.ListingPending || !ov.IdleDiskTotalsSort {
-		t.Fatalf("held frame: pending=%v idleDiskTotals=%v, want both true", ov.ListingPending, ov.IdleDiskTotalsSort)
+	if !ov.Loading.Pending() || !ov.IdleDiskTotalsSort {
+		t.Fatalf("held frame: pending=%v idleDiskTotals=%v, want both true", ov.Loading.Pending(), ov.IdleDiskTotalsSort)
 	}
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, landed)
 	if got := strings.Join(overlayEntryNames(app), ","); got != "meadow,anchor" {
@@ -1347,7 +1347,7 @@ func TestQuickViewDirOverlaySortsByDiskTotalsWithExcludedChild(t *testing.T) {
 	selectPanelEntryByName(t, driver, "harbor")
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	if got := strings.Join(overlayEntryNames(app), ","); got != "meadow,anchor,bramble" {
 		t.Fatalf("landed order = %q, want disk-total order with the excluded directory last", got)

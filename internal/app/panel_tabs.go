@@ -378,7 +378,7 @@ func (a *App) leaveTab(panelID int) (resume pathloc.Path) {
 	a.clearPanelSyncFollowNavCoalesce()
 	a.previewCtrl.ClearCarouselPreviewNavCoalesce()
 	a.previewCtrl.CloseCarouselFilePreview()
-	if req := inst.pendingReq; req != nil && pan.ListingPending {
+	if req := pan.Loading.Request(); req != nil {
 		if req.Rollback != nil {
 			req.Rollback()
 		}
@@ -389,7 +389,7 @@ func (a *App) leaveTab(panelID int) (resume pathloc.Path) {
 			resume = req.Loc
 		}
 	}
-	inst.pendingReq = nil
+	pan.Loading.Finish()
 	return resume
 }
 
@@ -407,7 +407,7 @@ func (a *App) supersedeTabPanel(panelID int, inst *panelInstance) {
 	a.idleSortInvalidate(a.metaIdleSortSpec(), panelID)
 	inst.selectionSizeScanFP, inst.selectionSizeScanGen, inst.selectionSizeScanPath = "", 0, ""
 	inst.selectionSizeScanDebounce.Invalidate()
-	a.invalidateDirLoadingIndicator(panelID)
+	inst.dirLoadSlow.Invalidate()
 }
 
 // syncTabBar publishes panelID's tab slots to the model: the active slot and the directory of

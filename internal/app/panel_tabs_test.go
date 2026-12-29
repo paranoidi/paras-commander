@@ -43,7 +43,7 @@ func tabsApp(t *testing.T) (*App, tcell.Screen, string) {
 func settleTabLoads(t *testing.T, app *App, screen tcell.Screen) {
 	t.Helper()
 	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool {
-		return !app.model.Primary.ListingPending && !app.model.Secondary.ListingPending
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
 	})
 }
 
@@ -197,7 +197,7 @@ func TestSlowLoadFinishingAfterSwitchNeverLandsInOtherTab(t *testing.T) {
 	}
 	<-started
 	app.selectTab(ui.PrimaryPanel, 2)
-	if app.model.Primary.ListingPending && app.model.Primary.ListingPendingPath == slow {
+	if app.model.Primary.Loading.Pending() && app.model.Primary.Loading.Path() == slow {
 		t.Fatal("the new tab waits for the load of the tab left")
 	}
 	if len(app.model.Primary.History) > 0 && app.model.Primary.History[0] == slow {

@@ -675,7 +675,7 @@ func TestPreviewTabLabel(t *testing.T) {
 		"directory": {overlay, "meadow"},
 		"loading directory": {func(m *Model) {
 			overlay(m)
-			m.QuickViewDirOverlay.ListingPending, m.QuickViewDirOverlay.ListingPendingPath = true, "/srv/orchard/willow"
+			m.QuickViewDirOverlay.Loading.Begin(&panel.AsyncLoadRequest{Loc: pathloc.MustParse("/srv/orchard/willow")})
 		}, "willow"},
 		"empty file": {noName, "ember"},
 		"parent row": {func(m *Model) { noName(m); m.Primary.Entries[0].Name = ".." }, ""},

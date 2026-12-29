@@ -137,7 +137,7 @@ func findKeyOutcome(app *App, _ bool) string {
 	// Opening a result navigates the panel asynchronously: let the listing land first.
 	screen := app.screen
 	deadline := time.Now().Add(raceSlowdown * 3 * time.Second)
-	for p.ListingPending && time.Now().Before(deadline) {
+	for p.Loading.Pending() && time.Now().Before(deadline) {
 		for tcelltest.Pending(screen) {
 			if ev, ok := tcelltest.Poll(screen).(*tcell.EventInterrupt); ok {
 				app.handleInterruptPayload(ev.Data())

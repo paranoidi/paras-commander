@@ -710,7 +710,7 @@ func (h *Handler) quickViewFollowDirectory() {
 		return
 	}
 	h.model.QuickViewDirOverlayActive = true
-	if ov.ListingPending {
+	if ov.Loading.Pending() {
 		h.armQuickViewSlowIndicator(targetPath)
 	} else {
 		h.clearQuickViewSlowIndicator()
@@ -743,7 +743,7 @@ func (h *Handler) ApplyQuickViewSlow(p QuickViewSlowPayload) bool {
 	}
 	if h.model.QuickViewDirOverlayActive {
 		ov := &h.model.QuickViewDirOverlay
-		if !ov.ListingPending || ov.ListingPendingPath != p.Path {
+		if !ov.Loading.Pending() || ov.Loading.Path() != p.Path {
 			return false
 		}
 		ov.ClearEntries()

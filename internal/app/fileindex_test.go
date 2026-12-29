@@ -507,7 +507,7 @@ func TestFileIndexOpenAndReveal(t *testing.T) {
 	want := "fileindex://" + dir
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == want && !p.ListingPending
+		return p.PathString() == want && !p.Loading.Pending()
 	})
 	p := a.focusedPanel()
 	if p.Path.Scheme() != pathloc.SchemeFileIndex {
@@ -528,7 +528,7 @@ func TestFileIndexOpenAndReveal(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexReveal)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == dir && !p.ListingPending
+		return p.PathString() == dir && !p.Loading.Pending()
 	})
 	if e, ok := a.focusedPanel().CurrentEntry(); !ok || e.Name != "harbor.txt" {
 		t.Fatalf("revealed cursor = %+v", e)
@@ -691,7 +691,7 @@ func TestFileIndexHostPathFeatures(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.Path.Scheme() == pathloc.SchemeFileIndex && !p.ListingPending
+		return p.Path.Scheme() == pathloc.SchemeFileIndex && !p.Loading.Pending()
 	})
 	cursorTo(t, a, "meadow.txt")
 	want := filepath.Join(dir, "meadow.txt")
@@ -811,7 +811,7 @@ func openIndexFind(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == "fileindex://"+dir && !p.ListingPending
+		return p.PathString() == "fileindex://"+dir && !p.Loading.Pending()
 	})
 	a.dispatch(keymap.ActionPanelFindDialog)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.IndexFindDialog.Vis.Open() })
@@ -916,7 +916,7 @@ func TestIndexFindEnterWithoutMarksNavigates(t *testing.T) {
 	a.handleKey(tcell.NewEventKey(tcell.KeyEnter, "", tcell.ModNone))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		e, ok := a.focusedPanel().CurrentEntry()
-		return ok && e.Name == "meadow.txt" && !a.focusedPanel().ListingPending
+		return ok && e.Name == "meadow.txt" && !a.focusedPanel().Loading.Pending()
 	})
 	if a.model.IndexFindDialog.Vis.Open() || a.focusedPanel().PathString() != "fileindex://"+dir {
 		t.Fatalf("open=%v path=%s", a.model.IndexFindDialog.Vis.Open(), a.focusedPanel().PathString())
@@ -993,7 +993,7 @@ func TestIndexFindSelectedDirectoriesScopeAndDepth(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == "fileindex://"+dir && !p.ListingPending
+		return p.PathString() == "fileindex://"+dir && !p.Loading.Pending()
 	})
 	a.focusedPanel().BulkAddSelections([]string{"fileindex://" + sub}, func(string) bool { return true })
 	a.dispatch(keymap.ActionPanelFindDialog)
@@ -1121,7 +1121,7 @@ func TestFileIndexDirSizeFromIndex(t *testing.T) {
 	}
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == parent && !p.ListingPending
+		return p.PathString() == parent && !p.Loading.Pending()
 	})
 	cursorTo(t, a, filepath.Base(dir))
 	entry, _ := a.focusedPanel().CurrentEntry()
@@ -1142,7 +1142,7 @@ func browseWith(t *testing.T, a *App, screen tcell.Screen) {
 	a.dispatch(keymap.ActionFileIndexBrowseWith)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.WithIndex && !p.ListingPending && p.Path.IsLocal()
+		return p.WithIndex && !p.Loading.Pending() && p.Path.IsLocal()
 	})
 }
 
@@ -1216,7 +1216,7 @@ func TestFileIndexBrowseWithOverlayAndToggle(t *testing.T) {
 	}
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == sub && !p.ListingPending
+		return p.PathString() == sub && !p.Loading.Pending()
 	})
 	if !a.focusedPanel().WithIndex {
 		t.Fatal("WithIndex must persist across chdir")
@@ -1244,7 +1244,7 @@ func TestFileIndexRevealLeavesBrowseWith(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexReveal)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		_, ghost := entryStatus(a, "meadow.txt")
-		return !ghost && !a.focusedPanel().ListingPending
+		return !ghost && !a.focusedPanel().Loading.Pending()
 	})
 	p := a.focusedPanel()
 	if p.WithIndex || p.PathString() != dir {
@@ -1323,7 +1323,7 @@ func openIndexedParent(t *testing.T, a *App, screen tcell.Screen, dir string, re
 	if err := a.navigatePanelToDirectory(a.model.ActivePanel, parent, filepath.Base(dir)); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.PathString() == parent && !p.ListingPending })
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return p.PathString() == parent && !p.Loading.Pending() })
 	browseWith(t, a, screen)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		st, _ := entryStatus(a, filepath.Base(dir))
@@ -1503,7 +1503,7 @@ func openIndexPanel(t *testing.T, a *App, screen tcell.Screen, dir string) {
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == "fileindex://"+dir && !p.ListingPending
+		return p.PathString() == "fileindex://"+dir && !p.Loading.Pending()
 	})
 }
 
@@ -2050,7 +2050,7 @@ func TestFilePickerEnterShowsChosenFile(t *testing.T) {
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			p := a.focusedPanel()
 			e, ok := p.CurrentEntry()
-			return p.PathString() == wantDir && !p.ListingPending && ok && e.Name == "harbor.txt"
+			return p.PathString() == wantDir && !p.Loading.Pending() && ok && e.Name == "harbor.txt"
 		})
 		if a.model.PathPicker.Vis.Open() {
 			t.Fatalf("onIndex=%v: picker still open after choosing", onIndex)
@@ -2165,7 +2165,7 @@ func TestFilePickerOpensInEitherPanel(t *testing.T) {
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			p := a.panelByID(tc.panelID)
 			e, ok := p.CurrentEntry()
-			return p.PathString() == wantDir && !p.ListingPending && ok && e.Name == "harbor.txt"
+			return p.PathString() == wantDir && !p.Loading.Pending() && ok && e.Name == "harbor.txt"
 		})
 		if !a.model.PathPicker.Vis.Open() || a.model.ActivePanel != active {
 			t.Fatalf("panel %d: picker open=%v, active panel %d, want %d", tc.panelID, a.model.PathPicker.Vis.Open(), a.model.ActivePanel, active)
@@ -2238,14 +2238,14 @@ func TestReloadIndexPanelsSupersedesListingInFlight(t *testing.T) {
 	p := &app.model.Primary
 	p.WithIndex = true
 
-	p.ListingPending, p.ListingPendingPath = true, p.Path.String()
+	p.Loading.Begin(&panel.AsyncLoadRequest{Loc: p.Path})
 	before := app.panelInst(ui.PrimaryPanel).panelAsyncLoadGen.Load()
 	app.refreshIndexViews()
 	if app.panelInst(ui.PrimaryPanel).panelAsyncLoadGen.Load() == before {
 		t.Fatal("the refresh was dropped because a listing of the same directory was in flight")
 	}
 
-	p.ListingPending, p.ListingPendingPath = true, filepath.Join(dir, "elsewhere")
+	p.Loading.Begin(&panel.AsyncLoadRequest{Loc: pathloc.MustParse(filepath.Join(dir, "elsewhere"))})
 	before = app.panelInst(ui.PrimaryPanel).panelAsyncLoadGen.Load()
 	app.refreshIndexViews()
 	if app.panelInst(ui.PrimaryPanel).panelAsyncLoadGen.Load() != before {

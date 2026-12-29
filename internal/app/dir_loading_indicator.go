@@ -1,56 +1,27 @@
 package app
 
 import (
-	"time"
-
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
-	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
-// armDirLoadingIndicatorTimer starts (or restarts) the working-indicator delay for panelID's
-// currently pending navigation load. Mirrors armIdleDiskSortTimer's arm/epoch pattern.
+// armDirLoadingIndicatorTimer (re)starts the working-indicator delay for panelID's listing load
+// just begun. The payload names the load, so a wake that arrives after it landed or was
+// superseded marks nothing (panel.ListingLoad.MarkSlow).
 func (a *App) armDirLoadingIndicatorTimer(panelID int) {
-	if !ui.IsBrowserPanel(panelID) {
-		return
-	}
 	inst := a.panelInst(panelID)
-	if t := inst.dirLoadIndicatorTimer; t != nil {
-		t.Stop()
-	}
-	inst.dirLoadIndicatorEpoch++
-	epoch := inst.dirLoadIndicatorEpoch
-	inst.dirLoadIndicatorTimer = time.AfterFunc(panel.LoadingIndicatorDelay, func() {
-		_ = tcellshim.Wake(a.screen, dirLoadingIndicatorPayload{PanelID: panelID, Epoch: epoch})
+	req := inst.state.Loading.Request()
+	inst.dirLoadSlow.Arm(panel.LoadingIndicatorDelay, func() {
+		_ = tcellshim.Wake(a.screen, dirLoadingIndicatorPayload{PanelID: panelID, Load: req})
 	})
 }
 
-// applyDirLoadingIndicator is called on the main event loop once armDirLoadingIndicatorTimer's
-// delay fires. A stale epoch (superseded by a newer load or already-cleared by
-// invalidateDirLoadingIndicator) is a no-op.
-func (a *App) applyDirLoadingIndicator(panelID int, epoch uint64) {
-	if !ui.IsBrowserPanel(panelID) {
-		return
+// applyDirLoadingIndicator shows the working indicator when that load is still in flight, and
+// reports whether it repainted.
+func (a *App) applyDirLoadingIndicator(p dirLoadingIndicatorPayload) bool {
+	if !a.panelByID(p.PanelID).Loading.MarkSlow(p.Load) {
+		return false
 	}
-	if a.panelInst(panelID).dirLoadIndicatorEpoch != epoch {
-		return
-	}
-	p := a.panelByID(panelID)
-	if p.ListingPending {
-		p.ShowLoadingIcon = true
-	}
-}
-
-// invalidateDirLoadingIndicator cancels panelID's pending working-indicator timer (if any) and
-// bumps its epoch so a timer already in flight becomes a no-op when it fires.
-func (a *App) invalidateDirLoadingIndicator(panelID int) {
-	if !ui.IsBrowserPanel(panelID) {
-		return
-	}
-	inst := a.panelInst(panelID)
-	if t := inst.dirLoadIndicatorTimer; t != nil {
-		t.Stop()
-		inst.dirLoadIndicatorTimer = nil
-	}
-	inst.dirLoadIndicatorEpoch++
+	a.render()
+	return true
 }

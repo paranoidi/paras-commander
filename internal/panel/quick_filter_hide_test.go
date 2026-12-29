@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 )
 
@@ -145,12 +146,12 @@ func TestQuickFilterHideSettleWaitsForNavigation(t *testing.T) {
 	typeQuery(&s, "vio")
 	cur, _ := s.CurrentEntry()
 	s.CancelFilter(10)
-	s.ListingPending, s.ListingPendingPath = true, filepath.Join(t.TempDir(), "elsewhere")
+	s.Loading.Begin(&AsyncLoadRequest{Loc: pathloc.MustParse(filepath.Join(t.TempDir(), "elsewhere"))})
 	s.SettleQuickFilter(10)
 	if got := s.VisibleEntryCount(); got != 2 {
 		t.Fatalf("count during navigation = %d, want 2", got)
 	}
-	s.ListingPending, s.ListingPendingPath = false, ""
+	s.Loading.Finish()
 	s.SettleQuickFilter(10)
 	if got := s.VisibleEntryCount(); got != 4 {
 		t.Fatalf("count after navigation cleared = %d, want 4", got)

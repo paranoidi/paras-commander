@@ -215,13 +215,12 @@ func settleStartupPanelListings(t *testing.T, app *App) {
 		// A start-path or chooser navigation scheduled during construction is still in flight;
 		// land that target rather than the pre-navigation path.
 		target := p.PathString()
-		if p.ListingPending && p.ListingPendingPath != "" {
-			target = p.ListingPendingPath
+		if p.Loading.Pending() {
+			target = p.Loading.Path()
 		}
 		sched := p.ScheduleAsyncLoad
 		p.ScheduleAsyncLoad = nil
-		p.ListingPending = false
-		p.ListingPendingPath = ""
+		p.Loading.Finish()
 		err := p.Load(target)
 		p.ScheduleAsyncLoad = sched
 		if err != nil {

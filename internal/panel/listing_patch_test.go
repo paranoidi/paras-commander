@@ -145,8 +145,8 @@ func TestRefreshSupersedesSameDirPendingLoad(t *testing.T) {
 	if err := state.Refresh(10); err != nil {
 		t.Fatalf("Refresh: %v", err)
 	}
-	if !state.ListingPending {
-		t.Fatal("ListingPending should be true")
+	if !state.Loading.Pending() {
+		t.Fatal("Loading.Pending should be true")
 	}
 	if calls != 1 {
 		t.Fatalf("calls = %d, want 1", calls)

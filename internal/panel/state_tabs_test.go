@@ -7,6 +7,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/testutil"
 )
 
@@ -179,8 +180,7 @@ func TestDuplicateDiverges(t *testing.T) {
 	src.RangeAnchor = "anchor"
 	src.OpenFilter(10)
 	src.AppendFilterRune('b', 10)
-	src.ListingPending = true
-	src.ListingPendingPath = "/elsewhere"
+	src.Loading.Begin(&AsyncLoadRequest{Loc: pathloc.MustParse("/elsewhere")})
 
 	dup := src.Duplicate()
 	if dup.PathString() != src.PathString() || dup.Cursor != src.Cursor || !dup.Sort.Reverse {
@@ -192,7 +192,7 @@ func TestDuplicateDiverges(t *testing.T) {
 	if dup.Filter.Active || dup.Filter.Editing || dup.Filter.Query != "" {
 		t.Fatalf("copy starts with quick filter %+v", dup.Filter)
 	}
-	if dup.ListingPending || dup.ListingPendingPath != "" {
+	if dup.Loading.Pending() || dup.Loading.Path() != "" {
 		t.Fatal("copy must not wait for the source's load")
 	}
 	if src.SelectedPathCount() != 1 {

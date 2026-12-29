@@ -65,9 +65,9 @@ func TestParentStaysCenteredAfterDiskUsageResort(t *testing.T) {
 func waitPanelListingApplied(t *testing.T, app *App, screen tcell.Screen, p *panel.State, want string) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
-	for p.ListingPending || p.PathString() != want {
+	for p.Loading.Pending() || p.PathString() != want {
 		if time.Now().After(deadline) {
-			t.Fatalf("listing not applied: path=%q pending=%v, want %q", p.PathString(), p.ListingPending, want)
+			t.Fatalf("listing not applied: path=%q pending=%v, want %q", p.PathString(), p.Loading.Pending(), want)
 		}
 		drainScreenInterrupts(app, screen)
 		time.Sleep(time.Millisecond)

@@ -32,7 +32,7 @@ func swapFetchListingForAsyncLoad(t *testing.T, fn func(context.Context, panel.L
 // TestAsyncLoadSchedulerTimesOutStuckFetch proves the give-up timer, not the (for local paths,
 // inert) context, is what rescues a navigation whose fetch never returns — mirroring a wedged
 // autofs/CIFS mount. The panel must fall back to its prior path (nothing ever calls ApplyListing)
-// and ListingPending must clear once the timeout fires, instead of hanging forever.
+// and Loading.Pending must clear once the timeout fires, instead of hanging forever.
 func TestAsyncLoadSchedulerTimesOutStuckFetch(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	root := t.TempDir()
@@ -60,17 +60,17 @@ func TestAsyncLoadSchedulerTimesOutStuckFetch(t *testing.T) {
 		t.Fatalf("NavigateTo: %v", err)
 	}
 	<-started // the fetch goroutine has read/invoked the swapped-in fake before cleanup can restore it
-	if !pan.ListingPending {
-		t.Fatal("ListingPending should be true while the fetch is stuck")
+	if !pan.Loading.Pending() {
+		t.Fatal("Loading.Pending should be true while the fetch is stuck")
 	}
 
 	// The stuck fetch's give-up timer (1s) now races the working-indicator delay timer (500ms,
 	// see dir_loading_indicator.go), which also posts an EventInterrupt to this screen but doesn't
-	// clear ListingPending — so wait for the real timeout event rather than assuming it's next.
-	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !pan.ListingPending })
+	// clear Loading.Pending — so wait for the real timeout event rather than assuming it's next.
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !pan.Loading.Pending() })
 
-	if pan.ListingPending {
-		t.Fatal("ListingPending should clear once the timeout fires")
+	if pan.Loading.Pending() {
+		t.Fatal("Loading.Pending should clear once the timeout fires")
 	}
 	if got := pan.PathString(); got != before {
 		t.Fatalf("panel path = %q, want unchanged %q (stuck fetch must not apply)", got, before)
@@ -110,22 +110,22 @@ func TestDirLoadingIndicatorArmsAfterDelayThenClears(t *testing.T) {
 		t.Fatalf("NavigateTo: %v", err)
 	}
 	<-started
-	if pan.ShowLoadingIcon {
-		t.Fatal("ShowLoadingIcon should not be set before the indicator delay elapses")
+	if pan.Loading.Slow() {
+		t.Fatal("Loading.Slow should not be set before the indicator delay elapses")
 	}
 
-	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return pan.ShowLoadingIcon })
-	if got := pan.ListingPendingPath; got != sub {
-		t.Fatalf("ListingPendingPath = %q, want %q", got, sub)
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return pan.Loading.Slow() })
+	if got := pan.Loading.Path(); got != sub {
+		t.Fatalf("Loading.Path = %q, want %q", got, sub)
 	}
 
 	close(block)
-	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !pan.ListingPending })
-	if pan.ShowLoadingIcon {
-		t.Fatal("ShowLoadingIcon should clear once the load applies")
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !pan.Loading.Pending() })
+	if pan.Loading.Slow() {
+		t.Fatal("Loading.Slow should clear once the load applies")
 	}
-	if pan.ListingPendingPath != "" {
-		t.Fatalf("ListingPendingPath = %q, want cleared", pan.ListingPendingPath)
+	if pan.Loading.Path() != "" {
+		t.Fatalf("Loading.Path = %q, want cleared", pan.Loading.Path())
 	}
 }
 
@@ -156,8 +156,8 @@ func TestAsyncLoadSchedulerAppliesFastResult(t *testing.T) {
 
 	applyNextInterruptEvent(t, app, screen)
 
-	if pan.ListingPending {
-		t.Fatal("ListingPending should be false after the fetch result is applied")
+	if pan.Loading.Pending() {
+		t.Fatal("Loading.Pending should be false after the fetch result is applied")
 	}
 	if got := pan.PathString(); got != sub {
 		t.Fatalf("panel path = %q, want %q", got, sub)
@@ -209,7 +209,7 @@ func drainScreenInterrupts(app *App, screen tcell.Screen) {
 
 // TestPanelAsyncLoadSurvivesSaturatedEventQueue is the characterizing test for dropped listing
 // completions: the fake screen's 10-slot queue is filled, then the fetch finishes. The result must still
-// apply exactly once (ListingPending clears, path lands, OnDirectoryChange fires once).
+// apply exactly once (Loading.Pending clears, path lands, OnDirectoryChange fires once).
 func TestPanelAsyncLoadSurvivesSaturatedEventQueue(t *testing.T) {
 	screen := newScreen(t, 80, 24)
 	root := t.TempDir()
@@ -242,17 +242,17 @@ func TestPanelAsyncLoadSurvivesSaturatedEventQueue(t *testing.T) {
 		t.Fatalf("NavigateTo: %v", err)
 	}
 	<-started
-	if !pan.ListingPending {
-		t.Fatal("ListingPending should be true while the fetch is held")
+	if !pan.Loading.Pending() {
+		t.Fatal("Loading.Pending should be true while the fetch is held")
 	}
 
 	saturateEventQueue(t, screen)
 	close(block)
 	awaitOverflowed(t, screen)
 
-	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !pan.ListingPending })
-	if pan.ListingPending {
-		t.Fatal("ListingPending should clear once even when the tcell queue was full")
+	drainInterruptEventsUntil(t, app, screen, 3*time.Second, func() bool { return !pan.Loading.Pending() })
+	if pan.Loading.Pending() {
+		t.Fatal("Loading.Pending should clear once even when the tcell queue was full")
 	}
 	if got := pan.PathString(); got != sub {
 		t.Fatalf("panel path = %q, want %q", got, sub)
@@ -410,7 +410,7 @@ func TestAsyncNavigationHistoryOmitsSupersededVisits(t *testing.T) {
 						if st.err == nil && pan.PathString() == locs[st.release].String() {
 							return true
 						}
-						if !pan.ListingPending && !historyHasPath(pan.History, released) {
+						if !pan.Loading.Pending() && !historyHasPath(pan.History, released) {
 							return true
 						}
 						return false
@@ -510,7 +510,7 @@ func TestTreeNavigationCollapsesFolderThatMissedRestoreBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Without the cap the prefetch would outlast this drain (5s).
-	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return !f.left.ListingPending })
+	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return !f.left.Loading.Pending() })
 	if got := f.left.Path.String(); filepath.Clean(got) != f.root {
 		t.Fatalf("panel path = %q, want the listing switched to %q", got, f.root)
 	}
@@ -535,7 +535,7 @@ func TestTreeNavigationKeepsFolderFetchedInTimeWithoutToast(t *testing.T) {
 	if err := f.left.NavigateTo(f.root, "", 20); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return !f.left.ListingPending })
+	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return !f.left.Loading.Pending() })
 	if !f.left.TreeExpanded[f.harbor] || f.left.VisibleEntryCount() != 3 {
 		t.Fatalf("expanded = %v rows = %d, want harbor expanded with its child", f.left.TreeExpanded[f.harbor], f.left.VisibleEntryCount())
 	}
@@ -554,7 +554,7 @@ func TestTreeSameDirectoryReloadNeverCollapsesOrToasts(t *testing.T) {
 	if err := f.left.NavigateTo(f.root, "", 20); err != nil {
 		t.Fatal(err)
 	}
-	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return !f.left.ListingPending })
+	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return !f.left.Loading.Pending() })
 	f.app.config.SFTP.ListTimeoutSecs = 1
 	f.app.config.Panels.TreeRestoreTimeoutMS = 1 // would drop everything if a reload were capped
 	f.blockHarborFetch(t)
@@ -563,8 +563,8 @@ func TestTreeSameDirectoryReloadNeverCollapsesOrToasts(t *testing.T) {
 	if err := f.left.Refresh(20); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.left.VisibleEntryCount(); got != 3 || !f.left.ListingPending {
-		t.Fatalf("rows = %d pending = %v, want the old rows kept while the reload runs", got, f.left.ListingPending)
+	if got := f.left.VisibleEntryCount(); got != 3 || !f.left.Loading.Pending() {
+		t.Fatalf("rows = %d pending = %v, want the old rows kept while the reload runs", got, f.left.Loading.Pending())
 	}
 	drainInterruptEventsUntil(t, f.app, f.screen, 3*time.Second, func() bool { return loads.Load() > 0 })
 	if !f.left.TreeExpanded[f.harbor] {
@@ -621,8 +621,8 @@ func TestUnchangedRefreshSkipsRepaint(t *testing.T) {
 		if app.applyPanelAsyncLoad(d) {
 			t.Fatal("unchanged refresh asked for a repaint")
 		}
-		if pan.ListingPending {
-			t.Fatal("ListingPending should clear")
+		if pan.Loading.Pending() {
+			t.Fatal("Loading.Pending should clear")
 		}
 		return
 	}

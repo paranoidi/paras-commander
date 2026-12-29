@@ -280,7 +280,7 @@ func TestRevealAndBrowseWithFromATagViewUseTheCursorEntry(t *testing.T) {
 		a.dispatch(action)
 		drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 			p := a.focusedPanel()
-			return p.PathString() == dir && !p.ListingPending
+			return p.PathString() == dir && !p.Loading.Pending()
 		})
 		if e, ok := a.focusedPanel().CurrentEntry(); !ok || e.Name != "meadow.txt" {
 			t.Fatalf("%s: cursor = %v", action, e.Name)

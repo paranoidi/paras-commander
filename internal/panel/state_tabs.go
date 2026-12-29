@@ -110,7 +110,7 @@ func (s *State) Park() {
 
 // clearPending resets every flag that marks a result as awaited.
 func (s *State) clearPending() {
-	s.ListingPending, s.ListingPendingPath, s.ShowLoadingIcon = false, "", false
+	s.Loading.Finish()
 	s.GitPending, s.gitStatusChildPending = false, 0
 	s.indexDriftPending, s.SkipIndexDrift = nil, false
 	s.climbToExistingAncestor = false

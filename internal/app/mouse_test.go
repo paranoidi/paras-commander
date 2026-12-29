@@ -1416,7 +1416,7 @@ func TestMouseWheelMovesQuickViewDirOverlay(t *testing.T) {
 	}
 	screen := app.screen
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.QuickViewDirOverlay.ListingPending
+		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})
 	ov := &app.model.QuickViewDirOverlay
 	ov.Cursor = 0

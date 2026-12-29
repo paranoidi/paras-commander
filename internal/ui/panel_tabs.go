@@ -67,8 +67,8 @@ func (m *Model) previewTabLabel() string {
 	if m.QuickViewDisplayActive() {
 		if ov := &m.QuickViewDirOverlay; m.QuickViewDirOverlayActive {
 			path := ov.PathString()
-			if ov.ListingPending && ov.ListingPendingPath != "" {
-				path = ov.ListingPendingPath
+			if ov.Loading.Pending() {
+				path = ov.Loading.Path()
 			}
 			return pathloc.Base(path)
 		}

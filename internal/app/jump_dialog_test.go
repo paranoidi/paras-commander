@@ -110,7 +110,7 @@ func TestJumpOnFileIndexPanelQueriesIndex(t *testing.T) {
 	a.dispatch(keymap.ActionFileIndexBrowse)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		p := a.focusedPanel()
-		return p.PathString() == "fileindex://"+dir && !p.ListingPending
+		return p.PathString() == "fileindex://"+dir && !p.Loading.Pending()
 	})
 	a.dispatch(keymap.ActionPanelJumpDialog)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.JumpDialog.Open })
