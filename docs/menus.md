@@ -1,37 +1,55 @@
 # Menus
 
-Three ways to reach commands besides direct shortcuts: the menu bar, the leader (function) menu, and the user menu.
+You can reach every command without knowing its shortcut:
+
+| Menu | Key | Best for |
+|---|---|---|
+| [Leader menu](#leader-function-menu) | `:` | All commands by letter |
+| [Menu bar](#menu-bar) | `F9` | Browsing commands by topic |
+| [User menu](#user-menu) | `F2` or `;` | Your own commands |
 
 ![Leader menu](assets/leader-menu.png)
 
-## Menu bar
-
-Press `F9` to focus the bar. Enter or Down opens a pulldown, each row has a mnemonic letter that runs it, and `Esc` steps back (pulldown, bar, normal). On the focused bar, a plain letter opens that top-level menu; `Alt+letter` opens it from anywhere. Display's letter `d` works only on the bar, since `M-d` belongs to disk usage. Rows show the current key binding for each action, resolved from your `keybindings.toml`.
-
-Browser pulldowns: Left, File, Command, Display, Options, Right. Left and Right hold the per-panel commands (sort, hidden files, history, find, jump, columns, carousel, tree, SFTP) for the panel at that screen position. File has copy, move, rename, delete, mkdir, links, chmod/chown, extract, rsync, flatten, unflatten and selection commands. Command has user menu, run for each, split/swap, close tab, compare panels, find duplicates and bookmarks. Display switches to Commands, Messages, Duplicates, Jobs and the shell, and opens Status commands (which [status commands](status-commands.md) the menu bar shows). Options has Configuration, Preview settings, Calibrate Debounce, Test keyboard ([check which keys your terminal delivers](keybindings.md#testing-your-terminal)), Theme and Reload configuration (re-reads `config.toml`, `keybindings.toml` and the themes; see [config.toml reference](config.md#reloading-while-running)).
-
-Hide the bar with `show_menu_bar = false` ([Layout](layout.md#menu-bar)). The fullscreen preview has no bar.
-
 ## Leader (function) menu
 
-Press `:` (press again to close), or right click on the footer or on a file list with [mouse support](mouse.md), for a grouped, multi-column strip docked at the bottom: File, Selection, View, Navigation, Tools, Add mark, Display, App. A single row of menu entries (user menu, copy-to-clipboard menu, git menu, fileindex menu) sits at the bottom with a blank row above it, one entry per column and without a heading, each marked with an open-in-new icon (with Nerd Font icons); it is the first thing dropped when the terminal is too short. Press the letter shown next to an entry to run it.
+Press `:` and then the letter beside a command. `Esc` closes the menu, and `F3` shows or hides the direct shortcuts. With the [mouse](mouse.md), right click a file list or the footer.
 
-- Letters come from `[leader_key]` in `keybindings.toml`; set one to `""` to drop the row. Keys must be unique within each menu; upper and lower case are distinct. Letters can differ between menus.
-- `F3` toggles showing each action's direct key after its name (`[ui] leader_menu_show_direct_keys`).
-- `Esc` closes the strip.
-- `"` (also `"` in the `:` menu's bottom row) opens the copy-to-clipboard menu (`[copy_menu]`) with file URL, directory URL, file name and git-relative paths (each target is made relative to the work tree that holds it; targets outside any repository are skipped, and the submenu is dimmed when none is in one). It also copies the contents of the text file in the fullscreen preview or under the file list cursor (the row is dimmed on directories, images, audio/video, archives and remote files; binary and oversized files are refused when you activate it). In the fullscreen preview, `:` opens a preview menu (`[preview_menu]`) instead.
-- `<` (also `<` in the `:` menu's bottom row) opens the [fileindex](fileindex.md) menu (`[fileindex_menu]`). Its letters are the actions' own shortcut letters in lowercase; those shortcuts are all `Alt+Shift` plus the letter (`t` for `M-T`).
-- `M-g` (also `G` in the `:` menu's bottom row) opens the git menu: filter by git state (staged, unstaged, tracked, untracked), commit / pull / push, and stage / unstage / untrack the selection or cursor entry.
-- `M-C` opens a menu to set or clear the folder color (see `folder-colors.md`).
+The bottom row opens these menus, which also have their own keys:
+
+| Menu | Key | Does |
+|---|---|---|
+| Copy to clipboard | `"` | Copies the file name, a file or directory URL, a git-relative path, or the contents of a text file |
+| Git | `M-g` | [Filters by status, stages, commits, pushes and pulls](panels.md#git) |
+| Fileindex | `<` | [Fileindex](fileindex.md) commands |
+
+[Folder color](folder-colors.md) has its own menu on `M-C`.
+
+Letters are set in `[leader_key]`, `[copy_menu]`, `[preview_menu]` and `[fileindex_menu]` in [`keybindings.toml`](keybindings.md). They must be unique within a menu, and upper and lower case differ. Set a letter to `""` to remove the row.
+
+## Menu bar
+
+Press `F9`, then a menu's letter. `Alt+letter` opens a menu directly, except Display, because `M-d` is disk usage. `Esc` steps back.
+
+| Menu | Holds |
+|---|---|
+| Left, Right | Sort, columns, hidden files, history, find, jump, carousel, tree and SFTP for that panel |
+| File | Copy, move, rename, delete, new directory, links, permissions, extract, rsync, flatten, selection |
+| Command | User menu, run for each, split and swap, close tab, compare, find duplicates, bookmarks |
+| Display | Commands, Messages, Duplicates, Jobs, shell, [status commands](status-commands.md) |
+| Options | Configuration, preview settings, calibrate debounce, [test keyboard](keybindings.md#testing-your-terminal), theme, [reload configuration](config.md#reloading-while-running) |
+
+To hide the bar, set `show_menu_bar = false` in [`[ui]`](config.md#ui).
+
+## Menus in views
+
+Jobs, Commands, Messages, Compare and Duplicates have their own `:` menu and menu bar with that view's commands. The fullscreen preview has only the `:` menu.
 
 ## Vi-motion mode
 
-`` ` `` (or `§`, the same key on Nordic layouts) toggles a persistent mode, shown by a yellow border. Plain `h`/`j`/`k`/`l` act as arrow keys and the leader letters fire their action directly, with the footer showing them. Press the key again to leave. The mode carries over into the Jobs, Commands, Messages, Compare, Duplicates, Find unique files and Other copies views and the fullscreen file viewer, and the key toggles it there too; `Esc` still closes the view. Set `vi_motion = false` under [`[ui]`](config.md#ui) to disable the mode: the key then does nothing. In Commands bare `k` moves the cursor, so reach Kill via `:`, `F9` or `S-F8`.
+Press `` ` `` (or `§`) to move with `h` `j` `k` `l` and run leader letters directly, without `:`. A yellow border shows that the mode is on, and the footer lists the letters. Press the key again to leave.
 
-## Per-view menus
-
-The Jobs, Commands, Messages, Compare and Duplicates views each have their own `:` menu and F9 bar scoped to that view's actions, plus shared App (quit, help) and Display (jump to another view) groups. A selection action keeps the same letter everywhere (range `k`, select group `g`, unselect group `n`, unselect all `u`, invert `I`). Close is `x` and Clear is `c` where they exist.
+The mode also works in the views and the fullscreen preview. In Commands, `k` moves the cursor, so use `S-F8` to kill a command. To disable the mode, set `vi_motion = false` in [`[ui]`](config.md#ui).
 
 ## User menu
 
-`F2` (or `;`) opens your own command list from `menu.toml`, with submenus, optional hotkeys and conditions. `F4` inside it edits the file and reloads. When `menu.toml` has an error (or no entries to show), the menu still opens showing the full error in place of the entries, so `F4` can fix the file. Entries and fields are described in [Commands](commands.md) and [`[user_menu]`](config.md#user_menu).
+`F2` or `;` opens your own commands from `menu.toml`. `F4` there edits the file and reloads it; if the file has an error, the menu shows it. See [Commands](commands.md) and [`[user_menu]`](config.md#user_menu).

@@ -9,41 +9,52 @@ exclude_docs: |
 nav:
   - Overview: index.md
   - getting-started.md
-  - Usage:
+  - shortcuts.md
+  - welcome.md
+  - Browse:
       - panels.md
+      - columns.md
+      - meta-columns.md
       - layout.md
-      - selections.md
-      - quick-view-preview.md
-      - video-thumbnails.md
-      - graphics.md
+      - tabs.md
       - navigation.md
+      - quick-view-preview.md
+      - graphics.md
+      - video-thumbnails.md
+      - mouse.md
+      - menus.md
+      - messages.md
+  - Find and select:
       - find-files.md
       - panel-filter.md
-      - path-completion.md
-      - menus.md
-      - shortcuts.md
-  - Tools:
+      - selections.md
       - disk-usage.md
       - compare-directories.md
       - find-duplicates.md
-      - mass-rename.md
-      - commands.md
-      - meta-columns.md
-      - archives.md
-      - subshell.md
-      - messages.md
-  - Operations:
+      - fileindex.md
+  - Change files:
       - fileoperations.md
       - jobs.md
       - background-scan-throttle.md
-      - elevation.md
+      - mass-rename.md
+      - path-completion.md
+      - archives.md
+      - rsync.md
       - sftp.md
+      - elevation.md
+      - folder-colors.md
+  - Run commands:
+      - commands.md
+      - predicates.md
+      - subshell.md
+      - cd-on-exit.md
       - chooser-mode.md
-  - Configuration:
+  - Set up:
       - config.md
       - keybindings.md
       - themes.md
-      - predicates.md
+      - status-commands.md
+      - program-status.md
 
 theme:
   name: material

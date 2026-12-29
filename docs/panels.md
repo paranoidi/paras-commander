@@ -1,26 +1,101 @@
 # Panels
 
-Each panel lists one directory. This page covers what a listing shows, how to change its layout, sort and hidden-file behaviour, and the git integration. Selecting files is in [Selections](selections.md), computed columns in [Meta columns](meta-columns.md), sizes in [Disk usage](disk-usage.md), and moving between directories in [Navigation](navigation.md).
+A panel lists one directory. Type to jump to a name, press `Enter` to open it, and use these keys to change the view:
+
+| Key | Does |
+|---|---|
+| `M-,` | Choose [columns](columns.md) |
+| `M-s` | [Sort](#sorting) |
+| `M-.` | Show or hide [hidden and ignored files](#hidden-and-ignored-files) |
+| `M-g` | [Git](#git) menu |
+| `C-y` | Reload, and recalculate [meta columns](meta-columns.md) |
 
 ![Panel with git status column](assets/panels.png)
 
-Directories load in the background. A slow directory (network mount, SFTP) keeps showing the old listing and the target row gets a working icon until the new one arrives.
+See also [Layout](layout.md), [Navigation](navigation.md), [Selections](selections.md) and [Disk usage](disk-usage.md).
 
-## Columns
+## Opening files
 
-Each panel shows the name plus the columns you pick in the Columns dialog (`M-,`), and `M-t` cycles through saved [column profiles](columns.md). A narrow panel can show only the name column (`[ui].shrunken_shows_name_only`, see [config.md](config.md#ui)). `M-z` zooms the active panel for the session (unless its file name column is already wide, see [`[ui.zoom]`](config.md#uizoom)), and `S-Tab` hides the inactive one. See [Layout](layout.md).
+| Key | Does |
+|---|---|
+| `Enter` | Enter a directory or open the file, or all selected files |
+| `Right` | The same, but always only the entry under the cursor |
+| `F3` | [Preview](quick-view-preview.md) |
+| `F4`, `M-e` | Edit in `$EDITOR` |
 
-### Long names
+- **Executables** run when `run_executables_on_enter` is on. Output goes to the Commands view, or the program runs in the background if it matches `panels.execute_rules` (AppImages by default).
+- **Other files** open in the desktop's default application when `open_files_externally` is on. Without `xdg-open` they open in the preview.
+- **Selected files** open together when the cursor is on a file and they share a default application; otherwise an error shows and nothing opens. Selected directories are skipped. `pc` asks first for more than 5 files.
 
-A name too long for its column is shortened word by word (words are split at `.`, `-`, `_` and spaces) rather than cut in the middle:
+## Quick filter
 
-1. The longest words are abbreviated first, down to five letters (`Lantern` → `Lant` happens only later; a word loses at least three letters at once so it never looks like a typo).
-2. Words in the middle are then dropped as one gap shown as `…`, growing outward from the centre. The first and last words stay.
-3. The remaining words are abbreviated further, down to four letters, then the last word is dropped and the first word shortened.
+Type letters to move the cursor to the best match. All rows stay visible by default. To hide the rest, turn on **Quick filter hides non-matching rows** in Options -> Configuration, or set `hide_unmatched = true` in [`[filter]`](config.md#filter). Esc restores the full listing and keeps the cursor on the same entry.
 
-A short file extension (up to five letters, such as `.odt`) is always kept, and words containing digits (`2019`, `v3`, `0042`) are never abbreviated, only dropped whole. Each step only removes text, so dragging a panel narrower never brings back a part that a wider panel had hidden.
+For patterns and file types, use the [panel filter](panel-filter.md).
 
-The letter where a word was abbreviated, and the `…`, are drawn in the row colour's counterpart shade (blue ↔ bright blue, white ↔ bright white; bold blue, which most terminals already draw bright, marks with plain blue; other colours are lightened or darkened), so the cut is visible without spending a character:
+## Sorting
+
+`M-s` (leader `s`) opens the Sort dialog: name, extension, size, modified time or an active [meta column](meta-columns.md), plus reverse and directories first. The header arrow marks the sorted column and points toward larger values.
+
+Set the startup order with `default_sort`, `sort_reverse` and `directories_first`.
+
+## Hidden and ignored files
+
+`M-.` (leader `.`) shows or hides dotfiles and git-ignored files in both panels. Set `respect_gitignore = false` to hide only dotfiles. A "Gitignore" label on the bottom border shows when ignore rules apply.
+
+Hiding affects only the listing. Copy, move, delete and scans always include hidden files.
+
+## Tree view
+
+Choose Tree view from the Left/Right menu; it has no default key. It cannot be combined with the carousel.
+
+| Key | Does |
+|---|---|
+| `C-→` / `C-←` | Expand / collapse. Again on an open directory expands one more level; on a file or closed directory `C-←` goes to the parent. |
+| `C-M-→` / `C-M-←` | Expand / collapse everything by one level |
+| `M-S-→` / `M-S-←` | Expand / collapse everything fully |
+| `M-↑` / `M-↓` | Previous / next sibling directory |
+
+Expanding everything stops at a depth or row limit. Open directories are remembered for the session. If restoring them takes longer than `tree_restore_timeout_ms` (1500 ms), the slow ones stay collapsed and a message says so.
+
+## Git
+
+Inside a local git repository, two cells before each name show its status: staged first, then unstaged. A directory summarizes its contents.
+
+| Letter | Meaning | Letter | Meaning |
+|---|---|---|---|
+| `N` | new or untracked | `T` | type change |
+| `M` | modified | `I` | ignored |
+| `D` | deleted | `U` | conflicted |
+| `R` | renamed | `-` | unchanged, or still loading |
+
+| To | Use |
+|---|---|
+| Stage / unstage the selection or cursor entry | `M-+` / `M--` |
+| Show only staged, unstaged, tracked or untracked files | `M-g`, then the filter letter |
+| Untrack: remove from git, keep on disk | `M-g`, then `R` |
+| Commit staged changes in your editor | `M-g`, Commit |
+| Push / pull | `M-g`, then `P` / `p` |
+| See the changes in a file | `F3` or quick view; `C-M-j` / `C-M-k` jump between changes |
+
+Push and pull run in the background and cannot ask for a password, so set up an SSH agent or credential helper. A git filter ends when you leave the repository.
+
+## Marks and counts
+
+After a name you may see:
+
+- **New file:** created by the last copy, move or flatten here. Older batches are dimmer. Cleared when you leave or refresh.
+- **Open folder:** the other panel shows this directory.
+- **Name match:** the other panel has an entry with the same name (`other_panel_match_marks`).
+- **Job, queued, pinned or no permission.** A broken link has a red link icon instead.
+
+The bottom border counts the files and folders shown. Turn this off with **Show file and folder counts** in Options -> Configuration (`panel_entry_counts` in [`[ui]`](config.md#ui)). On a narrow panel the count is the first thing dropped.
+
+After a copy or move, the other panel's cursor goes to the first new entry unless you have moved it (`focus_other_panel_after_transfer` in [`[operations]`](config.md#operations)).
+
+## Long names
+
+A name that does not fit is shortened by whole words, from the middle. The extension stays, and words with digits are never abbreviated. A different shade marks each cut.
 
 ```
 Garden.Lantern.Whisper.2019.Pebble.Draft.odt
@@ -30,87 +105,12 @@ Garden…Draft.odt
 Garden….odt
 ```
 
-## Sorting
-
-`M-s` (leader `s`, Left/Right menu, Sort...) opens the Sort dialog for the active panel: sort key (Name, Extension, Size, Modified, and any active [meta column](meta-columns.md)), reverse, directories first, and optional size ordering while a [disk usage](disk-usage.md) scan runs. The header arrow shows the sorted column and points toward larger values. `default_sort`, `sort_reverse` and `directories_first` set the startup behaviour. Cycling the sort key and reversing the sort have no default key and can be bound in `keybindings.toml`.
-
-## Quick filter
-
-Typing letters in a panel starts the quick filter: the cursor jumps to the best match and matched characters are highlighted. Every row stays visible by default. Turn on **Quick filter hides non-matching rows** in the Configuration dialog (Options menu) or set `hide_unmatched = true` in `[filter]` ([config.md](config.md#filter)) to hide rows that do not match, so the panel lists only matches (in the tree view a match keeps its parent directories); it combines with an active [Filter](panel-filter.md). Esc or an emptied query brings the full listing back with the cursor on the same entry.
-
-## Hidden and ignored files
-
-`M-.` (leader `.`, Left/Right menu, Toggle hidden) shows or hides dotfiles together with files ignored by git. The setting is global for both panels. With `respect_gitignore` on (default) and hidden files off, entries matched by `.gitignore` and `.git/info/exclude` are hidden inside a git work tree; outside one only dotfiles are affected. Copy, move, delete and scans always see the real filesystem. A "Gitignore" indicator on the panel's bottom border shows when ignore filtering is active.
-
-## Tree view
-
-Left/Right menu, Tree view (unbound by default) turns the panel into an expandable tree; a ` Tree ` chip appears on the border. Directories load lazily as they expand. Tree view and the carousel view (`M-v`) are mutually exclusive.
-
-| Key | Action |
-|---|---|
-| `C-→` / `C-←` | Expand / collapse. Pressing expand again on an open directory opens one more level below it. Collapse on a file or closed row jumps to the parent. |
-| `C-M-→` / `M-S-→` | Expand all, one level per press / fully |
-| `C-M-←` / `M-S-←` | Collapse all, one level per press / fully |
-| `M-↑` / `M-↓` | Previous / next sibling directory |
-
-Expand-all is capped (a depth limit for the shallow variant and a total row limit) and shows a `Depth: N/5` toast. The expanded set and cursor are remembered per directory for the session. Enter and Right still change into a directory.
-
-When you return to a directory, the folders that were expanded there are fetched together with its listing so the tree appears at once. On a slow filesystem that wait is capped by `[panels].tree_restore_timeout_ms` (default 1500 ms, counted from the start of the load, so the directory's own listing time counts): folders that were not fetched in time stay collapsed, along with any remembered folders inside them, and a `Slow filesystem, reverted to collapsed state` message appears. The collapsed state is what the directory remembers from then on. Refreshing the directory you are in never collapses its tree.
-
-## Git
-
-Inside a local git work tree a two-cell status column appears before the name (not on SFTP panels or in name-only layout). Letters follow `eza`: staged in the first cell, unstaged in the second.
-
-| Letter | Meaning |
-|---|---|
-| `N` | new / untracked |
-| `M` | modified |
-| `D` | deleted |
-| `R` | renamed |
-| `T` | type change |
-| `I` | ignored |
-| `U` | conflicted |
-| `-` | unchanged (also shown while the status loads) |
-
-Directories show a summary of their contents. Status is read in the background with `git status`.
-
-- `M-+` and `M--` stage or unstage the selected entries, or the cursor entry (then moving the cursor to the next entry). Untrack (no default key) runs `git rm -r --cached` the same way: the entries leave the index but stay on disk.
-- `M-g` opens the git menu. Its Filter group limits the panel to Staged, Unstaged, Tracked or Untracked entries. Its Actions group runs **Stage** (`S`), **Unstage** (`U`) and **Untrack** (`R`), the uppercase twins of the matching filter letters; they are the same actions as above, and with chord hints on (F3) the rows show their shortcuts. The filter is dropped when you leave the repository. Its **Commit** row runs `git commit` in your editor (the TUI is suspended meanwhile) when something is staged. **Push** (`P`) and **Pull** (`p`), matching lazygit, run `git push` / `git pull` in the background; credentials must come from an SSH agent or credential helper, since there is no terminal to prompt in.
-- Viewing (`F3`) or quick-viewing a modified file shows its diff; see [Quick view and preview](quick-view-preview.md). `C-M-j` / `C-M-k` jump between changes.
-
-## Entry count
-
-The bottom border of each panel shows how many files and folders the listing holds (rows shown in the current view, the `..` row excluded), for example `12 <file icon> 5 <folder icon>`, or `12f 5d` when Nerd Font icons are off. It sits at the left end of the group of indicators at the right of the border, and a zero count is left out. Every other indicator takes priority, so on a narrow panel the count disappears first. Turn it off with **Show file and folder counts** in the Configuration dialog (Options menu) or `panel_entry_counts` in [config.md](config.md#ui); the colour is the theme's `[panel.status] entry_count` and the icons are `[icons.count]`.
-
-## Row indicators
-
-Symbols at the end of a name:
-
-- A new-file mark on entries created by the last copy, move or flatten into this directory; the previous batch is shown in a second color and all earlier ones are dimmed. The marks clear when you leave the directory or refresh the panel.
-- An open-folder symbol on a directory the other panel currently shows.
-- A name-match mark on rows whose name also exists in the other panel's directory (`other_panel_match_marks` in [config.md](config.md#ui)); the name under the cursor is highlighted in both panels.
-- Job, queued, pinned and no-permission marks; see [Jobs](jobs.md).
-
-A broken symlink, one whose target does not exist, has no no-permission mark. Its link icon is red instead.
-
-After a copy or move into the other panel's directory, that panel's cursor jumps to the first transferred entry unless you already moved it (`focus_other_panel_after_transfer`, [config.md](config.md#operations)).
-
-## Opening files
-
-- `Enter` / `Right` enters a directory. On a local executable (`+x` with a shebang or ELF header) it runs the file when `run_executables_on_enter` is on; the output appears in the Commands view, or in the background for rules in `panels.execute_rules` (AppImages by default). Other files open with the desktop default application when `open_files_externally` is on; directories (and `..`) always navigate, whatever is selected; with the cursor on a file and a selection, `Enter` opens the selected files together in their shared default application (directories in the selection are skipped; a selection of only directories behaves as if nothing were selected), asking first when more than 5 files would open, and files with different default applications show an error and open nothing. `Right` (and a double click, or `l` in vi-motion mode) always opens only the file under the cursor, whatever is selected. When `xdg-open` is not installed they open in the full-screen preview.
-- `F4` (also `M-e`) edits the file in `$EDITOR`.
-- `F3` opens the file preview.
-
 ## Staying current
 
-Panels re-read their directory every `refresh_interval_ms` (default 2500, `0` disables). Changes are applied without losing the cursor, selection or scroll position. A slow directory is polled less often. `C-y` forces a full reload and also recalculates [meta columns](meta-columns.md).
+Panels update by themselves and keep your cursor, selection and scroll position. `C-y` forces a reload. While a slow directory loads, the old listing stays and the target row shows a working icon.
 
 ### Directory watching
 
-On Linux, local panels also re-read as soon as the system reports a change in the directory they show (and in expanded [tree view](#tree-view) directories), so files created, deleted, renamed or changed by other programs appear within a fraction of a second instead of after the next refresh tick. This includes panels browsing with [fileindex](fileindex.md#browsing-with-fileindex), where a file leaving the disk turns into a ghost row and back. The periodic refresh keeps running regardless, and `[panels] watch_directories = false` turns watching off.
+On Linux, changes in a local directory show within a fraction of a second. Turn this off with `[panels] watch_directories = false`.
 
-Limits: changes made on another machine to an NFS or SMB mount are not seen by the system, so those directories rely on the periodic refresh; SFTP panels, panels browsing the index directly (`fileindex://`) and every non-Linux platform use the periodic refresh alone. Very large trees are watched only in part (the panel directory first); the periodic refresh covers the rest.
-
-Each panel remembers the focused entry per directory, so going back (see [Navigation](navigation.md)) lands on the item you left.
-
-`M-y` latches the active panel as driver: moving the cursor onto a directory shows it in the other panel. `M-o` / `M-i` / `S-↓` open the cursor directory or the current path in the other panel; `S-←` / `S-→` open the cursor directory in the panel drawn on that side; `C-M-S-o` opens the cursor directory there and moves focus to that panel; `C-M-o` / `C-M-i` open the cursor directory or the current path in a new [tab](tabs.md) of the other panel.
+A periodic refresh covers what watching cannot see: other machines' changes on NFS or SMB mounts, SFTP, `fileindex://` panels, and parts of very large trees. It runs every `refresh_interval_ms` (2500; `0` turns it off), and less often for slow directories.

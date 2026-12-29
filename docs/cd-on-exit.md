@@ -1,12 +1,6 @@
 # Change directory on exit
 
-A program cannot change the directory of the shell that started it. To land in the active panel's directory after quitting `pc`, start it through a small shell function that reads the directory back.
-
-```sh
-pc --cwd-file=PATH
-```
-
-On quit, `pc` writes the active panel's directory (absolute, with a trailing newline) to `PATH`. On an SFTP panel nothing is written; on a `fileindex://` panel the nearest directory that still exists on disk is written.
+To leave your shell in the directory you browsed to, add this function and start `pc` with `pcd`.
 
 ## bash / zsh
 
@@ -39,4 +33,8 @@ function pcd
 end
 ```
 
-Name the function `pc` instead (and call `command pc` inside it) if you always want this behaviour.
+To always do this, name the function `pc` and call `command pc` inside it.
+
+## How it works
+
+`pc --cwd-file=PATH` writes the active panel's directory to `PATH` when you quit. From an SFTP panel it writes nothing. From a `fileindex://` panel it writes the nearest directory that exists on disk.

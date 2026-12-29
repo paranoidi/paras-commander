@@ -1,44 +1,45 @@
 # Subshell and terminal panel
 
-`C-o` (menu **Display -> Open shell**, leader `O`) switches between the file manager and one long-lived interactive shell (`$SHELL`, falling back to `/bin/sh`). Command history, environment variables and background jobs of that shell survive every toggle, and the shell opens in the active panel's directory. The same shell can also be shown as a strip below the panels.
+Press `C-o` for a full-screen shell in the active panel's directory, and `C-o` again to return. It is the same shell each time, so history, variables and running programs stay.
 
-## Toggling
+| Key | Does |
+|---|---|
+| `C-o` | Shell on or off (leader `O`, or Display -> Open shell) |
+| `M-Enter`, `S-Enter` | Type the selected file names into the shell, then switch to it |
+| `C-M-p` | Show or hide the [terminal panel](#terminal-panel) |
+| `M-p` | Focus the terminal panel, or leave it |
 
-Press `C-o` again inside the shell to return. If the shell is busy with a full-screen program (for example `htop`), it is still running when you come back.
+## Directories stay in step
 
-- **Panel to shell**: when the shell's directory differs from the active panel, a `cd` is injected for you. Anything you had half-typed at the prompt is kept. If a foreground command is running in the shell, no `cd` is sent. Remote (SFTP) panel paths are never injected.
-- **Shell to panel** (`sync_cwd_on_return`, default on): after leaving the shell, the active panel navigates to the shell's directory.
-- The shell is started on the first `C-o` and ends when you `exit` it; the next toggle starts a fresh one.
+- **To the shell:** `pc` changes the shell to the panel's directory and keeps anything you had typed. It does not do this while a program runs, or from an SFTP panel.
+- **Back to the panel:** the panel goes to the shell's directory. Turn this off with `sync_cwd_on_return = false`.
 
-If the persistent shell is switched off, unsupported (anything but Linux), or `command` is set, `C-o` suspends the TUI and runs a one-shot shell until it exits. This mode is not available on non-local (SFTP, fileindex) panels. Shell toggling is blocked while a modal dialog is open.
+`exit` ends the shell; the next `C-o` starts a new one.
 
-## Sending file names to the shell
+## Sending file names
 
-`M-Enter` or `S-Enter` types the selected files' absolute paths, quoted and separated by spaces, into the shell's command line without pressing Enter, then switches to the shell. With nothing selected the highlighted file is used. You review or complete the command and run it yourself. A busy shell shows a warning and you stay in the file manager. It needs the persistent shell and a local panel.
+`M-Enter` types the selected files' full paths, quoted, or the highlighted file's. It does not press Enter, so you can finish the command first. It needs a local panel and a shell that is not busy.
 
 ## Terminal panel
 
-The same shell can be shown as a strip above the footer, so you can see command output while browsing.
+The same shell can show as a strip above the footer while you browse. `C-M-p` shows it, `M-p` focuses it.
 
-| Key | Action |
-|---|---|
-| `C-M-p` | Show or hide the panel. Showing does not take focus |
-| `M-p` | Focus the panel; opens it if hidden; leaves it if already focused |
-| `C-k` / `C-j` | Grow / shrink the panel, only while it has focus |
-| `C-o` | Drop into the full-screen shell, also from inside the panel |
+While it has focus:
 
-While the panel has focus, all other keys go to the shell, including `F10` and `F1`, so full-screen tools work. The footer function-key hints are blanked meanwhile. Hiding the panel does not stop the shell; reopening shows its current content instantly. When focus leaves the panel, the active panel follows the shell's directory. Full-screen views (jobs, commands, ...) reclaim the strip and it returns when you go back; on very small terminals it is omitted.
+- `C-k` / `C-j` make it taller / shorter.
+- `C-o` opens the full-screen shell.
+- All other keys go to the shell, including `F1` and `F10`.
 
-The panel has no scrollback and no truecolor support.
+Hiding the panel does not stop the shell. The panel has no scrollback or truecolor. [Run for each](commands.md#run-for-each) with a pseudo-TTY uses the panel until it is done.
 
-The panel is also used by [Run for each](commands.md#run-for-each) with a pseudo-TTY: while such a batch is running it owns the panel and the panel keys above refuse with a warning.
+## Settings
+
+[`[shell]`](config.md#shell) sets the shell command, the panel height and whether the shell persists. Panel keys are under `[terminal]` in [`keybindings.toml`](keybindings.md).
+
+Without a persistent shell (turned off, not on Linux, or with a custom `command`), `C-o` runs a new shell and returns when it exits. This needs a local panel.
 
 ## Shell notes
 
-- zsh: `setopt HIST_IGNORE_SPACE` keeps the injected `cd` lines out of history.
-- bash 5.1 and later: with an array-style `PROMPT_COMMAND`, the directory hook is appended to the string form.
-- fish 3.0 to 4.2 are supported. The embedded panel answers fish 4's terminal queries (device attributes, cursor position), so fish starts without delay and without the "could not read response" warning; in full screen your terminal answers them.
-
-## Options
-
-`[shell]` in [Config](config.md#shell): `persistent`, `sync_cwd_on_return`, `command`, `terminal_panel_height` (default 10 rows, minimum 3). Panel colors use the `terminal.text` theme key ([Themes](themes.md)). Keys are rebindable in `keybindings.toml`; the panel keys live under `[terminal]`.
+- **zsh:** `setopt HIST_IGNORE_SPACE` keeps the `cd` lines from `pc` out of your history.
+- **bash 5.1 and newer:** if `PROMPT_COMMAND` is an array, `pc` adds its hook to the string form.
+- **fish:** 3.0 to 4.2 are supported.
