@@ -17,7 +17,7 @@ func TestFilePreviewHoldable(t *testing.T) {
 		t.Fatal("done preview with text should be holdable")
 	}
 	if !FilePreviewHoldable(FilePreviewState{
-		Open: true, Phase: FilePreviewPhaseDone, ErrorMsg: "not a text file",
+		Open: true, Phase: FilePreviewPhaseDone, ErrorMsg: "not a text file", // a notice: no Path
 	}) {
 		t.Fatal("done preview with error message should be holdable")
 	}

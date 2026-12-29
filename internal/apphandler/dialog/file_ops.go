@@ -95,23 +95,23 @@ func (h *Handler) dispatchFileOp(actionID string) bool {
 // Host.RefreshEmbeddedPanels), walking up when their directory vanished (e.g. a completed job removed the
 // active panel's cwd), then applies any pending post-transfer focus
 // (see ReconcilePendingPanelFocus) and refreshes the quick-view preview.
-// When reloads are async, ApplyQuickViewPreviewImmediately also runs from each panel's OnApplied
+// When reloads are async, applyQuickViewAfterReload also runs from each panel's OnApplied
 // so the overlay tracks the post-reload cursor rather than the stale pre-refresh listing.
 func (h *Handler) RefreshBothPanels() {
 	viewportRows := h.host.FocusedViewportRows()
 	onApplied := func() {
 		h.applyPendingPanelFocus()
-		h.preview.ApplyQuickViewPreviewImmediately()
+		h.applyQuickViewAfterReload()
 	}
 	_ = h.model.Primary.RefreshWithHook(viewportRows, onApplied)
 	_ = h.model.Secondary.RefreshWithHook(viewportRows, onApplied)
 	h.host.RefreshEmbeddedPanels(func(int) func() { return nil })
 	h.host.PruneVanished()
 	// Immediate attempt for the (still common) case where nothing is actually async — e.g. no
-	// scheduler wired. When the reload above is async, this attempt is a harmless no-op (entries
-	// are still stale) and OnApplied / ReconcilePendingPanelFocus retries once the reload lands.
+	// scheduler wired. When the reload above is async (entries are still stale), both calls leave
+	// it to OnApplied / ReconcilePendingPanelFocus, once the reload lands.
 	h.applyPendingPanelFocus()
-	h.preview.ApplyQuickViewPreviewImmediately()
+	h.applyQuickViewAfterReload()
 }
 
 // RefreshBothPanelsWithFocus is RefreshBothPanels, except the panel matching panelID reloads via
@@ -126,9 +126,9 @@ func (h *Handler) RefreshBothPanelsWithFocus(panelID int, onApplied func()) {
 		if onApplied != nil {
 			onApplied()
 		}
-		h.preview.ApplyQuickViewPreviewImmediately()
+		h.applyQuickViewAfterReload()
 	}
-	plain := func() { h.preview.ApplyQuickViewPreviewImmediately() }
+	plain := h.applyQuickViewAfterReload
 	// An unknown panelID (a view panel closed under the dialog) falls back to Secondary so
 	// onApplied still runs.
 	target := panelID
@@ -147,6 +147,16 @@ func (h *Handler) RefreshBothPanelsWithFocus(panelID int, onApplied func()) {
 	_ = h.model.Secondary.RefreshWithHook(viewportRows, hook(ui.SecondaryPanel, plain))
 	h.host.RefreshEmbeddedPanels(func(id int) func() { return hook(id, noop) })
 	h.host.PruneVanished()
+	h.applyQuickViewAfterReload()
+}
+
+// applyQuickViewAfterReload previews the focused panel's highlight, unless that panel's reload is
+// still in flight: its rows may name a file that is gone, whose error the preview would show. The
+// reload's own hook calls this again once the rows are current.
+func (h *Handler) applyQuickViewAfterReload() {
+	if h.host.FocusedPanel().Loading.Pending() {
+		return
+	}
 	h.preview.ApplyQuickViewPreviewImmediately()
 }
 

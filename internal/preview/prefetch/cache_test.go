@@ -3,6 +3,7 @@ package prefetch
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -339,4 +340,41 @@ func TestDefaultDirUsesUserCache(t *testing.T) {
 		}
 	}
 	_ = os.MkdirAll(dir, 0o755)
+}
+
+// TestCacheJoinerOutlivesCanceledLoad: a caller that joins a load which is then canceled gets its
+// own result, not the other caller's cancellation (a file previewed again while still loading).
+func TestCacheJoinerOutlivesCanceledLoad(t *testing.T) {
+	c := NewCache(1<<20, 1<<20, 1<<20, t.TempDir())
+	ctx, cancel := context.WithCancel(context.Background())
+	started, release := make(chan struct{}), make(chan struct{})
+	first := make(chan error, 1)
+	go func() {
+		_, _, err := c.LoadStill(ctx, "/lantern.png", 1, 1, 10, func(context.Context) ([]byte, string, error) {
+			close(started)
+			<-release
+			return nil, "", errors.New("signal: killed") // what a canceled ffprobe reports
+		})
+		first <- err
+	}()
+	<-started
+	cancel()
+
+	joined := make(chan error, 1)
+	var got []byte
+	go func() {
+		b, _, err := c.LoadStill(context.Background(), "/lantern.png", 1, 1, 10, func(context.Context) ([]byte, string, error) {
+			return []byte("grid"), "", nil
+		})
+		got = b
+		joined <- err
+	}()
+	time.Sleep(20 * time.Millisecond) // let it join
+	close(release)
+	if err := <-joined; err != nil || string(got) != "grid" {
+		t.Fatalf("joined load = %q, %v; want its own result", got, err)
+	}
+	if err := <-first; err == nil {
+		t.Fatal("the canceled caller must get its error")
+	}
 }

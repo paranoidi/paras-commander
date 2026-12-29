@@ -7,7 +7,13 @@ func (st State) Holdable() bool {
 	if !st.Open || st.Phase != PhaseDone {
 		return false
 	}
-	return st.drawableBody()
+	return !st.Failed() && st.drawableBody()
+}
+
+// Failed reports whether the body is an error about reading st.Path. A notice in a panel
+// column, such as "not a text file", has no Path. The next file must not show the error under its own name while it loads.
+func (st State) Failed() bool {
+	return st.Path != "" && strings.TrimSpace(st.ErrorMsg) != ""
 }
 
 func (st State) drawableBody() bool {

@@ -910,7 +910,8 @@ func (h *Handler) dispatchFilePreviewCheck(ctx context.Context, path string, req
 		case errors.Is(err, localfs.ErrFilePreviewIsDir):
 			patchMessage("", notFileMsg)
 		default:
-			patchMessage(filepath.Base(path), err.Error())
+			// Not a notice: keeps the path, so the next file does not hold this body (State.Failed).
+			h.applyPreviewResult(req, target, gen, previewrun.Result{ErrorMsg: err.Error()})
 		}
 		return
 	}

@@ -51,6 +51,9 @@ type flightCall struct {
 	png  []byte
 	meta string
 	err  error
+	// canceled is true when err comes from the running caller being canceled, which says nothing
+	// about the file: callers that joined run the load themselves.
+	canceled bool
 
 	listenersMu sync.Mutex
 	listeners   []func(done, total int)
@@ -244,7 +247,9 @@ func (c *Cache) markFailed(ctx context.Context, key string, err error) {
 	c.mu.Unlock()
 }
 
-func (c *Cache) doFlight(key, path string, onProgress func(done, total int), run func(notify func(done, total int)) (png []byte, meta string, err error)) (png []byte, meta string, err error) {
+// doFlight runs run, or waits for the run of key already in flight and returns its result. ctx is
+// the one run loads with.
+func (c *Cache) doFlight(ctx context.Context, key, path string, onProgress func(done, total int), run func(notify func(done, total int)) (png []byte, meta string, err error)) (png []byte, meta string, err error) {
 	c.mu.Lock()
 	if call, ok := c.flights[key]; ok {
 		if onProgress != nil {
@@ -252,6 +257,9 @@ func (c *Cache) doFlight(key, path string, onProgress func(done, total int), run
 		}
 		c.mu.Unlock()
 		<-call.done
+		if call.canceled && ctx.Err() == nil {
+			return c.doFlight(ctx, key, path, onProgress, run)
+		}
 		return call.png, call.meta, call.err
 	}
 	call := &flightCall{done: make(chan struct{})}
@@ -267,6 +275,7 @@ func (c *Cache) doFlight(key, path string, onProgress func(done, total int), run
 
 	c.mu.Lock()
 	call.png, call.meta, call.err = png, meta, err
+	call.canceled = err != nil && ctx.Err() != nil
 	delete(c.flights, key)
 	if n := c.inflight[path]; n <= 1 {
 		delete(c.inflight, path)
@@ -284,7 +293,7 @@ func (c *Cache) loadThrough(ctx context.Context, lru *memoryLRU, key, path strin
 	if data, meta, ok := lru.get(key); ok {
 		return data, meta, nil
 	}
-	return c.doFlight(key, path, nil, func(func(done, total int)) ([]byte, string, error) {
+	return c.doFlight(ctx, key, path, nil, func(func(done, total int)) ([]byte, string, error) {
 		if data, meta, ok := lru.get(key); ok {
 			return data, meta, nil
 		}
@@ -358,7 +367,7 @@ func (c *Cache) LoadVideo(ctx context.Context, path string, mtime, size int64, m
 	if ferr, ok := c.failedErr(key); ok {
 		return nil, ferr
 	}
-	png, _, err = c.doFlight(key, path, onProgress, func(notify func(done, total int)) ([]byte, string, error) {
+	png, _, err = c.doFlight(ctx, key, path, onProgress, func(notify func(done, total int)) ([]byte, string, error) {
 		if png, _, ok := c.mem.get(key); ok {
 			return png, "", nil
 		}

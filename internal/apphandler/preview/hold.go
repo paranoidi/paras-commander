@@ -16,6 +16,11 @@ func (h *Handler) captureFilePreviewHold(target previewTarget) {
 		from = h.model.FilePreview
 	}
 	h.mu.RUnlock()
+	if from.Failed() {
+		// Nor bring back the body from before the error, which is older still.
+		h.clearFilePreviewHold(target)
+		return
+	}
 	if !ui.FilePreviewHoldable(from) {
 		return
 	}

@@ -1,8 +1,10 @@
 package preview
 
 import (
+	"path/filepath"
 	"testing"
 
+	previewrun "github.com/paranoidi/paras-commander/internal/preview"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
@@ -77,5 +79,26 @@ func TestCloseCarouselFilePreviewClearsDrawSnapshot(t *testing.T) {
 
 	if h.model.CarouselFilePreviewDraw.Open {
 		t.Fatal("CarouselFilePreviewDraw.Open = true after close, want false")
+	}
+}
+
+// TestFailedPreviewIsNotHeld: an error about one file (deleted before its preview ran) must not
+// show under the next file's name while that one loads; neither may the body from before it.
+func TestFailedPreviewIsNotHeld(t *testing.T) {
+	h, _ := newTestHandler(t, 80, 24)
+	gone := filepath.Join(t.TempDir(), "gone.txt")
+	h.filePreviewHold = ui.FilePreviewState{Open: true, Phase: ui.FilePreviewPhaseDone, CombinedText: "older body"}
+
+	h.patchFilePreviewPending(previewTargetInactive, gone, false)
+	ctx, gen := h.beginPreviewRun(previewTargetInactive)
+	h.dispatchQuickViewFilePreview(ctx, gone, previewrun.Request{Path: gone}, gen)
+	if st := h.model.FilePreview; st.Phase != ui.FilePreviewPhaseDone || st.ErrorMsg == "" {
+		t.Fatalf("preview of a missing file = {Phase:%v ErrorMsg:%q}, want its error", st.Phase, st.ErrorMsg)
+	}
+
+	h.patchFilePreviewPending(previewTargetInactive, "/tmp/next.txt", false)
+	h.SnapshotPreviewDrawStates()
+	if d := h.model.FilePreviewDraw; d.BodyHeld || d.ErrorMsg != "" || d.CombinedText != "" {
+		t.Fatalf("draw = {BodyHeld:%v ErrorMsg:%q CombinedText:%q}, want an empty loading body", d.BodyHeld, d.ErrorMsg, d.CombinedText)
 	}
 }

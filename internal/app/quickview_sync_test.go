@@ -1024,6 +1024,53 @@ func TestQuickViewDebounceSurvivesPeriodicReconcile(t *testing.T) {
 	})
 }
 
+// TestQuickViewWaitsForReloadAfterDelete verifies that a finished job's refresh does not preview
+// the highlighted file while the listing still shows it but the job has removed it.
+func TestQuickViewWaitsForReloadAfterDelete(t *testing.T) {
+	root := t.TempDir()
+	notes := filepath.Join(root, "notes.txt")
+	readme := filepath.Join(root, "readme.txt")
+	writeFile(t, notes)
+	writeFile(t, readme)
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, root)
+	preview := func() ui.FilePreviewState {
+		app.commandsMu.RLock()
+		defer app.commandsMu.RUnlock()
+		return app.model.FilePreview
+	}
+
+	app.model.ActivePanel = ui.PrimaryPanel
+	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
+		return preview().Phase == ui.FilePreviewPhaseDone
+	})
+
+	release := make(chan struct{})
+	swapFetchListingForAsyncLoad(t, func(ctx context.Context, snap panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
+		<-release
+		return panel.FetchListing(ctx, snap)
+	})
+	if err := os.Remove(notes); err != nil {
+		t.Fatal(err)
+	}
+	app.dialogCtrl.RefreshBothPanels()
+	st := preview()
+	close(release)
+	if st.Path != notes || st.Phase != ui.FilePreviewPhaseDone {
+		t.Fatalf("preview during the reload = {Path:%q Phase:%v}, want the finished one untouched", st.Path, st.Phase)
+	}
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
+		st := preview()
+		if st.ErrorMsg != "" {
+			t.Fatalf("preview error %q", st.ErrorMsg)
+		}
+		return st.Path == readme && st.Phase == ui.FilePreviewPhaseDone
+	})
+}
+
 func TestQuickViewOffRestoresInactivePanelState(t *testing.T) {
 	root := t.TempDir()
 	alpha := filepath.Join(root, "alpha")
