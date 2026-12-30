@@ -64,7 +64,7 @@ func formatIndexedCount(n int) string {
 		return fmt.Sprintf("%d", n)
 	}
 	if n < 1_000_000 {
-		return fmt.Sprintf("%.2fK", float64(n)/1e3)
+		return fmt.Sprintf("%dK", n/1000)
 	}
 	return fmt.Sprintf("%.2fM", float64(n)/1e6)
 }
