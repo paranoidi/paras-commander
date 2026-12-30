@@ -139,8 +139,8 @@ func TestSchedulePrefetchFromActivePanel_HeldDuringNavCoalesce(t *testing.T) {
 	if ch.configCalls != 1 {
 		t.Fatalf("during nav coalesce: Config() called %d times, want 1 (held, no rebuild)", ch.configCalls)
 	}
-	if handler.prefetchLastCursor != 0 {
-		t.Fatalf("during nav coalesce: prefetchLastCursor = %d, want unchanged at 0", handler.prefetchLastCursor)
+	if handler.prefetchLast.active.cursor != 0 {
+		t.Fatalf("during nav coalesce: prefetchLast.active.cursor = %d, want unchanged at 0", handler.prefetchLast.active.cursor)
 	}
 
 	// Debounce fires: flag clears, next call rebuilds for the settled position.
@@ -150,8 +150,8 @@ func TestSchedulePrefetchFromActivePanel_HeldDuringNavCoalesce(t *testing.T) {
 	if ch.configCalls != 3 {
 		t.Fatalf("after nav coalesce clears: Config() called %d times, want 3 (rebuild)", ch.configCalls)
 	}
-	if handler.prefetchLastCursor != 1 {
-		t.Fatalf("after nav coalesce clears: prefetchLastCursor = %d, want 1", handler.prefetchLastCursor)
+	if handler.prefetchLast.active.cursor != 1 {
+		t.Fatalf("after nav coalesce clears: prefetchLast.active.cursor = %d, want 1", handler.prefetchLast.active.cursor)
 	}
 }
 
@@ -278,7 +278,7 @@ func TestEnsurePrefetch_RestartsWhenStillMaxEdgeChanges(t *testing.T) {
 	if want := previewrun.EffectiveStillMaxEdge(fh.cfg.Preview, previewpanel.ImageProtocolSixel, true); handler.prefetchCfg.ImageMaxEdgePx != want {
 		t.Fatalf("still max edge = %d, want %d (tmux sixel clamp)", handler.prefetchCfg.ImageMaxEdgePx, want)
 	}
-	if handler.prefetchLastSurfaceActive {
+	if handler.prefetchLast.surfaceActive {
 		t.Fatal("restart left the skip-rebuild guard armed; fresh engine would stay idle")
 	}
 }
@@ -311,7 +311,7 @@ func TestEnsurePrefetch_RestartsWhenImageMetadataChanges(t *testing.T) {
 	if got := handler.prefetchCfg.ImageMetadata; got != config.PreviewImageMetadataFull {
 		t.Fatalf("prefetchCfg.ImageMetadata = %q, want %q", got, config.PreviewImageMetadataFull)
 	}
-	if handler.prefetchLastSurfaceActive {
+	if handler.prefetchLast.surfaceActive {
 		t.Fatal("restart left the skip-rebuild guard armed; fresh engine would stay idle")
 	}
 }

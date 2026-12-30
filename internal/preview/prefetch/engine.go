@@ -351,14 +351,14 @@ func withinPrefetchRange(offset, window, pageSize int) bool {
 	return pageSize > 0 && (abs(offset-pageSize) <= window || abs(offset+pageSize) <= window)
 }
 
-// ScheduleFromListing builds Items from a panel listing around cursorIdx, biased toward dir.
+// ScheduleFromListing builds Items from the active panel listing around its cursor, biased toward dir.
 // Entries outside the caret's ±window band and outside the vicinity of either PgUp/PgDn landing
 // offset (±pageSize) are dropped, even if the caller didn't pre-slice entries to that range — the
 // range invariant is enforced here so no caller can reintroduce whole-directory prefetch by
 // passing an unbounded listing. previewed is the listing the cursor would enter next (empty when
 // there is none); its items compete by distance from their own cursor, within ±window of it.
-func (e *Engine) ScheduleFromListing(entries []localfs.Entry, cursorIdx, window, dir, pageSize int, box *RenderBox, previewed Listing) {
-	items := e.listingItems(Listing{Entries: entries, Cursor: cursorIdx}, window, pageSize)
+func (e *Engine) ScheduleFromListing(active, previewed Listing, window, dir, pageSize int, box *RenderBox) {
+	items := e.listingItems(active, window, pageSize)
 	items = append(items, e.listingItems(previewed, window, 0)...)
 	e.Schedule(items, dir, pageSize, window, box)
 }

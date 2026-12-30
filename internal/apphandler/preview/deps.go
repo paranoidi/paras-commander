@@ -13,7 +13,6 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/localfs"
-	"github.com/paranoidi/paras-commander/internal/pathloc"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
 	"github.com/paranoidi/paras-commander/internal/preview/prefetch"
 	"github.com/paranoidi/paras-commander/internal/sched"
@@ -150,21 +149,10 @@ type Handler struct {
 	// keys (image protocol, max-edge clamps, video grid shape) restarts the engine instead of
 	// leaving it warming keys the foreground preview path never asks for.
 	prefetchCfg prefetch.Config
-	// prefetchLastCursor / prefetchLastPath / prefetchLastSurfaceActive record the previous
-	// SchedulePrefetchFromActivePanel call's position and surface state, so the next call can
-	// tell which direction the caret is moving (to bias the prefetch queue that way) and skip
-	// rebuilding the queue entirely when nothing has actually changed since last time.
-	prefetchLastCursor        int
-	prefetchLastPath          pathloc.Path
-	prefetchLastSurfaceActive bool
-	// prefetchLastEntryCount additionally guards the skip-rebuild check above against a listing
-	// change that doesn't move the caret or path (e.g. M-. toggling hidden/gitignored files) —
-	// without it, such a change is invisible to the check and prefetch scheduling is silently
-	// skipped even though the near-caret window now covers a completely different set of entries.
-	prefetchLastEntryCount int
-	// prefetchLastPreviewed is the same guard for the directory listed by quick view, whose rows
-	// arrive asynchronously while the caret stays put.
-	prefetchLastPreviewed previewedDirKey
+	// prefetchLast is what the previous SchedulePrefetchFromActivePanel call scheduled from, so the
+	// next call can tell which direction the caret is moving (to bias the prefetch queue that way)
+	// and skip rebuilding the queue when nothing has changed. The zero value forces a rebuild.
+	prefetchLast prefetchKey
 	// prefetchLastEntries / prefetchLastBox cache the most recently scheduled window and render box
 	// (written only from SchedulePrefetchFromActivePanel on the main goroutine, read under Mu), so
 	// rebuildPrefetchWarmMap can refresh the warm-icon snapshot from syncPrefetchLoadingMarks — which

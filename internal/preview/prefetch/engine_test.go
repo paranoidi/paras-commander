@@ -360,7 +360,7 @@ func TestScheduleFromListingExcludesDeadZoneBetweenCursorAndLandingWindows(t *te
 			Type: localfs.EntryFile,
 		}
 	}
-	e.ScheduleFromListing(entries, cursorIdx, window, 0, pageSize, nil, Listing{})
+	e.ScheduleFromListing(Listing{Entries: entries, Cursor: cursorIdx}, Listing{}, window, 0, pageSize, nil)
 
 	got := make(map[int]bool, len(e.pending))
 	for _, it := range e.pending {
@@ -415,7 +415,7 @@ func TestScheduleFromListingDoesNotStatOnCaller(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		e.ScheduleFromListing(entries, 0, 5, 0, 0, nil, Listing{})
+		e.ScheduleFromListing(Listing{Entries: entries, Cursor: 0}, Listing{}, 5, 0, 0, nil)
 		close(done)
 	}()
 	select {
@@ -443,7 +443,7 @@ func TestRunJobResolvesUnknownMetaForCacheKey(t *testing.T) {
 	t.Cleanup(e.Close)
 
 	ent := localfs.Entry{Path: path, Type: localfs.EntryFile} // listing omitted mtime/size
-	e.ScheduleFromListing([]localfs.Entry{ent}, 0, 5, 0, 0, nil, Listing{})
+	e.ScheduleFromListing(Listing{Entries: []localfs.Entry{ent}, Cursor: 0}, Listing{}, 5, 0, 0, nil)
 
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
@@ -490,13 +490,13 @@ func TestScheduleFromListingWithoutPageSizeDoesNotPanic(t *testing.T) {
 		{Path: prefetchTestWords[2] + ".png", Type: localfs.EntryFile},
 	}
 	// pageSize 0: no landing band, only the cursor window applies.
-	e.ScheduleFromListing(entries, 1, 5, 0, 0, nil, Listing{})
+	e.ScheduleFromListing(Listing{Entries: entries, Cursor: 1}, Listing{}, 5, 0, 0, nil)
 	if len(e.pending) != 3 {
 		t.Fatalf("pending len = %d, want 3 with pageSize 0", len(e.pending))
 	}
 
 	// pageSize landing band past both ends of the listing: yields no extra items, no panic.
-	e.ScheduleFromListing(entries, 1, 1, 0, 1000, nil, Listing{})
+	e.ScheduleFromListing(Listing{Entries: entries, Cursor: 1}, Listing{}, 1, 0, 1000, nil)
 	if len(e.pending) != 3 {
 		t.Fatalf("pending len = %d, want 3 with out-of-range landing band", len(e.pending))
 	}
@@ -637,7 +637,7 @@ func TestScheduleFromListingIncludesPreviewedDirectoryAroundItsCursor(t *testing
 	for _, name := range []string{"amber", "birch", "cedar", "delta", "ember", "fjord", "grove"} {
 		rows = append(rows, localfs.Entry{Path: "/harbor/lantern/" + name + ".mkv", Type: localfs.EntryFile})
 	}
-	e.ScheduleFromListing(active, 0, 1, 0, 3, nil, Listing{Entries: rows, Cursor: 3})
+	e.ScheduleFromListing(Listing{Entries: active, Cursor: 0}, Listing{Entries: rows, Cursor: 3}, 1, 0, 3, nil)
 
 	var got []string
 	for _, it := range e.pending {
