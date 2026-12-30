@@ -91,7 +91,7 @@ func (h *Handler) AnswerVideoThumbs(id dlg.ID) {
 	}
 	if c := scan.Counts(); c.Done && c.Missing() == 0 {
 		h.CancelVideoThumbs()
-		h.host.SetTransientMessage("No thumbnails to generate", ui.MessageUrgencyInfo)
+		h.host.SetTransientMessage("No thumbnails to generate", ui.MessageUrgencyWarn)
 		return
 	}
 	title := videoThumbsTitle + ": " + h.model.VideoThumbsDialog.Target
