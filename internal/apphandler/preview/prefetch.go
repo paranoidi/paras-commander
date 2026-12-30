@@ -11,6 +11,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
+	"github.com/paranoidi/paras-commander/internal/panelcarousel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
@@ -345,16 +346,35 @@ func listingKeyOf(p *panel.State) listingKey {
 	return listingKey{path: p.Path, cursor: p.Cursor, count: p.VisibleEntryCount()}
 }
 
-// previewedDirectory returns the directory listing quick view shows, whose cursor is already where
-// entering the directory would put it, or nil when there is nothing to prefetch from it. While it
-// loads it still holds the previous directory's rows, so it does not count until the load is done.
+// previewedDirectory returns the directory listing that quick view or the carousel child column
+// shows, whose cursor is already where entering the directory would put it, or nil when there is
+// nothing to prefetch from it. While either loads it still holds the previous directory's rows, so
+// it does not count until the load is done.
 func (h *Handler) previewedDirectory() *panel.State {
-	ov := &h.model.QuickViewDirOverlay
-	if !h.model.QuickViewDirOverlayActive || ov.Loading.Pending() || !ov.Path.IsLocal() ||
-		!h.host.Config().Preview.PrefetchPreviewedDirectory {
+	var dir *panel.State
+	if h.model.QuickViewDirOverlayActive {
+		if ov := &h.model.QuickViewDirOverlay; !ov.Loading.Pending() {
+			dir = ov
+		}
+	} else {
+		dir = h.carouselChildDirectory()
+	}
+	if dir == nil || !dir.Path.IsLocal() || !h.host.Config().Preview.PrefetchPreviewedDirectory {
 		return nil
 	}
-	return ov
+	return dir
+}
+
+// carouselChildDirectory returns the listing in the focused panel's carousel child column, or nil
+// when the column shows something else or its listing for the current row has not arrived.
+func (h *Handler) carouselChildDirectory() *panel.State {
+	p := h.host.FocusedPanel()
+	if !p.CarouselMode || !p.CarouselChildCacheValid() ||
+		panelcarousel.ChildPreviewKindFor(*p, h.model.QuickViewDisplayActive(), h.carouselFilePreviewEligible()) != panelcarousel.ChildPreviewDirectoryListing {
+		return nil
+	}
+	child := p.CarouselSideCache.Child
+	return &panel.State{Path: child.Path, Entries: child.Entries, Cursor: child.Cursor}
 }
 
 // prefetchNavCoalesceHeld reports whether a quick-view or carousel nav-coalesce debounce is

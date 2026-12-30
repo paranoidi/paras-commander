@@ -4,7 +4,7 @@ The preview of a video shows a grid of frames. The first time takes a moment; af
 
 You need `ffmpeg` and `ffprobe`, and a local panel.
 
-With [quick view](quick-view-preview.md) on, grids near the cursor are made in the background. When the cursor is on a directory, this includes the videos you land on when you enter it. To turn that part off, set `prefetch_previewed_directory = false` in [`[preview]`](config.md#preview).
+With [quick view](quick-view-preview.md) or the [carousel view](layout.md#carousel-view) on, grids near the cursor are made in the background. When the cursor is on a directory, this includes the videos you land on when you enter it. To turn that part off, set `prefetch_previewed_directory = false` in [`[preview]`](config.md#preview).
 
 ## Generate in advance
 

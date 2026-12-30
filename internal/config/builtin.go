@@ -672,8 +672,8 @@ const (
 	// DefaultPreviewPrefetchAlways, when false, limits prefetch to quick view or carousel mode.
 	// When true, prefetch runs whenever [preview].prefetch is on.
 	DefaultPreviewPrefetchAlways = false
-	// DefaultPreviewPrefetchPreviewedDirectory also prefetches the directory quick view lists,
-	// around the row where the cursor lands on entering it.
+	// DefaultPreviewPrefetchPreviewedDirectory also prefetches the directory listed by quick view or
+	// the carousel, around the row where the cursor lands on entering it.
 	DefaultPreviewPrefetchPreviewedDirectory = true
 	// DefaultPreviewPrefetchWorkers is the default worker-pool size for preview prefetch. The
 	// effective count is further capped to leave one CPU free for the UI thread (see

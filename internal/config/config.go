@@ -420,8 +420,8 @@ type PreviewConfig struct {
 	// PrefetchAlways, when true, runs prefetch whenever Prefetch is on. When false (default),
 	// prefetch only runs while quick view is latched or the active panel is in carousel mode.
 	PrefetchAlways bool `toml:"prefetch_always"`
-	// PrefetchPreviewedDirectory also prefetches the directory quick view lists, around the row
-	// where the cursor lands on entering it (default true).
+	// PrefetchPreviewedDirectory also prefetches the directory listed by quick view or the
+	// carousel, around the row where the cursor lands on entering it (default true).
 	PrefetchPreviewedDirectory bool `toml:"prefetch_previewed_directory"`
 	// PrefetchWorkers is the worker-pool size for background prefetch (default 4).
 	PrefetchWorkers int `toml:"prefetch_workers"`

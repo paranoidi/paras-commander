@@ -363,3 +363,46 @@ func TestSchedulePrefetchFromActivePanel_PreviewedDirectory(t *testing.T) {
 		}
 	}
 }
+
+// The carousel child column gets the same treatment as quick view's listing, and a cached listing
+// of another directory is never used.
+func TestSchedulePrefetchFromActivePanel_CarouselChildDirectory(t *testing.T) {
+	handler, fh := newTestHandler(t, 160, 24)
+	t.Cleanup(handler.stopPrefetch)
+	fh.cfg.Preview.PrefetchWindow = 1
+
+	root := t.TempDir()
+	dir := filepath.Join(root, "lantern")
+	handler.model.Primary = panel.State{
+		Path:         pathloc.MustParse(root),
+		Entries:      []localfs.Entry{{Name: "lantern", Path: dir, Type: localfs.EntryDirectory}},
+		CarouselMode: true,
+	}
+	handler.model.ActivePanel = ui.PrimaryPanel
+	cache := &handler.model.Primary.CarouselSideCache
+	cache.Child = panel.ListingSnapshot{Path: pathloc.MustParse(dir), Cursor: 2}
+	for _, name := range []string{"amber.jpg", "birch.jpg", "cedar.jpg", "delta.jpg", "ember.jpg"} {
+		cache.Child.Entries = append(cache.Child.Entries, localfs.Entry{Name: name, Path: filepath.Join(dir, name), Type: localfs.EntryFile})
+	}
+	cache.ChildOK = true
+	cache.ChildCursorDir = filepath.Join(root, "meadow")
+
+	for _, step := range []struct {
+		name, want string
+		change     func()
+	}{
+		{"cache of another directory", "lantern", func() {}},
+		{"listing arrived", "lantern birch.jpg cedar.jpg delta.jpg", func() { cache.ChildCursorDir = dir }},
+		{"option off", "lantern", func() { fh.cfg.Preview.PrefetchPreviewedDirectory = false }},
+	} {
+		step.change()
+		handler.SchedulePrefetchFromActivePanel()
+		var names []string
+		for _, ent := range handler.prefetchLastEntries {
+			names = append(names, ent.Name)
+		}
+		if got := strings.Join(names, " "); got != step.want {
+			t.Fatalf("%s: scheduled %q, want %q", step.name, got, step.want)
+		}
+	}
+}
