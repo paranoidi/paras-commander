@@ -18,6 +18,7 @@ func NewSideListing(driver, follower *State) State {
 			SuppressHeavyPathProbes: follower.SuppressHeavyPathProbes,
 		},
 		IdleDiskTotalsSort:        driver.IdleDiskTotalsSort,
+		GitColumnActive:           driver.GitColumnActive, // first-frame guess (usually the same work tree); ApplyListing settles it
 		DiskUsageIdleSortEligible: follower.DiskUsageIdleSortEligible,
 		HistoryCursorByPath:       MergeHistoryCursorByPath(follower.HistoryCursorByPath, driver.HistoryCursorByPath),
 	}

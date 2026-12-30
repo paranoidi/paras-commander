@@ -1383,7 +1383,7 @@ func overlayEntryNames(app *App) []string {
 // The overlay must paint disk-total sort state from its first frame: a pending frame that falls
 // back to the name sort shows the wrong sort column until the listing lands.
 func TestQuickViewDirOverlayKeepsDiskSortWhileLoading(t *testing.T) {
-	app, driver, screen := quickViewDiskSortFixture(t, "harbor", "lantern")
+	app, driver, screen := quickViewDiskSortFixture(t, "harbor", "lantern", "pantry")
 	ov := &app.model.QuickViewDirOverlay
 	landed := func() bool { return !ov.Loading.Pending() }
 
@@ -1405,6 +1405,24 @@ func TestQuickViewDirOverlayKeepsDiskSortWhileLoading(t *testing.T) {
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, landed)
 	if got := strings.Join(overlayEntryNames(app), ","); got != "meadow,anchor" {
 		t.Fatalf("landed order = %q, want disk-total order", got)
+	}
+
+	// An empty directory has no order of its own, so the frame after it takes the driver's.
+	for _, child := range []string{"anchor", "meadow"} {
+		if err := os.Remove(filepath.Join(driver.PathString(), "pantry", child)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	selectPanelEntryByName(t, driver, "pantry")
+	app.reconcileAfterEvent()
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, landed)
+	if len(ov.Entries) != 0 {
+		t.Fatalf("pantry should be empty, got %d rows", len(ov.Entries))
+	}
+	selectPanelEntryByName(t, driver, "harbor")
+	app.reconcileAfterEvent()
+	if !ov.Loading.Pending() || !ov.IdleDiskTotalsSort {
+		t.Fatalf("frame after an empty directory: pending=%v idleDiskTotals=%v, want both true", ov.Loading.Pending(), ov.IdleDiskTotalsSort)
 	}
 }
 

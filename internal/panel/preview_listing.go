@@ -127,7 +127,8 @@ func (s *State) ListingAtPath(dir string) bool {
 }
 
 // CloneListingFrom copies listing rows, cursor, scroll, the disk-total sort latch those rows were
-// ordered by, and volume/git snapshot fields from src.
+// ordered by, and volume/git snapshot fields from src. Without rows there is no order to copy, so dst
+// keeps its own latch.
 func (dst *State) CloneListingFrom(src *State) {
 	if dst == nil || src == nil {
 		return
@@ -137,7 +138,9 @@ func (dst *State) CloneListingFrom(src *State) {
 	dst.bumpMatchNamesGen()
 	dst.Cursor = src.Cursor
 	dst.ScrollOffset = src.ScrollOffset
-	dst.IdleDiskTotalsSort = src.IdleDiskTotalsSort
+	if len(src.Entries) > 0 {
+		dst.IdleDiskTotalsSort = src.IdleDiskTotalsSort
+	}
 	dst.VolumeSpaceOK = src.VolumeSpaceOK
 	dst.VolumeAvailBytes = src.VolumeAvailBytes
 	dst.VolumeTotalBytes = src.VolumeTotalBytes

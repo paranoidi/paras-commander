@@ -76,11 +76,7 @@ func TestQuickViewDirOverlayKeepsGitColumnWhileLoading(t *testing.T) {
 	}
 	root := t.TempDir()
 	runQuickViewGit(t, root, "init")
-	for _, d := range []string{"meadow", "quarry", "stream"} {
-		if err := os.Mkdir(filepath.Join(root, d), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+	mkdirs(t, filepath.Join(root, "meadow"), filepath.Join(root, "quarry"), filepath.Join(root, "stream"))
 	writeFile(t, filepath.Join(root, "meadow", "clover.txt"))
 	writeFile(t, filepath.Join(root, "stream", "pebble.txt"))
 	writeFile(t, filepath.Join(root, "lantern.txt"))

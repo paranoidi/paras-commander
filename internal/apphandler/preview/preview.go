@@ -674,16 +674,11 @@ func (h *Handler) initQuickViewDirOverlayFromFollower(ov *panel.State, driver, f
 	ov.ScheduleAsyncLoad = h.host.AsyncLoadScheduler(h.model.QuickViewDirOverlayID)
 	ov.ScheduleGitStatus = h.host.GitStatusScheduler(h.model.QuickViewDirOverlayID)
 	ov.FileListViewportRows = func() int { return h.host.PanelViewportRows(followerID) }
-	// Stale-while-revalidate: keep the previous overlay's rows painted until the new directory's
-	// async listing lands (or the slow indicator fires and clears them), instead of flashing an
-	// empty column on every directory-to-directory highlight move. A previous overlay without rows
-	// (empty directory, or cleared by the slow indicator) still carries its git column, so the
-	// header does not shift. With no previous overlay the driver's git column is the best guess: the
-	// target is usually in the same work tree. ApplyListing settles it either way.
+	// Stale-while-revalidate: hold the previous overlay's rows and git column (also when it has no
+	// rows) until the new directory's async listing lands or the slow indicator clears the rows, so
+	// nothing flashes or shifts on a directory-to-directory highlight move.
 	if !prev.Path.IsZero() {
 		ov.CloneListingFrom(&prev)
-	} else {
-		ov.GitColumnActive = driver.GitColumnActive
 	}
 }
 
