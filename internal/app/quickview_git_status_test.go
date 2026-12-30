@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	previewctrl "github.com/paranoidi/paras-commander/internal/apphandler/preview"
 	"github.com/paranoidi/paras-commander/internal/gitstatus"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -53,7 +54,7 @@ func TestQuickViewDirOverlayLoadsGitStatus(t *testing.T) {
 	// primary panel's own cwd (also a Git work tree) schedules its own fetch alongside.
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		ov := app.model.QuickViewDirOverlay
-		return ov.GitColumnActive && !ov.GitPending
+		return !ov.Loading.Pending() && ov.GitColumnActive && !ov.GitPending
 	})
 
 	ov := &app.model.QuickViewDirOverlay
@@ -64,6 +65,74 @@ func TestQuickViewDirOverlayLoadsGitStatus(t *testing.T) {
 	if cell.Unstaged != gitstatus.New {
 		t.Fatalf("fresh.txt unstaged cell = %v, want New", cell.Unstaged)
 	}
+}
+
+// TestQuickViewDirOverlayKeepsGitColumnWhileLoading: the git column stays on while a listing loads,
+// so the header does not shift sideways and back. Covers the first overlay, a move off an empty
+// directory, a move off rows the slow indicator cleared, and a move from a file.
+func TestQuickViewDirOverlayKeepsGitColumnWhileLoading(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not in PATH")
+	}
+	root := t.TempDir()
+	runQuickViewGit(t, root, "init")
+	for _, d := range []string{"meadow", "quarry", "stream"} {
+		if err := os.Mkdir(filepath.Join(root, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, filepath.Join(root, "meadow", "clover.txt"))
+	writeFile(t, filepath.Join(root, "stream", "pebble.txt"))
+	writeFile(t, filepath.Join(root, "lantern.txt"))
+
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, root)
+	app.config.UI.KeyRepeatDebounceMS = 0
+	app.model.ActivePanel = ui.PrimaryPanel
+	app.model.Inactive.Mode = ui.InactiveQuickView
+	driver := app.panelByID(ui.PrimaryPanel)
+	ov := &app.model.QuickViewDirOverlay
+
+	highlight := func(name string) {
+		t.Helper()
+		selectPanelEntryByName(t, driver, name)
+		app.reconcileAfterEvent()
+		if !ov.Loading.Pending() {
+			t.Fatalf("%s: overlay listing should be pending", name)
+		}
+		if !ov.GitColumnActive {
+			t.Fatalf("%s: git column should stay on while the listing loads", name)
+		}
+	}
+	settle := func() {
+		t.Helper()
+		drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool { return !ov.Loading.Pending() })
+	}
+
+	highlight("meadow") // first overlay: the driver's git column
+	settle()
+	// From here the previous overlay's state must carry the column, not the driver's.
+	driver.GitColumnActive = false
+	highlight("quarry") // empty directory
+	settle()
+	if len(ov.Entries) != 0 {
+		t.Fatalf("quarry should be empty, got %d rows", len(ov.Entries))
+	}
+	highlight("meadow")
+	settle()
+	highlight("stream")
+	if !app.previewCtrl.ApplyQuickViewSlow(previewctrl.QuickViewSlowPayload{Path: filepath.Join(root, "stream")}) {
+		t.Fatal("slow payload for the pending overlay target should apply")
+	}
+	highlight("meadow")
+	settle()
+	driver.GitColumnActive = true
+	selectPanelEntryByName(t, driver, "lantern.txt")
+	app.reconcileAfterEvent()
+	if app.model.QuickViewDirOverlayActive {
+		t.Fatal("a file highlight should close the directory overlay")
+	}
+	highlight("meadow")
 }
 
 func runQuickViewGit(t *testing.T, dir string, args ...string) {
