@@ -4,8 +4,8 @@ Press `F3` to view the highlighted file on the whole screen, or `S-F3` to previe
 
 | Preview | Key |
 |---|---|
-| [Fullscreen preview](#fullscreen-preview-f3) | `F3`, `C-v` |
-| [Quick view](#quick-view) | `S-F3`, `C-M-v` |
+| [Fullscreen preview](#fullscreen-preview-f3) | `F3`, `C-M-v` |
+| [Quick view](#quick-view) | `S-F3`, `C-v` |
 | [Carousel view](#carousel-view) | `M-v` |
 | [Preview settings](#settings) | `M-F3` |
 

@@ -50,7 +50,7 @@ Less obvious alternatives:
 | Commands | Clear or terminate `C-d`, kill `C-k` |
 | Messages | Clear `C-d` |
 | Compare | Categories `C-v`, reset `C-M-v`, merge `C-c`, rename `C-t`, mass rename `C-r` |
-| Find | View `C-v`, edit `M-e`, parent directories `C-p`, mark / unmark all `C-s` / `C-M-s`, by pattern `C-g` / `C-M-g` |
+| Find | View `C-v` or `C-M-v`, edit `M-e`, parent directories `C-p`, mark / unmark all `C-s` / `C-M-s`, by pattern `C-g` / `C-M-g` |
 | Fullscreen preview | Reload `R`, raw `r`, style `t` |
 
 ## Errors

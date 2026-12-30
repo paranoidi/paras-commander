@@ -450,15 +450,15 @@ func TestBuildLeaderMenuEntriesMenuGroupIsBottomRow(t *testing.T) {
 	}
 }
 
-// Every per-view leader menu that lists the fullscreen preview reaches it on 'v', like the browser's.
-func TestLeaderMenuFullScreenPreviewIsV(t *testing.T) {
+// Every per-view leader menu that lists the fullscreen preview reaches it on 'V', like the browser's.
+func TestLeaderMenuFullScreenPreviewIsShiftV(t *testing.T) {
 	b, err := DefaultBundle()
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, vm := range []HelpViews{HelpDedup, HelpUnique, HelpCopies, HelpSelectedStrip} {
-		if id, ok := b.ActionForLeaderKeyInView('v', vm); !ok || id != ActionFileView {
-			t.Fatalf("view %v 'v' = %q %v, want %s", vm, id, ok, ActionFileView)
+		if id, ok := b.ActionForLeaderKeyInView('V', vm); !ok || id != ActionFileView {
+			t.Fatalf("view %v 'V' = %q %v, want %s", vm, id, ok, ActionFileView)
 		}
 	}
 }

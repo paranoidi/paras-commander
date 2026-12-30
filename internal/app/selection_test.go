@@ -455,7 +455,7 @@ func TestViMotionSelectedStripLeaderLetters(t *testing.T) {
 	for _, fk := range got {
 		labels[fk.KeyLabel] = true
 	}
-	for _, want := range []string{"p", "v", "e", "q", "?"} {
+	for _, want := range []string{"p", "V", "e", "q", "?"} {
 		if !labels[want] {
 			t.Fatalf("footer labels = %v, missing %q", labels, want)
 		}

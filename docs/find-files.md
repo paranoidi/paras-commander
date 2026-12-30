@@ -10,7 +10,7 @@ To change to a directory by name, [Jump to directory](navigation.md#jump-to-dire
 |---|---|
 | `Enter` | Open the directory, or show the file in its directory. With marked rows, add them to the panel's selection instead. |
 | `S-←` / `S-→` | Open in the left / right panel and keep Find open |
-| `F3`, `C-v` | View the file |
+| `F3`, `C-v`, `C-M-v` | View the file |
 | `F4`, `M-e` | Edit the file |
 | `Insert`, `Space` | Mark or unmark the row |
 | `F5`, `C-s` / `S-F5`, `C-M-s` | Mark / unmark all matches |

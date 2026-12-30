@@ -45,7 +45,7 @@ func TestPreferFunctionKeysOffRelabelsBrowserFooter(t *testing.T) {
 	labels := footerLabels(keys)
 	for hint, want := range map[string]string{
 		"Help": "?", "Copy": "C-c", "Mov": "C-m", "Rename": "C-r", "Quit": "C-M-q",
-		"Menu": "M-m", "Delete": "Delete", "View": "C-v", "Edit": "M-e", "Mkdir": "C-M-m",
+		"Menu": "M-m", "Delete": "Delete", "View": "C-M-v", "Quick view": "C-v", "Edit": "M-e", "Mkdir": "C-M-m",
 	} {
 		if labels[hint] != want {
 			t.Errorf("%s KeyLabel = %q, want %q", hint, labels[hint], want)

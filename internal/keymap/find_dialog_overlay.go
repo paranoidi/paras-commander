@@ -5,7 +5,7 @@ package keymap
 // readline keys, so they avoid those ([dialog.input], e.g. C-a, C-u and M-u).
 func DefaultFindDialogOverlayKeys() map[string][]string {
 	return withOpenInPanelKeys(map[string][]string{
-		ActionFindView:             {"F3", "C-v"},
+		ActionFindView:             {"F3", "C-v", "C-M-v"},
 		ActionFindEdit:             {"F4", "M-e"},
 		ActionFindUnselectAll:      {"S-F5", "C-M-s"},
 		ActionFindSelectAll:        {"F5", "C-s"},
