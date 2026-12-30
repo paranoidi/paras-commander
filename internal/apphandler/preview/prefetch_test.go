@@ -7,6 +7,7 @@ import (
 	"image/jpeg"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -312,5 +313,53 @@ func TestEnsurePrefetch_RestartsWhenImageMetadataChanges(t *testing.T) {
 	}
 	if handler.prefetchLastSurfaceActive {
 		t.Fatal("restart left the skip-rebuild guard armed; fresh engine would stay idle")
+	}
+}
+
+// The directory quick view lists is prefetched around its own cursor, once its listing has landed
+// and without a caret move, unless [preview].prefetch_previewed_directory is off.
+func TestSchedulePrefetchFromActivePanel_PreviewedDirectory(t *testing.T) {
+	for _, enabled := range []bool{true, false} {
+		handler, fh := newTestHandler(t, 80, 24)
+		t.Cleanup(handler.stopPrefetch)
+		fh.cfg.Preview.PrefetchPreviewedDirectory = enabled
+		fh.cfg.Preview.PrefetchWindow = 1
+
+		root := t.TempDir()
+		dir := filepath.Join(root, "lantern")
+		handler.model.Primary = panel.State{
+			Path:    pathloc.MustParse(root),
+			Entries: []localfs.Entry{{Name: "lantern", Path: dir, Type: localfs.EntryDirectory}},
+		}
+		handler.model.ActivePanel = ui.PrimaryPanel
+		handler.model.Inactive.Mode = ui.InactiveQuickView
+
+		ov := panel.State{Path: pathloc.MustParse(dir), Cursor: 2}
+		for _, name := range []string{"amber.jpg", "birch.jpg", "cedar.jpg", "delta.jpg", "ember.jpg"} {
+			ov.Entries = append(ov.Entries, localfs.Entry{Name: name, Path: filepath.Join(dir, name), Type: localfs.EntryFile})
+		}
+		ov.Loading.Begin(&panel.AsyncLoadRequest{Loc: ov.Path})
+		handler.model.QuickViewDirOverlay = ov
+		handler.model.QuickViewDirOverlayActive = true
+
+		scheduled := func() string {
+			handler.SchedulePrefetchFromActivePanel()
+			var names []string
+			for _, ent := range handler.prefetchLastEntries {
+				names = append(names, ent.Name)
+			}
+			return strings.Join(names, " ")
+		}
+		if got := scheduled(); got != "lantern" {
+			t.Fatalf("enabled=%v, still loading: scheduled %q, want only the active panel's row", enabled, got)
+		}
+		handler.model.QuickViewDirOverlay.Loading.Finish()
+		want := "lantern"
+		if enabled {
+			want = "lantern birch.jpg cedar.jpg delta.jpg"
+		}
+		if got := scheduled(); got != want {
+			t.Fatalf("enabled=%v, loaded: scheduled %q, want %q", enabled, got, want)
+		}
 	}
 }

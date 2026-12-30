@@ -355,11 +355,25 @@ func withinPrefetchRange(offset, window, pageSize int) bool {
 // Entries outside the caret's ±window band and outside the vicinity of either PgUp/PgDn landing
 // offset (±pageSize) are dropped, even if the caller didn't pre-slice entries to that range — the
 // range invariant is enforced here so no caller can reintroduce whole-directory prefetch by
-// passing an unbounded listing.
-func (e *Engine) ScheduleFromListing(entries []localfs.Entry, cursorIdx, window, dir, pageSize int, box *RenderBox) {
+// passing an unbounded listing. previewed is the listing the cursor would enter next (empty when
+// there is none); its items compete by distance from their own cursor, within ±window of it.
+func (e *Engine) ScheduleFromListing(entries []localfs.Entry, cursorIdx, window, dir, pageSize int, box *RenderBox, previewed Listing) {
+	items := e.listingItems(Listing{Entries: entries, Cursor: cursorIdx}, window, pageSize)
+	items = append(items, e.listingItems(previewed, window, 0)...)
+	e.Schedule(items, dir, pageSize, window, box)
+}
+
+// Listing is a run of panel rows and the index of the cursor in it.
+type Listing struct {
+	Entries []localfs.Entry
+	Cursor  int
+}
+
+// listingItems builds the Items of the media files in l that withinPrefetchRange accepts.
+func (e *Engine) listingItems(l Listing, window, pageSize int) []Item {
+	entries, cursorIdx := l.Entries, l.Cursor
 	if len(entries) == 0 {
-		e.Schedule(nil, dir, pageSize, window, box)
-		return
+		return nil
 	}
 	if cursorIdx < 0 {
 		cursorIdx = 0
@@ -396,7 +410,7 @@ func (e *Engine) ScheduleFromListing(entries []localfs.Entry, cursorIdx, window,
 			NeedStat: metaNeedsLiveStat(ent) && !e.hasResolvedMeta(path),
 		})
 	}
-	e.Schedule(items, dir, pageSize, window, box)
+	return items
 }
 
 func metaNeedsLiveStat(ent localfs.Entry) bool {

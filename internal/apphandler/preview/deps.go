@@ -162,6 +162,9 @@ type Handler struct {
 	// without it, such a change is invisible to the check and prefetch scheduling is silently
 	// skipped even though the near-caret window now covers a completely different set of entries.
 	prefetchLastEntryCount int
+	// prefetchLastPreviewed is the same guard for the directory listed by quick view, whose rows
+	// arrive asynchronously while the caret stays put.
+	prefetchLastPreviewed previewedDirKey
 	// prefetchLastEntries / prefetchLastBox cache the most recently scheduled window and render box
 	// (written only from SchedulePrefetchFromActivePanel on the main goroutine, read under Mu), so
 	// rebuildPrefetchWarmMap can refresh the warm-icon snapshot from syncPrefetchLoadingMarks — which

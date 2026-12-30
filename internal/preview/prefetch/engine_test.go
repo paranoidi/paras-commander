@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -359,7 +360,7 @@ func TestScheduleFromListingExcludesDeadZoneBetweenCursorAndLandingWindows(t *te
 			Type: localfs.EntryFile,
 		}
 	}
-	e.ScheduleFromListing(entries, cursorIdx, window, 0, pageSize, nil)
+	e.ScheduleFromListing(entries, cursorIdx, window, 0, pageSize, nil, Listing{})
 
 	got := make(map[int]bool, len(e.pending))
 	for _, it := range e.pending {
@@ -414,7 +415,7 @@ func TestScheduleFromListingDoesNotStatOnCaller(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		e.ScheduleFromListing(entries, 0, 5, 0, 0, nil)
+		e.ScheduleFromListing(entries, 0, 5, 0, 0, nil, Listing{})
 		close(done)
 	}()
 	select {
@@ -442,7 +443,7 @@ func TestRunJobResolvesUnknownMetaForCacheKey(t *testing.T) {
 	t.Cleanup(e.Close)
 
 	ent := localfs.Entry{Path: path, Type: localfs.EntryFile} // listing omitted mtime/size
-	e.ScheduleFromListing([]localfs.Entry{ent}, 0, 5, 0, 0, nil)
+	e.ScheduleFromListing([]localfs.Entry{ent}, 0, 5, 0, 0, nil, Listing{})
 
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
@@ -489,13 +490,13 @@ func TestScheduleFromListingWithoutPageSizeDoesNotPanic(t *testing.T) {
 		{Path: prefetchTestWords[2] + ".png", Type: localfs.EntryFile},
 	}
 	// pageSize 0: no landing band, only the cursor window applies.
-	e.ScheduleFromListing(entries, 1, 5, 0, 0, nil)
+	e.ScheduleFromListing(entries, 1, 5, 0, 0, nil, Listing{})
 	if len(e.pending) != 3 {
 		t.Fatalf("pending len = %d, want 3 with pageSize 0", len(e.pending))
 	}
 
 	// pageSize landing band past both ends of the listing: yields no extra items, no panic.
-	e.ScheduleFromListing(entries, 1, 1, 0, 1000, nil)
+	e.ScheduleFromListing(entries, 1, 1, 0, 1000, nil, Listing{})
 	if len(e.pending) != 3 {
 		t.Fatalf("pending len = %d, want 3 with out-of-range landing band", len(e.pending))
 	}
@@ -621,5 +622,29 @@ func TestScheduleWithMetadataShrinksRenderBoxByCaption(t *testing.T) {
 
 	if !e.isImageWarm(path, mtime, size, box) {
 		t.Fatal("isImageWarm = false after runJob warmed the caption-shrunk box; expected it to peek the same shrink and agree")
+	}
+}
+
+func TestScheduleFromListingIncludesPreviewedDirectoryAroundItsCursor(t *testing.T) {
+	e := &Engine{cache: NewCache(1<<20, 0, 1<<20, "")}
+	e.cond = sync.NewCond(&e.mu)
+
+	active := []localfs.Entry{
+		{Path: "/harbor/lantern", Type: localfs.EntryDirectory},
+		{Path: "/harbor/meadow.mkv", Type: localfs.EntryFile},
+	}
+	var rows []localfs.Entry
+	for _, name := range []string{"amber", "birch", "cedar", "delta", "ember", "fjord", "grove"} {
+		rows = append(rows, localfs.Entry{Path: "/harbor/lantern/" + name + ".mkv", Type: localfs.EntryFile})
+	}
+	e.ScheduleFromListing(active, 0, 1, 0, 3, nil, Listing{Entries: rows, Cursor: 3})
+
+	var got []string
+	for _, it := range e.pending {
+		got = append(got, it.Path)
+	}
+	want := []string{"/harbor/lantern/delta.mkv", "/harbor/meadow.mkv", "/harbor/lantern/cedar.mkv", "/harbor/lantern/ember.mkv"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("pending = %v, want %v", got, want)
 	}
 }

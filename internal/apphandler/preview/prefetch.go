@@ -5,10 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/config"
-	"github.com/paranoidi/paras-commander/internal/localfs"
+	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/pathpick"
 	previewrun "github.com/paranoidi/paras-commander/internal/preview"
@@ -114,6 +115,7 @@ func (h *Handler) stopPrefetch() {
 	h.prefetchLastPath = pathloc.Path{}
 	h.prefetchLastCursor = 0
 	h.prefetchLastEntryCount = 0
+	h.prefetchLastPreviewed = previewedDirKey{}
 	h.mu.Lock()
 	h.prefetch = nil
 	h.model.PreviewPrefetchLoading = nil
@@ -260,6 +262,7 @@ func (h *Handler) SchedulePrefetchFromActivePanel() {
 			h.prefetchLastSurfaceActive = false
 			h.prefetchLastPath = pathloc.Path{}
 			h.prefetchLastEntryCount = 0
+			h.prefetchLastPreviewed = previewedDirKey{}
 			h.mu.Lock()
 			h.prefetchLastEntries = nil
 			h.prefetchLastBox = nil
@@ -283,8 +286,10 @@ func (h *Handler) SchedulePrefetchFromActivePanel() {
 	// also compared so a listing change that doesn't move the caret or path (e.g. M-. toggling
 	// hidden/gitignored files) still triggers a rebuild for the now-different set of entries.
 	entryCount := p.VisibleEntryCount()
+	previewed, previewedKey := h.previewedDirectory()
 	if surfaceActive == h.prefetchLastSurfaceActive && p.Path == h.prefetchLastPath &&
-		p.Cursor == h.prefetchLastCursor && entryCount == h.prefetchLastEntryCount {
+		p.Cursor == h.prefetchLastCursor && entryCount == h.prefetchLastEntryCount &&
+		previewedKey == h.prefetchLastPreviewed {
 		return
 	}
 	dir := 0
@@ -295,20 +300,14 @@ func (h *Handler) SchedulePrefetchFromActivePanel() {
 	h.prefetchLastPath = p.Path
 	h.prefetchLastCursor = p.Cursor
 	h.prefetchLastEntryCount = entryCount
+	h.prefetchLastPreviewed = previewedKey
 
 	window := h.host.Config().Preview.PrefetchWindow
 	pageSize := max(h.host.FocusedViewportRows(), 1) // matches panel.State.Page's own floor-at-1
-	lo := p.Cursor - pageSize - window
-	hi := p.Cursor + pageSize + window
-	start := max(lo, 0)
-	end := min(hi+1, p.VisibleEntryCount())
-	entries := make([]localfs.Entry, 0, end-start)
-	for i := start; i < end; i++ {
-		ent, _, ok := p.VisibleEntry(i)
-		if !ok {
-			continue
-		}
-		entries = append(entries, ent)
+	active := listingAround(p, pageSize+window)
+	var landing prefetch.Listing
+	if previewed != nil {
+		landing = listingAround(previewed, window)
 	}
 	var box *prefetch.RenderBox
 	switch {
@@ -318,12 +317,43 @@ func (h *Handler) SchedulePrefetchFromActivePanel() {
 		box = h.activeRenderBox(false)
 	}
 	h.mu.Lock()
-	h.prefetchLastEntries = entries
+	h.prefetchLastEntries = slices.Concat(active.Entries, landing.Entries)
 	h.prefetchLastBox = box
 	h.mu.Unlock()
 	h.rebuildPrefetchWarmMap()
 
-	h.prefetch.ScheduleFromListing(entries, p.Cursor-start, window, dir, pageSize, box)
+	h.prefetch.ScheduleFromListing(active.Entries, active.Cursor, window, dir, pageSize, box, landing)
+}
+
+// listingAround returns p's visible rows within reach of its cursor.
+func listingAround(p *panel.State, reach int) prefetch.Listing {
+	start := max(p.Cursor-reach, 0)
+	end := min(p.Cursor+reach+1, p.VisibleEntryCount())
+	l := prefetch.Listing{Cursor: p.Cursor - start}
+	for i := start; i < end; i++ {
+		if ent, _, ok := p.VisibleEntry(i); ok {
+			l.Entries = append(l.Entries, ent)
+		}
+	}
+	return l
+}
+
+// previewedDirKey identifies the rows previewedDirectory offers; zero when there are none.
+type previewedDirKey struct {
+	path          pathloc.Path
+	cursor, count int
+}
+
+// previewedDirectory returns the directory listing quick view shows, whose cursor is already where
+// entering the directory would put it, or nil when there is nothing to prefetch from it. While it
+// loads it still holds the previous directory's rows, so it does not count until the load is done.
+func (h *Handler) previewedDirectory() (*panel.State, previewedDirKey) {
+	ov := &h.model.QuickViewDirOverlay
+	if !h.model.QuickViewDirOverlayActive || ov.Loading.Pending() || !ov.Path.IsLocal() ||
+		!h.host.Config().Preview.PrefetchPreviewedDirectory || h.host.PathVolumeContendsWithActiveJob(ov.PathString()) {
+		return nil, previewedDirKey{}
+	}
+	return ov, previewedDirKey{path: ov.Path, cursor: ov.Cursor, count: ov.VisibleEntryCount()}
 }
 
 // prefetchNavCoalesceHeld reports whether a quick-view or carousel nav-coalesce debounce is

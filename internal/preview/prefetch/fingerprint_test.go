@@ -147,7 +147,7 @@ func TestScheduleLeavesFingerprintToWorker(t *testing.T) {
 	}
 	ent := localfs.Entry{Path: key.path, Type: localfs.EntryFile, ModifiedAt: time.Unix(0, key.mtime), Size: key.size}
 
-	e.ScheduleFromListing([]localfs.Entry{ent}, 0, 5, 0, 0, nil)
+	e.ScheduleFromListing([]localfs.Entry{ent}, 0, 5, 0, 0, nil, Listing{})
 	if e.IsEntryWarm(ent, nil) || len(e.pending) != 1 {
 		t.Fatalf("pending = %d, want the video queued as cold", len(e.pending))
 	}

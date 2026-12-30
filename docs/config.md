@@ -376,6 +376,7 @@ Regular expressions for the file type checkboxes in the [Filter](panel-filter.md
 |---|---|---|---|
 | `prefetch` | bool | `true` | Prepare nearby images and videos in the background. |
 | `prefetch_always` | bool | `false` | Do so also without quick view or the carousel. |
+| `prefetch_previewed_directory` | bool | `true` | With quick view on a directory, also prepare the files around the row where the cursor lands when you enter it. |
 | `prefetch_workers` | int | `4` | Files prepared at once, 1–32, also in the video thumbnails job. One CPU is always left free. Try a lower value on a mechanical disk. |
 | `prefetch_window` | int | `5` | Entries to prepare around the cursor and around the next pages, 1–50. |
 | `prefetch_memory_max_mb` | int | `256` | Memory for prepared images, in MiB. |
