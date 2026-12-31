@@ -42,6 +42,10 @@ func (h fileindexHost) TaskUnfinished(task *jobs.Task) bool {
 	return false
 }
 
+func (h fileindexHost) RunWithResolvedSelection(title string, fn func()) {
+	h.app.dialogCtrl.RunWithResolvedSelection(h.app.model.FocusedPanelID(), title, fn)
+}
+
 func (h fileindexHost) ToggleFileIndexMenu() { h.app.toggleFileIndexMenu() }
 
 func (h fileindexHost) ReloadPanel(panelID int) {

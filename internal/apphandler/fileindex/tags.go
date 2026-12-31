@@ -8,6 +8,7 @@ import (
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
 	"github.com/paranoidi/paras-commander/internal/jobbridge"
 	"github.com/paranoidi/paras-commander/internal/keymap"
+	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/scrollquery"
 	"github.com/paranoidi/paras-commander/internal/tcellshim"
 	"github.com/paranoidi/paras-commander/internal/ui"
@@ -15,18 +16,22 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
-// TagsLoadedPayload carries what the tag editor shows for Targets.
+// TagsLoadedPayload carries what the tag editor shows for Targets. PanelDir is set to the panel's
+// directory when that is the one target.
 type TagsLoadedPayload struct {
-	Targets []string
-	State   fi.TagState
-	Err     error
+	Targets  []string
+	PanelDir string
+	State    fi.TagState
+	Err      error
 }
 
 // TagsPayload carries the outcome of a tag edit: the tags added and removed, each with its result.
+// Target names a single target; it is empty when there are several.
 type TagsPayload struct {
 	Added, Removed    []string
 	AddRes, RemoveRes fi.TagEdit
 	Recursive         bool
+	Target            string
 	Err               error
 }
 
@@ -36,13 +41,21 @@ func (h *Handler) OpenTagDialog() {
 	if !h.localOrIndex() {
 		return
 	}
+	h.host.RunWithResolvedSelection(messageTitle, h.loadTags)
+}
+
+func (h *Handler) loadTags() {
 	targets := h.targets()
 	if len(targets) == 0 {
 		return
 	}
+	panelDir := h.host.FocusedPanel().PathString()
+	if len(targets) != 1 || targets[0] != panelDir {
+		panelDir = ""
+	}
 	go func() {
 		state, err := h.index.TagState(targets)
-		h.post(TagsLoadedPayload{Targets: targets, State: state, Err: err})
+		h.post(TagsLoadedPayload{Targets: targets, PanelDir: panelDir, State: state, Err: err})
 	}()
 }
 
@@ -56,6 +69,9 @@ func (h *Handler) HandleTagsLoaded(p TagsLoadedPayload) {
 		return
 	}
 	h.model.IndexTagsDialog = dialog.NewIndexTagsDialog(p.Targets, p.State.Names, p.State.Counts, p.State.Targets, p.State.HasDir)
+	if p.PanelDir != "" {
+		h.model.IndexTagsDialog.PanelDir = primitive.PathWithHomeTilde(p.PanelDir, h.model.UserHomeDir)
+	}
 }
 
 // TagDialogSpec is the tag editor's widget spec for the current screen.
@@ -165,7 +181,7 @@ func (h *Handler) TagDialogOK() {
 	}
 	h.host.FocusedPanel().ClearSelection()
 	go func() {
-		p := TagsPayload{Added: add, Removed: remove, Recursive: st.Recursive}
+		p := TagsPayload{Added: add, Removed: remove, Recursive: st.Recursive, Target: st.TargetName()}
 		if len(add) > 0 {
 			p.AddRes, p.Err = h.index.EditTags(st.Targets, add, true, st.Recursive)
 		}
@@ -198,7 +214,14 @@ func (h *Handler) HandleTags(p TagsPayload) {
 		}
 		targeted = max(targeted, p.RemoveRes.Targeted)
 	}
-	msg += fmt.Sprintf(" on %d %s", targeted, jobbridge.Plural(targeted, "entry", "entries"))
+	// entries names the single target, else counts n.
+	entries := func(n int) string {
+		if n == 1 && p.Target != "" {
+			return p.Target
+		}
+		return fmt.Sprintf("%d %s", n, jobbridge.Plural(n, "entry", "entries"))
+	}
+	msg += " on " + entries(targeted)
 	if n := max(p.AddRes.OtherCopies, p.RemoveRes.OtherCopies); n > 0 {
 		msg += fmt.Sprintf("; also %d other %s", n, jobbridge.Plural(n, "copy", "copies"))
 	}
@@ -211,7 +234,7 @@ func (h *Handler) HandleTags(p TagsPayload) {
 		paths := slices.Concat(p.AddRes.Unknown, p.AddRes.Unsampled)
 		h.queueTask("fileindex tag scan", h.index.ScanTagTask(paths, p.Added, p.Recursive), paths)
 		if n := len(p.AddRes.Unknown); n > 0 {
-			scanning := fmt.Sprintf("canning %d %s to tag", n, jobbridge.Plural(n, "entry", "entries"))
+			scanning := fmt.Sprintf("canning %s to tag", entries(n))
 			if targeted == 0 {
 				msg = "S" + scanning
 			} else {
@@ -219,7 +242,7 @@ func (h *Handler) HandleTags(p TagsPayload) {
 			}
 		}
 		if n := len(p.AddRes.Unsampled); n > 0 {
-			msg += fmt.Sprintf("; sampling %d %s", n, jobbridge.Plural(n, "entry", "entries"))
+			msg += "; sampling " + entries(n)
 		}
 		urgency = ui.MessageUrgencyInfo
 	case len(p.RemoveRes.Unknown) > 0:

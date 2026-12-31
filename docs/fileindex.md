@@ -208,7 +208,7 @@ Files with the "not hashed yet" icon may have a copy; `M-H` finds out. Empty fil
 
 ## Tags
 
-`M-T` edits the tags of the selection, or of the entry under the cursor. Nothing changes until you press OK.
+`M-T` edits the tags of the selection, or of the entry under the cursor. In an empty directory it edits the tags of the directory itself. The first line of the dialog shows what you are tagging. Nothing changes until you press OK.
 
 - **Toggle a tag** with Space or Enter. Type to jump to one. `[-]` means that only some of the entries have it.
 - **Add new tags** in the field below, separated by spaces or commas, and press Enter.

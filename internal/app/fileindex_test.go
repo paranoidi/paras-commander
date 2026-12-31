@@ -274,7 +274,7 @@ func TestFileIndexTagPromptTagsCursorEntry(t *testing.T) {
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
 		return strings.HasPrefix(a.model.Message, "Added")
 	})
-	if a.model.Message != "Added 2 tags on 1 entry" {
+	if a.model.Message != "Added 2 tags on harbor.txt" {
 		t.Fatalf("message = %q", a.model.Message)
 	}
 	d, err := a.fileIndex.DB()
@@ -332,7 +332,7 @@ func TestFileIndexTagEditorShowsAndTogglesTags(t *testing.T) {
 	}
 	a.handleKey(altKey('o'))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
-		return a.model.Message == "Added 1 tag, removed 1 tag on 1 entry"
+		return a.model.Message == "Added 1 tag, removed 1 tag on harbor.txt"
 	})
 	if got := harborTags(t, a, dir); !slices.Equal(got["harbor.txt"], []string{"amber", "cedar"}) {
 		t.Fatalf("tags = %v", got)
@@ -2387,5 +2387,29 @@ func TestFileIndexDriftRevealWakesOnlyForARunningPass(t *testing.T) {
 	p.FinishIndexDrift(seq)
 	if out, ok := a.handleIndexOverlayPayload(indexDriftRevealPayload{panelID: id, seq: seq}); !ok || out.didRender {
 		t.Fatalf("a finished pass must not render: ok=%v out=%+v", ok, out)
+	}
+}
+
+func TestFileIndexTagsWaitForUnresolvedSelection(t *testing.T) {
+	a, screen, dir, _ := fileIndexApp(t)
+	elsewhere := filepath.Join(t.TempDir(), "willow.txt")
+	if err := os.WriteFile(elsewhere, []byte("willow"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.focusedPanel().SelectedPaths = map[string]bool{elsewhere: true}
+	a.dispatch(keymap.ActionFileIndexTags)
+	waitTagPrompt(t, a, screen)
+	if got := a.model.IndexTagsDialog.Targets; !slices.Equal(got, []string{elsewhere}) {
+		t.Fatalf("targets = %v, want the selection, not %s", got, dir)
+	}
+}
+
+func TestFileIndexTagsNameThePanelDirectory(t *testing.T) {
+	a, screen, dir, _ := fileIndexApp(t)
+	a.focusedPanel().Entries = nil
+	a.dispatch(keymap.ActionFileIndexTags)
+	waitTagPrompt(t, a, screen)
+	if st := a.model.IndexTagsDialog; !slices.Equal(st.Targets, []string{dir}) || st.PanelDir == "" {
+		t.Fatalf("targets = %v, panel dir %q", st.Targets, st.PanelDir)
 	}
 }

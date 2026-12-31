@@ -2,13 +2,13 @@
                                                                                 
                                                                                 
                  ┌─────────────────── Tags ───────────────────┐                 
-                 │ [ ] tag-aa           [ ] tag-ab            ┃                 
-                 │ [ ] tag-ac           [ ] tag-ad            │                 
+                 │ Directory: a/                              │                 
+                 ├────────────────────────────────────────────┤                 
+                 │ [ ] tag-ac           [ ] tag-ad            ┃                 
                  │ [ ] tag-ba           [ ] tag-bb            │                 
                  │ [ ] tag-bc           [ ] tag-bd            │                 
                  │ [ ] tag-ca           [ ] tag-cb            │                 
                  │ [ ] tag-cc           [ ] tag-cd            │                 
-                 │ [ ] tag-da           [ ] tag-db            │                 
                  ├────────────────────────────────────────────┤                 
                  │ New tags (comma or space separated):       │                 
                  │                                            │                 
@@ -37,8 +37,8 @@ aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaabdddddddddddddddddddddbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaabdddddddddddddddddddddbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaabbeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbaaaaaaaaaaaaaaaaa

@@ -12,12 +12,12 @@ const (
 	IndexTagsRecursive dlg.ID = "index-tags-recursive"
 )
 
-// IndexTagsDialogView is the tag editor's widget spec, fitted to layout: the checkbox grid of every
+// IndexTagsDialogView is the tag editor's widget spec, fitted to layout: the target, the checkbox grid of every
 // tag, the new-tags input, the Recursive checkbox when a target is a directory and OK / Cancel. The
 // jump text shows at the left of the top border. AltOnly holds only while the grid has focus, where
 // plain letters are type-to-jump.
 func IndexTagsDialogView(st *IndexTagsDialogState, layout Layout, styles *theme.Theme) dlg.Spec {
-	var items []dlg.Item
+	items := []dlg.Item{st.targetItem(), {Kind: dlg.KindSeparator}}
 	if len(st.Tags) == 0 {
 		items = append(items, dlg.Item{Kind: dlg.KindLabel, Label: "No tags yet"})
 	} else {

@@ -47,6 +47,9 @@ type Host interface {
 	RefreshMetaColumns()
 	// RenameTagInPanels moves the panels and stored tabs showing a tag view of oldName to newName.
 	RenameTagInPanels(oldName, newName string)
+	// RunWithResolvedSelection runs fn once the active panel knows every selected path; when none of
+	// them still exists fn does not run (title heads the error toast of a failed stat).
+	RunWithResolvedSelection(title string, fn func())
 	// PanelByID and PanelViewportRows resolve the panel the find dialog works on.
 	PanelByID(panelID int) *panel.State
 	PanelViewportRows(panelID int) int
@@ -253,7 +256,8 @@ func (h *Handler) post(payload any) {
 const messageTitle = "fileindex"
 
 // targets returns the active panel's selection, else its cursor entry, else its directory; nil
-// when that would be the list of a flat tag view (see refuseTagList).
+// when that would be the list of a flat tag view (see refuseTagList). Call it through
+// Host.RunWithResolvedSelection: a selection the panel does not fully know reads as none.
 func (h *Handler) targets() []string {
 	if src := h.host.FocusedPanelSources(); len(src) > 0 {
 		return src
@@ -311,6 +315,11 @@ func (h *Handler) queueScan(title string, task func([]string) *jobs.Task) {
 	if !h.localOrIndex() {
 		return
 	}
+	h.host.RunWithResolvedSelection(messageTitle, func() { h.queueTargetScan(title, task) })
+}
+
+// queueTargetScan queues the scan of the selection, else of the panel directory.
+func (h *Handler) queueTargetScan(title string, task func([]string) *jobs.Task) {
 	// Explicit selections only; never the cursor entry.
 	var targets []string
 	if len(h.host.FocusedPanel().SelectedPaths) > 0 {

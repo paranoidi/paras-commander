@@ -2,8 +2,11 @@ package dialog
 
 import (
 	"cmp"
+	"fmt"
+	"path/filepath"
 	"slices"
 
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 )
 
@@ -13,6 +16,8 @@ type IndexTagsDialogState struct {
 	Open bool
 	IndexTagGrid
 	Targets     []string
+	Total       int    // distinct targets
+	PanelDir    string // the panel directory as shown, when it is the target
 	Input       string
 	InputCursor int
 	InputScroll int
@@ -26,7 +31,7 @@ type IndexTagsDialogState struct {
 // grid, or on the new-tags input when the database has no tags. hasDir tells whether any target is a
 // directory.
 func NewIndexTagsDialog(targetPaths []string, names []string, counts map[string]int, total int, hasDir bool) IndexTagsDialogState {
-	st := IndexTagsDialogState{Open: true, Targets: targetPaths, HasDir: hasDir, Focus: IndexTagsGrid}
+	st := IndexTagsDialogState{Open: true, Targets: targetPaths, Total: total, HasDir: hasDir, Focus: IndexTagsGrid}
 	if len(names) == 0 {
 		st.Focus = IndexTagsInput
 	}
@@ -41,6 +46,39 @@ func NewIndexTagsDialog(targetPaths []string, names []string, counts map[string]
 		st.Tags = append(st.Tags, IndexTag{Name: name, Initial: state, State: state})
 	}
 	return st
+}
+
+// TargetName is the name of the single target, a directory with a trailing slash; empty when there
+// are several.
+func (st *IndexTagsDialogState) TargetName() string {
+	if st.Total != 1 || len(st.Targets) == 0 {
+		return ""
+	}
+	path := st.Targets[0]
+	if host, ok := pathloc.HostOf(path); ok {
+		path = host
+	}
+	name := filepath.Base(path)
+	if st.HasDir && name != "/" {
+		name += "/"
+	}
+	return name
+}
+
+// targetItem is the label row that says what the edits apply to.
+func (st *IndexTagsDialogState) targetItem() dlg.Item {
+	it := dlg.Item{Kind: dlg.KindLabel, Fit: dlg.FitMiddle}
+	switch name := st.TargetName(); {
+	case st.PanelDir != "":
+		it.Prefix, it.Label, it.Fit = "Current directory: ", st.PanelDir, dlg.FitPath
+	case name == "":
+		it.Label = fmt.Sprintf("%d selected entries", st.Total)
+	case st.HasDir:
+		it.Prefix, it.Label = "Directory: ", name
+	default:
+		it.Prefix, it.Label = "File: ", name
+	}
+	return it
 }
 
 // AddTags checks names, inserting the ones the database does not have yet in sorted position,

@@ -275,3 +275,27 @@ func TestIndexTagsGoldenRender(t *testing.T) {
 		})
 	}
 }
+
+func TestIndexTagsShowsTarget(t *testing.T) {
+	file := NewIndexTagsDialog([]string{"/orchard/harvest-notes.txt"}, []string{"coral"}, nil, 1, false)
+	dir := NewIndexTagsDialog([]string{"fileindex:///meadow/orchard"}, []string{"coral"}, nil, 1, true)
+	several := NewIndexTagsDialog([]string{"/a", "/b"}, []string{"coral"}, nil, 2, true)
+	panelDir := NewIndexTagsDialog([]string{"/meadow/orchard"}, []string{"coral"}, nil, 1, true)
+	panelDir.PanelDir = "/meadow/orchard"
+	for _, tc := range []struct {
+		st         IndexTagsDialogState
+		want, name string
+	}{
+		{file, "File: harvest-notes.txt", "harvest-notes.txt"},
+		{dir, "Directory: orchard/", "orchard/"},
+		{several, "2 selected entries", ""},
+		{panelDir, "Current directory: /meadow/orchard", "orchard/"},
+	} {
+		if got := renderIndexTags(t, tc.st, 80, 24); !strings.Contains(got, tc.want) {
+			t.Errorf("missing %q:\n%s", tc.want, got)
+		}
+		if got := tc.st.TargetName(); got != tc.name {
+			t.Errorf("name = %q, want %q", got, tc.name)
+		}
+	}
+}
