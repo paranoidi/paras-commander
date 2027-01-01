@@ -97,50 +97,30 @@ func loadFile(path string) error {
 	return nil
 }
 
-// Get returns a custom preview style or a built-in Chroma style.
-func Get(name string) *chroma.Style {
-	key := strings.ToLower(strings.TrimSpace(name))
-	if key == "" {
-		return styles.Fallback
-	}
+// lookup resolves name to its lowercase key and its custom or built-in Chroma style.
+func lookup(name string) (key string, style *chroma.Style, ok bool) {
+	key = strings.ToLower(strings.TrimSpace(name))
 	mu.RLock()
-	style, ok := custom[key]
+	style, ok = custom[key]
 	mu.RUnlock()
-	if ok {
+	if !ok {
+		style, ok = styles.Lookup(key)
+	}
+	return key, style, ok
+}
+
+// Get returns a custom preview style or a built-in Chroma style, or the fallback style.
+func Get(name string) *chroma.Style {
+	if _, style, ok := lookup(name); ok {
 		return style
 	}
-	return styles.Get(name)
+	return styles.Fallback
 }
 
-// IsValid reports whether name resolves to a custom or built-in Chroma style.
-func IsValid(name string) bool {
-	key := strings.ToLower(strings.TrimSpace(name))
-	if key == "" {
-		return false
-	}
-	mu.RLock()
-	_, ok := custom[key]
-	mu.RUnlock()
-	if ok {
-		return true
-	}
-	_, ok = styles.Lookup(key)
-	return ok
-}
-
-// CanonicalName returns the lowercase registry key for a valid style name.
+// CanonicalName returns the lowercase registry key for a valid style name, or "" when name is
+// neither a custom nor a built-in style.
 func CanonicalName(name string) string {
-	key := strings.ToLower(strings.TrimSpace(name))
-	if key == "" {
-		return ""
-	}
-	mu.RLock()
-	_, ok := custom[key]
-	mu.RUnlock()
-	if ok {
-		return key
-	}
-	if _, ok := styles.Lookup(key); ok {
+	if key, _, ok := lookup(name); ok {
 		return key
 	}
 	return ""

@@ -1,7 +1,8 @@
 package chromastyles
 
 import (
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/alecthomas/chroma/v3/styles"
@@ -15,23 +16,12 @@ type Choice struct {
 
 // Choices returns built-in and custom Chroma styles sorted by name.
 func Choices() []Choice {
-	builtin := styles.Names()
-	names := make(map[string]struct{}, len(builtin)+len(custom))
-	for _, name := range builtin {
-		names[name] = struct{}{}
-	}
-	for name := range custom {
-		names[name] = struct{}{}
-	}
+	names := slices.AppendSeq(styles.Names(), maps.Keys(custom))
+	slices.Sort(names)
+	names = slices.Compact(names) // a custom style may override a built-in
 
-	sorted := make([]string, 0, len(names))
-	for name := range names {
-		sorted = append(sorted, name)
-	}
-	sort.Strings(sorted)
-
-	out := make([]Choice, len(sorted))
-	for i, name := range sorted {
+	out := make([]Choice, len(names))
+	for i, name := range names {
 		label := name
 		if style, ok := custom[name]; ok && strings.TrimSpace(style.Name) != "" {
 			label = style.Name

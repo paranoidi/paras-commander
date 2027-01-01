@@ -281,3 +281,16 @@ func TestHighlightLexerPanicKeepsWholeBody(t *testing.T) {
 		t.Fatal("tokens reached before the failure should stay highlighted")
 	}
 }
+
+func TestHighlightPartialPanicPropagates(t *testing.T) {
+	defer func() {
+		if r := recover(); r != "lantern" {
+			t.Fatalf("recovered %v, want the caller's panic", r)
+		}
+	}()
+	chromaformat.Highlight(t.Context(), "package harbor\n\nvar meadow = 1\n", chromaformat.Options{
+		Path:              "harbor.go",
+		Partial:           func(chromaformat.Result) { panic("lantern") },
+		PartialAfterCells: 1,
+	})
+}

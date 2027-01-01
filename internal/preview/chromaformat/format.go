@@ -3,6 +3,7 @@ package chromaformat
 import (
 	"context"
 	"fmt"
+	"iter"
 	"path/filepath"
 	"strings"
 
@@ -118,7 +119,7 @@ const tokenCtxCheckMask = 0xff
 // dependence: soft wrapping happens at draw time. Tokens are pulled on demand, so a canceled ctx
 // stops the run within a few hundred tokens and returns whatever was reached: the caller discards
 // it after checking ctx.
-func Highlight(ctx context.Context, source string, opts Options) (res Result) {
+func Highlight(ctx context.Context, source string, opts Options) Result {
 	source = normalizeLF(source)
 	style := chromastyles.Get(opts.StyleName)
 	lineCount := countLines(source)
@@ -146,19 +147,7 @@ func Highlight(ctx context.Context, source string, opts Options) (res Result) {
 	partialDue := opts.Partial != nil
 	consumed := 0
 	tokens := 0
-	inPartial := false
-	// The iterator panics when lexing fails midway, e.g. on a regexp timeout: keep the tokens
-	// reached and show the rest plain. A panic from the caller's Partial is not ours to hide.
-	defer func() {
-		if inPartial {
-			return
-		}
-		if r := recover(); r != nil {
-			w.write(source[min(consumed, len(source)):], textStyle)
-			res = w.finish(source)
-		}
-	}()
-	for token := range it {
+	for token := range untilPanic(it) {
 		if tokens++; tokens&tokenCtxCheckMask == 0 && ctx.Err() != nil {
 			break
 		}
@@ -167,13 +156,35 @@ func Highlight(ctx context.Context, source string, opts Options) (res Result) {
 		if partialDue && len(w.out) >= opts.PartialAfterCells {
 			partialDue = false
 			if consumed < len(source) {
-				inPartial = true
 				opts.Partial(w.withPlainTail(source, source[consumed:], textStyle))
-				inPartial = false
 			}
 		}
 	}
+	if consumed < len(source) && ctx.Err() == nil {
+		w.write(source[consumed:], textStyle)
+	}
 	return w.finish(source)
+}
+
+// untilPanic ends the sequence where lexing fails: Chroma's iterators panic midway, e.g. on a
+// regexp timeout. Panics from the consumer's loop body pass through.
+func untilPanic(it iter.Seq[chroma.Token]) iter.Seq[chroma.Token] {
+	return func(yield func(chroma.Token) bool) {
+		inBody := false
+		defer func() {
+			if !inBody {
+				_ = recover()
+			}
+		}()
+		for token := range it {
+			inBody = true
+			more := yield(token)
+			inBody = false
+			if !more {
+				return
+			}
+		}
+	}
 }
 
 // lexerFor resolves a lexer by Language (fenced code block info string) first,

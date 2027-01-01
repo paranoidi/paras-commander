@@ -29,8 +29,8 @@ func TestLoadFromDirParsesValidXML(t *testing.T) {
 	if err := LoadFromDir(dir); err != nil {
 		t.Fatalf("LoadFromDir: %v", err)
 	}
-	if !IsValid("amber-bloom-preview") {
-		t.Fatal("IsValid(amber-bloom-preview) = false, want true")
+	if CanonicalName("amber-bloom-preview") == "" {
+		t.Fatal("CanonicalName(amber-bloom-preview) is empty, want the style to be valid")
 	}
 	style := Get("amber-bloom-preview")
 	if style == nil {
@@ -57,7 +57,7 @@ func TestLoadFromDirSkipsInvalidSibling(t *testing.T) {
 	if len(LoadWarnings()) == 0 {
 		t.Fatal("LoadWarnings empty, want broken.xml warning")
 	}
-	if !IsValid("amber-bloom-preview") {
+	if CanonicalName("amber-bloom-preview") == "" {
 		t.Fatal("valid sibling style not loaded")
 	}
 }
@@ -72,7 +72,7 @@ func TestLoadFromDirRejectsDefaultName(t *testing.T) {
 	if err := LoadFromDir(dir); err == nil {
 		t.Fatal("LoadFromDir = nil, want reserved-name error")
 	}
-	if IsValid("default") {
+	if CanonicalName("default") != "" {
 		t.Fatal("reserved default style must not register")
 	}
 }
