@@ -77,8 +77,14 @@ func uniqueEmptyState(view *UniqueViewState, homeDir string, defs []menu.Definit
 		case view.VerifyError != "":
 			note(files+" a copy elsewhere according to the index, but the copies could not be verified on disk: %s", size, view.VerifyError)
 			hint(keymap.ActionPanelRefresh, "Try again")
-		default:
+		case view.Verifying || view.Loading: // a lookup that lands starts the check
 			note(files+" a copy elsewhere according to the index. Verifying that the copies are on disk…", size)
+		default: // the check was cancelled by a refresh that failed
+			note(files+" a copy elsewhere according to the index, but the copies were not verified on disk.", size)
+			if view.LookupError != "" {
+				note("Could not read the index: %s", view.LookupError)
+			}
+			hint(keymap.ActionPanelRefresh, "Try again")
 		}
 		emptyFiles()
 		uniqueNotIndexedNote(view, homeDir, note)
