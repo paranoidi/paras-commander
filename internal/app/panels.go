@@ -37,81 +37,96 @@ func (a *App) syncScrollFromConfig() {
 }
 
 func (a *App) switchPanel() {
-	leavingDisplay := a.model.QuickViewDisplayActive()
 	a.switchPanelSwap()
-	if leavingDisplay {
-		a.previewCtrl.PauseQuickViewDisplay()
-	}
-	if a.model.QuickViewDisplayActive() {
-		a.previewCtrl.ResumeQuickViewDisplay()
-	}
+	a.reconcileQuickViewDisplay()
 }
 
 func (a *App) switchPanelSwap() {
 	if a.model.ActiveSubFocus == ui.SubFocusSelectedStrip {
 		a.activeBrowserPanel().CancelStripFilter(0)
 	}
-	if a.model.Inactive.Hidden() {
-		a.setInactiveMode(ui.InactiveShown)
-	}
+	a.model.Inactive.Hidden = false
 	a.model.ActivePanel = ui.OtherPanel(a.model.ActivePanel)
 	a.model.ActiveSubFocus = ui.SubFocusFileList
 }
 
-// toggleHideInactivePanel hides or shows the inactive twin panel (browser only).
+// toggleHideInactivePanel hides or shows the inactive twin panel (browser only). Quick view and
+// sync stay on while it is hidden.
 func (a *App) toggleHideInactivePanel() {
 	if a.model.ViewMode != ui.ViewBrowser {
 		return
 	}
-	if !a.model.Inactive.Hidden() && a.narrowAutohideInactivePanel() {
+	hide := func(hidden bool) {
+		a.updateInactivePanel(func(s *ui.InactivePanelState) { s.Hidden = hidden })
+	}
+	switch {
+	case a.model.Inactive.Hidden:
+		hide(false)
+		if a.carouselAutohideInactivePanel() {
+			a.setCarouselAutohideOverride(true)
+		}
+		a.setTransientMessage("Inactive panel shown", ui.MessageUrgencyInfo)
+	case a.narrowAutohideInactivePanel():
 		a.setTransientMessage("Inactive panel hidden: too narrow to show file names", ui.MessageUrgencyInfo)
-		return
-	}
-	if a.model.QuickViewForcesSlotOrder() {
-		// Quick view is borrowing the slot carousel autohide keeps hidden, so the twin panel
-		// counts as hidden: showing it means quick view gives the slot back.
-		a.setInactiveMode(ui.InactiveShown)
-		a.setCarouselAutohideOverride(true)
-		a.setTransientMessage("Inactive panel shown — quick view disabled", ui.MessageUrgencyWarn)
-		return
-	}
-	if a.carouselAutohideInactivePanel() && !a.model.Inactive.Hidden() {
+	case a.carouselAutohideInactivePanel():
 		a.setCarouselAutohideOverride(true)
 		a.setTransientMessage("Inactive panel shown", ui.MessageUrgencyInfo)
-		return
-	}
-	if a.carouselAutohideOverride && !a.model.Inactive.Hidden() && a.carouselAutohideWanted() {
-		a.setCarouselAutohideOverride(false)
-		a.setTransientMessage("Inactive panel hidden", ui.MessageUrgencyInfo)
-		return
-	}
-	if a.model.Inactive.Hidden() {
-		a.setInactiveMode(ui.InactiveShown)
-		a.setTransientMessage("Inactive panel shown", ui.MessageUrgencyInfo)
-		return
-	}
-	switch a.setInactiveMode(ui.InactiveHidden) {
-	case ui.InactiveSync:
-		a.setTransientMessage("Inactive panel hidden — sync disabled", ui.MessageUrgencyWarn)
-	case ui.InactiveQuickView:
-		a.setTransientMessage("Inactive panel hidden — quick view disabled", ui.MessageUrgencyWarn)
 	default:
-		a.setTransientMessage("Inactive panel hidden", ui.MessageUrgencyInfo)
+		msg := "Inactive panel hidden"
+		switch {
+		case a.model.QuickViewDisplayActive():
+			msg += " — quick view paused"
+		case a.model.Inactive.Syncs(a.model.ActivePanel):
+			msg += " — sync paused"
+		}
+		if a.carouselAutohideOverride && a.carouselAutohideWanted() {
+			a.setCarouselAutohideOverride(false)
+		} else {
+			hide(true)
+		}
+		a.setTransientMessage(msg, ui.MessageUrgencyInfo)
 	}
 }
 
-// setInactiveMode puts the inactive column in mode, driven by the active panel, and ends what the
-// mode before it left running. It returns that mode, for the caller's toast.
-func (a *App) setInactiveMode(mode ui.InactiveMode) (prev ui.InactiveMode) {
-	prev = a.model.Inactive.Mode
-	a.model.Inactive = ui.InactivePanelState{Mode: mode, Driver: a.model.ActivePanel}
-	if prev == ui.InactiveQuickView && mode != prev {
-		a.previewCtrl.DisableQuickViewDisplay()
-	}
-	if prev == ui.InactiveSync {
+// updateInactivePanel changes what the inactive column is used for, and starts or ends the preview
+// and the pending sync work to match.
+func (a *App) updateInactivePanel(change func(*ui.InactivePanelState)) {
+	synced := a.model.Inactive.Sync
+	change(&a.model.Inactive)
+	if synced {
 		a.clearPanelSyncFollowNavCoalesce()
 	}
-	return prev
+	a.reconcileQuickViewDisplay()
+}
+
+// setQuickView turns the active panel's quick view on or off. Turning it on ends sync, which wants
+// the same column, and shows the column.
+func (a *App) setQuickView(on bool) {
+	a.updateInactivePanel(func(s *ui.InactivePanelState) {
+		s.QuickView[a.model.ActivePanel] = on
+		if on {
+			s.Sync, s.Hidden = false, false
+		}
+	})
+}
+
+// reconcileQuickViewDisplay closes the preview when its panel no longer shows one and opens it for
+// the panel that now does, whatever moved the focus or changed the column.
+func (a *App) reconcileQuickViewDisplay() {
+	driver := -1
+	if a.model.QuickViewDisplayActive() {
+		driver = a.model.ActivePanel
+	}
+	if driver == a.quickViewShownFrom {
+		return
+	}
+	if a.quickViewShownFrom >= 0 {
+		a.previewCtrl.PauseQuickViewDisplay()
+	}
+	a.quickViewShownFrom = driver
+	if driver >= 0 {
+		a.previewCtrl.ResumeQuickViewDisplay()
+	}
 }
 
 // toggleCarousel flips carousel mode on one panel. menu is true for the menu path, which makes
@@ -491,34 +506,37 @@ func (a *App) navigatePanelToAncestor(panelID, depth int) error {
 
 // disableSyncFollowIfEnabled turns off latched panel sync; returns whether it was on.
 func (a *App) disableSyncFollowIfEnabled() bool {
-	if !a.model.Inactive.Sync() {
+	if !a.model.Inactive.Sync {
 		return false
 	}
-	a.setInactiveMode(ui.InactiveShown)
+	a.updateInactivePanel(func(s *ui.InactivePanelState) { s.Sync = false })
 	return true
 }
 
 // toggleSyncFollow flips latched panel sync on the active panel with mutual exclusion:
-// if the active panel already drives sync it is disabled; otherwise the other panel's sync
-// (if any) is cleared first and the active panel becomes the new driver. Enabling fires
-// one immediate sync hop so the follower lands on the highlighted folder right away.
+// if the active panel already drives a visible follower, sync is disabled; otherwise quick view
+// ends in both panels, the inactive column is shown and the active panel becomes the driver.
+// Enabling fires one immediate sync hop so the follower lands on the highlighted folder right away.
 func (a *App) toggleSyncFollow() {
 	if a.model.ViewMode != ui.ViewBrowser {
 		return
 	}
 	active := a.model.ActivePanel
-	if a.model.Inactive.DrivenBy(ui.InactiveSync, active) {
-		a.setInactiveMode(ui.InactiveShown)
+	if a.model.Inactive.Syncs(active) {
+		a.disableSyncFollowIfEnabled()
 		a.setTransientMessage("Sync disabled", ui.MessageUrgencyInfo)
 		return
 	}
-	prev := a.setInactiveMode(ui.InactiveSync)
+	prev := a.model.Inactive
+	a.updateInactivePanel(func(s *ui.InactivePanelState) {
+		*s = ui.InactivePanelState{Sync: true, SyncDriver: active}
+	})
 	arrow, driver, follower := a.syncFollowToastParts(active)
 	msg, urgency := fmt.Sprintf("Sync: %s %s %s", driver, arrow, follower), ui.MessageUrgencyInfo
-	switch prev {
-	case ui.InactiveQuickView:
+	switch {
+	case prev.QuickView != [2]bool{}:
 		msg, urgency = msg+" — quick view disabled", ui.MessageUrgencyWarn
-	case ui.InactiveHidden:
+	case prev.Hidden:
 		msg += " — panel shown"
 	}
 	a.setTransientMessage(msg, urgency)
@@ -544,6 +562,7 @@ func (a *App) reconcileQuickFilterRestore() {
 // that mutates panel state automatically triggers them via the Run-loop chokepoint.
 func (a *App) reconcileAfterEvent() {
 	a.reconcileQuickFilterRestore()
+	a.reconcileQuickViewDisplay()
 	a.reconcileTerminalStripScroll()
 	a.reconcileSelectedStripFocus()
 	a.jobsCtrl.ReconcileJobsViewExit()
@@ -647,7 +666,7 @@ func (a *App) syncFollowFromActive() {
 	if previewOpen {
 		return
 	}
-	if !a.model.Inactive.DrivenBy(ui.InactiveSync, a.model.ActivePanel) {
+	if !a.model.Inactive.Syncs(a.model.ActivePanel) {
 		return
 	}
 	driver := a.activeBrowserPanel()
@@ -703,7 +722,7 @@ func browserFolderChangeNavAction(actionID string) bool {
 // (not the selected strip) from the active driver panel.
 func (a *App) panelSyncFollowNavCoalesceContext() bool {
 	return a.model.ViewMode == ui.ViewBrowser &&
-		a.model.Inactive.DrivenBy(ui.InactiveSync, a.model.ActivePanel) &&
+		a.model.Inactive.Syncs(a.model.ActivePanel) &&
 		a.model.ActiveSubFocus == ui.SubFocusFileList &&
 		!a.inQuickFilterUI()
 }
@@ -793,7 +812,7 @@ func (a *App) tryDispatchSelectedStrip(actionID string) bool {
 	case keymap.ActionPanelFocusSelected:
 		a.toggleSelectedStripFocus()
 	case keymap.ActionPanelSwitch:
-		if a.model.Inactive.QuickView() {
+		if a.model.QuickViewDisplayActive() {
 			a.switchPanel()
 		} else if a.previewCtrl.FilePreviewOpen() {
 			a.model.ActiveSubFocus = ui.SubFocusInactivePreview

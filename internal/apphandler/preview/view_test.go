@@ -351,8 +351,7 @@ func TestApplyQuickViewPreviewSkipsEmptyFile(t *testing.T) {
 	h.model.Primary.Cursor = emptyIdx
 	h.model.ActivePanel = ui.PrimaryPanel
 	h.model.ViewMode = ui.ViewBrowser
-	h.model.Inactive.Mode = ui.InactiveQuickView
-	h.model.Inactive.Driver = ui.PrimaryPanel
+	h.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	fh.inactive = ui.SecondaryPanel
 
 	genBefore := h.filePreviewRunGen.Load()

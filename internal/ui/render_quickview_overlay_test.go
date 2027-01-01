@@ -9,7 +9,7 @@ import (
 func TestPanelForFileListRenderHidesQuickViewOverlayCursor(t *testing.T) {
 	model := Model{
 		ActivePanel:                PrimaryPanel,
-		Inactive:                   InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel},
+		Inactive:                   InactivePanelState{QuickView: [2]bool{PrimaryPanel: true}},
 		QuickViewDirOverlayActive:  true,
 		QuickViewDirOverlayPanelID: SecondaryPanel,
 		QuickViewDirOverlay:        panel.State{Cursor: 1},

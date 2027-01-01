@@ -275,7 +275,7 @@ func (h *Handler) TryDispatchFilePreviewFocus(actionID string) bool {
 		h.previewScrollTo(max(0, lc-ch2))
 		return true
 	case keymap.ActionPanelSwitch:
-		if h.model.Inactive.QuickView() {
+		if h.model.QuickViewDisplayActive() {
 			h.host.SwitchPanel()
 		} else {
 			h.model.ActiveSubFocus = ui.SubFocusFileList
@@ -364,7 +364,7 @@ func (h *Handler) TryDispatchQuickViewPreviewScroll(actionID string) bool {
 		h.pageCarouselChildListing(pageDir)
 		return true
 	}
-	if !h.model.Inactive.QuickView() {
+	if !h.model.QuickViewDisplayActive() {
 		return false
 	}
 	if h.quickViewFilePreviewScrollable() {
@@ -429,7 +429,8 @@ func (h *Handler) patchFilePreview(fn func(*ui.FilePreviewState)) {
 	fn(&h.model.FilePreview)
 }
 
-// HandleQuickViewToggle toggles inactive-column quick view (Shift+F3 / Left or Right menu).
+// HandleQuickViewToggle toggles the active panel's quick view (file.quick-view / Left or Right menu).
+// One that waits for the hidden inactive column is shown, not turned off.
 func (h *Handler) HandleQuickViewToggle() {
 	if h.model.ViewMode != ui.ViewBrowser {
 		return
@@ -440,25 +441,25 @@ func (h *Handler) HandleQuickViewToggle() {
 	if h.host.InQuickFilterUI() {
 		return
 	}
-	if h.model.Inactive.DrivenBy(ui.InactiveQuickView, h.model.ActivePanel) {
-		h.host.SetInactiveMode(ui.InactiveShown)
+	if h.model.QuickViewDisplayActive() {
+		h.host.SetQuickView(false)
 		h.host.SetTransientMessage("Quick view off", ui.MessageUrgencyInfo)
 		return
 	}
-	switch h.host.SetInactiveMode(ui.InactiveQuickView) {
-	case ui.InactiveSync:
+	syncEnds, columnShown := h.model.Inactive.Sync, h.model.Inactive.Hidden
+	h.host.SetQuickView(true)
+	switch {
+	case syncEnds:
 		h.host.SetTransientMessage("Quick view on — sync disabled", ui.MessageUrgencyWarn)
-	case ui.InactiveHidden:
+	case columnShown:
 		h.host.SetTransientMessage("Quick view on — panel shown", ui.MessageUrgencyInfo)
 	default:
 		h.host.SetTransientMessage("Quick view on", ui.MessageUrgencyInfo)
 	}
-	h.ClearCarouselPreviewNavCoalesce()
-	h.CloseCarouselFilePreview()
-	h.ApplyQuickViewPreviewImmediately()
 }
 
-// PauseQuickViewDisplay hides inactive-column preview while quick view stays latched on the driver panel.
+// PauseQuickViewDisplay closes the inactive-column preview: quick view was turned off, or it waits
+// while the other panel is active or the column is hidden.
 func (h *Handler) PauseQuickViewDisplay() {
 	h.ResetQuickViewFingerprint()
 	h.CloseFilePreview()
@@ -468,7 +469,7 @@ func (h *Handler) PauseQuickViewDisplay() {
 	}
 }
 
-// ResumeQuickViewDisplay restores inactive-column preview after returning to the quick-view driver panel.
+// ResumeQuickViewDisplay opens the inactive-column preview of the active panel's highlighted entry.
 func (h *Handler) ResumeQuickViewDisplay() {
 	h.ClearCarouselPreviewNavCoalesce()
 	h.CloseCarouselFilePreview()
@@ -479,16 +480,6 @@ func (h *Handler) ResumeQuickViewDisplay() {
 // fingerprint, so the next reconcile always reapplies the preview from scratch.
 func (h *Handler) ResetQuickViewFingerprint() {
 	h.clearQuickViewDebounce()
-	h.quickViewLastFingerprint = ""
-}
-
-// DisableQuickViewDisplay tears down the inactive-column preview and its directory overlay
-// (used when quick view is displaced by another exclusive panel feature, e.g. hiding the
-// inactive panel or enabling latched panel sync).
-func (h *Handler) DisableQuickViewDisplay() {
-	h.clearQuickViewDebounce()
-	h.CloseFilePreview()
-	h.ClearQuickViewDirOverlay()
 	h.quickViewLastFingerprint = ""
 }
 

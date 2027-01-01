@@ -25,15 +25,14 @@ func TestQuickViewDisablesSyncWithWarn(t *testing.T) {
 	app := newApp(t, screen, root)
 
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.Inactive.Mode = ui.InactiveSync
-	app.model.Inactive.Driver = ui.PrimaryPanel
+	app.model.Inactive.Sync, app.model.Inactive.SyncDriver = true, ui.PrimaryPanel
 
 	app.dispatch(keymap.ActionFileQuickView)
 
-	if !app.model.Inactive.QuickView() {
+	if !app.model.Inactive.QuickView[ui.PrimaryPanel] {
 		t.Fatal("quick view should be enabled")
 	}
-	if app.model.Inactive.Sync() {
+	if app.model.Inactive.Sync {
 		t.Fatal("sync should be disabled when quick view is enabled")
 	}
 	if app.model.MessageUrgency != ui.MessageUrgencyWarn {
@@ -50,14 +49,14 @@ func TestSyncDisablesQuickViewWithWarn(t *testing.T) {
 	app := newApp(t, screen, root)
 
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	app.dispatch(keymap.ActionPanelToggleSync)
 
-	if !app.model.Inactive.Sync() {
+	if !app.model.Inactive.Sync {
 		t.Fatal("sync should be enabled")
 	}
-	if app.model.Inactive.QuickView() {
+	if app.model.Inactive.QuickView[ui.PrimaryPanel] {
 		t.Fatal("quick view should be disabled when sync is enabled")
 	}
 	if app.previewCtrl.FilePreviewOpen() {
@@ -97,7 +96,7 @@ func TestQuickViewDirRecallsFromInactivePanelHistory(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
@@ -142,7 +141,7 @@ func TestQuickViewDirOverlayLoadDoesNotBlockOnSlowFetch(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "orchard")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	done := make(chan struct{})
 	go func() {
@@ -197,7 +196,7 @@ func TestQuickViewDirOverlayHoldsPreviousListingUntilSlow(t *testing.T) {
 	app.model.ActivePanel = ui.PrimaryPanel
 	left := app.panelByID(ui.PrimaryPanel)
 	selectPanelEntryByName(t, left, "meadow")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending() && len(app.model.QuickViewDirOverlay.Entries) > 0
@@ -278,7 +277,7 @@ func TestQuickViewDirMirrorsInactivePanelWhenAlreadyInDirectory(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 
 	entry, ok := app.model.QuickViewDirOverlay.CurrentEntry()
@@ -318,7 +317,7 @@ func TestQuickViewDirRecallsLastSelectedEntry(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen) // async load, Parent back to root
 	selectPanelEntryByName(t, left, "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
@@ -366,7 +365,7 @@ func TestQuickViewTabPreservesLatchedDirectoryPreview(t *testing.T) {
 	}
 	applyNextInterruptEvent(t, app, screen) // async load, Parent back to root
 	selectPanelEntryByName(t, left, "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
@@ -380,8 +379,8 @@ func TestQuickViewTabPreservesLatchedDirectoryPreview(t *testing.T) {
 
 	app.dispatch(keymap.ActionPanelSwitch)
 
-	if !app.model.Inactive.QuickView() || app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("quick view should stay latched on left driver (enabled=%v panel=%d)", app.model.Inactive.QuickView(), app.model.Inactive.Driver)
+	if want := [2]bool{ui.PrimaryPanel: true}; app.model.Inactive.QuickView != want {
+		t.Fatalf("quick view should stay latched on left driver (quick view = %v)", app.model.Inactive.QuickView)
 	}
 	if app.model.ActivePanel != ui.SecondaryPanel {
 		t.Fatalf("ActivePanel = %d, want right panel", app.model.ActivePanel)
@@ -423,8 +422,7 @@ func TestQuickViewPreviewPageScrollWithCtrlJK(t *testing.T) {
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
 	// Set quick view state directly (not via dispatch) so no real async preview load races
 	// the manual FilePreview patch below.
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.model.Inactive.Driver = ui.PrimaryPanel
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	app.commandsMu.Lock()
 	app.model.FilePreview.Open = true
@@ -475,9 +473,7 @@ func TestQuickViewDirOverlayPageScrollWithCtrlJK(t *testing.T) {
 	selectPanelEntryByName(t, left, "orchard")
 	driverCursorBefore := left.Cursor
 
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.model.Inactive.Driver = ui.PrimaryPanel
-	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	app.setQuickView(true)
 	if !app.model.QuickViewDirOverlayActive {
 		t.Fatal("expected directory overlay for orchard")
 	}
@@ -519,7 +515,7 @@ func TestQuickViewPersistsAcrossPanelSwitch(t *testing.T) {
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
 	app.dispatch(keymap.ActionFileQuickView)
-	if !app.model.Inactive.QuickView() {
+	if !app.model.Inactive.QuickView[ui.PrimaryPanel] {
 		t.Fatal("quick view should be enabled")
 	}
 	if !app.previewCtrl.FilePreviewOpen() {
@@ -528,8 +524,8 @@ func TestQuickViewPersistsAcrossPanelSwitch(t *testing.T) {
 
 	app.dispatch(keymap.ActionPanelSwitch)
 
-	if !app.model.Inactive.QuickView() || app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("quick view should stay latched on left (enabled=%v panel=%d)", app.model.Inactive.QuickView(), app.model.Inactive.Driver)
+	if want := [2]bool{ui.PrimaryPanel: true}; app.model.Inactive.QuickView != want {
+		t.Fatalf("quick view should stay latched on left (quick view = %v)", app.model.Inactive.QuickView)
 	}
 	if app.model.ActivePanel != ui.SecondaryPanel {
 		t.Fatalf("ActivePanel = %d, want right panel", app.model.ActivePanel)
@@ -563,8 +559,8 @@ func TestToggleSyncEnablesAndImmediatelyMirrorsHighlightedFolder(t *testing.T) {
 	app.dispatch(keymap.ActionPanelToggleSync)
 	applyNextInterruptEvent(t, app, screen) // async load, immediate sync-follow mirror
 
-	if !app.model.Inactive.Sync() || app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("Sync state after enable = (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync(), app.model.Inactive.Driver)
+	if !app.model.Inactive.Sync || app.model.Inactive.SyncDriver != ui.PrimaryPanel {
+		t.Fatalf("Sync state after enable = (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync, app.model.Inactive.SyncDriver)
 	}
 	if got, want := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()), filepath.Clean(alpha); got != want {
 		t.Fatalf("right panel path after enable = %q, want %q", got, want)
@@ -690,12 +686,12 @@ func TestToggleSyncDisablesWhenAlreadyDriving(t *testing.T) {
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
 
 	app.dispatch(keymap.ActionPanelToggleSync)
-	if !app.model.Inactive.Sync() || app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("Sync state after enable = (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync(), app.model.Inactive.Driver)
+	if !app.model.Inactive.Sync || app.model.Inactive.SyncDriver != ui.PrimaryPanel {
+		t.Fatalf("Sync state after enable = (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync, app.model.Inactive.SyncDriver)
 	}
 
 	app.dispatch(keymap.ActionPanelToggleSync)
-	if app.model.Inactive.Sync() {
+	if app.model.Inactive.Sync {
 		t.Fatalf("sync after disable = true, want false")
 	}
 	if !strings.Contains(app.model.Message, "Sync disabled") {
@@ -717,8 +713,8 @@ func TestToggleSyncFromOtherPanelClearsPreviousDriverFirst(t *testing.T) {
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
 	app.dispatch(keymap.ActionPanelToggleSync)
 	applyNextInterruptEvent(t, app, screen) // async load, immediate sync-follow mirror
-	if !app.model.Inactive.Sync() || app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("Sync state after left enable = (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync(), app.model.Inactive.Driver)
+	if !app.model.Inactive.Sync || app.model.Inactive.SyncDriver != ui.PrimaryPanel {
+		t.Fatalf("Sync state after left enable = (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync, app.model.Inactive.SyncDriver)
 	}
 	// Right panel should now be inside /alpha (synced from left).
 	if got, want := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String()), filepath.Clean(alpha); got != want {
@@ -731,8 +727,8 @@ func TestToggleSyncFromOtherPanelClearsPreviousDriverFirst(t *testing.T) {
 	app.dispatch(keymap.ActionPanelToggleSync)
 	applyNextInterruptEvent(t, app, screen) // async load, immediate sync-follow mirror (now right-driven)
 
-	if !app.model.Inactive.Sync() || app.model.Inactive.Driver != ui.SecondaryPanel {
-		t.Fatalf("Sync state after right toggle = (enabled=%v panel=%d), want (true, SecondaryPanel)", app.model.Inactive.Sync(), app.model.Inactive.Driver)
+	if !app.model.Inactive.Sync || app.model.Inactive.SyncDriver != ui.SecondaryPanel {
+		t.Fatalf("Sync state after right toggle = (enabled=%v panel=%d), want (true, SecondaryPanel)", app.model.Inactive.Sync, app.model.Inactive.SyncDriver)
 	}
 	if got, want := filepath.Clean(app.panelByID(ui.PrimaryPanel).Path.String()), filepath.Clean(gamma); got != want {
 		t.Fatalf("left panel path after right takes over = %q, want %q", got, want)
@@ -808,7 +804,7 @@ func TestQuickViewFollowsDirectoryHighlight(t *testing.T) {
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
 	inactiveBefore := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String())
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
@@ -844,7 +840,7 @@ func TestQuickViewFollowsCursorBetweenSubdirectories(t *testing.T) {
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
 	inactiveBefore := filepath.Clean(app.panelByID(ui.SecondaryPanel).Path.String())
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
@@ -878,7 +874,7 @@ func TestQuickViewShowsPreviewOnFileHighlight(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 
 	if !app.previewCtrl.FilePreviewOpen() {
@@ -898,8 +894,7 @@ func TestQuickViewPreviewNavDebounceDefersPreviewUntilFlush(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	app.setQuickView(true)
 
 	app.commandsMu.RLock()
 	firstPath := app.model.FilePreview.Path
@@ -951,8 +946,7 @@ func TestQuickViewDirToFileDebounceShowsPendingChromeImmediately(t *testing.T) {
 	// Start with cursor on the directory and quick view open.
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "bravo")
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	app.setQuickView(true)
 
 	if !app.model.QuickViewDirOverlayActive {
 		t.Fatal("dir overlay should be active when cursor is on a directory")
@@ -1011,8 +1005,7 @@ func TestQuickViewDebounceSurvivesPeriodicReconcile(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	app.setQuickView(true)
 
 	// The highlight changes without a list-nav key, as when a directory is entered.
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "readme.txt")
@@ -1042,8 +1035,7 @@ func TestQuickViewWaitsForReloadAfterDelete(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "notes.txt")
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	app.setQuickView(true)
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return preview().Phase == ui.FilePreviewPhaseDone
 	})
@@ -1094,7 +1086,7 @@ func TestQuickViewOffRestoresInactivePanelState(t *testing.T) {
 
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
@@ -1104,7 +1096,7 @@ func TestQuickViewOffRestoresInactivePanelState(t *testing.T) {
 	}
 
 	app.dispatch(keymap.ActionFileQuickView)
-	if app.model.Inactive.QuickView() {
+	if app.model.Inactive.QuickView[ui.PrimaryPanel] {
 		t.Fatal("quick view should be disabled after toggle")
 	}
 	if app.previewCtrl.FilePreviewOpen() {
@@ -1141,7 +1133,7 @@ func TestQuickViewDirDoesNotMoveOpenInOtherPanelIndicator(t *testing.T) {
 	applyNextInterruptEvent(t, app, screen) // async load, Secondary enters child
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 	app.render()
 
@@ -1188,8 +1180,8 @@ func TestSyncDoesNotFollowFromNonDriverActivePanel(t *testing.T) {
 	if app.model.ActivePanel != ui.SecondaryPanel {
 		t.Fatalf("ActivePanel after switch = %d, want SecondaryPanel", app.model.ActivePanel)
 	}
-	if !app.model.Inactive.Sync() || app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("Tab should not change Sync state; got (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync(), app.model.Inactive.Driver)
+	if !app.model.Inactive.Sync || app.model.Inactive.SyncDriver != ui.PrimaryPanel {
+		t.Fatalf("Tab should not change Sync state; got (enabled=%v panel=%d), want (true, PrimaryPanel)", app.model.Inactive.Sync, app.model.Inactive.SyncDriver)
 	}
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "beta")
 	app.reconcileAfterEvent()
@@ -1371,8 +1363,7 @@ func quickViewDiskSortFixture(t *testing.T, dirs ...string) (*App, *panel.State,
 	app.setDiskUsageShown(true)
 	driver.IdleDiskTotalsSort = true
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.model.Inactive.Driver = ui.PrimaryPanel
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	return app, driver, screen
 }
 
@@ -1444,4 +1435,106 @@ func TestQuickViewDirOverlaySortsByDiskTotalsWithExcludedChild(t *testing.T) {
 	if got := strings.Join(overlayEntryNames(app), ","); got != "meadow,anchor,bramble" {
 		t.Fatalf("landed order = %q, want disk-total order with the excluded directory last", got)
 	}
+}
+
+// Quick view belongs to a panel: each keeps its own through focus switches and the other's toggle,
+// and hiding the inactive panel only pauses it.
+func TestQuickViewIsPerPanelAndSurvivesHiding(t *testing.T) {
+	left, right := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(left, "lantern.txt"))
+	writeFile(t, filepath.Join(right, "meadow.txt"))
+	screen := newScreen(t, 100, 24)
+	opts := testOptions(left)
+	opts.StartPaths = []string{left, right}
+	app := newTestApp(t, screen, opts)
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
+		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
+	})
+	selectPanelEntryByName(t, &app.model.Primary, "lantern.txt")
+	selectPanelEntryByName(t, &app.model.Secondary, "meadow.txt")
+	check := func(step string, on [2]bool, previewed string) {
+		t.Helper()
+		app.reconcileAfterEvent()
+		if app.model.Inactive.QuickView != on {
+			t.Fatalf("%s: quick view = %v, want %v", step, app.model.Inactive.QuickView, on)
+		}
+		if open := app.previewCtrl.FilePreviewOpen(); open != (previewed != "") {
+			t.Fatalf("%s: preview open = %v", step, open)
+		}
+		if previewed != "" && filepath.Base(app.model.FilePreview.Path) != previewed {
+			t.Fatalf("%s: previews %q, want %q", step, app.model.FilePreview.Path, previewed)
+		}
+	}
+	both := [2]bool{true, true}
+	app.dispatch(keymap.ActionFileQuickView)
+	check("on left", [2]bool{true, false}, "lantern.txt")
+	app.dispatch(keymap.ActionPanelSwitch)
+	check("to right", [2]bool{true, false}, "")
+	app.dispatch(keymap.ActionFileQuickView)
+	check("on right", both, "meadow.txt")
+	app.dispatch(keymap.ActionPanelSwitch)
+	check("back to left", both, "lantern.txt")
+	app.model.FocusPanel(ui.SecondaryPanel) // as a dialog does, without switchPanel
+	check("focused by a dialog", both, "meadow.txt")
+	app.dispatch(keymap.ActionPanelToggleHideInactive)
+	check("hidden", both, "")
+	if !app.model.Inactive.Hidden {
+		t.Fatal("inactive panel should be hidden")
+	}
+	app.dispatch(keymap.ActionPanelToggleHideInactive)
+	check("shown", both, "meadow.txt")
+	app.dispatch(keymap.ActionPanelToggleHideInactive)
+	app.dispatch(keymap.ActionFileQuickView)
+	check("quick view key while hidden", both, "meadow.txt")
+	app.dispatch(keymap.ActionPanelToggleHideInactive)
+	app.dispatch(keymap.ActionPanelSwitch)
+	check("switch while hidden", both, "lantern.txt")
+	app.dispatch(keymap.ActionFileQuickView)
+	check("off left", [2]bool{false, true}, "")
+}
+
+// A quick view paused by a focus switch leaves the panel now active alone.
+func TestPausedQuickViewLeavesTheActivePanelAlone(t *testing.T) {
+	app := testAppMinimal(t)
+	app.config.Carousel.AutohideInactivePanel = true
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
+	app.model.ActivePanel = ui.SecondaryPanel
+	app.model.Secondary.CarouselMode = true
+	if !app.carouselAutohideInactivePanel() {
+		t.Error("carousel autohide should work beside a paused quick view")
+	}
+	if app.model.Inactive.Previews(ui.SecondaryPanel) {
+		t.Error("the active carousel should keep its preview column")
+	}
+	if app.previewCtrl.TryDispatchQuickViewPreviewScroll(keymap.ActionFileQuickViewPreviewPageDown) {
+		t.Error("preview paging should do nothing without a preview")
+	}
+}
+
+// Sync waits while its follower is hidden and catches up when it is back.
+func TestSyncWaitsWhileInactivePanelHidden(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"harbor", "willow"} {
+		if err := os.Mkdir(filepath.Join(root, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	screen := newScreen(t, 80, 24)
+	app := newApp(t, screen, root)
+	follower := &app.model.Secondary
+	at := func(dir string) func() bool {
+		return func() bool { return follower.PathString() == filepath.Join(root, dir) }
+	}
+	selectPanelEntryByName(t, &app.model.Primary, "harbor")
+	app.dispatch(keymap.ActionPanelToggleSync)
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, at("harbor"))
+	app.dispatch(keymap.ActionPanelToggleHideInactive)
+	selectPanelEntryByName(t, &app.model.Primary, "willow")
+	app.reconcileAfterEvent()
+	if !app.model.Inactive.Sync || follower.Loading.Pending() || !at("harbor")() {
+		t.Fatalf("hidden follower: sync %v, path %q", app.model.Inactive.Sync, follower.PathString())
+	}
+	app.dispatch(keymap.ActionPanelToggleHideInactive)
+	app.reconcileAfterEvent()
+	drainInterruptEventsUntil(t, app, screen, 2*time.Second, at("willow"))
 }

@@ -125,7 +125,7 @@ func newCarouselHitLayout(file Rect, model *Model, panelID int, hideInactive boo
 		return carouselHitLayout{}, false
 	}
 	rows := PanelListRows(file)
-	plan, ok := newCarouselPanelPlan(file, state, model.QuickViewDriverPanelID() >= 0, hideInactive, model.CarouselLayout, model.UseNerdfontIcons, model.PanelScrollbar, rows)
+	plan, ok := newCarouselPanelPlan(file, state, model.Inactive.Previews(panelID), hideInactive, model.CarouselLayout, model.UseNerdfontIcons, model.PanelScrollbar, rows)
 	if !ok {
 		return carouselHitLayout{}, false
 	}

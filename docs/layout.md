@@ -30,7 +30,7 @@ See [`[ui.zoom]`](config.md#uizoom).
 
 ## Narrow panels
 
-When side-by-side panels get narrow, `pc` keeps the file names readable. It drops meta columns first, then [file columns](columns.md), each from the right. If the inactive panel is too narrow even for names, it is hidden until there is room. Panel sync, quick view and file preview always keep both panels on screen.
+When side-by-side panels get narrow, `pc` keeps the file names readable. It drops meta columns first, then [file columns](columns.md), each from the right. If the inactive panel is too narrow even for names, it is hidden until there is room. It stays on screen while it shows a preview or panel sync is on.
 
 ## Carousel view
 

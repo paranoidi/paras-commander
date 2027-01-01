@@ -20,14 +20,11 @@ func TestChooserModeEnablesQuickViewByDefault(t *testing.T) {
 		Config:      config.Default(),
 		ChooserFile: filepath.Join(t.TempDir(), "out"),
 	})
-	if app.model.Inactive.Hidden() {
+	if app.model.Inactive.Hidden {
 		t.Fatal("inactive panel hidden in chooser mode")
 	}
-	if !app.model.Inactive.QuickView() {
+	if !app.model.QuickViewDisplayActive() {
 		t.Fatal("quick view on = false, want true in chooser mode")
-	}
-	if app.model.Inactive.Driver != app.model.ActivePanel {
-		t.Fatalf("quick view driver = %d, want active panel %d", app.model.Inactive.Driver, app.model.ActivePanel)
 	}
 }
 

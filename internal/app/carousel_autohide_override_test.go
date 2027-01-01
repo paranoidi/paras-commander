@@ -14,7 +14,7 @@ func TestHideInactiveToggleOverridesCarouselAutohide(t *testing.T) {
 		t.Fatal("autohide should hide the inactive panel in carousel")
 	}
 	app.toggleHideInactivePanel()
-	if app.carouselAutohideInactivePanel() || app.model.Inactive.Hidden() {
+	if app.carouselAutohideInactivePanel() || app.model.Inactive.Hidden {
 		t.Fatal("toggle should show the inactive panel")
 	}
 	app.toggleHideInactivePanel()
@@ -37,8 +37,7 @@ func TestCarouselQuickViewPreviewTakesRightSlot(t *testing.T) {
 	app.config.Carousel.AutohideInactivePanel = true
 	app.model.Secondary.CarouselMode = true
 	app.model.ActivePanel = ui.SecondaryPanel
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.model.Inactive.Driver = ui.SecondaryPanel
+	app.model.Inactive.QuickView[ui.SecondaryPanel] = true
 	lay := app.layoutForTerminalSize(120, 30)
 	if lay.Secondary.X >= lay.Primary.X {
 		t.Fatalf("Secondary.X=%d Primary.X=%d want carousel driver on the left", lay.Secondary.X, lay.Primary.X)
@@ -55,19 +54,16 @@ func TestToggleHideInactiveWhileQuickViewUsesCarouselSlot(t *testing.T) {
 	app.config.Carousel.AutohideInactivePanel = true
 	app.model.Secondary.CarouselMode = true
 	app.model.ActivePanel = ui.SecondaryPanel
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.model.Inactive.Driver = ui.SecondaryPanel
+	app.model.Inactive.QuickView[ui.SecondaryPanel] = true
 	if !app.model.QuickViewForcesSlotOrder() {
 		t.Fatal("quick view should force right preview when carousel autohide is active")
 	}
 	app.toggleHideInactivePanel()
-	if app.model.Inactive.QuickView() {
-		t.Fatal("quick view should be disabled after toggle")
+	if !app.model.Inactive.Hidden || !app.model.Inactive.QuickView[ui.SecondaryPanel] {
+		t.Fatalf("toggle should hide the column and keep quick view on: %+v", app.model.Inactive)
 	}
-	if app.model.Inactive.Hidden() {
-		t.Fatal("inactive panel should be shown, not hidden")
-	}
-	if app.carouselAutohideInactivePanel() {
-		t.Fatal("panel should be visible (autohide should not apply)")
+	app.toggleHideInactivePanel()
+	if app.effectiveHideInactivePanel() || !app.model.QuickViewDisplayActive() {
+		t.Fatal("second toggle should bring the preview back")
 	}
 }

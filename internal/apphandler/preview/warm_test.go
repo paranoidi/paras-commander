@@ -43,8 +43,7 @@ func TestOverlayQuickViewInactiveDrawTitleTracksCursor(t *testing.T) {
 	}
 	h.model.Primary.Cursor = notesIdx
 	h.model.ActivePanel = ui.PrimaryPanel
-	h.model.Inactive.Mode = ui.InactiveQuickView
-	h.model.Inactive.Driver = ui.PrimaryPanel
+	h.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	fh.inactive = ui.SecondaryPanel
 
 	h.mu.Lock()
@@ -72,8 +71,7 @@ func TestOverlayQuickViewInactiveDrawTitleSkipsDirectoryOverlay(t *testing.T) {
 	h, _ := newTestHandler(t, 80, 24)
 
 	h.model.ActivePanel = ui.PrimaryPanel
-	h.model.Inactive.Mode = ui.InactiveQuickView
-	h.model.Inactive.Driver = ui.PrimaryPanel
+	h.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	h.model.QuickViewDirOverlayActive = true
 	h.model.QuickViewDirOverlayPanelID = ui.SecondaryPanel
 
@@ -108,8 +106,7 @@ func TestOverlayQuickViewInactiveDrawTitleFromFileEntry(t *testing.T) {
 	}
 
 	h.model.ActivePanel = ui.PrimaryPanel
-	h.model.Inactive.Mode = ui.InactiveQuickView
-	h.model.Inactive.Driver = ui.PrimaryPanel
+	h.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	fh.inactive = ui.SecondaryPanel
 
 	h.mu.Lock()

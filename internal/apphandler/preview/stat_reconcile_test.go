@@ -42,7 +42,7 @@ func TestSchedulePrefetchFromActivePanelDoesNotStatOnCaller(t *testing.T) {
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.Inactive.Mode = ui.InactiveQuickView
+	handler.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	done := make(chan struct{})
 	go func() {

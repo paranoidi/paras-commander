@@ -298,7 +298,7 @@ func (h *Handler) SchedulePrefetchFromActivePanel() {
 	}
 	var box *prefetch.RenderBox
 	switch {
-	case h.model.Inactive.QuickView():
+	case h.model.QuickViewDisplayActive():
 		box = h.activeRenderBox(true)
 	case p.CarouselMode:
 		box = h.activeRenderBox(false)
@@ -389,7 +389,7 @@ func (h *Handler) prefetchSurfaceActive() bool {
 	if cfg.PrefetchAlways {
 		return true
 	}
-	if h.model.Inactive.QuickView() {
+	if h.model.QuickViewDisplayActive() {
 		return true
 	}
 	p := h.host.FocusedPanel()

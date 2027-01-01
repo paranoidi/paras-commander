@@ -127,8 +127,7 @@ func (a *App) applyStartPaths(rawPaths []string) error {
 	}
 	if filePanel >= 0 {
 		a.model.ActivePanel = filePanel
-		a.setInactiveMode(ui.InactiveQuickView)
-		a.previewCtrl.ApplyQuickViewPreviewImmediately()
+		a.setQuickView(true)
 	}
 	return nil
 }

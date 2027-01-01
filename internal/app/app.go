@@ -295,6 +295,9 @@ type App struct {
 	// carouselAutohideOverride is set by the hide-inactive-panel toggle to keep the twin panel
 	// visible despite carousel autohide; cleared once carousel is off on both panels.
 	carouselAutohideOverride bool
+	// quickViewShownFrom is the panel whose quick view the preview was last opened for, -1 for
+	// none (reconcileQuickViewDisplay).
+	quickViewShownFrom int
 	// paneSplitOrientationOverride is nil → layout uses cfg.UI.PaneSplitOrientation; when non-nil it
 	// forces stacked or side-by-side for this session only (panel.toggle-split-orientation). Cleared on Configuration OK.
 	paneSplitOrientationOverride *ui.SplitOrientation
@@ -805,6 +808,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 		Host:  copiesHost{appShellHost: appShellHost{app: app}},
 		Model: &app.model,
 	})
+	app.quickViewShownFrom = -1
 	app.previewCtrl = previewctrl.New(previewctrl.Deps{
 		Host:                  previewHost{appShellHost: appShellHost{app: app}},
 		Screen:                screen,
@@ -913,9 +917,8 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 			app.stopWorker()
 			return nil, err
 		}
-		if opts.QuickPreview && !app.model.Inactive.QuickView() {
-			app.setInactiveMode(ui.InactiveQuickView)
-			app.previewCtrl.ApplyQuickViewPreviewImmediately()
+		if opts.QuickPreview && !app.model.QuickViewDisplayActive() {
+			app.setQuickView(true)
 		}
 	}
 	if opts.ChooserFile != "" {
@@ -923,8 +926,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 			app.model.Primary.CarouselMode = true
 			app.model.ActivePanel = ui.PrimaryPanel
 		}
-		app.setInactiveMode(ui.InactiveQuickView)
-		app.previewCtrl.ApplyQuickViewPreviewImmediately()
+		app.setQuickView(true)
 	}
 	if opts.Carousel {
 		app.model.Primary.CarouselMode = true

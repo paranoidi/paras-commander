@@ -3,9 +3,10 @@ package ui
 import "testing"
 
 func TestModelEffectiveSwapPanes(t *testing.T) {
-	forced := func(m *Model) { // quick view on a carousel driver with ordering on
+	forced := func(m *Model, driver int) { // quick view from the active driver with ordering on
 		m.CarouselQuickViewOrdering = true
-		m.Inactive.Mode = InactiveQuickView
+		m.ActivePanel = driver
+		m.Inactive.QuickView[driver] = true
 	}
 	tests := []struct {
 		name  string
@@ -14,47 +15,45 @@ func TestModelEffectiveSwapPanes(t *testing.T) {
 	}{
 		{"nothing set", func(m *Model) {}, func(p bool) bool { return p }},
 		{"ordering off", func(m *Model) {
-			forced(m)
+			forced(m, SecondaryPanel)
 			m.CarouselQuickViewOrdering = false
-			m.Inactive.Driver = SecondaryPanel
 			m.Secondary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"quick view off", func(m *Model) {
-			forced(m)
-			m.Inactive.Mode = InactiveShown
-			m.Inactive.Driver = SecondaryPanel
+			forced(m, SecondaryPanel)
+			m.Inactive.QuickView = [2]bool{}
 			m.Secondary.CarouselMode = true
 		}, func(p bool) bool { return p }},
-		{"driver unset", func(m *Model) {
-			forced(m)
-			m.Inactive.Driver = -1
-			m.Primary.CarouselMode, m.Secondary.CarouselMode = true, true
-		}, func(p bool) bool { return p }},
 		{"primary driver not carousel", func(m *Model) {
-			forced(m)
-			m.Inactive.Driver = PrimaryPanel
+			forced(m, PrimaryPanel)
 			m.Secondary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"secondary driver not carousel", func(m *Model) {
-			forced(m)
-			m.Inactive.Driver = SecondaryPanel
+			forced(m, SecondaryPanel)
 			m.Primary.CarouselMode = true
 		}, func(p bool) bool { return p }},
 		{"primary driver carousel", func(m *Model) {
-			forced(m)
-			m.Inactive.Driver = PrimaryPanel
+			forced(m, PrimaryPanel)
 			m.Primary.CarouselMode = true
 		}, func(bool) bool { return false }},
 		{"secondary driver carousel", func(m *Model) {
-			forced(m)
-			m.Inactive.Driver = SecondaryPanel
+			forced(m, SecondaryPanel)
 			m.Secondary.CarouselMode = true
 		}, func(bool) bool { return true }},
 		{"both carousel, primary driver", func(m *Model) {
-			forced(m)
-			m.Inactive.Driver = PrimaryPanel
+			forced(m, PrimaryPanel)
 			m.Primary.CarouselMode, m.Secondary.CarouselMode = true, true
 		}, func(bool) bool { return false }},
+		{"secondary driver carousel, paused", func(m *Model) {
+			forced(m, SecondaryPanel)
+			m.Secondary.CarouselMode = true
+			m.ActivePanel = PrimaryPanel
+		}, func(bool) bool { return true }},
+		{"both on and carousel, secondary active", func(m *Model) {
+			forced(m, PrimaryPanel)
+			forced(m, SecondaryPanel)
+			m.Primary.CarouselMode, m.Secondary.CarouselMode = true, true
+		}, func(bool) bool { return true }},
 	}
 	for _, tc := range tests {
 		for _, pref := range []bool{false, true} {

@@ -15,12 +15,14 @@ From the command line: `pc <file>`, `pc -qp <path>` and `pc --carousel`.
 
 ## Quick view
 
-The other panel follows your cursor. Its own directory and selection come back when you turn quick view off. The preview shows as an extra [tab](tabs.md#quick-view-tab).
+Press `S-F3` to preview the highlighted file or directory in the other panel as you move. Press it again to turn it off; the other panel's own directory and selection come back. The preview shows as an extra [tab](tabs.md#quick-view-tab).
 
 - `C-k` / `C-j` scroll the preview by page while you stay in the file list.
-- `Tab` moves to the other panel and pauses quick view, so you see that panel's files. Go back to resume.
+- Each panel has its own quick view. Turn it on in both, and the preview always shows what your cursor is on.
+- `Tab` moves to the other panel and pauses the quick view of the panel you leave. Go back to resume.
+- `S-Tab` hides the other panel and pauses quick view. Press `S-Tab` again, or `S-F3`, to bring the preview back.
 - During a copy or move into the other panel's directory, that panel shows its files instead of the preview.
-- Turning on [panel sync](navigation.md#latched-panel-sync) turns quick view off. Zoom has no effect while a preview shows.
+- Turning on [panel sync](navigation.md#latched-panel-sync) turns quick view off in both panels. Zoom has no effect while a preview shows.
 - Empty files are not previewed; use `F3`.
 
 ## Fullscreen preview (F3)

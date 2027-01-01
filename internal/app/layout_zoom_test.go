@@ -121,7 +121,7 @@ func TestLayoutForTerminalSizeIgnoresHideInactivePanelInAuxiliaryViews(t *testin
 
 	app := newTestApp(t, screen, testOptions(t.TempDir()))
 
-	app.model.Inactive.Mode = ui.InactiveHidden
+	app.model.Inactive.Hidden = true
 	app.model.ActivePanel = ui.PrimaryPanel
 
 	layBrowser := app.layoutForTerminalSize(100, 30)
@@ -136,7 +136,7 @@ func TestLayoutForTerminalSizeIgnoresHideInactivePanelInAuxiliaryViews(t *testin
 			t.Fatalf("view %v with hide inactive: Left=%d Right=%d want 50/50", vm, lay.Primary.Width, lay.Secondary.Width)
 		}
 	}
-	if !app.model.Inactive.Hidden() {
+	if !app.model.Inactive.Hidden {
 		t.Fatal("hidden mode cleared when switching auxiliary views")
 	}
 }
@@ -180,7 +180,7 @@ func TestLayoutForTerminalSizeDisablesZoomWhileFilePreviewOpen(t *testing.T) {
 	app.commandsMu.Lock()
 	app.model.FilePreview = ui.FilePreviewState{}
 	app.commandsMu.Unlock()
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	layQV := app.layoutForTerminalSize(100, 30)
 	if layQV.Primary.Width != 50 || layQV.Secondary.Width != 50 {
 		t.Fatalf("with quick view armed Left=%d Right=%d want 50/50", layQV.Primary.Width, layQV.Secondary.Width)

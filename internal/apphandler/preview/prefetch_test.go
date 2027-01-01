@@ -51,7 +51,7 @@ func TestSchedulePrefetchFromActivePanel_SkipsRebuildWhenUnchanged(t *testing.T)
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.Inactive.Mode = ui.InactiveQuickView
+	handler.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	handler.SchedulePrefetchFromActivePanel()
 	if ch.configCalls != 3 {
@@ -92,7 +92,7 @@ func TestSchedulePrefetchFromActivePanel_RebuildsWhenEntryCountChanges(t *testin
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.Inactive.Mode = ui.InactiveQuickView
+	handler.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	handler.SchedulePrefetchFromActivePanel()
 	if ch.configCalls != 3 {
@@ -125,7 +125,7 @@ func TestSchedulePrefetchFromActivePanel_HeldDuringNavCoalesce(t *testing.T) {
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.Inactive.Mode = ui.InactiveQuickView
+	handler.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	handler.SchedulePrefetchFromActivePanel()
 	ch.configCalls = 0
@@ -191,7 +191,7 @@ func TestSyncPrefetchLoadingMarksRefreshesWarmMap(t *testing.T) {
 		Cursor: 0,
 	}
 	handler.model.ActivePanel = ui.PrimaryPanel
-	handler.model.Inactive.Mode = ui.InactiveQuickView
+	handler.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 	handler.SchedulePrefetchFromActivePanel()
 	if _, warm := handler.model.PreviewPrefetchWarm[aPath]; warm {
@@ -332,7 +332,7 @@ func TestSchedulePrefetchFromActivePanel_PreviewedDirectory(t *testing.T) {
 			Entries: []localfs.Entry{{Name: "lantern", Path: dir, Type: localfs.EntryDirectory}},
 		}
 		handler.model.ActivePanel = ui.PrimaryPanel
-		handler.model.Inactive.Mode = ui.InactiveQuickView
+		handler.model.Inactive.QuickView[ui.PrimaryPanel] = true
 
 		ov := panel.State{Path: pathloc.MustParse(dir), Cursor: 2}
 		for _, name := range []string{"amber.jpg", "birch.jpg", "cedar.jpg", "delta.jpg", "ember.jpg"} {

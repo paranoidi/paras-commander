@@ -69,7 +69,7 @@ Bookmarks are shared with [fzf-marks](https://github.com/urbainvaes/fzf-marks). 
 
 Press `M-y` to make the other panel show each directory you move the cursor onto. The status line shows ` Sync -> ` or ` <- Sync `. Press `M-y` in the other panel to swap roles. The other panel's history is not affected.
 
-Sync turns off when you open a directory in the other panel, turn on quick view or hide the inactive panel. Turning sync on while the inactive panel is hidden shows it again.
+Sync turns off when you open a directory in the other panel or turn on quick view. It pauses while the inactive panel is hidden (`S-Tab`) and catches up when you show it. Turning sync on while the inactive panel is hidden shows it again.
 
 ## Open in the other panel
 

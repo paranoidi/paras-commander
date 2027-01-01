@@ -142,10 +142,10 @@ func (a *App) browserListNavPartialRenderEligible() bool {
 	if a.panelOnlyPaintBlocked() || len(a.model.CopiesTooltip.Lines) > 0 {
 		return false
 	}
-	if a.model.Inactive.Sync() && !a.syncFollowNav.Held() {
+	if a.model.Inactive.Syncs(a.model.ActivePanel) && !a.syncFollowNav.Held() {
 		return false
 	}
-	if a.model.Inactive.QuickView() && a.model.QuickViewDisplayActive() && !a.previewCtrl.QuickViewNavSkipReconcile() {
+	if a.model.QuickViewDisplayActive() && !a.previewCtrl.QuickViewNavSkipReconcile() {
 		return false
 	}
 	return true
@@ -591,7 +591,7 @@ func (a *App) applyCarouselPanelZoomPercents(totalWidth int) {
 // every reason to hide the inactive panel applied.
 func (a *App) panelPaneSplit(width int, filePreviewOpen bool) ui.PanelPaneSplit {
 	split := a.visiblePanelPaneSplit(width, filePreviewOpen)
-	hide := a.model.Inactive.Hidden() || a.carouselAutohideInactivePanel() || (!filePreviewOpen && a.inactivePanelTooNarrow(split, width))
+	hide := a.model.Inactive.Hidden || a.carouselAutohideInactivePanel() || (!filePreviewOpen && a.inactivePanelTooNarrow(split, width))
 	split.HideInactivePanel = ui.LayoutHideInactivePanel(a.model.ViewMode, hide)
 	return split
 }
@@ -628,12 +628,12 @@ func (a *App) visiblePanelPaneSplit(width int, filePreviewOpen bool) ui.PanelPan
 
 // carouselAutohideWanted reports whether config and state call for hiding the inactive twin
 // panel because the active panel is in carousel mode, ignoring the session override. It does
-// not engage while sync-follow or quick view is on, since both need both panels visible.
+// not engage while sync-follow is on or quick view shows, since both need both panels visible.
 func (a *App) carouselAutohideWanted() bool {
 	return a.config.Carousel.AutohideInactivePanel &&
 		a.activeBrowserPanel().CarouselMode &&
-		!a.model.Inactive.Sync() &&
-		!a.model.Inactive.QuickView()
+		!a.model.Inactive.Sync &&
+		!a.model.QuickViewDisplayActive()
 }
 
 // carouselAutohideInactivePanel reports whether the inactive twin panel is hidden by carousel
@@ -647,7 +647,7 @@ func (a *App) carouselAutohideInactivePanel() bool {
 // follow and quick view need both panels, as for carousel autohide.
 func (a *App) inactivePanelTooNarrow(split ui.PanelPaneSplit, width int) bool {
 	if a.model.ViewMode != ui.ViewBrowser || a.effectivePaneSplitOrientation() != ui.SplitHorizontal ||
-		a.model.Inactive.Sync() || a.model.Inactive.QuickView() {
+		a.model.Inactive.Sync || a.model.QuickViewDisplayActive() {
 		return false
 	}
 	if width <= 0 {
@@ -671,14 +671,14 @@ func (a *App) autohideInactivePanel() bool {
 
 // effectiveHideInactivePanel reports whether the inactive panel is hidden, by its toggle or automatically.
 func (a *App) effectiveHideInactivePanel() bool {
-	return a.model.Inactive.Hidden() || a.autohideInactivePanel()
+	return a.model.Inactive.Hidden || a.autohideInactivePanel()
 }
 
-// snapshotInactiveMode puts a render snapshot in the hidden mode when the column is hidden
-// automatically. That never replaces quick view or sync, which keep both panels on screen.
+// snapshotInactiveMode marks the column hidden in a render snapshot when it is hidden
+// automatically. That never covers a shown preview or sync, which keep both panels on screen.
 func (a *App) snapshotInactiveMode(m *ui.Model) {
 	if a.effectiveHideInactivePanel() {
-		m.Inactive.Mode = ui.InactiveHidden
+		m.Inactive.Hidden = true
 	}
 }
 
@@ -747,7 +747,7 @@ func (a *App) zoomActivePanelSuppressedByTerminalHeight(height int) bool {
 // every visible name (side by side) or the terminal is tall enough (stacked) per the [ui.zoom] gates (> 0).
 // Carousel view on the active panel always enables zoom (ignores saved preference, runtime override, and size gates).
 func (a *App) effectiveZoomActivePanelLayout(width, height int, filePreviewOpen bool) bool {
-	if filePreviewOpen || ui.LayoutHideInactivePanel(a.model.ViewMode, a.model.Inactive.Hidden()) {
+	if filePreviewOpen || ui.LayoutHideInactivePanel(a.model.ViewMode, a.model.Inactive.Hidden) {
 		return false
 	}
 	if a.activeBrowserPanel().CarouselMode {

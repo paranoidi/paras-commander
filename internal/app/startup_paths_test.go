@@ -57,11 +57,8 @@ func TestStartPathsQuickPreviewEnablesQuickView(t *testing.T) {
 		QuickPreview: true,
 	})
 
-	if !app.model.Inactive.QuickView() {
+	if !app.model.QuickViewDisplayActive() {
 		t.Fatal("quick view on = false, want true with QuickPreview")
-	}
-	if app.model.Inactive.Driver != app.model.ActivePanel {
-		t.Fatalf("quick view driver = %d, want active panel %d", app.model.Inactive.Driver, app.model.ActivePanel)
 	}
 }
 
@@ -265,7 +262,7 @@ func TestStartPathsTwoDirectories(t *testing.T) {
 	if got := app.model.Secondary.PathString(); got != right {
 		t.Fatalf("Secondary path = %q, want %q", got, right)
 	}
-	if app.model.Inactive.QuickView() {
+	if app.model.QuickViewDisplayActive() {
 		t.Fatal("quick view on = true, want false for two directories")
 	}
 }
@@ -299,11 +296,11 @@ func TestStartPathsFileThenDirectoryEnablesQuickViewOnPrimary(t *testing.T) {
 	if got := app.model.Secondary.PathString(); got != rightDir {
 		t.Fatalf("Secondary path = %q, want %q", got, rightDir)
 	}
-	if !app.model.Inactive.QuickView() {
+	if !app.model.QuickViewDisplayActive() {
 		t.Fatal("quick view on = false, want true")
 	}
-	if app.model.Inactive.Driver != ui.PrimaryPanel {
-		t.Fatalf("quick view driver = %d, want PrimaryPanel", app.model.Inactive.Driver)
+	if want := [2]bool{ui.PrimaryPanel: true}; app.model.Inactive.QuickView != want {
+		t.Fatalf("quick view = %v, want %v", app.model.Inactive.QuickView, want)
 	}
 	if app.model.ActivePanel != ui.PrimaryPanel {
 		t.Fatalf("ActivePanel = %d, want PrimaryPanel", app.model.ActivePanel)
@@ -346,8 +343,8 @@ func TestStartPathsDirectoryThenFileEnablesQuickViewOnSecondary(t *testing.T) {
 	if got := app.model.Secondary.PathString(); got != rightDir {
 		t.Fatalf("Secondary path = %q, want %q", got, rightDir)
 	}
-	if app.model.Inactive.Driver != ui.SecondaryPanel {
-		t.Fatalf("quick view driver = %d, want SecondaryPanel", app.model.Inactive.Driver)
+	if want := [2]bool{ui.SecondaryPanel: true}; app.model.Inactive.QuickView != want {
+		t.Fatalf("quick view = %v, want %v", app.model.Inactive.QuickView, want)
 	}
 	if app.model.ActivePanel != ui.SecondaryPanel {
 		t.Fatalf("ActivePanel = %d, want SecondaryPanel", app.model.ActivePanel)

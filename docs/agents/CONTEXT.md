@@ -147,7 +147,7 @@ A panel browsing an `sftp://` location.
 ### Preview
 
 **Quick view**:
-The inactive panel shows a live preview of whatever the active panel's cursor is on.
+A per-panel setting: while the panel is active, the inactive panel shows a live preview of whatever its cursor is on. It is paused while the other panel is active or the inactive panel is hidden.
 _Avoid_: preview pane
 
 **Fullscreen preview**:

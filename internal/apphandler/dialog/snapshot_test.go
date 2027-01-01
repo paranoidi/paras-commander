@@ -340,4 +340,4 @@ func assertQueuedDeletePath(t *testing.T, state *jobs.State, want, notWant strin
 func (f *identityTestHost) PinTogglePath(string, string, bool) {}
 func (f *identityTestHost) EditFile(string)                    {}
 
-func (f *identityTestHost) SetInactiveMode(ui.InactiveMode) ui.InactiveMode { return ui.InactiveShown }
+func (f *identityTestHost) SetQuickView(bool) {}

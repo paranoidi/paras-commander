@@ -37,11 +37,11 @@ func TestNarrowAutohideInactivePanel(t *testing.T) {
 		}, true},
 		{"sync follow keeps both", 40, func(a *App) {
 			a.config.UI.Zoom.ActivePercent, a.config.UI.Zoom.InactivePercent = 75, 25
-			a.model.Inactive.Mode = ui.InactiveSync
+			a.model.Inactive.Sync = true
 		}, false},
 		{"quick view keeps both", 40, func(a *App) {
 			a.config.UI.Zoom.ActivePercent, a.config.UI.Zoom.InactivePercent = 75, 25
-			a.model.Inactive.Mode = ui.InactiveQuickView
+			a.model.Inactive.QuickView[ui.PrimaryPanel] = true
 		}, false},
 		{"stacked keeps both", 40, func(a *App) {
 			a.config.UI.Zoom.ActivePercent, a.config.UI.Zoom.InactivePercent = 75, 25
@@ -81,7 +81,7 @@ func TestToggleHideInactivePanelWhileNarrowHidden(t *testing.T) {
 	app := testAppZoomed(t, 40)
 	app.config.UI.Zoom.ActivePercent, app.config.UI.Zoom.InactivePercent = 75, 25
 	app.toggleHideInactivePanel()
-	if app.model.Inactive.Hidden() {
+	if app.model.Inactive.Hidden {
 		t.Fatal("toggle should leave the saved flag alone while the panel is too narrow")
 	}
 	if !strings.Contains(app.model.Message, "too narrow") {

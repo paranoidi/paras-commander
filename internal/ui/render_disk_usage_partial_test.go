@@ -261,7 +261,7 @@ func TestPaintBrowserListNavPanelOnlyShowsQuickViewIndicator(t *testing.T) {
 		ViewMode:       ViewBrowser,
 		ActivePanel:    PrimaryPanel,
 		ActiveSubFocus: SubFocusFileList,
-		Inactive:       InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel},
+		Inactive:       InactivePanelState{QuickView: [2]bool{PrimaryPanel: true}},
 		Primary: panel.State{
 			Path: pathloc.MustParse("/local/home"),
 			Entries: []localfs.Entry{

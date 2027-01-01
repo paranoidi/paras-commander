@@ -1355,8 +1355,7 @@ func mouseQuickViewApp(t *testing.T, name string) (a *App, x, y int) {
 	a.config.UI.KeyRepeatDebounceMS = 0
 	a.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, a.panelByID(ui.PrimaryPanel), name)
-	a.model.Inactive.Mode = ui.InactiveQuickView
-	a.model.Inactive.Driver = ui.PrimaryPanel
+	a.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	w, h := a.screen.Size()
 	col := a.layoutForTerminalSize(w, h).Secondary
 	return a, col.X + col.Width/2, col.Y + col.Height/2

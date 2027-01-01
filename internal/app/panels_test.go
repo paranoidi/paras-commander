@@ -256,9 +256,7 @@ func TestQuickViewUpdatesAfterDeletedDirectoryRefresh(t *testing.T) {
 	app.model.ActivePanel = ui.PrimaryPanel
 	left := app.panelByID(ui.PrimaryPanel)
 	selectPanelEntryByName(t, left, "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
-	app.model.Inactive.Driver = ui.PrimaryPanel
-	app.previewCtrl.ApplyQuickViewPreviewImmediately()
+	app.setQuickView(true)
 	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
 		return !app.model.QuickViewDirOverlay.Loading.Pending()
 	})

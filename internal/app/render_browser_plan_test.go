@@ -87,8 +87,7 @@ func TestBrowserPartialPaintMatchesFullRenderListedStates(t *testing.T) {
 			name: "quick view",
 			setup: func(t *testing.T, app *App) {
 				t.Helper()
-				app.model.Inactive.Mode = ui.InactiveQuickView
-				app.model.Inactive.Driver = ui.PrimaryPanel
+				app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 			},
 		},
 		{

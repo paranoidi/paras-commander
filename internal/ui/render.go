@@ -411,28 +411,33 @@ func (m *Model) FirstSlotPanel() int {
 	return PrimaryPanel
 }
 
-// QuickViewForcesSlotOrder reports whether quick view is driven from a carousel panel whose
-// inactive twin carousel autohide would otherwise hide; the preview then always takes the second
-// (right/bottom) slot, so the driver is drawn first.
+// quickViewFirstSlot returns the panel quick view forces into the first slot, or -1: a carousel
+// panel with quick view on whose inactive twin carousel autohide would otherwise hide, so that the
+// preview always takes the second (right/bottom) slot. The active panel goes first; the other one
+// counts too, so moving the focus away from it does not move the panels.
+func (m *Model) quickViewFirstSlot() int {
+	if !m.CarouselQuickViewOrdering {
+		return -1
+	}
+	for _, id := range [...]int{m.ActivePanel, OtherPanel(m.ActivePanel)} {
+		if m.Inactive.QuickView[id] && m.BrowserPanel(id).CarouselMode {
+			return id
+		}
+	}
+	return -1
+}
+
+// QuickViewForcesSlotOrder reports whether quick view decides the panel order (quickViewFirstSlot).
 func (m *Model) QuickViewForcesSlotOrder() bool {
-	if !m.Inactive.QuickView() || !m.CarouselQuickViewOrdering {
-		return false
-	}
-	switch m.Inactive.Driver {
-	case PrimaryPanel:
-		return m.Primary.CarouselMode
-	case SecondaryPanel:
-		return m.Secondary.CarouselMode
-	}
-	return false
+	return m.quickViewFirstSlot() >= 0
 }
 
 // EffectiveSwapPanes reports whether Secondary is drawn in the first visual slot: the user's
 // SwapPanes preference, except that a forced quick-view order puts the driver first so the
 // preview lands in the second slot. Layout, slot lookups and Compare's left column use this.
 func (m *Model) EffectiveSwapPanes() bool {
-	if m.QuickViewForcesSlotOrder() {
-		return m.Inactive.Driver == SecondaryPanel
+	if first := m.quickViewFirstSlot(); first >= 0 {
+		return first == SecondaryPanel
 	}
 	return m.SwapPanes
 }
@@ -443,13 +448,13 @@ func (m *Model) SecondSlotPanel() int {
 }
 
 // SyncDriverPanelID returns the PrimaryPanel/SecondaryPanel id that drives latched panel sync,
-// or -1 when sync is disabled. The result is intended for renderers that need a sentinel
+// or -1 when sync is disabled or waits for the hidden inactive panel. The result is intended for renderers that need a sentinel
 // they can compare against the panel they are about to draw.
 func (m *Model) SyncDriverPanelID() int {
-	if !m.Inactive.Sync() {
+	if !m.Inactive.Syncs(m.Inactive.SyncDriver) {
 		return -1
 	}
-	return m.Inactive.Driver
+	return m.Inactive.SyncDriver
 }
 
 // showPanelDiskUsage is true when proportional disk-usage bars apply to panelID's listing.
@@ -469,15 +474,6 @@ func (m *Model) showPanelDiskUsage(panelID int) bool {
 	return panel.ListingPathInDiskUsageScanScope(listingPath, m.DiskUsageScanOrigin, m.DiskUsageScanRoots)
 }
 
-// QuickViewDriverPanelID returns the PrimaryPanel/SecondaryPanel id whose cursor drives
-// quick view while it is latched, or -1 when disabled.
-func (m *Model) QuickViewDriverPanelID() int {
-	if !m.Inactive.QuickView() {
-		return -1
-	}
-	return m.Inactive.Driver
-}
-
 // renderSubFocus returns ActiveSubFocus for focus styling, or -1 while the
 // embedded terminal panel owns keyboard focus (panels then render inactive).
 func (m *Model) renderSubFocus() int {
@@ -489,8 +485,7 @@ func (m *Model) renderSubFocus() int {
 
 // QuickViewDisplayActive is true when the inactive column should show quick-view preview.
 func (m *Model) QuickViewDisplayActive() bool {
-	driver := m.QuickViewDriverPanelID()
-	return driver >= 0 && m.ActivePanel == driver
+	return m.Inactive.Previews(m.ActivePanel)
 }
 
 // previewYieldsToDestination reports whether the inactive panel is the open dialog's destination
@@ -519,7 +514,7 @@ func (m *Model) quickViewPainted() bool {
 // inactive column stays on preview even when preview state is briefly closed (e.g. between
 // pause/resume), avoiding a one-frame file-panel title with volume stats that flickers.
 func (m *Model) InactiveColumnShowsFilePreview(inactivePanelID int) bool {
-	if m.Inactive.Hidden() || m.previewYieldsToDestination() {
+	if m.Inactive.Hidden || m.previewYieldsToDestination() {
 		return false
 	}
 	if m.QuickViewDisplayActive() && !m.QuickViewDirOverlayActive {
@@ -789,7 +784,7 @@ func Render(screen tcell.Screen, model Model, styles *theme.Theme) (out Rendered
 			ActivePanel:       model.ActivePanel,
 			ActivePercent:     model.PanelZoomActivePercent,
 			InactivePercent:   model.PanelZoomInactivePercent,
-			HideInactivePanel: LayoutHideInactivePanel(model.ViewMode, model.Inactive.Hidden()),
+			HideInactivePanel: LayoutHideInactivePanel(model.ViewMode, model.Inactive.Hidden),
 			SwapPanes:         model.ViewMode == ViewBrowser && model.EffectiveSwapPanes(),
 		},
 		Orientation:    model.SplitOrientation,
@@ -971,7 +966,7 @@ func drawBrowserPanel(screen tcell.Screen, model Model, styles *theme.Theme, syn
 			PanelID:     side.PanelID, FileListActive: side.FileListFocus,
 			CursorRowActive: side.FileListFocus && !model.LeaderMenu.Open, ChromeBlocked: side.ChromeBlocked,
 			ActivePanel: model.ActivePanel, OtherPanelPath: side.OtherPanelPath,
-			HideInactivePanel: model.Inactive.Hidden(), SyncDriverPanelID: syncDriver, QuickViewOn: model.QuickViewDriverPanelID() >= 0,
+			HideInactivePanel: model.Inactive.Hidden, SyncDriverPanelID: syncDriver, QuickViewOn: model.Inactive.Previews(side.PanelID),
 			FindParked:       model.FindParkedOn(side.PanelID),
 			EntryCounts:      model.PanelEntryCounts,
 			SecondSlot:       side.PanelID == model.SecondSlotPanel(),

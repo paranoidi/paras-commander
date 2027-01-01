@@ -44,7 +44,7 @@ func TestQuickViewDirOverlayLoadsGitStatus(t *testing.T) {
 	app := newApp(t, screen, root)
 	app.model.ActivePanel = ui.PrimaryPanel
 	selectPanelEntryByName(t, app.panelByID(ui.PrimaryPanel), "alpha")
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	app.reconcileAfterEvent()
 
 	if !app.model.QuickViewDirOverlayActive {
@@ -85,7 +85,7 @@ func TestQuickViewDirOverlayKeepsGitColumnWhileLoading(t *testing.T) {
 	app := newApp(t, screen, root)
 	app.config.UI.KeyRepeatDebounceMS = 0
 	app.model.ActivePanel = ui.PrimaryPanel
-	app.model.Inactive.Mode = ui.InactiveQuickView
+	app.model.Inactive.QuickView[ui.PrimaryPanel] = true
 	driver := app.panelByID(ui.PrimaryPanel)
 	ov := &app.model.QuickViewDirOverlay
 

@@ -14,8 +14,7 @@ func TestBrowserListNavPartialRenderEligibleSkipsSyncWithoutDebounce(t *testing.
 	app := newApp(t, screen, t.TempDir())
 	app.model.ViewMode = ui.ViewBrowser
 	app.model.ActiveSubFocus = ui.SubFocusFileList
-	app.model.Inactive.Mode = ui.InactiveSync
-	app.model.Inactive.Driver = ui.PrimaryPanel
+	app.model.Inactive.Sync, app.model.Inactive.SyncDriver = true, ui.PrimaryPanel
 	app.syncFollowNav.Clear()
 	if app.browserListNavPartialRenderEligible() {
 		t.Fatal("expected full render when latched sync is not debouncing")

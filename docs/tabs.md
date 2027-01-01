@@ -56,7 +56,7 @@ While [quick view](quick-view-preview.md#quick-view) is on, the preview is an ex
 ◢ 1 projects ◣ ◢  readme.md ◣
 ```
 
-The numbered tab in bold is the one files are copied or moved to. When you move into that panel, quick view pauses; click the preview tab to resume it. The tab keys do not reach this tab.
+The numbered tab in bold is the one files are copied or moved to. When you move into that panel, quick view pauses and its tab shrinks to a dim icon; click it to resume. The tab keys do not reach this tab.
 
 A theme sets the bold style with `covered` in `[panel.tab]` and the icon with `quick_view` in `[icons.panel.tab]`.
 

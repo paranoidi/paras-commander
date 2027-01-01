@@ -167,8 +167,4 @@ func newTestHandler(t *testing.T, w, h int) (*Handler, *fakeHost) {
 
 var _ Host = (*fakeHost)(nil)
 
-func (f *fakeHost) SetInactiveMode(mode ui.InactiveMode) ui.InactiveMode {
-	prev := f.model.Inactive.Mode
-	f.model.Inactive = ui.InactivePanelState{Mode: mode, Driver: f.model.ActivePanel}
-	return prev
-}
+func (f *fakeHost) SetQuickView(on bool) { f.model.Inactive.QuickView[f.model.ActivePanel] = on }

@@ -93,7 +93,7 @@ type PanelContext struct {
 	OtherPanelPath    string
 	HideInactivePanel bool
 	SyncDriverPanelID int
-	// QuickViewOn: quick view is latched on either panel (the carousel then has no child column).
+	// QuickViewOn: this panel's quick view is on (its carousel then has no child column).
 	QuickViewOn bool
 	// FindParked: Find is parked from this panel (bottom-right find icon).
 	FindParked bool

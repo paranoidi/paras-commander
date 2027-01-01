@@ -1,40 +1,30 @@
 package ui
 
-// InactiveMode is what the inactive browser column is used for. One at a time: turning a mode on
-// ends the one before it.
-type InactiveMode int
-
-const (
-	// InactiveShown lists the other panel's own directory.
-	InactiveShown InactiveMode = iota
-	// InactiveQuickView previews the driver panel's highlighted entry, while the driver is active.
-	InactiveQuickView
-	// InactiveSync lists the directory highlighted in the driver panel (latched sync).
-	InactiveSync
-	// InactiveHidden gives the active panel the full width.
-	InactiveHidden
-)
-
-// InactivePanelState is the mode of the inactive column. App.setInactiveMode is the one place that
-// changes it, since it also ends what the previous mode left running. A render snapshot also has
-// InactiveHidden while something else hides the column (App.effectiveHideInactivePanel).
+// InactivePanelState is what the inactive browser column is used for: previewing the active
+// panel's highlighted entry (quick view) or listing its highlighted directory (latched sync), and
+// whether it is on screen at all. App.updateInactivePanel is the one place that changes it, since
+// it also starts and ends what the change affects.
 type InactivePanelState struct {
-	Mode InactiveMode
-	// Driver is the panel (PrimaryPanel or SecondaryPanel) quick view or sync was turned on from;
-	// it stays the driver when the other panel becomes active. Unused in the other modes.
-	Driver int
+	// QuickView has quick view on per panel (PrimaryPanel, SecondaryPanel): while that panel is
+	// active, the other column previews its highlighted entry. Never on together with Sync.
+	QuickView [2]bool
+	// Sync is latched panel sync, driven by SyncDriver, which stays the driver when the other
+	// panel becomes active.
+	Sync       bool
+	SyncDriver int
+	// Hidden gives the active panel the full width. Quick view and sync stay on and wait until
+	// the column is back. A render snapshot also has Hidden while something else hides the
+	// column (App.effectiveHideInactivePanel).
+	Hidden bool
 }
 
-// QuickView reports that quick view is on, also while its driver panel is not the active one.
-func (s InactivePanelState) QuickView() bool { return s.Mode == InactiveQuickView }
+// Previews reports whether the other column previews panelID's highlighted entry whenever panelID
+// is active: its quick view is on and the column is not hidden.
+func (s InactivePanelState) Previews(panelID int) bool {
+	return IsBrowserPanel(panelID) && s.QuickView[panelID] && !s.Hidden
+}
 
-// Sync reports that latched panel sync is on.
-func (s InactivePanelState) Sync() bool { return s.Mode == InactiveSync }
-
-// Hidden reports that the inactive column is hidden.
-func (s InactivePanelState) Hidden() bool { return s.Mode == InactiveHidden }
-
-// DrivenBy reports that mode is on with panelID as its driver.
-func (s InactivePanelState) DrivenBy(mode InactiveMode, panelID int) bool {
-	return s.Mode == mode && s.Driver == panelID
+// Syncs is Previews for latched sync: the other column lists panelID's highlighted directory.
+func (s InactivePanelState) Syncs(panelID int) bool {
+	return s.Sync && s.SyncDriver == panelID && !s.Hidden
 }

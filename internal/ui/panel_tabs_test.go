@@ -556,7 +556,7 @@ func TestTabLabelOfTagView(t *testing.T) {
 func previewModel(width int) (Model, Layout) {
 	model, _ := tabsModel(width)
 	model.Tabs[PrimaryPanel] = tabBarOf(1, map[int]string{1: "/srv/orchard"})
-	model.Inactive = InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel}
+	model.Inactive = InactivePanelState{QuickView: [2]bool{PrimaryPanel: true}}
 	model.FilePreviewDraw = FilePreviewState{Open: true, TitleBase: "ember.txt"}
 	p, s := model.TabRows()
 	return model, CalculateLayoutWithOrientation(width, 24, true, PanelPaneSplit{ActivePanel: PrimaryPanel}, SplitHorizontal, 0, 0, p, s)
@@ -583,11 +583,11 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 		model.ActivePanel = tc.active
 		screen := newTreeTestScreen(t, 80, 24)
 		Render(screen, model, styles)
-		name := "ember.txt"
+		name, markStyle := " ember.txt", styles.PanelTabQuickViewOn(tc.shown)
 		if tc.ownIsActive {
-			name = "ember" // paused: the driver's cursor entry
+			name, markStyle = "", tc.shown // paused: a dim mark without a name
 		}
-		want := slantStart + "1 lantern" + slantEnd + " " + slantStart + quickViewMark + " " + name + slantEnd
+		want := slantStart + "1 lantern" + slantEnd + " " + slantStart + quickViewMark + name + slantEnd
 		if row := screenRowText(screen, layout.SecondaryTabs, layout.SecondaryTabs.Y); !strings.HasPrefix(row, want) {
 			t.Fatalf("%s: tab row = %q, want %q", tc.name, row, want)
 		}
@@ -598,12 +598,10 @@ func TestPreviewTabIsLastAndHighlightedWhileShown(t *testing.T) {
 			t.Fatalf("%s: digit style = %v", tc.name, st)
 		}
 		ch, st := cellIn(screen, layout.SecondaryTabs, mark)
-		fg, _, _ := tcellshim.StyleParts(st)
-		green, _, _ := tcellshim.StyleParts(styles.PanelTabQuickView)
-		if ch != quickViewMark || st != styles.PanelTabQuickViewOn(tc.shown) || fg != green {
+		if ch != quickViewMark || st != markStyle {
 			t.Fatalf("%s: mark %q = %v", tc.name, ch, st)
 		}
-		if _, st := cellIn(screen, layout.SecondaryTabs, mark+2); st != tc.shown {
+		if _, st := cellIn(screen, layout.SecondaryTabs, mark+2); !tc.ownIsActive && st != tc.shown {
 			t.Fatalf("%s: label style = %v, want %v", tc.name, st, tc.shown)
 		}
 	}
@@ -653,7 +651,9 @@ func TestOwnTabMarkedBesidePreview(t *testing.T) {
 func TestPreviewTabFollowsTheDriver(t *testing.T) {
 	for _, driver := range []int{PrimaryPanel, SecondaryPanel} {
 		model, _ := previewModel(80)
-		model.Inactive.Driver, model.ActivePanel, model.SwapPanes = driver, driver, true
+		model.Inactive.QuickView = [2]bool{}
+		model.Inactive.QuickView[driver] = true
+		model.ActivePanel, model.SwapPanes = driver, true
 		p, s := model.TabRows()
 		if p != (driver == SecondaryPanel) || s != (driver == PrimaryPanel) {
 			t.Fatalf("driver %d: TabRows = %v %v", driver, p, s)
@@ -680,11 +680,11 @@ func TestPreviewTabLabel(t *testing.T) {
 		"empty file": {noName, "ember"},
 		"parent row": {func(m *Model) { noName(m); m.Primary.Entries[0].Name = ".." }, ""},
 		"strip":      {func(m *Model) { noName(m); m.ActiveSubFocus = SubFocusSelectedStrip }, ""},
-		"paused":     {func(m *Model) { m.ActivePanel = SecondaryPanel }, "ember"},
+		"paused":     {func(m *Model) { m.ActivePanel = SecondaryPanel }, ""},
 	} {
 		model, _ := previewModel(80)
 		tc.set(&model)
-		if got := model.previewTabLabel(); got != tc.want {
+		if got := model.previewTabLabel(SecondaryPanel); got != tc.want {
 			t.Errorf("%s: label = %q, want %q", name, got, tc.want)
 		}
 	}

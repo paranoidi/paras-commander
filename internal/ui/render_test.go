@@ -1354,7 +1354,7 @@ func TestRenderDrawsSyncIndicatorOnLeftDriverBottomBorder(t *testing.T) {
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
 		Secondary:   panel.State{Path: pathloc.MustParse("/var")},
 		ActivePanel: PrimaryPanel,
-		Inactive:    InactivePanelState{Mode: InactiveSync, Driver: PrimaryPanel},
+		Inactive:    InactivePanelState{Sync: true, SyncDriver: PrimaryPanel},
 	}
 	Render(screen, model, theme.Default())
 
@@ -1378,7 +1378,7 @@ func TestRenderDrawsSyncIndicatorOnRightDriverBottomBorder(t *testing.T) {
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
 		Secondary:   panel.State{Path: pathloc.MustParse("/var")},
 		ActivePanel: SecondaryPanel,
-		Inactive:    InactivePanelState{Mode: InactiveSync, Driver: SecondaryPanel},
+		Inactive:    InactivePanelState{Sync: true, SyncDriver: SecondaryPanel},
 	}
 	Render(screen, model, theme.Default())
 
@@ -1404,7 +1404,7 @@ func TestRenderQuickViewPreviewTitleShowsPathAndTabFilename(t *testing.T) {
 		Secondary:   panel.State{Path: pathloc.MustParse(projects)},
 		TabLabels:   true,
 		ActivePanel: PrimaryPanel,
-		Inactive:    InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel},
+		Inactive:    InactivePanelState{QuickView: [2]bool{PrimaryPanel: true}},
 		FilePreviewDraw: FilePreviewState{
 			Open:      true,
 			Phase:     FilePreviewPhaseDone,
@@ -1439,7 +1439,7 @@ func TestRenderQuickViewUsesPreviewChromeWhenDrawClosed(t *testing.T) {
 		Secondary:   panel.State{Path: pathloc.MustParse(projects)},
 		TabLabels:   true,
 		ActivePanel: PrimaryPanel,
-		Inactive:    InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel},
+		Inactive:    InactivePanelState{QuickView: [2]bool{PrimaryPanel: true}},
 		FilePreviewDraw: FilePreviewState{
 			Open:      false,
 			TitleBase: "readme.md",
@@ -1470,7 +1470,7 @@ func TestRenderQuickViewDirOverlayTitleShowsRealPathAndTabDirname(t *testing.T) 
 		Secondary:                  panel.State{Path: pathloc.MustParse(inactivePath)},
 		TabLabels:                  true,
 		ActivePanel:                PrimaryPanel,
-		Inactive:                   InactivePanelState{Mode: InactiveQuickView, Driver: PrimaryPanel},
+		Inactive:                   InactivePanelState{QuickView: [2]bool{PrimaryPanel: true}},
 		QuickViewDirOverlayActive:  true,
 		QuickViewDirOverlayPanelID: SecondaryPanel,
 		QuickViewDirOverlay:        panel.State{Path: pathloc.MustParse(previewDir)},
@@ -1503,7 +1503,7 @@ func TestRenderHideInactivePanelFullWidthAndOtherPathIndicator(t *testing.T) {
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},
 		Secondary:   panel.State{Path: pathloc.MustParse("/var")},
 		ActivePanel: PrimaryPanel,
-		Inactive:    InactivePanelState{Mode: InactiveHidden},
+		Inactive:    InactivePanelState{Hidden: true},
 	}
 	Render(screen, model, theme.Default())
 
@@ -1521,7 +1521,7 @@ func TestRenderOmitsSyncIndicatorWhenDisabled(t *testing.T) {
 	const width, height = 80, 12
 	screen := tcelltest.NewScreen(t, width, height)
 
-	// Note: zero value of Inactive.Mode is not sync; its Driver zero value
+	// Note: zero value of Inactive has sync off; its SyncDriver zero value
 	// (== PrimaryPanel) must NOT trigger the indicator on its own.
 	model := Model{
 		Primary:     panel.State{Path: pathloc.MustParse("/tmp")},

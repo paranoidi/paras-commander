@@ -50,37 +50,34 @@ func (b TabBar) Count() int {
 	return n
 }
 
-// previewTabPanel is the panel holding the quick-view tab, the one opposite the driver, or -1. The
-// tab stays while quick view is paused, so moving the focus does not move the panels.
-func (m *Model) previewTabPanel() int {
-	driver := m.QuickViewDriverPanelID()
-	if driver < 0 {
-		return -1
-	}
-	return OtherPanel(driver)
+// hasPreviewTab reports whether panelID has the quick-view tab: the other panel's quick view is on.
+// The tab stays while that is paused, so moving the focus or hiding a panel does not move the rows.
+func (m *Model) hasPreviewTab(panelID int) bool {
+	return IsBrowserPanel(panelID) && m.Inactive.QuickView[OtherPanel(panelID)]
 }
 
-// previewTabLabel is the name of what quick view previews: the directory (the one being loaded,
-// while it loads) or the file. While nothing names itself (paused, an empty file) it is the
-// driver's cursor entry, "" when that is ".." or the driver's Selected strip has the focus.
-func (m *Model) previewTabLabel() string {
-	if m.QuickViewDisplayActive() {
-		if ov := &m.QuickViewDirOverlay; m.QuickViewDirOverlayActive {
-			path := ov.PathString()
-			if ov.Loading.Pending() {
-				path = ov.Loading.Path()
-			}
-			return pathloc.Base(path)
-		}
-		if name := strings.TrimSpace(m.FilePreviewDraw.TitleBase); name != "" {
-			return name
-		}
-		if m.ActiveSubFocus == SubFocusSelectedStrip {
-			return ""
-		}
+// previewTabLabel is the name of what panelID's quick-view tab previews: the directory (the one
+// being loaded, while it loads) or the file. While nothing names itself (an empty file) it is the
+// driver's cursor entry, "" when that is ".." or the driver's Selected strip has the focus. A
+// paused tab has no name.
+func (m *Model) previewTabLabel(panelID int) string {
+	if !m.QuickViewDisplayActive() || panelID == m.ActivePanel {
+		return ""
 	}
-	driver := m.BrowserPanel(m.QuickViewDriverPanelID())
-	if entry, ok := driver.CurrentEntry(); ok && entry.Name != ".." {
+	if ov := &m.QuickViewDirOverlay; m.QuickViewDirOverlayActive {
+		path := ov.PathString()
+		if ov.Loading.Pending() {
+			path = ov.Loading.Path()
+		}
+		return pathloc.Base(path)
+	}
+	if name := strings.TrimSpace(m.FilePreviewDraw.TitleBase); name != "" {
+		return name
+	}
+	if m.ActiveSubFocus == SubFocusSelectedStrip {
+		return ""
+	}
+	if entry, ok := m.BrowserPanel(m.ActivePanel).CurrentEntry(); ok && entry.Name != ".." {
 		return entry.Name
 	}
 	return ""
@@ -88,7 +85,7 @@ func (m *Model) previewTabLabel() string {
 
 // hasTabBar reports whether panelID has more than one tab, the quick-view tab included.
 func (m *Model) hasTabBar(panelID int) bool {
-	return m.Tabs[panelID].Count() > 1 || m.previewTabPanel() == panelID
+	return m.Tabs[panelID].Count() > 1 || m.hasPreviewTab(panelID)
 }
 
 // TabRows reports which browser panels have a tab-bar row (hasTabBar), in the
@@ -147,7 +144,7 @@ func (m *Model) TabPath(panelID, slot int) pathloc.Path {
 // tab's is previewTabLabel.
 func (m *Model) tabLabel(styles *theme.Theme, panelID, slot int) string {
 	if slot == PreviewTabSlot {
-		return m.previewTabLabel()
+		return m.previewTabLabel(panelID)
 	}
 	loc := m.TabPath(panelID, slot)
 	if loc.IsZero() {
@@ -310,8 +307,8 @@ func (m *Model) panelTabBar(layout Layout, styles *theme.Theme, panelID int) (Re
 	if rect.Width <= 0 || rect.Height <= 0 || !m.hasTabBar(panelID) {
 		return rect, nil
 	}
-	if m.previewTabPanel() == panelID {
-		bar.preview, bar.previewShown = string(styles.IconPanelTabQuickView()), m.quickViewPainted()
+	if m.hasPreviewTab(panelID) {
+		bar.preview, bar.previewShown = string(styles.IconPanelTabQuickView()), m.quickViewPainted() && panelID != m.ActivePanel
 	}
 	return rect, tabSpans(rect.Width, bar, m.TabLabels, tabCapsOf(styles), func(slot int) string { return m.tabLabel(styles, panelID, slot) })
 }
@@ -365,7 +362,7 @@ func drawPanelTabs(screen tcell.Screen, layout Layout, model Model, styles *them
 			// destination tab and the digits whose keys work in the open dialog.
 			var spans []primitive.Span
 			switch {
-			case isPreview && !chromeBlocked:
+			case isPreview && sp.Active && !chromeBlocked: // a paused tab stays dim
 				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabQuickViewOn(st)})
 			case !isPreview && (!chromeBlocked || numbersLit):
 				spans = append(spans, primitive.Span{Start: sp.Num, End: sp.Num + 1, Style: styles.PanelTabNumberOn(sp.Active && !chromeBlocked, st)})
