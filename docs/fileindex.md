@@ -201,7 +201,7 @@ The other file panel stays beside the list so that you can choose the destinatio
 | `S-Left` / `S-Right` | Show in the left / right panel |
 | `M-Insert` | Pin |
 | `Tab` | Go to the other panel |
-| `C-y` | Refresh |
+| `C-y` | Refresh and verify the copies again |
 | `Esc`, `M-U` | Close, keeping results and marks. `M-U` brings them back. |
 
 **To check a backup:** copy the files, scan the destination and refresh. Files that now have a copy disappear from the list.
@@ -210,13 +210,26 @@ The other file panel stays beside the list so that you can choose the destinatio
 
 | Message | Means |
 |---|---|
-| No unique files | Every indexed file has a copy elsewhere. Directories that are not in the index are named. |
+| No unique files | Every indexed file has a copy elsewhere. The mark before it appears once the copies are found on disk. Directories that are not in the index are named. |
 | Not in the index | Nothing is known yet. Press `M-S` to scan. |
 | No files to compare | The index has no files here, or only empty ones. |
 | Unique files are hidden | Show them with the hidden-files key. |
 | No files left in the list | You queued the last ones for a move or delete. Refresh to check again. |
 
-The view knows only what the last scan found. Before you delete a directory, press `M-S` to include newer files.
+### Are the copies really there?
+
+pc checks. The index may name a copy that was deleted after the last scan, or whose disk is not connected. So each time the list is made, pc looks for the copies on disk. The title shows the progress. Files without a copy on disk then join the list with their own icon.
+
+Before you delete a directory:
+
+1. Press `M-S` to include files added or changed in it since the last scan.
+2. Wait for the scan and for "verifying copies" in the title to end.
+3. Check that the list shows "No unique files" with the completed mark.
+
+- A copy counts if its size and modification time are the same as when it was scanned. Its content is not read again, so a damaged disk is not detected.
+- A hard link, or the same file reached through a symbolic link, does not count as a copy.
+- If a backup disk was not connected, connect it and refresh. The index is not changed.
+- Reopening the kept list does not check again. Refresh if time has passed.
 
 Files with the "not hashed yet" icon may have a copy; `M-H` finds out. Empty files are not listed. Hidden files are listed until you hide them with the hidden-files key.
 

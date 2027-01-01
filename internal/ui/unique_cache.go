@@ -30,13 +30,14 @@ type uniqueShownKey struct {
 // uniqueShown is the shown files for one key and what is derived from them, each part built on
 // first use.
 type uniqueShown struct {
-	key        uniqueShownKey
-	files      []UniqueFile
-	unverified int
-	roots      []treeflat.Node[*UniqueRowData]
-	rootsDone  bool
-	ids        []string
-	idsDone    bool
+	key         uniqueShownKey
+	files       []UniqueFile
+	unverified  int
+	copyMissing int
+	roots       []treeflat.Node[*UniqueRowData]
+	rootsDone   bool
+	ids         []string
+	idsDone     bool
 	// sizeW and countW are the widest Size and Count texts over every node of the tree, not just
 	// the visible rows, so the columns do not jump on expand or scroll.
 	sizeW, countW int
@@ -61,6 +62,9 @@ func (s *UniqueViewState) shown() *uniqueShown {
 	for _, f := range sh.files {
 		if f.Unverified {
 			sh.unverified++
+		}
+		if f.CopyMissing {
+			sh.copyMissing++
 		}
 	}
 	if s.Cache != nil {

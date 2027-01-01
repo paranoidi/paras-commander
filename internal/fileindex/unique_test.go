@@ -213,3 +213,52 @@ func TestUniqueFilesReportsDirectoriesNotIndexed(t *testing.T) {
 		t.Fatalf("partly indexed: files = %v, notIndexed = %v", res.Files, res.NotIndexed)
 	}
 }
+
+// Only a separate, unchanged file on disk counts as a copy, whatever the index says.
+func TestVerifyCopies(t *testing.T) {
+	root, x := uniqueTree(t, map[string][]byte{
+		"harbor/kept.txt": []byte("kept words"), "orchard/kept.txt": []byte("kept words"),
+		"harbor/gone.txt": []byte("gone words"), "orchard/gone.txt": []byte("gone words"),
+		"harbor/second.txt": []byte("second words"), "orchard/second-a.txt": []byte("second words"), "orchard/second-b.txt": []byte("second words"),
+		"harbor/edited.txt": []byte("edited words"), "orchard/edited.txt": []byte("edited words"),
+		"harbor/local.txt": []byte("local words"), "orchard/local.txt": []byte("local words"),
+		"harbor/linked.txt": []byte("linked words"), "orchard/linked.txt": []byte("linked words"),
+		"harbor/removed.txt": []byte("removed words"), "orchard/removed.txt": []byte("removed words"),
+		"harbor/lone.txt": []byte("no copy at all"),
+	})
+	at := func(rel string) string { return filepath.Join(root, rel) }
+	for _, rel := range []string{"orchard/gone.txt", "orchard/second-a.txt", "orchard/linked.txt", "harbor/removed.txt"} {
+		if err := os.Remove(at(rel)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeUniqueFiles(t, root, map[string][]byte{
+		"orchard/edited.txt": []byte("another text"), // the copy changed
+		"harbor/local.txt":   []byte("a new text"),   // the file itself changed
+	})
+	if err := os.Link(at("harbor/linked.txt"), at("orchard/linked.txt")); err != nil { // no separate copy
+		t.Fatal(err)
+	}
+	var got CopyCheck
+	run := func(ctx context.Context) error {
+		var err error
+		got, err = x.VerifyCopies(ctx, []string{at("harbor")}, func(done, total int) {
+			if done >= total {
+				t.Errorf("progress %d of %d", done, total)
+			}
+		})
+		return err
+	}
+	if err := run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"harbor/edited.txt", "harbor/gone.txt", "harbor/linked.txt", "harbor/local.txt"}
+	if rels := uniqueRels(t, root, got.Missing); !slices.Equal(rels, want) || got.Verified != 2 {
+		t.Fatalf("missing = %v verified = %d, want %v and 2", rels, got.Verified, want)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := run(ctx); err == nil || got.Verified != 0 {
+		t.Fatalf("canceled: err = %v check = %+v", err, got)
+	}
+}

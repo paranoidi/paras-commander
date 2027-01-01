@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
@@ -71,6 +72,8 @@ type Handler struct {
 	index  *fi.Index
 	// lookupGen identifies the latest lookup: a result carrying another is stale.
 	lookupGen int
+	// verifyCancel stops the disk check of the latest lookup's copies (nil: none started yet).
+	verifyCancel context.CancelFunc
 	// pendingDelete holds the files of a confirmed delete while the empty-directories question is
 	// open; its answer queues them (FinishDelete).
 	pendingDelete []string
@@ -91,6 +94,16 @@ type LookupPayload struct {
 // JobEndedPayload wakes the event loop when a hash or scan job of this view ended.
 type JobEndedPayload struct{ Root string }
 
+// VerifyProgressPayload carries the progress of the disk check that follows lookup Gen.
+type VerifyProgressPayload struct{ Gen, Percent int }
+
+// VerifiedPayload carries the outcome of the disk check that follows lookup Gen.
+type VerifiedPayload struct {
+	Gen   int
+	Check fi.CopyCheck
+	Err   error
+}
+
 func (h *Handler) post(payload any) {
 	if h.screen != nil {
 		_ = tcellshim.Wake(h.screen, payload)
@@ -102,6 +115,12 @@ func (h *Handler) HandleWake(data any) bool {
 	switch p := data.(type) {
 	case LookupPayload:
 		h.handleLookup(p)
+	case VerifyProgressPayload:
+		if p.Gen == h.lookupGen {
+			h.model.UniqueView.VerifyPercent = p.Percent
+		}
+	case VerifiedPayload:
+		h.handleVerified(p)
 	case JobEndedPayload:
 		if st := &h.model.UniqueView; st.Loaded && st.Root == p.Root {
 			h.lookup()
@@ -166,6 +185,10 @@ func (h *Handler) Refresh() { h.lookup() }
 
 func (h *Handler) lookup() {
 	st := &h.model.UniqueView
+	if h.verifyCancel != nil {
+		h.verifyCancel()
+	}
+	st.Verifying = false
 	st.Loading = true
 	h.lookupGen++
 	gen, scope := h.lookupGen, slices.Clone(st.Scope)
@@ -198,6 +221,7 @@ func (h *Handler) handleLookup(p LookupPayload) {
 	st.ToHash = p.Result.ToHash
 	st.Checked, st.CheckedBytes, st.Empty = p.Result.Checked, p.Result.CheckedBytes, p.Result.Empty
 	st.NotIndexed, st.Dropped = p.Result.NotIndexed, false
+	st.VerifiedAt, st.VerifyError = time.Time{}, "" // the list is the index's word until verified
 	if h.model.ViewMode == ui.ViewUnique {
 		h.model.MenuDefinitions = h.host.UniqueMenuDefinitions() // dims Hash unverified files
 	}
@@ -206,6 +230,7 @@ func (h *Handler) handleLookup(p LookupPayload) {
 	if len(p.Result.NotIndexed) > 0 && len(h.model.UniqueList) > 0 { // the empty list says it itself
 		h.host.SetTransientMessage("Not in the index: "+strings.Join(p.Result.NotIndexed, ", "), ui.MessageUrgencyWarn)
 	}
+	h.verifyCopies()
 }
 
 // keepMarksOf drops the marks of files no longer listed and recounts the marked bytes.
@@ -624,6 +649,60 @@ func (h *Handler) HashUnverified() {
 	task := h.index.HashFilesTask(slices.Clone(st.ToHash), func() { h.post(JobEndedPayload{Root: root}) })
 	h.host.AddTaskJob(task, h.scopePaths())
 	h.host.SetTransientMessage(fmt.Sprintf("Hashing queued (%d %s)", len(st.ToHash), plural(len(st.ToHash))), ui.MessageUrgencyInfo)
+}
+
+// verifyProgressInterval spaces the title updates while copies are verified.
+const verifyProgressInterval = 100 * time.Millisecond
+
+// verifyCopies checks in the background that the copies the index knows outside the scope are on
+// disk. It follows every lookup, and the next lookup cancels it. Files whose copies are not there
+// join the list.
+func (h *Handler) verifyCopies() {
+	st := &h.model.UniqueView
+	st.Verifying, st.VerifyPercent = true, 0
+	ctx, cancel := context.WithCancel(context.Background())
+	h.verifyCancel = cancel
+	gen, scope := h.lookupGen, slices.Clone(st.Scope)
+	go func() {
+		defer cancel()
+		last := time.Now()
+		check, err := h.index.VerifyCopies(ctx, scope, func(done, total int) {
+			if time.Since(last) >= verifyProgressInterval {
+				last = time.Now()
+				h.post(VerifyProgressPayload{Gen: gen, Percent: done * 100 / total})
+			}
+		})
+		if ctx.Err() == nil {
+			h.post(VerifiedPayload{Gen: gen, Check: check, Err: err})
+		}
+	}()
+}
+
+func (h *Handler) handleVerified(p VerifiedPayload) {
+	st := &h.model.UniqueView
+	if p.Gen != h.lookupGen {
+		return
+	}
+	st.Verifying = false
+	if p.Err != nil {
+		st.VerifyError = p.Err.Error()
+		h.host.SetErrorMessage(Title+": copies not verified", p.Err)
+		return
+	}
+	st.VerifiedAt = time.Now()
+	n := len(p.Check.Missing)
+	if n == 0 {
+		return
+	}
+	cursor := h.cursorID()
+	files := slices.Clone(st.Files)
+	for _, f := range p.Check.Missing {
+		files = append(files, ui.UniqueFile{Path: f.Path, Size: f.Size, CopyMissing: true})
+	}
+	slices.SortFunc(files, func(a, b ui.UniqueFile) int { return strings.Compare(a.Path, b.Path) })
+	st.Files = files
+	h.rebuild(cursor)
+	h.host.SetTransientMessage(fmt.Sprintf("No copy found on disk for %d %s, now listed", n, plural(n)), ui.MessageUrgencyCritical)
 }
 
 // ScanScope queues a scan of the checked directories; the list refreshes when it ends.

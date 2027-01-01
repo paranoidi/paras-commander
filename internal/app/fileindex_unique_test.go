@@ -40,8 +40,12 @@ func uniqueApp(t *testing.T) (a *App, screen tcell.Screen, dir, orchard, willow 
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("words"), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		info, err := os.Stat(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
 		sum := strings.Repeat(fill, 32)
-		return db.ScannedFile{Dir: dir, Name: name, Size: 5, Mtime: time.Now(), MD5: sum, SHA256: sum + sum}
+		return db.ScannedFile{Dir: dir, Name: name, Size: 5, Mtime: info.ModTime(), MD5: sum, SHA256: sum + sum}
 	}
 	if _, err := d.CommitScanBatch([]db.ScannedFile{
 		scanned(orchard, "thistle.txt", "c"),
@@ -54,12 +58,12 @@ func uniqueApp(t *testing.T) (a *App, screen tcell.Screen, dir, orchard, willow 
 	return a, screen, dir, orchard, willow
 }
 
-// openUnique runs the action and waits for the lookup to land.
+// openUnique runs the action and waits for the lookup and the disk check of its copies to land.
 func openUnique(t *testing.T, a *App, screen tcell.Screen) {
 	t.Helper()
 	a.dispatch(keymap.ActionFileIndexFindUnique)
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
-		return a.model.ViewMode == ui.ViewUnique && a.model.UniqueView.Loaded && !a.model.UniqueView.Loading
+		return a.model.ViewMode == ui.ViewUnique && a.model.UniqueView.Loaded && !a.model.UniqueView.Loading && !a.model.UniqueView.Verifying
 	})
 }
 
@@ -668,19 +672,70 @@ func TestUniqueViewAllClearLeadsToCopies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	tundra := filepath.Join(filepath.Dir(orchard), "tundra.txt")
+	if err := os.WriteFile(tundra, []byte("words"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(tundra)
+	if err != nil {
+		t.Fatal(err)
+	}
 	sum := strings.Repeat("c", 32) // a copy of orchard/thistle.txt
-	if _, err := d.CommitScanBatch([]db.ScannedFile{{Dir: filepath.Dir(orchard), Name: "tundra.txt", Size: 5, Mtime: time.Now(), MD5: sum, SHA256: sum + sum}}); err != nil {
+	if _, err := d.CommitScanBatch([]db.ScannedFile{{Dir: filepath.Dir(orchard), Name: "tundra.txt", Size: 5, Mtime: info.ModTime(), MD5: sum, SHA256: sum + sum}}); err != nil {
 		t.Fatal(err)
 	}
 	a.focusedPanel().AddSelection(orchard)
 	openUnique(t, a, screen)
 	a.render()
-	if text := screenText(a); !strings.Contains(text, "All 2 indexed files") {
+	if text := screenText(a); !strings.Contains(text, "All 2 indexed files") || !strings.Contains(text, "on disk at") {
 		t.Fatalf("screen:\n%s", text)
 	}
 	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "D", tcell.ModAlt))
 	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.ViewMode == ui.ViewDedup })
 	if a.model.DedupView.OutsideOf != orchard {
 		t.Fatalf("outside of %q", a.model.DedupView.OutsideOf)
+	}
+}
+
+// Opening the view, and every refresh, lists a file whose only other copy is gone from disk.
+func TestUniqueViewListsFilesWithoutCopyOnDisk(t *testing.T) {
+	a, screen, dir, _, _ := uniqueApp(t)
+	lagoon, meadow := filepath.Join(dir, "lagoon"), filepath.Join(dir, "marsh")
+	for _, sub := range []string{lagoon, meadow} {
+		if err := os.Mkdir(sub, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(sub, "pebble.txt"), []byte("one pebble, twice"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := a.fileIndex.ScanTask([]string{lagoon, meadow}).Run(t.Context(), nopTaskReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	a.focusedPanel().AddSelection(lagoon)
+	openUnique(t, a, screen)
+	st := &a.model.UniqueView
+	refresh := func() {
+		t.Helper()
+		a.dispatch(keymap.ActionPanelRefresh)
+		drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return !st.Loading && !st.Verifying })
+	}
+	if len(st.Files) != 0 || st.VerifiedAt.IsZero() {
+		t.Fatalf("files = %v verified at %v", uniqueFiles(a), st.VerifiedAt)
+	}
+	copied := filepath.Join(meadow, "pebble.txt")
+	if err := os.Rename(copied, copied+".away"); err != nil {
+		t.Fatal(err)
+	}
+	refresh()
+	if got := uniqueFiles(a); !slices.Equal(got, []string{"lagoon/pebble.txt"}) || st.CopyMissingCount() != 1 {
+		t.Fatalf("files = %v missing = %d", got, st.CopyMissingCount())
+	}
+	if err := os.Rename(copied+".away", copied); err != nil { // a backup disk connected again
+		t.Fatal(err)
+	}
+	refresh()
+	if len(st.Files) != 0 || st.VerifiedAt.IsZero() {
+		t.Fatalf("files = %v verified at %v", uniqueFiles(a), st.VerifiedAt)
 	}
 }

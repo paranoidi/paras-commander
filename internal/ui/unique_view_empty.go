@@ -15,14 +15,14 @@ import (
 // uniqueEmpty is what the results tree shows in place of rows.
 type uniqueEmpty struct {
 	Heading string
-	// AllClear: every indexed file of the whole scope has a copy outside it.
+	// AllClear: every indexed file of the whole scope has a copy outside it, found on disk.
 	AllClear bool
 	// Notes are the sentences under the heading, Hints the keys to go on with.
 	Notes, Hints []string
 }
 
-// uniqueEmptyState explains an empty list. Only a completed lookup over a fully indexed scope may
-// claim that everything has a copy: the answer decides whether a directory is safe to delete.
+// uniqueEmptyState explains an empty list. Only a fully indexed scope whose copies
+// were verified on disk is all clear: the answer decides whether a directory is safe to delete.
 // Hints name the keys as the view's menus (defs) show them; an unbound action gets none.
 func uniqueEmptyState(view *UniqueViewState, homeDir string, defs []menu.Definition) uniqueEmpty {
 	var e uniqueEmpty
@@ -64,11 +64,21 @@ func uniqueEmptyState(view *UniqueViewState, homeDir string, defs []menu.Definit
 		hint(keymap.ActionFileIndexScan, scanLabel)
 	default:
 		e.Heading = "No unique files"
-		e.AllClear = len(view.NotIndexed) == 0
-		if view.Checked == 1 {
-			note("The only indexed file (%s) has a copy elsewhere.", formatByteSizeListed(view.CheckedBytes))
-		} else {
-			note("All %d indexed files (%s) have a copy elsewhere.", view.Checked, formatByteSizeListed(view.CheckedBytes))
+		verified := !view.VerifiedAt.IsZero()
+		e.AllClear = verified && len(view.NotIndexed) == 0
+		files := "The only indexed file (%s) has"
+		if view.Checked != 1 {
+			files = fmt.Sprintf("All %d indexed files (%%s) have", view.Checked)
+		}
+		size := formatByteSizeListed(view.CheckedBytes)
+		switch {
+		case verified:
+			note(files+" a copy elsewhere, found on disk at %s.", size, view.VerifiedAt.Format("15:04"))
+		case view.VerifyError != "":
+			note(files+" a copy elsewhere according to the index, but the copies could not be verified on disk: %s", size, view.VerifyError)
+			hint(keymap.ActionPanelRefresh, "Try again")
+		default:
+			note(files+" a copy elsewhere according to the index. Verifying that the copies are on disk…", size)
 		}
 		emptyFiles()
 		uniqueNotIndexedNote(view, homeDir, note)

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 	"github.com/paranoidi/paras-commander/internal/treeflat"
@@ -17,6 +18,8 @@ type UniqueFile struct {
 	// Unverified: its copies cannot be ruled out yet (not fully hashed, or a potential duplicate
 	// outside the scope).
 	Unverified bool
+	// CopyMissing: the index knows a copy outside the scope, but verifying found none on disk.
+	CopyMissing bool
 }
 
 // UniqueViewState is the Find unique files view: the results tree in the active panel's place and
@@ -41,6 +44,14 @@ type UniqueViewState struct {
 	CheckedBytes int64
 	Empty        int
 	NotIndexed   []string
+	// VerifiedAt is when the copies of the files not listed were found on disk (zero: not checked
+	// since the last lookup).
+	VerifiedAt time.Time
+	// Verifying: the check that follows a lookup is looking for those copies on disk, VerifyPercent
+	// done. VerifyError is why it failed ("" when it did not).
+	Verifying     bool
+	VerifyPercent int
+	VerifyError   string
 	// Dropped: a queued move or delete took files off the list since the last lookup.
 	Dropped bool
 	Pane    DedupPane
@@ -100,6 +111,8 @@ type UniqueRowData struct {
 	Count int
 	// Unverified is how many files of the row (the subtree of a directory) are flagged.
 	Unverified int
+	// CopyMissing is how many files of the row have no copy left on disk.
+	CopyMissing int
 }
 
 // UniqueRow is one visible row of the results tree.
@@ -152,6 +165,9 @@ func (s *UniqueViewState) MarkedFiles() []UniqueFile {
 // UnverifiedCount is how many shown files are flagged.
 func (s *UniqueViewState) UnverifiedCount() int { return s.shown().unverified }
 
+// CopyMissingCount is how many shown files have no copy left on disk.
+func (s *UniqueViewState) CopyMissingCount() int { return s.shown().copyMissing }
+
 // SetMark marks or unmarks one file, keeping MarkedBytes in step and bumping MarksRev when the
 // set changed.
 func (s *UniqueViewState) SetMark(f UniqueFile, on bool) {
@@ -197,12 +213,18 @@ func (n *uniqueDirNode) add(f UniqueFile) {
 	if f.Unverified {
 		n.data.Unverified++
 	}
+	if f.CopyMissing {
+		n.data.CopyMissing++
+	}
 }
 
 func uniqueFileNode(f UniqueFile) treeflat.Node[*UniqueRowData] {
 	data := UniqueRowData{Path: f.Path, Display: filepath.Base(f.Path), Size: f.Size, Count: 1}
 	if f.Unverified {
 		data.Unverified = 1
+	}
+	if f.CopyMissing {
+		data.CopyMissing = 1
 	}
 	return treeflat.Node[*UniqueRowData]{ID: f.Path, Value: &data}
 }

@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/paranoidi/paras-commander/internal/theme"
 	"github.com/paranoidi/paras-commander/internal/ui/menu"
@@ -58,7 +59,9 @@ func TestUniqueEmptyState(t *testing.T) {
 		{"not indexed", UniqueViewState{Loaded: true, Scope: scope, NotIndexed: scope}, "Not in the index", "until they are scanned", false, 1},
 		{"only empty files", UniqueViewState{Loaded: true, Scope: scope, Empty: 2}, "No files to compare", "2 empty files were not checked.", false, 1},
 		{"partly indexed", UniqueViewState{Loaded: true, Scope: two, NotIndexed: two[1:], Checked: 3}, "No unique files", "not checked: /srv/harbor", false, 1},
-		{"all clear", UniqueViewState{Loaded: true, Scope: scope, Checked: 3, CheckedBytes: 9}, "No unique files", "All 3 indexed files", true, 2},
+		{"by the index only", UniqueViewState{Loaded: true, Scope: scope, Checked: 3, CheckedBytes: 9}, "No unique files", "Verifying that the copies", false, 2},
+		{"verify failed", UniqueViewState{Loaded: true, Scope: scope, Checked: 3, VerifyError: "disk gone"}, "No unique files", "on disk: disk gone", false, 3},
+		{"verified", UniqueViewState{Loaded: true, Scope: scope, Checked: 3, CheckedBytes: 9, VerifiedAt: time.Date(2027, 1, 1, 15, 4, 0, 0, time.UTC)}, "No unique files", "found on disk at 15:04", true, 2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			e := uniqueEmptyState(&c.view, "", defs)

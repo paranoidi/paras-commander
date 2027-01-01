@@ -18,9 +18,11 @@ import (
 
 // Legend texts for the cursor row's icons, shown on the tree's bottom border.
 const (
-	uniqueLegendUnverified    = "copies not ruled out, not fully hashed or a potential duplicate"
-	uniqueLegendDirUnverified = "contains files with copies not ruled out"
-	uniqueLegendMarkedSubtree = "contains marked files"
+	uniqueLegendUnverified     = "copies not ruled out, not fully hashed or a potential duplicate"
+	uniqueLegendDirUnverified  = "contains files with copies not ruled out"
+	uniqueLegendCopyMissing    = "no copy found on disk, or changed since the last scan"
+	uniqueLegendDirCopyMissing = "contains files with no copy found on disk"
+	uniqueLegendMarkedSubtree  = "contains marked files"
 )
 
 func uniqueViewTitle(view *UniqueViewState, styles *theme.Theme) string {
@@ -30,7 +32,13 @@ func uniqueViewTitle(view *UniqueViewState, styles *theme.Theme) string {
 		if n := view.UnverifiedCount(); n > 0 {
 			title += fmt.Sprintf(", %d not fully hashed", n)
 		}
+		if n := view.CopyMissingCount(); n > 0 {
+			title += fmt.Sprintf(", %d with no copy on disk", n)
+		}
 		title += ")"
+	}
+	if view.Verifying {
+		title += fmt.Sprintf(" · verifying copies %d%%", view.VerifyPercent)
 	}
 	if view.Loading {
 		// The lookup queries the fileindex: its database glyph, "..." without Nerd Font icons.
@@ -165,7 +173,7 @@ func drawUniqueTree(screen tcell.Screen, rect Rect, view *UniqueViewState, rows 
 }
 
 // drawUniquePathColumn paints the tree connector, folder icon, fitted name, the trailing pin / job
-// marks, the marked-subtree mark and the unverified icon of one row.
+// marks, the marked-subtree mark and the unverified or copy-missing icon of one row.
 func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTreeParams, view *UniqueViewState, entry UniqueRow, markedBelow int, cols dedupListColumns, lineY int, lineStyle tcell.Style, cursorStyleKey string, idx int, matchCursor bool) {
 	d := entry.Value
 	connector := dedupConnectorPrefix(styles, entry.Depth, entry.LastChild, entry.AncestorHasNext)
@@ -183,13 +191,18 @@ func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTree
 	}
 	marksW := dlg.RowMarksWidth(marks)
 	subtreeMark := d.IsDir && markedBelow > 0
-	unverifiedIcon := styles.IconFileIndexState(localfs.IndexStatusUnhashed)
-	showUnverified := d.Unverified > 0 && unverifiedIcon != 0
+	// One icon: a copy gone from disk outranks one that is only uncertain.
+	state, flagged := localfs.IndexStatusUnhashed, d.Unverified > 0
+	if d.CopyMissing > 0 {
+		state, flagged = localfs.IndexStatusMissing, true
+	}
+	stateIcon := styles.IconFileIndexState(state)
+	showState := flagged && stateIcon != 0
 	fitW := cols.pathW - prefixW - marksW
 	if subtreeMark {
 		fitW -= 2
 	}
-	if showUnverified {
+	if showState {
 		fitW -= 2
 	}
 	text := primitive.FitPathForWidth(d.Display, max(fitW, 4))
@@ -231,8 +244,8 @@ func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTree
 		primitive.Text(screen, x+1, lineY, 1, string(styles.IconFilelistSelectionSubtree()), styles.RowIconStyle(cursorStyleKey, base, rowBG))
 		x += 2
 	}
-	if showUnverified && x+1 < right {
-		primitive.Text(screen, x+1, lineY, 1, string(unverifiedIcon), styles.RowIconStyle(cursorStyleKey, styles.PanelFileIndexStyle(localfs.IndexStatusUnhashed), rowBG))
+	if showState && x+1 < right {
+		primitive.Text(screen, x+1, lineY, 1, string(stateIcon), styles.RowIconStyle(cursorStyleKey, styles.PanelFileIndexStyle(state), rowBG))
 	}
 }
 
@@ -255,7 +268,13 @@ func uniqueRowLegend(styles *theme.Theme, d *UniqueRowData, markedBelow int, row
 	if d.IsDir && markedBelow > 0 {
 		add(styles.IconFilelistSelectionSubtree(), uniqueLegendMarkedSubtree)
 	}
-	if icon := styles.IconFileIndexState(localfs.IndexStatusUnhashed); icon != 0 && d.Unverified > 0 {
+	if icon := styles.IconFileIndexState(localfs.IndexStatusMissing); icon != 0 && d.CopyMissing > 0 {
+		if d.IsDir {
+			add(icon, uniqueLegendDirCopyMissing)
+		} else {
+			add(icon, uniqueLegendCopyMissing)
+		}
+	} else if icon := styles.IconFileIndexState(localfs.IndexStatusUnhashed); icon != 0 && d.Unverified > 0 {
 		if d.IsDir {
 			add(icon, uniqueLegendDirUnverified)
 		} else {
