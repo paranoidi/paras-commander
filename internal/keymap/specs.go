@@ -1344,8 +1344,8 @@ func DefaultActionSpecs() []ActionSpec {
 			Views:        HelpBrowser | HelpDedup | HelpUnique | HelpCopies,
 			Title:        "Toggle split orientation",
 			Section:      "View",
-			DefaultKeys:  []string{"C-space"},
-			PreferredKey: "C-space",
+			DefaultKeys:  []string{"C-M-space"},
+			PreferredKey: "C-M-space",
 			Keywords:     []string{"layout", "stacked", "horizontal", "vertical", "split", "orientation"},
 		},
 		{
@@ -1353,8 +1353,8 @@ func DefaultActionSpecs() []ActionSpec {
 			Views:        HelpBrowser,
 			Title:        "Swap panels",
 			Section:      "View",
-			DefaultKeys:  []string{"C-M-space"},
-			PreferredKey: "C-M-space",
+			DefaultKeys:  []string{"C-space"},
+			PreferredKey: "C-space",
 			Keywords:     []string{"swap", "order", "left", "right", "top", "bottom", "panes"},
 		},
 		{

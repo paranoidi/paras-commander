@@ -4,8 +4,8 @@ Change how the screen is divided with these keys:
 
 | Action | Default key |
 |---|---|
-| Panels side by side or stacked | `C-Space` |
-| Swap the panels | `C-M-Space` |
+| Panels side by side or stacked | `C-M-Space` |
+| Swap the panels | `C-Space` |
 | Zoom the active panel | `M-z` |
 | Hide the inactive panel | `S-Tab` |
 | Carousel view | `M-v` |

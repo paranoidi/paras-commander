@@ -253,8 +253,8 @@ func TestDefaultLookupMatchesSimulationKeys(t *testing.T) {
 		{tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModAlt|tcell.ModShift), ActionPanelMetaEdit, true},
 		{tcell.NewEventKey(tcell.KeyRune, ";", tcell.ModAlt), ActionPanelMetaEdit, true},
 		{tcell.NewEventKey(tcell.KeyRune, ",", tcell.ModAlt), ActionPanelColumns, true},
-		{tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl), ActionPanelToggleSplitOrientation, true},
-		{tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl|tcell.ModAlt), ActionPanelSwapPanes, true},
+		{tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl|tcell.ModAlt), ActionPanelToggleSplitOrientation, true},
+		{tcell.NewEventKey(tcell.KeyRune, " ", tcell.ModCtrl), ActionPanelSwapPanes, true},
 	}
 	for _, tt := range tests {
 		id, ok := m.Lookup(tt.ev)

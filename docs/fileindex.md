@@ -150,7 +150,7 @@ Finds whole words in file names, ignoring case and accents: `(beach OR lake) NOT
 | `F8` | Delete |
 | `Enter`, `F3`, `F4` | Open, view, edit |
 | `S-Left` / `S-Right` | Show in the left / right file panel |
-| `C-Space` | Stacked or side by side |
+| `C-M-Space` | Stacked or side by side |
 | `Esc` | Close |
 
 Actions apply to the marked copies, or to the one under the cursor. Set the starting layout with `other_copies_orientation` in [`[ui]`](config.md#ui).

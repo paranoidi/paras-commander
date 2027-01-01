@@ -222,7 +222,7 @@ func TestBrowserDefinitionsFillsMenuKeyLabels(t *testing.T) {
 		"Bookmarks":    "M-b",
 		"Add bookmark": "C-b",
 		"Refresh":      "C-y",
-		"Swap panels":  "C-M-Space",
+		"Swap panels":  "C-Space",
 	})
 	assertMenuItemKeyLabels(t, display, map[string]string{
 		"Commands":   "M-a",
