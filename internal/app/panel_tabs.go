@@ -15,14 +15,23 @@ import (
 )
 
 // panelTab is a tab that is not shown: the whole panel.State of the slot, the meta columns it
-// showed and, when a navigation was still loading as the tab was left, its target (resume), which
-// the tab re-enters on return. The shown tab's state lives in panelInstance.state, never here.
+// showed and the directory to load on return (resume) when that is not the state's own: the target
+// of a navigation still loading as the tab was left, or the ancestor of a deleted directory.
+// The shown tab's state lives in panelInstance.state, never here.
 type panelTab struct {
 	state   panel.State
 	columns meta.TabColumns
 	resume  pathloc.Path
 	// resumeName is the entry the resume navigation puts the cursor on ("" for none).
 	resumeName string
+}
+
+// location is the directory the tab shows when it is entered.
+func (t *panelTab) location() pathloc.Path {
+	if !t.resume.IsZero() {
+		return t.resume
+	}
+	return t.state.Path
 }
 
 // noOtherTabMessage is the toast of closing a panel's only tab.
@@ -111,41 +120,18 @@ func (a *App) closeTab(panelID int) {
 	if inst == nil {
 		return
 	}
-	if !a.closeActiveTab(panelID, inst) {
-		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyInfo)
-	}
-}
-
-// closeActiveTab closes inst's (panelID's) active tab, showing the slot closeTabSlot picks. It
-// reports false, changing nothing, when the tab is the panel's only one.
-func (a *App) closeActiveTab(panelID int, inst *panelInstance) bool {
 	slot := closeTabSlot(inst)
 	if slot == 0 {
-		return false
+		a.setTransientMessage(noOtherTabMessage, ui.MessageUrgencyInfo)
+		return
 	}
 	a.swapTab(panelID, slot, false)
-	return true
 }
 
-// closeVanishedTab closes panelID's shown tab, whose directory is gone (an ancestor-climbing
-// refresh landed above it), showing the slot closeTab would. It reports false, leaving the climb
-// to apply, when the tab is the panel's only one.
-func (a *App) closeVanishedTab(panelID int) bool {
-	inst := a.browserTabInst(panelID)
-	if inst == nil {
-		return false
-	}
-	n, gone := inst.activeTab, inst.state.Path
-	if !a.closeActiveTab(panelID, inst) {
-		return false
-	}
-	a.setTransientMessage(tabClosedMessage(n, gone), ui.MessageUrgencyInfo)
-	return true
-}
-
-// tabClosedMessage is the toast of a tab closed because its directory is gone.
-func tabClosedMessage(slot int, gone pathloc.Path) string {
-	return fmt.Sprintf("Tab %d closed: %s no longer exists", slot, gone)
+// movedUpMessage is the toast of a tab that went up to the directory to because gone was deleted.
+// It names gone by its base: the banner shows one line only, which two full paths would overflow.
+func movedUpMessage(gone, to pathloc.Path) string {
+	return fmt.Sprintf("%s no longer exists, moved up to %s", gone.Base(), to)
 }
 
 // vanishedTab is a stored tab whose directory was found missing: the pointer identifies the tab
@@ -154,6 +140,8 @@ type vanishedTab struct {
 	panelID, slot int
 	tab           *panelTab
 	path          pathloc.Path
+	// ancestor is the nearest existing directory above path, set by the stat pass.
+	ancestor pathloc.Path
 }
 
 // vanishedPayload carries the existence pass of pruneVanished to the UI thread: the tabs whose
@@ -163,9 +151,9 @@ type vanishedPayload struct {
 	missing map[string]bool
 }
 
-// pruneVanished closes the stored tabs (both browser panels) whose directory no longer exists and
-// unpins the pinned items whose path no longer exists: the paths are checked off the UI thread
-// and the missing ones come back as vanishedPayload.
+// pruneVanished moves the stored tabs (both browser panels) whose directory no longer exists up to
+// the nearest existing one and unpins the pinned items whose path no longer exists: the paths are
+// checked off the UI thread and the missing ones come back as vanishedPayload.
 func (a *App) pruneVanished() {
 	var tabs []vanishedTab
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
@@ -174,10 +162,7 @@ func (a *App) pruneVanished() {
 			if t == nil {
 				continue
 			}
-			path := t.state.Path
-			if !t.resume.IsZero() {
-				path = t.resume
-			}
+			path := t.location()
 			// ponytail: local only, SFTP tabs are not checked
 			if path.IsLocal() {
 				tabs = append(tabs, vanishedTab{panelID: id, slot: i + 1, tab: t, path: path})
@@ -204,6 +189,7 @@ func (a *App) pruneVanished() {
 		p := vanishedPayload{missing: missing}
 		for _, t := range tabs {
 			if missing[t.path.String()] {
+				t.ancestor = existingAncestor(t.path)
 				p.gone = append(p.gone, t)
 			}
 		}
@@ -211,32 +197,43 @@ func (a *App) pruneVanished() {
 	}()
 }
 
-// applyVanished drops the stored tabs of p that are still the ones the pass saw and unpins the
-// vanished pinned paths. The shown tab is not checked: every trigger re-lists it, and a refresh
-// that climbs closes it (closeVanishedTab). One toast names the closed tabs and the unpinned items.
+// existingAncestor is the nearest existing directory above loc (blocking; call off the UI thread).
+func existingAncestor(loc pathloc.Path) pathloc.Path {
+	for {
+		parent := loc.Up()
+		if parent.Equal(loc) || panel.DirectoryExists(parent) {
+			return parent
+		}
+		loc = parent
+	}
+}
+
+// applyVanished points the stored tabs of p that are still the ones the pass saw at the nearest
+// existing directory, which they load when entered, and unpins the vanished pinned paths. The shown
+// tab is not checked: every trigger re-lists it, and the refresh climbs. One toast names the moved
+// tabs and the unpinned items.
 func (a *App) applyVanished(p vanishedPayload) {
-	var closed []vanishedTab
+	var moved []vanishedTab
 	touched := map[int]bool{}
 	for _, g := range p.gone {
 		inst := a.panelInst(g.panelID)
-		if inst == nil {
+		if inst == nil || inst.tabs[g.slot-1] != g.tab || !g.tab.location().Equal(g.path) {
 			continue
 		}
-		if inst.tabs[g.slot-1] != g.tab {
-			continue
-		}
-		inst.tabs[g.slot-1] = nil
+		g.tab.resume, g.tab.resumeName = g.ancestor, ""
 		touched[g.panelID] = true
-		closed = append(closed, g)
+		moved = append(moved, g)
+	}
+	for id := range touched {
+		a.syncTabBar(id)
 	}
 	var msgs []string
-	if len(closed) > 0 {
-		for id := range touched {
-			a.syncTabBar(id)
-		}
-		msg := fmt.Sprintf("%d tabs closed: directories no longer exist", len(closed))
-		if len(closed) == 1 {
-			msg = tabClosedMessage(closed[0].slot, closed[0].path)
+	urgency := ui.MessageUrgencyInfo
+	if len(moved) > 0 {
+		urgency = ui.MessageUrgencyWarn
+		msg := fmt.Sprintf("%d tabs moved up: directories no longer exist", len(moved))
+		if len(moved) == 1 {
+			msg = fmt.Sprintf("Tab %d: %s", moved[0].slot, movedUpMessage(moved[0].path, moved[0].ancestor))
 		}
 		msgs = append(msgs, msg)
 	}
@@ -248,7 +245,7 @@ func (a *App) applyVanished(p vanishedPayload) {
 		msgs = append(msgs, fmt.Sprintf("Unpinned %d deleted items", len(unpinned)))
 	}
 	if len(msgs) > 0 {
-		a.setTransientMessage(strings.Join(msgs, "; "), ui.MessageUrgencyInfo)
+		a.setTransientMessage(strings.Join(msgs, "; "), urgency)
 	}
 }
 
@@ -423,10 +420,7 @@ func (a *App) syncTabBar(panelID int) {
 		if t == nil {
 			continue
 		}
-		bar.Paths[i] = t.state.Path
-		if !t.resume.IsZero() {
-			bar.Paths[i] = t.resume
-		}
+		bar.Paths[i] = t.location()
 	}
 	a.model.Tabs[panelID] = bar
 }

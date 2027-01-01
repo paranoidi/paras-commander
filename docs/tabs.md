@@ -19,7 +19,7 @@ Close tab is also in the Command menu. You can click a tab to show it. If the ke
 - **Closing** shows the nearest lower tab, or else the next higher one. `C-w` is ignored while you type a quick filter.
 - **Moving** also moves the focus. A tab already in the target slot moves to the other panel's lowest free slot. If there is none, nothing changes.
 - **Opening in the other panel** keeps the focus where it is and turns panel sync off.
-- **A deleted directory** closes its tab. A panel's only tab goes to the nearest existing parent instead. SFTP tabs are not checked.
+- **A deleted directory** moves its tab up to the nearest parent that still exists, and a warning tells you where it went. SFTP tabs are not checked.
 - **In a dialog's path field**, `C-1` to `C-9` insert the directory of that tab of the inactive panel, and `*` lists the tabs of both panels.
 - **Tabs work only in the file browser**, not in views such as Jobs or Compare.
 

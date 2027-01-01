@@ -641,75 +641,70 @@ func TestMoveTabKeyDispatchesAction(t *testing.T) {
 	}
 }
 
-func TestShownTabClosesWhenItsDirectoryIsDeleted(t *testing.T) {
-	app, screen, dir := tabsApp(t)
-	gone := filepath.Join(dir, "orchard")
-	app.selectTab(ui.PrimaryPanel, 2)
-	settleTabLoads(t, app, screen)
-	navigateTab(t, app, screen, ui.PrimaryPanel, gone)
-	if err := os.RemoveAll(gone); err != nil {
-		t.Fatal(err)
-	}
+func TestShownTabMovesUpWhenItsDirectoryIsDeleted(t *testing.T) {
+	for _, slot := range []int{1, 2} { // 1: the panel's only tab
+		app, screen, dir := tabsApp(t)
+		gone := filepath.Join(dir, "orchard", "meadow")
+		if err := os.MkdirAll(gone, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		app.selectTab(ui.PrimaryPanel, slot)
+		settleTabLoads(t, app, screen)
+		navigateTab(t, app, screen, ui.PrimaryPanel, gone)
+		before := usedSlots(app, ui.PrimaryPanel)
+		if err := os.RemoveAll(filepath.Dir(gone)); err != nil {
+			t.Fatal(err)
+		}
 
-	app.dialogCtrl.RefreshBothPanels()
-	settleTabLoads(t, app, screen)
+		app.dialogCtrl.RefreshBothPanels()
+		settleTabLoads(t, app, screen)
 
-	if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, []int{1}) {
-		t.Fatalf("slots = %v, want [1]", got)
-	}
-	if got := app.model.Primary.PathString(); got != dir {
-		t.Fatalf("shown path = %q, want the other tab %q", got, dir)
-	}
-	if !strings.HasPrefix(app.model.Message, "Tab 2 closed: ") {
-		t.Fatalf("toast = %q, want the closed tab named", app.model.Message)
+		if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, before) || app.panelInst(ui.PrimaryPanel).activeTab != slot {
+			t.Fatalf("slots = %v active %d, want %v active %d", got, app.panelInst(ui.PrimaryPanel).activeTab, before, slot)
+		}
+		if got := app.model.Primary.PathString(); got != dir {
+			t.Fatalf("path = %q, want the nearest existing parent %q", got, dir)
+		}
+		want := "meadow no longer exists, moved up to" // the banner wraps the long temp path away
+		if !strings.HasPrefix(app.model.Message, want) || app.model.MessageUrgency != ui.MessageUrgencyWarn {
+			t.Fatalf("toast = %q (urgency %v), want warning %q", app.model.Message, app.model.MessageUrgency, want)
+		}
 	}
 }
 
-func TestOnlyTabClimbsWhenItsDirectoryIsDeleted(t *testing.T) {
+func TestStoredTabMovesUpWhenItsDirectoryIsDeleted(t *testing.T) {
 	app, screen, dir := tabsApp(t)
-	gone := filepath.Join(dir, "willow")
-	navigateTab(t, app, screen, ui.PrimaryPanel, gone)
-	if err := os.RemoveAll(gone); err != nil {
+	parent := filepath.Join(dir, "willow")
+	gone := filepath.Join(parent, "lantern", "meadow")
+	if err := os.MkdirAll(gone, 0o755); err != nil {
 		t.Fatal(err)
 	}
-
-	app.dialogCtrl.RefreshBothPanels()
-	settleTabLoads(t, app, screen)
-
-	if got := app.model.Primary.PathString(); got != dir {
-		t.Fatalf("path = %q, want the parent %q", got, dir)
-	}
-	if got := usedSlots(app, ui.PrimaryPanel); !slices.Equal(got, []int{1}) {
-		t.Fatalf("slots = %v, want [1]", got)
-	}
-}
-
-func TestStoredTabClosesWhenItsDirectoryIsDeleted(t *testing.T) {
-	app, screen, dir := tabsApp(t)
-	gone := filepath.Join(dir, "lantern")
 	app.selectTab(ui.PrimaryPanel, 2)
 	settleTabLoads(t, app, screen)
 	navigateTab(t, app, screen, ui.PrimaryPanel, gone)
 	app.selectTab(ui.PrimaryPanel, 1)
 	settleTabLoads(t, app, screen)
-	if err := os.RemoveAll(gone); err != nil {
+	if err := os.RemoveAll(filepath.Dir(gone)); err != nil {
 		t.Fatal(err)
 	}
 
 	app.pruneVanished()
 	applyNextInterruptEvent(t, app, screen)
 
-	if app.panelInst(ui.PrimaryPanel).tabs[1] != nil {
-		t.Fatal("slot 2 still holds the vanished tab")
-	}
-	if app.model.Tabs[ui.PrimaryPanel].Paths[1].String() != "" {
-		t.Fatalf("tab bar still lists slot 2: %v", app.model.Tabs[ui.PrimaryPanel])
+	if got := app.model.Tabs[ui.PrimaryPanel].Paths[1].String(); got != parent {
+		t.Fatalf("tab bar slot 2 = %q, want %q", got, parent)
 	}
 	if got := app.model.Primary.PathString(); got != dir {
 		t.Fatalf("shown path = %q, want %q", got, dir)
 	}
-	if !strings.HasPrefix(app.model.Message, "Tab 2 closed: ") {
-		t.Fatalf("toast = %q, want the closed tab named", app.model.Message)
+	want := "Tab 2: meadow no longer exists, moved up to"
+	if !strings.HasPrefix(app.model.Message, want) || app.model.MessageUrgency != ui.MessageUrgencyWarn {
+		t.Fatalf("toast = %q (urgency %v), want warning %q", app.model.Message, app.model.MessageUrgency, want)
+	}
+	app.selectTab(ui.PrimaryPanel, 2)
+	settleTabLoads(t, app, screen)
+	if got := app.model.Primary.PathString(); got != parent {
+		t.Fatalf("entered path = %q, want %q", got, parent)
 	}
 }
 
@@ -735,8 +730,8 @@ func TestVanishedStoredTabReplacedBeforeThePayloadIsKept(t *testing.T) {
 
 	app.applyVanished(vanishedPayload{gone: []vanishedTab{{panelID: ui.PrimaryPanel, slot: 2, tab: seen}}})
 
-	if app.panelInst(ui.PrimaryPanel).tabs[1] != kept {
-		t.Fatal("the stale payload closed a tab it never saw")
+	if app.panelInst(ui.PrimaryPanel).tabs[1] != kept || !kept.resume.IsZero() || app.model.Message != "" {
+		t.Fatal("the stale payload moved a tab it never saw")
 	}
 }
 

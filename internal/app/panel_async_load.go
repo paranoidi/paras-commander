@@ -349,11 +349,9 @@ func (a *App) applyOnePanelAsyncLoad(p panelAsyncLoadPayload) bool {
 		return true
 	}
 	// An ancestor-climbing refresh that landed above a local directory the panel still shows means
-	// that directory is gone: its tab closes (the panel's only tab climbs instead).
-	if !isOverlay && p.req.Loc.IsLocal() && p.req.Loc.Equal(pan.Path) && !p.res.loc.Equal(p.req.Loc) &&
-		p.req.Loc.HasPrefix(p.res.loc) && a.closeVanishedTab(p.panelID) {
-		return true
-	}
+	// that directory is gone: the panel moves up, and a toast says so once the listing is applied.
+	climbed := !isOverlay && p.req.Loc.IsLocal() && p.req.Loc.Equal(pan.Path) &&
+		!p.res.loc.Equal(p.req.Loc) && p.req.Loc.HasPrefix(p.res.loc)
 	indicatorsChanged := pan.GitignoreActive != p.res.gitignoreActive || pan.DotfilesHiddenActive != p.res.dotfilesHiddenActive
 	pan.GitignoreActive = p.res.gitignoreActive
 	pan.DotfilesHiddenActive = p.res.dotfilesHiddenActive
@@ -377,6 +375,9 @@ func (a *App) applyOnePanelAsyncLoad(p panelAsyncLoadPayload) bool {
 	}
 	if reverted > 0 && ui.IsBrowserPanel(p.panelID) {
 		a.setTransientMessage(treeRestoreMessage, ui.MessageUrgencyWarn)
+	}
+	if climbed {
+		a.setTransientMessage(movedUpMessage(p.req.Loc, p.res.loc), ui.MessageUrgencyWarn)
 	}
 	a.startPrefetchedTreeDiskScans(p.panelID, p.res.treeChildren)
 	if p.req.SyncHistoryHead && pan.HistoryIndex == 0 && len(pan.History) > 0 {
