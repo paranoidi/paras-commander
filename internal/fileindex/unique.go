@@ -22,6 +22,11 @@ type UniqueResult struct {
 	// ToHash are the files whose full hash would settle Unverified: the listed files without one,
 	// and the only fast-hashed members of their potential sets, wherever those are.
 	ToHash []string
+	// Checked and CheckedBytes are the indexed files compared, listed or not; Empty is how many
+	// empty ones were skipped.
+	Checked      int
+	CheckedBytes int64
+	Empty        int
 }
 
 // UniqueFiles lists the indexed files under the scope directories that have no confirmed copy
@@ -85,10 +90,19 @@ func (x *Index) UniqueFiles(scope []string) (UniqueResult, error) {
 		}
 	}
 	for _, e := range entries {
-		if e.Size == 0 || hidden[e.Path] || seen[e.Path] {
+		if seen[e.Path] {
 			continue
 		}
 		seen[e.Path] = true
+		if e.Size == 0 {
+			res.Empty++
+			continue
+		}
+		res.Checked++
+		res.CheckedBytes += e.Size
+		if hidden[e.Path] {
+			continue
+		}
 		res.Files = append(res.Files, db.Found{Name: filepath.Base(e.Path), Path: e.Path, Size: e.Size, Mtime: e.Mtime, Hashed: e.Hashed})
 		if !e.Hashed || possible[e.Path] {
 			res.Unverified[e.Path] = true

@@ -634,3 +634,53 @@ func TestUniqueViewDestinationSelectsAndCopiesTreeFiles(t *testing.T) {
 		t.Fatalf("view = %v focus = %v", a.model.ViewMode, st.FocusPanel)
 	}
 }
+
+// A directory the index lacks is never reported as safely copied; scanning from the view settles it.
+func TestUniqueViewScansAnUnindexedDirectory(t *testing.T) {
+	a, screen, dir, _, _ := uniqueApp(t)
+	lagoon := filepath.Join(dir, "lagoon")
+	if err := os.Mkdir(lagoon, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lagoon, "pebble.txt"), []byte("one lone pebble"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.navigatePanelToDirectory(a.model.ActivePanel, lagoon, ""); err != nil {
+		t.Fatal(err)
+	}
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool {
+		return a.focusedPanel().PathString() == lagoon && !a.focusedPanel().Loading.Pending()
+	})
+	openUnique(t, a, screen)
+	a.render()
+	text := screenText(a)
+	if !strings.Contains(text, "Not in the index") || strings.Contains(text, "No unique files") || !strings.Contains(text, "Scan and check again") {
+		t.Fatalf("screen:\n%s", text)
+	}
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "S", tcell.ModAlt))
+	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return slices.Equal(uniqueFiles(a), []string{"pebble.txt"}) })
+}
+
+// With everything copied elsewhere, the view says what it compared and leads on to the copies.
+func TestUniqueViewAllClearLeadsToCopies(t *testing.T) {
+	a, screen, _, orchard, _ := uniqueApp(t)
+	d, err := a.fileIndex.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := strings.Repeat("c", 32) // a copy of orchard/thistle.txt
+	if _, err := d.CommitScanBatch([]db.ScannedFile{{Dir: filepath.Dir(orchard), Name: "tundra.txt", Size: 5, Mtime: time.Now(), MD5: sum, SHA256: sum + sum}}); err != nil {
+		t.Fatal(err)
+	}
+	a.focusedPanel().AddSelection(orchard)
+	openUnique(t, a, screen)
+	a.render()
+	if text := screenText(a); !strings.Contains(text, "All 2 indexed files") {
+		t.Fatalf("screen:\n%s", text)
+	}
+	a.handleKey(tcell.NewEventKey(tcell.KeyRune, "D", tcell.ModAlt))
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, func() bool { return a.model.ViewMode == ui.ViewDedup })
+	if a.model.DedupView.OutsideOf != orchard {
+		t.Fatalf("outside of %q", a.model.DedupView.OutsideOf)
+	}
+}

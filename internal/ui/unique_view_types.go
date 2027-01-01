@@ -33,7 +33,17 @@ type UniqueViewState struct {
 	Files []UniqueFile
 	// ToHash are the files whose full hash would settle the Unverified flags.
 	ToHash []string
-	Pane   DedupPane
+	// LookupError is why the last lookup failed ("" when it did not).
+	LookupError string
+	// Checked, CheckedBytes, Empty and NotIndexed say what the last lookup covered (see
+	// fileindex.UniqueResult); the empty list explains itself with them.
+	Checked      int
+	CheckedBytes int64
+	Empty        int
+	NotIndexed   []string
+	// Dropped: a queued move or delete took files off the list since the last lookup.
+	Dropped bool
+	Pane    DedupPane
 	// PrevExpandable are the directory IDs of the last rows build: only IDs new to it start
 	// collapsed, so a refresh keeps what was open.
 	PrevExpandable []string

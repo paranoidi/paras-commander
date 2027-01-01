@@ -67,7 +67,7 @@ func drawUniqueView(screen tcell.Screen, layout Layout, model Model, styles *the
 	treeRect, destRect := UniqueRects(layout, model.ActivePanel)
 	drawUniqueTree(screen, treeRect, view, model.UniqueList, uniqueTreeParams{
 		Focused: !view.FocusPanel, ChromeBlocked: chromeBlocked, Header: uniqueScopeHeader(view, model.UserHomeDir),
-		Empty:    uniqueEmptyText(view, model.UserHomeDir),
+		Empty:    uniqueEmptyState(view, model.UserHomeDir, model.MenuDefinitions),
 		RowMarks: withRangeAnchor(rowMarksResolver(model.PinnedItems, model.JobPathMarks), view.RangeAnchor),
 		Hover:    model.AuxListHover,
 	}, styles)
@@ -75,19 +75,12 @@ func drawUniqueView(screen tcell.Screen, layout Layout, model Model, styles *the
 	drawEmbeddedPanel(screen, destRect, model.BrowserPanel(destID), destID, view.FocusPanel, &model, styles, chromeBlocked)
 }
 
-func uniqueEmptyText(view *UniqueViewState, homeDir string) string {
-	if !view.Loaded {
-		return "Reading the index…"
-	}
-	return "No unique files: every file in " + uniqueScopeHeader(view, homeDir) + " has a copy outside"
-}
-
 // uniqueTreeParams bundles the tree's rendering inputs.
 type uniqueTreeParams struct {
 	Focused       bool
 	ChromeBlocked bool
 	Header        string
-	Empty         string
+	Empty         uniqueEmpty
 	RowMarks      dialog.RowMarksFunc
 	Hover         ListRowHover
 }
@@ -124,8 +117,7 @@ func drawUniqueTree(screen tcell.Screen, rect Rect, view *UniqueViewState, rows 
 	}
 	y := headerY + 1
 	if len(rows) == 0 {
-		primitive.Text(screen, contentX, y, cols.listW, p.Empty, styles.JobsRow.Background(bg))
-		primitive.Text(screen, innerRight, y, 1, "", styles.JobsRow.Background(bg))
+		drawUniqueEmpty(screen, Rect{X: contentX, Y: y, Width: cols.listW, Height: visibleRows}, p.Empty, styles, styles.JobsRow.Background(bg))
 		return
 	}
 	scroll := max(view.Pane.ListScroll, 0)

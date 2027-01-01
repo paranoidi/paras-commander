@@ -72,12 +72,14 @@ func TestUniqueFiles(t *testing.T) {
 		name  string
 		scope []string
 		want  []string
+		// checked counts the compared files, with and without copies outside.
+		checked int
 	}{
 		{
 			// meadow, lantern (metadata only) and spruce (a directory sharing the name's prefix is
 			// outside) have copies outside; both twins stay; the empty file is skipped.
 			"one directory", []string{at("harbor")},
-			[]string{"harbor/deep/twin-w.txt", "harbor/lone.txt", "harbor/twin-east.txt"},
+			[]string{"harbor/deep/twin-w.txt", "harbor/lone.txt", "harbor/twin-east.txt"}, 6,
 		},
 		{
 			// A copy in the other selected directory is not outside the scope.
@@ -85,7 +87,7 @@ func TestUniqueFiles(t *testing.T) {
 			[]string{
 				"harbor/deep/twin-w.txt", "harbor/lantern.jpg", "harbor/lone.txt", "harbor/meadow.txt",
 				"harbor/twin-east.txt", "orchard/bramble.txt", "orchard/clover.txt", "orchard/pebble.jpg",
-			},
+			}, 9,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -95,6 +97,9 @@ func TestUniqueFiles(t *testing.T) {
 			}
 			if got := uniqueRels(t, root, res.Files); !slices.Equal(got, tc.want) {
 				t.Fatalf("files = %v, want %v", got, tc.want)
+			}
+			if res.Empty != 1 || res.Checked != tc.checked || res.CheckedBytes == 0 {
+				t.Fatalf("empty = %d checked = %d (%d bytes), want %d", res.Empty, res.Checked, res.CheckedBytes, tc.checked)
 			}
 			if len(res.Unverified) != 0 || len(res.NotIndexed) != 0 {
 				t.Fatalf("unverified = %v, notIndexed = %v", res.Unverified, res.NotIndexed)

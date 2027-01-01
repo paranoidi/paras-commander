@@ -1690,7 +1690,7 @@ func DefaultActionSpecs() []ActionSpec {
 		},
 		{
 			ID:               ActionFileIndexScan,
-			Views:            HelpBrowser,
+			Views:            HelpBrowser | HelpUnique,
 			Title:            "Scan selection or directory",
 			Section:          "Fileindex",
 			DefaultKeys:      []string{"M-S"},
@@ -1820,7 +1820,7 @@ func DefaultActionSpecs() []ActionSpec {
 		},
 		{
 			ID:               ActionFileIndexCopiesOutside,
-			Views:            HelpBrowser,
+			Views:            HelpBrowser | HelpUnique,
 			Title:            "Copies outside directory",
 			Section:          "Fileindex",
 			DefaultKeys:      []string{"M-D"},

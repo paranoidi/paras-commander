@@ -88,8 +88,8 @@ type LookupPayload struct {
 	Err    error
 }
 
-// HashedPayload wakes the event loop when a hash job of this view ended.
-type HashedPayload struct{ Root string }
+// JobEndedPayload wakes the event loop when a hash or scan job of this view ended.
+type JobEndedPayload struct{ Root string }
 
 func (h *Handler) post(payload any) {
 	if h.screen != nil {
@@ -102,7 +102,7 @@ func (h *Handler) HandleWake(data any) bool {
 	switch p := data.(type) {
 	case LookupPayload:
 		h.handleLookup(p)
-	case HashedPayload:
+	case JobEndedPayload:
 		if st := &h.model.UniqueView; st.Loaded && st.Root == p.Root {
 			h.lookup()
 		}
@@ -181,7 +181,9 @@ func (h *Handler) handleLookup(p LookupPayload) {
 		return
 	}
 	st.Loading = false
+	st.LookupError = ""
 	if p.Err != nil {
+		st.LookupError = p.Err.Error()
 		h.host.SetErrorMessage(Title, p.Err)
 		return
 	}
@@ -194,12 +196,14 @@ func (h *Handler) handleLookup(p LookupPayload) {
 		present[f.Path] = f.Size
 	}
 	st.ToHash = p.Result.ToHash
+	st.Checked, st.CheckedBytes, st.Empty = p.Result.Checked, p.Result.CheckedBytes, p.Result.Empty
+	st.NotIndexed, st.Dropped = p.Result.NotIndexed, false
 	if h.model.ViewMode == ui.ViewUnique {
 		h.model.MenuDefinitions = h.host.UniqueMenuDefinitions() // dims Hash unverified files
 	}
 	h.keepMarksOf(present)
 	h.rebuild(cursor)
-	if len(p.Result.NotIndexed) > 0 {
+	if len(p.Result.NotIndexed) > 0 && len(h.model.UniqueList) > 0 { // the empty list says it itself
 		h.host.SetTransientMessage("Not in the index: "+strings.Join(p.Result.NotIndexed, ", "), ui.MessageUrgencyWarn)
 	}
 }
@@ -525,6 +529,7 @@ func (h *Handler) FilesQueued(paths []string, gone bool) {
 		drop[p] = true
 	}
 	st.Files = slices.DeleteFunc(slices.Clone(st.Files), func(f ui.UniqueFile) bool { return drop[f.Path] })
+	st.Dropped = true
 	h.rebuild(h.cursorID())
 }
 
@@ -616,9 +621,23 @@ func (h *Handler) HashUnverified() {
 		return
 	}
 	root := st.Root
-	task := h.index.HashFilesTask(slices.Clone(st.ToHash), func() { h.post(HashedPayload{Root: root}) })
+	task := h.index.HashFilesTask(slices.Clone(st.ToHash), func() { h.post(JobEndedPayload{Root: root}) })
 	h.host.AddTaskJob(task, h.scopePaths())
 	h.host.SetTransientMessage(fmt.Sprintf("Hashing queued (%d %s)", len(st.ToHash), plural(len(st.ToHash))), ui.MessageUrgencyInfo)
+}
+
+// ScanScope queues a scan of the checked directories; the list refreshes when it ends.
+func (h *Handler) ScanScope() {
+	st := &h.model.UniqueView
+	root := st.Root
+	task := h.index.ScanTask(slices.Clone(st.Scope))
+	run := task.Run
+	task.Run = func(ctx context.Context, r jobs.TaskReporter) error {
+		defer h.post(JobEndedPayload{Root: root})
+		return run(ctx, r)
+	}
+	h.host.AddTaskJob(task, h.scopePaths())
+	h.host.SetTransientMessage("fileindex scan queued", ui.MessageUrgencyInfo)
 }
 
 // scopePaths is the checked directories as paths.

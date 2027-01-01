@@ -55,6 +55,18 @@ func (a *App) closeUniqueView() {
 	}
 }
 
+// openUniqueCopiesOutside leaves the view for the opposite question about the same directory: which
+// of its files have a copy elsewhere, and where.
+func (a *App) openUniqueCopiesOutside() {
+	scope := a.model.UniqueView.Scope
+	if len(scope) != 1 {
+		a.setTransientMessage("Copies outside directory works on one directory", ui.MessageUrgencyWarn)
+		return
+	}
+	a.uniqueCtrl.Leave()
+	a.dedupCtrl.OpenOutside(scope[0])
+}
+
 // uniqueVisibleRows is the number of rows the results tree shows.
 func (a *App) uniqueVisibleRows() int {
 	width, height := a.screen.Size()
@@ -170,6 +182,10 @@ func (a *App) tryDispatchUnique(actionID string) bool {
 		a.uniqueCtrl.CollapseOrParent()
 	case keymap.ActionUniqueHashUnverified:
 		a.uniqueCtrl.HashUnverified()
+	case keymap.ActionFileIndexScan:
+		a.uniqueCtrl.ScanScope()
+	case keymap.ActionFileIndexCopiesOutside:
+		a.openUniqueCopiesOutside()
 	case keymap.ActionPanelClearSelection:
 		a.uniqueCtrl.ClearMarks()
 	case keymap.ActionPanelSelectRange:

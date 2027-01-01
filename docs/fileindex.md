@@ -195,6 +195,8 @@ The other file panel stays beside the list so that you can choose the destinatio
 | `F5` / `F6` | Copy / move to the other panel |
 | `F8` | Delete. **The index knows no other copy.** |
 | `M-H` | Fully hash the files that are uncertain |
+| `M-S` | Scan the checked directories, then refresh |
+| `M-D` | Close and show [where the copies are](#copies-outside-directory) (one directory only) |
 | `F3` / `F4` | View / edit |
 | `S-Left` / `S-Right` | Show in the left / right panel |
 | `M-Insert` | Pin |
@@ -203,6 +205,18 @@ The other file panel stays beside the list so that you can choose the destinatio
 | `Esc`, `M-U` | Close, keeping results and marks. `M-U` brings them back. |
 
 **To check a backup:** copy the files, scan the destination and refresh. Files that now have a copy disappear from the list.
+
+**When the list is empty,** the view says why:
+
+| Message | Means |
+|---|---|
+| No unique files | Every indexed file has a copy elsewhere. Directories that are not in the index are named. |
+| Not in the index | Nothing is known yet. Press `M-S` to scan. |
+| No files to compare | The index has no files here, or only empty ones. |
+| Unique files are hidden | Show them with the hidden-files key. |
+| No files left in the list | You queued the last ones for a move or delete. Refresh to check again. |
+
+The view knows only what the last scan found. Before you delete a directory, press `M-S` to include newer files.
 
 Files with the "not hashed yet" icon may have a copy; `M-H` finds out. Empty files are not listed. Hidden files are listed until you hide them with the hidden-files key.
 

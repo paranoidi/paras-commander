@@ -18,6 +18,8 @@ func DefinitionsUnique(canHash bool) []Definition {
 				{Action: keymap.ActionMove, Label: "Move to the other panel", Shortcut: 'm'},
 				{Action: keymap.ActionFileDelete, Label: "Delete", Shortcut: 'd'},
 				{Action: keymap.ActionUniqueHashUnverified, Label: "Hash unverified files", Shortcut: 'h', Disabled: !canHash},
+				{Action: keymap.ActionFileIndexScan, Label: "Scan checked directories", Shortcut: 's'},
+				{Action: keymap.ActionFileIndexCopiesOutside, Label: "Copies outside directory", Shortcut: 'o'},
 				{Action: keymap.ActionPanelToggleHidden, Label: "Show / hide hidden files", Shortcut: 'i'},
 				{Action: keymap.ActionUniqueCollapseAll, Label: "Collapse all", Shortcut: 'l'},
 				{Action: keymap.ActionUniqueExpandAll, Label: "Expand all", Shortcut: 'e'},
