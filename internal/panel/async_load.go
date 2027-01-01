@@ -26,6 +26,9 @@ type AsyncLoadRequest struct {
 	// SkipUnchanged drops a same-directory flat listing equal to the rows shown
 	// (fsbackend.EntriesListingEqual), so a confirming reload costs no apply.
 	SkipUnchanged bool
+	// PreferDisk lists the real directory a fileindex:// Loc names when it is on disk
+	// (ListingRefreshSnapshot.PreferDisk).
+	PreferDisk bool
 	// SyncHistoryHead, when true, sets History[0] to Path after a successful load (NavigateToPath).
 	SyncHistoryHead bool
 	// ListingEpoch is State.ListingEpoch at schedule time. Same-directory applies whose epoch no
@@ -208,6 +211,7 @@ type asyncLoadOpts struct {
 	rollback        func()
 	onApplied       func()
 	skipUnchanged   bool
+	preferDisk      bool
 	syncHistoryHead bool
 	historyVisit    uint64
 	historyPath     string

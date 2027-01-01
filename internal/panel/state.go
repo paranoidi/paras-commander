@@ -892,7 +892,12 @@ func (s *State) Enter(viewportRows int) (bool, error) {
 	if !ok || !entry.ResolvesToDir() {
 		return false, nil
 	}
-	if err := s.NavigateTo(entry.Path, "", viewportRows); err != nil {
+	loc, err := pathloc.Parse(entry.Path)
+	if err != nil {
+		return false, err
+	}
+	// A ghost row may be stale: its directory can be back on disk.
+	if err := s.navigate(loc, "", viewportRows, asyncLoadOpts{preferDisk: len(s.GhostSources(entry.Path)) > 0}); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -947,15 +952,18 @@ func (s *State) NavigateToPath(loc pathloc.Path, selectedName string, viewportRo
 
 // NavigateToPathWithHook is NavigateToPath, running onApplied once after the reload lands (sync or async).
 func (s *State) NavigateToPathWithHook(loc pathloc.Path, selectedName string, viewportRows int, onApplied func()) error {
+	return s.navigate(loc, selectedName, viewportRows, asyncLoadOpts{onApplied: onApplied})
+}
+
+// navigate loads loc with opts after recording it in navigation history; it sets opts' rollback
+// and history fields.
+func (s *State) navigate(loc pathloc.Path, selectedName string, viewportRows int, opts asyncLoadOpts) error {
 	target := loc.String()
 	token := s.recordVisit(target)
-	if err := s.load(loc, selectedName, viewportRows, noIndexCursorFallback, asyncLoadOpts{
-		rollback:        func() { s.revertHistoryVisit(target, token) },
-		onApplied:       onApplied,
-		syncHistoryHead: true,
-		historyVisit:    token,
-		historyPath:     target,
-	}); err != nil {
+	opts.rollback = func() { s.revertHistoryVisit(target, token) }
+	opts.syncHistoryHead = true
+	opts.historyVisit, opts.historyPath = token, target
+	if err := s.load(loc, selectedName, viewportRows, noIndexCursorFallback, opts); err != nil {
 		return err
 	}
 	if !s.Loading.Pending() && s.HistoryIndex == 0 && len(s.History) > 0 {
@@ -1551,6 +1559,7 @@ func (s *State) load(loc pathloc.Path, selectedName string, viewportRows int, in
 			Rollback:             remote.rollback,
 			OnApplied:            remote.onApplied,
 			SkipUnchanged:        remote.skipUnchanged,
+			PreferDisk:           remote.preferDisk,
 			SyncHistoryHead:      remote.syncHistoryHead,
 			ListingEpoch:         s.ListingEpoch,
 			TreePrefetch:         s.TreePrefetchIDs(loc),
@@ -1565,7 +1574,9 @@ func (s *State) load(loc pathloc.Path, selectedName string, viewportRows int, in
 			return nil
 		}
 	}
-	backendEntries, listingLoc, gitignoreActive, dotfilesHiddenActive, err := s.fetchBackendEntries(loc)
+	snap := s.ListingRefreshSnapshot(loc, 0)
+	snap.PreferDisk = remote.preferDisk
+	backendEntries, listingLoc, gitignoreActive, dotfilesHiddenActive, err := FetchListing(context.Background(), snap)
 	if err != nil {
 		return err
 	}

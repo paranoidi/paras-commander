@@ -184,7 +184,7 @@ func TestScheduleReportsTransientSkipsAsRetry(t *testing.T) {
 	pollUntilPanelRefreshIdle(t, app, ui.PrimaryPanel, 2*time.Second)
 
 	app.panelInst(ui.PrimaryPanel).panelRefreshNotBefore.Store(0)
-	addPausedJobOn(t, app, p.PathString())
+	addRunningJobOn(t, app, p.PathString())
 	if app.schedulePanelListingRefresh(ui.PrimaryPanel) {
 		t.Error("a contended volume is not retried")
 	}
@@ -230,7 +230,7 @@ func TestDirWatchRetriesTransientSkip(t *testing.T) {
 func TestDirWatchContendedVolumeStartsNoRefresh(t *testing.T) {
 	dir := realDir(t)
 	app, screen := watchApp(t, dir, nil)
-	addPausedJobOn(t, app, dir)
+	addRunningJobOn(t, app, dir)
 	t.Cleanup(func() { app.jobState.CancelJob("contend") })
 	fetches := 0
 	swapFetchListingForPanelRefresh(t, func(ctx context.Context, snap panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {

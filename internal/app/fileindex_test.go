@@ -2413,3 +2413,43 @@ func TestFileIndexTagsNameThePanelDirectory(t *testing.T) {
 		t.Fatalf("targets = %v, panel dir %q", st.Targets, st.PanelDir)
 	}
 }
+
+// Entering a ghost row whose directory is back on disk (a stale row) opens the real directory and
+// keeps Browse with fileindex on; a directory still gone opens from the index.
+func TestEnterStaleGhostRowOpensRealDirectory(t *testing.T) {
+	for _, back := range []bool{true, false} {
+		a, screen, dir, dbPath := fileIndexApp(t)
+		sub := filepath.Join(dir, "orchard")
+		d, err := db.Open(dbPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.CommitScanBatch([]db.ScannedFile{{Dir: sub, Name: "willow.txt", Size: 1, Mtime: time.Now()}}); err != nil {
+			t.Fatal(err)
+		}
+		_ = d.Close()
+		p := a.panelByID(ui.PrimaryPanel)
+		p.WithIndex = true
+		if err := p.Refresh(0); err != nil {
+			t.Fatal(err)
+		}
+		drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.SelectVisibleEntry("orchard") })
+		want := "fileindex://" + sub
+		if back {
+			want = sub
+			if err := os.Mkdir(sub, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if e, _ := p.CurrentEntry(); e.IndexStatus != localfs.IndexStatusMissing {
+			t.Fatalf("row state = %q, want a ghost row", e.IndexStatus)
+		}
+		if entered, err := p.Enter(20); err != nil || !entered {
+			t.Fatalf("Enter = %v, %v", entered, err)
+		}
+		drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.Path.Base() == "orchard" })
+		if p.Path.String() != want || p.WithIndex != back || p.History[0] != want {
+			t.Fatalf("back=%v: path %s, WithIndex %v, history %v; want path %s", back, p.Path, p.WithIndex, p.History, want)
+		}
+	}
+}

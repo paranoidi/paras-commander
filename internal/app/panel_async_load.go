@@ -133,6 +133,7 @@ func (a *App) prefetchTreeChildren(snap panel.ListingRefreshSnapshot, reqs []tre
 	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	snap.ClimbToExistingAncestor = false
+	snap.PreferDisk = false // the ids name the rows to fetch as they are
 	snap.ListTimeout = wait
 	fetch := fetchListingForAsyncLoad // read once here: tests swap the package seam
 	var mu sync.Mutex
@@ -266,6 +267,7 @@ func (a *App) asyncLoadScheduler(panelID int) panel.AsyncLoadScheduler {
 		timeout := time.Duration(a.config.SFTP.ListTimeoutSecs) * time.Second
 		pan := a.panelByID(panelID)
 		snap := pan.ListingRefreshSnapshot(req.Loc, timeout)
+		snap.PreferDisk = req.PreferDisk
 		// Only a navigation (a different directory) is capped: a same-directory reload keeps its
 		// rows on screen while it waits and must never collapse the tree.
 		var navBudget time.Duration

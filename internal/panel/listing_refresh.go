@@ -2,6 +2,7 @@ package panel
 
 import (
 	"context"
+	"os"
 	"time"
 
 	"github.com/paranoidi/paras-commander/internal/fsbackend"
@@ -20,6 +21,9 @@ type ListingRefreshSnapshot struct {
 	ClimbToExistingAncestor bool
 	// IndexOverlay, when set, merges the fileindex into a local listing (State.WithIndex).
 	IndexOverlay IndexOverlayFunc
+	// PreferDisk lists the real directory a fileindex:// Loc names when it is on disk: Loc came
+	// from a ghost row, which may be stale.
+	PreferDisk bool
 	// BirthTime asks a local listing for birth times: the panel shows the Created column.
 	BirthTime bool
 	// DirIcon asks a local listing to read each directory's .directory Icon= (Dolphin folder colours).
@@ -53,6 +57,9 @@ func FetchListing(ctx context.Context, snap ListingRefreshSnapshot) ([]fsbackend
 		defer cancel()
 	}
 	loc := snap.Loc
+	if snap.PreferDisk {
+		loc = onDiskDir(loc)
+	}
 	for {
 		entries, listingLoc, gitignoreActive, dotfilesHiddenActive, err := fetchListingAt(ctx, snap, loc)
 		if err == nil || !snap.ClimbToExistingAncestor {
@@ -64,6 +71,19 @@ func FetchListing(ctx context.Context, snap ListingRefreshSnapshot) ([]fsbackend
 		}
 		loc = parent
 	}
+}
+
+// onDiskDir is the real directory loc names when it exists, else loc unchanged.
+func onDiskDir(loc pathloc.Path) pathloc.Path {
+	local := loc.Local()
+	host, err := local.FilePath()
+	if err != nil {
+		return loc
+	}
+	if fi, err := os.Stat(host); err != nil || !fi.IsDir() {
+		return loc
+	}
+	return local
 }
 
 func fetchListingAt(ctx context.Context, snap ListingRefreshSnapshot, loc pathloc.Path) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {

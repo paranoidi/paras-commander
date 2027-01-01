@@ -137,7 +137,7 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 			plan = append(plan, panel.TreeRefreshReq{ID: id, Tier: panel.TreeRefreshVisible})
 		}
 	}
-	skipDrift := opts.indexProgress || a.pathVolumeContendsWithActiveJob(p.PathString())
+	skipDrift := opts.indexProgress || a.pathVolumeContendsWithWorkingJob(p.PathString())
 	path := p.Path
 	epoch := p.ListingEpoch
 	baseline := panel.BackendEntriesFromPanel(p.Entries)

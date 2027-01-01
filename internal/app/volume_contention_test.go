@@ -16,15 +16,21 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
+// addRunningJobOn is addPausedJobOn with the job marked running (no worker holds it).
+func addRunningJobOn(t *testing.T, app *App, dir string) {
+	t.Helper()
+	addJobOn(t, app, dir, jobs.TypeCopy, jobs.StatusRunning)
+}
+
 // addPausedJobOn enqueues a paused (so the worker never picks it up, but it still counts as
 // unfinished work) copy job whose source and destination live under dir, giving the job real
 // cached VolumeDevs for dir's device.
 func addPausedJobOn(t *testing.T, app *App, dir string) {
 	t.Helper()
-	addPausedJobOfType(t, app, dir, jobs.TypeCopy)
+	addJobOn(t, app, dir, jobs.TypeCopy, jobs.StatusPaused)
 }
 
-func addPausedJobOfType(t *testing.T, app *App, dir string, typ jobs.Type) {
+func addJobOn(t *testing.T, app *App, dir string, typ jobs.Type, status jobs.Status) {
 	t.Helper()
 	src := filepath.Join(dir, "contend-source.dat")
 	dst := filepath.Join(dir, "contend-target")
@@ -37,7 +43,7 @@ func addPausedJobOfType(t *testing.T, app *App, dir string, typ jobs.Type) {
 	job := &jobs.Job{
 		ID:          "contend",
 		Type:        typ,
-		Status:      jobs.StatusPaused,
+		Status:      status,
 		Sources:     pathloc.PathsForTest(src),
 		Destination: pathloc.MustParse(dst),
 	}
@@ -46,7 +52,7 @@ func addPausedJobOfType(t *testing.T, app *App, dir string, typ jobs.Type) {
 		t.Fatal("job cached no volume devs; contention test cannot run")
 	}
 	if !app.pathVolumeContendsWithActiveJob(dir) {
-		t.Fatal("dir should contend with the paused job")
+		t.Fatal("dir should contend with the job")
 	}
 }
 
@@ -112,7 +118,7 @@ func TestGitStatusSchedulerSkipsJobContendedVolume(t *testing.T) {
 func TestSchedulePanelListingRefreshSkipsJobContendedVolume(t *testing.T) {
 	app := testAppMinimal(t)
 	p := app.panelByID(ui.PrimaryPanel)
-	addPausedJobOn(t, app, p.PathString())
+	addRunningJobOn(t, app, p.PathString())
 
 	app.schedulePanelListingRefresh(ui.PrimaryPanel)
 
@@ -121,25 +127,36 @@ func TestSchedulePanelListingRefreshSkipsJobContendedVolume(t *testing.T) {
 	}
 }
 
-// A task job (a fileindex scan) on the volume must not freeze the listing: files created while it
-// runs would not show until it ends.
-func TestSchedulePanelListingRefreshRunsBesideTaskJob(t *testing.T) {
-	app := testAppMinimal(t)
-	p := app.panelByID(ui.PrimaryPanel)
-	addPausedJobOfType(t, app, p.PathString(), jobs.TypeTask)
-	fetched := make(chan struct{}, 1)
-	orig := fetchListingForPanelRefresh
-	fetchListingForPanelRefresh = func(context.Context, panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
-		fetched <- struct{}{}
-		return nil, pathloc.Path{}, false, false, context.Canceled
-	}
-	t.Cleanup(func() { fetchListingForPanelRefresh = orig })
+// A task job (a fileindex scan) or a paused transfer on the volume must not freeze the listing:
+// files created meanwhile would not show until it ends.
+func TestSchedulePanelListingRefreshRunsBesideTaskOrIdleJob(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		typ    jobs.Type
+		status jobs.Status
+	}{
+		{"running task", jobs.TypeTask, jobs.StatusRunning},
+		{"paused copy", jobs.TypeCopy, jobs.StatusPaused},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			app := testAppMinimal(t)
+			p := app.panelByID(ui.PrimaryPanel)
+			addJobOn(t, app, p.PathString(), c.typ, c.status)
+			fetched := make(chan struct{}, 1)
+			orig := fetchListingForPanelRefresh
+			fetchListingForPanelRefresh = func(context.Context, panel.ListingRefreshSnapshot) ([]fsbackend.Entry, pathloc.Path, bool, bool, error) {
+				fetched <- struct{}{}
+				return nil, pathloc.Path{}, false, false, context.Canceled
+			}
+			t.Cleanup(func() { fetchListingForPanelRefresh = orig })
 
-	app.schedulePanelListingRefresh(ui.PrimaryPanel)
+			app.schedulePanelListingRefresh(ui.PrimaryPanel)
 
-	select {
-	case <-fetched:
-	case <-time.After(5 * time.Second):
-		t.Fatal("panel refresh beside a task job did not list")
+			select {
+			case <-fetched:
+			case <-time.After(5 * time.Second):
+				t.Fatal("panel refresh beside the job did not list")
+			}
+		})
 	}
 }
