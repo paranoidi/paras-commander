@@ -3,7 +3,7 @@ package chromaformat
 import (
 	"strings"
 
-	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v3"
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/preview/chromastyles"
 )

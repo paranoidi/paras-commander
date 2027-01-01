@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/lexers"
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/preview/chromastyles"
@@ -118,7 +118,7 @@ const tokenCtxCheckMask = 0xff
 // dependence: soft wrapping happens at draw time. Tokens are pulled on demand, so a canceled ctx
 // stops the run within a few hundred tokens and returns whatever was reached: the caller discards
 // it after checking ctx.
-func Highlight(ctx context.Context, source string, opts Options) Result {
+func Highlight(ctx context.Context, source string, opts Options) (res Result) {
 	source = normalizeLF(source)
 	style := chromastyles.Get(opts.StyleName)
 	lineCount := countLines(source)
@@ -136,16 +136,29 @@ func Highlight(ctx context.Context, source string, opts Options) Result {
 	w.out = make([]previewpanel.AnsiCell, 0, len(source)+lineCount*(w.gutterWidth))
 
 	lexer := chroma.Coalesce(lexerFor(opts, source))
-	it, err := lexer.Tokenise(nil, source)
+	it, err := lexer.Tokenise(source)
 	if err != nil {
 		w.write(source, opts.BaseStyle)
 		return w.finish(source)
 	}
 
+	textStyle := StyleEntryToTcell(opts.BaseStyle, style.Get(chroma.Text))
 	partialDue := opts.Partial != nil
 	consumed := 0
 	tokens := 0
-	for token := it(); token != chroma.EOF; token = it() {
+	inPartial := false
+	// The iterator panics when lexing fails midway, e.g. on a regexp timeout: keep the tokens
+	// reached and show the rest plain. A panic from the caller's Partial is not ours to hide.
+	defer func() {
+		if inPartial {
+			return
+		}
+		if r := recover(); r != nil {
+			w.write(source[min(consumed, len(source)):], textStyle)
+			res = w.finish(source)
+		}
+	}()
+	for token := range it {
 		if tokens++; tokens&tokenCtxCheckMask == 0 && ctx.Err() != nil {
 			break
 		}
@@ -154,8 +167,9 @@ func Highlight(ctx context.Context, source string, opts Options) Result {
 		if partialDue && len(w.out) >= opts.PartialAfterCells {
 			partialDue = false
 			if consumed < len(source) {
-				tail := StyleEntryToTcell(opts.BaseStyle, style.Get(chroma.Text))
-				opts.Partial(w.withPlainTail(source, source[consumed:], tail))
+				inPartial = true
+				opts.Partial(w.withPlainTail(source, source[consumed:], textStyle))
+				inPartial = false
 			}
 		}
 	}

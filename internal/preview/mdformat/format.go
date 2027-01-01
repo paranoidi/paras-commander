@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v3"
 	"github.com/gdamore/tcell/v3"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"

@@ -3,7 +3,7 @@ package chromaformat_test
 import (
 	"testing"
 
-	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v3"
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"

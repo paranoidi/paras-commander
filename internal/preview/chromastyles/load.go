@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/styles"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/styles"
 )
 
 // mu guards custom/loadWarnings: multiple App instances (e.g. in tests) can load
@@ -124,7 +124,7 @@ func IsValid(name string) bool {
 	if ok {
 		return true
 	}
-	_, ok = styles.Registry[key]
+	_, ok = styles.Lookup(key)
 	return ok
 }
 
@@ -140,7 +140,7 @@ func CanonicalName(name string) string {
 	if ok {
 		return key
 	}
-	if _, ok := styles.Registry[key]; ok {
+	if _, ok := styles.Lookup(key); ok {
 		return key
 	}
 	return ""

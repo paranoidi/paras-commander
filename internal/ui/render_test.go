@@ -11,7 +11,7 @@ import (
 
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
 
-	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v3"
 	"github.com/gdamore/tcell/v3"
 	comparepkg "github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/gitignore"

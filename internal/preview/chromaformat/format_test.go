@@ -3,11 +3,14 @@ package chromaformat_test
 import (
 	"context"
 	"fmt"
+	"iter"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/lexers"
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
 	"github.com/paranoidi/paras-commander/internal/preview/chromaformat"
@@ -256,5 +259,25 @@ func TestHighlightStopsWhenCanceled(t *testing.T) {
 	res := chromaformat.Highlight(ctx, src, chromaformat.Options{Path: "harbor.go", StyleName: "monokai"})
 	if len(res.Cells) >= len(src) {
 		t.Fatalf("canceled run produced %d cells of %d", len(res.Cells), len(src))
+	}
+}
+
+func TestHighlightLexerPanicKeepsWholeBody(t *testing.T) {
+	lexers.Register(chroma.MustNewLexer(&chroma.Config{Name: "brokenlantern"}, func() chroma.Rules {
+		return chroma.Rules{"root": {
+			{Pattern: `meadow`, Type: chroma.Keyword},
+			{Pattern: `\s+`, Type: chroma.Text},
+			{Pattern: `copper`, Type: chroma.EmitterFunc(func([]string, *chroma.LexerState) iter.Seq[chroma.Token] {
+				panic("lexing failed")
+			})},
+		}}
+	}))
+	src := "meadow\nmeadow copper\nharbor\n"
+	res := chromaformat.Highlight(t.Context(), src, chromaformat.Options{Language: "brokenlantern", StyleName: "monokai"})
+	if got := cellText(res.Cells); got != src {
+		t.Fatalf("body = %q, want %q", got, src)
+	}
+	if res.Cells[0].St == res.Cells[len(src)-2].St {
+		t.Fatal("tokens reached before the failure should stay highlighted")
 	}
 }

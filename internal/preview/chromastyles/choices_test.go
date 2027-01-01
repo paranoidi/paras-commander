@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alecthomas/chroma/v2/styles"
+	"github.com/alecthomas/chroma/v3/styles"
 )
 
 func TestChoicesListsBuiltInAndCustomStyles(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/alecthomas/chroma/v2/styles"
+	"github.com/alecthomas/chroma/v3/styles"
 )
 
 // Choice is one selectable Chroma highlighting style.
@@ -15,8 +15,9 @@ type Choice struct {
 
 // Choices returns built-in and custom Chroma styles sorted by name.
 func Choices() []Choice {
-	names := make(map[string]struct{}, len(styles.Registry)+len(custom))
-	for name := range styles.Registry {
+	builtin := styles.Names()
+	names := make(map[string]struct{}, len(builtin)+len(custom))
+	for _, name := range builtin {
 		names[name] = struct{}{}
 	}
 	for name := range custom {
