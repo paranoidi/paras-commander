@@ -761,6 +761,10 @@ func (a *App) handleMouse(ev *tcell.EventMouse) (quit, rendered bool) {
 		return a.finishResolvedKeyboardAction(keymap.ActionNavOpenCurrent)
 	case pressed&tcell.Button2 != 0: // tcell: Button2 is the right button
 		return false, a.openLeaderMenuByMouse()
+	case pressed&tcell.Button3 != 0 && row >= 0: // tcell: Button3 is the middle button
+		a.focusPanelByMouse(id)
+		a.setCursorByMouse(row)
+		return a.finishResolvedKeyboardAction(keymap.ActionPanelOpenDirInOtherNewTab)
 	}
 	return false, false
 }

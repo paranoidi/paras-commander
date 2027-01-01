@@ -79,9 +79,9 @@ Sync turns off when you open a directory in the other panel or turn on quick vie
 | `C-M-S-o` | the highlighted directory | moves |
 | `M-i`, `S-↓` | the current directory | stays |
 | `S-↑` | the parent directory | stays |
-| `C-M-o` | the highlighted directory, in a new [tab](tabs.md) | stays |
+| `C-t`, `C-Enter`, `C-M-o` | the highlighted directory, in a new [tab](tabs.md) (also leader `T`, or middle click) | stays |
 | `C-M-i` | the current directory, in a new tab | stays |
 
 `S-←` / `S-→` open the highlighted directory in the panel on that side, and do nothing toward the active panel's own side.
 
-`C-M-S-o` and `C-M-i` need a terminal that reports extended keys. Elsewhere `C-M-S-o` acts as `C-M-o`, and `C-M-i` arrives as `Alt+Tab`, which is not bound.
+`C-Enter`, `C-M-S-o` and `C-M-i` need a terminal that reports extended keys. Elsewhere `C-Enter` acts as Enter, `C-M-S-o` acts as `C-M-o`, and `C-M-i` arrives as `Alt+Tab`, which is not bound.

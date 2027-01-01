@@ -182,6 +182,40 @@ func TestMouseRightClickOnRowOpensLeaderMenu(t *testing.T) {
 	}
 }
 
+func TestMouseMiddleClickOpensDirectoryInNewTabOfOtherPanel(t *testing.T) {
+	app, dir := mouseTestApp(t)
+	app.model.Primary.Cursor = 5
+	idx := -1
+	for i := range app.model.Secondary.VisibleEntryCount() {
+		if e, _, ok := app.model.Secondary.VisibleEntry(i); ok && e.Name == "aaa-kettle" {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		t.Fatal("aaa-kettle not listed")
+	}
+	inst := app.panelInst(ui.PrimaryPanel)
+
+	// The click lands in the inactive panel, so the tab opens in the one that had the focus.
+	x, y := cellOf(t, app, ui.SecondaryPanel, idx+1)
+	click(app, x, y, tcell.Button3)
+	if inst.activeTab != 1 || app.model.ActivePanel != ui.SecondaryPanel || app.model.Secondary.Cursor != idx+1 {
+		t.Fatalf("on a file: tab %d panel %d cursor %d, want tab 1, secondary, cursor %d", inst.activeTab, app.model.ActivePanel, app.model.Secondary.Cursor, idx+1)
+	}
+	x, y = cellOf(t, app, ui.SecondaryPanel, idx)
+	click(app, x, y, tcell.Button3)
+	settleTabLoads(t, app, app.screen)
+	if inst.activeTab != 2 {
+		t.Fatalf("active tab = %d, want 2", inst.activeTab)
+	}
+	if got, want := app.model.Primary.Path.String(), filepath.Join(dir, "aaa-kettle"); got != want {
+		t.Fatalf("primary path = %q, want %q", got, want)
+	}
+	if app.model.ActivePanel != ui.SecondaryPanel {
+		t.Fatal("focus should stay on the clicked panel")
+	}
+}
+
 func TestMouseRightClickOnEmptyListAreaOpensLeaderMenu(t *testing.T) {
 	app, _ := mouseTestApp(t)
 	// An empty secondary panel is all list area with no rows.

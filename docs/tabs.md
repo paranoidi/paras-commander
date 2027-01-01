@@ -8,10 +8,10 @@ Press `C-2` to open a second tab in the active panel, and `C-1` to go back. Each
 | Next / previous tab | `Alt+Shift+PgDn` / `Alt+Shift+PgUp` |
 | Close the tab | `C-w` |
 | Move the tab to slot 1 to 9 of the other panel | `C-M-1` to `C-M-9` |
-| Open the highlighted directory in a new tab of the other panel | `C-M-o` |
+| Open the highlighted directory in a new tab of the other panel | `C-t`, `C-Enter`, `C-M-o` |
 | Open the current path in a new tab of the other panel | `C-M-i` |
 
-Close tab is also in the Command menu. You can click a tab to show it. If the keys do nothing, see [Terminal support](#terminal-support).
+Close tab is also in the Command menu, and opening a directory in a new tab is leader `T`. With the [mouse](mouse.md), click a tab to show it, or middle click a directory to open it in a new tab of the other panel. If the keys do nothing, see [Terminal support](#terminal-support).
 
 ## How tabs behave
 
@@ -89,7 +89,7 @@ Without Nerd Font icons, or when a tab color has no background, the ends are pla
 set -g extended-keys on
 ```
 
-Other terminals send different keys (`C-3` arrives as `Esc`), so bind other chords in [`keybindings.toml`](keybindings.md). Rebind also when:
+Other terminals send different keys (`C-3` arrives as `Esc`), so bind other chords in [`keybindings.toml`](keybindings.md). `C-Enter` also needs extended keys and arrives as Enter without them; use `C-t`. Rebind also when:
 
 - the terminal uses Shift+PgUp and Shift+PgDn for scrollback, or
 - the terminal sends `C-w` for Ctrl+Backspace, which would close a tab.

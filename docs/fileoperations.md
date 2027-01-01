@@ -5,7 +5,7 @@ Select files, press a key, confirm. The operation works on the selection, or on 
 | Operation | Key |
 |---|---|
 | [Copy](#copy-and-move) | `F5`, `C-c` |
-| [Move](#copy-and-move) | `F6`, `C-t`, `C-m` ¹ |
+| [Move](#copy-and-move) | `F6`, `C-m` ¹ |
 | [Rename](#rename) | `S-F6`, `C-r` |
 | [Duplicate](#duplicate) | `S-F5` |
 | [New directory](#mkdir) | `F7`, `C-n`, `C-M-m` ¹ |

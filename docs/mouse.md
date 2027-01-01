@@ -12,6 +12,7 @@ Click to move, double click to open, drag to select, right click for the menu. M
 |---|---|
 | Click a row | Move the cursor there |
 | Double click a row | Open it |
+| Middle click a directory | Open it in a new [tab](tabs.md) of the other panel |
 | Drag over rows | [Select them](#drag-select) |
 | Right click a row or empty space | Open the leader menu |
 | Wheel | Scroll the panel under the pointer, or its preview |

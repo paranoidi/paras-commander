@@ -106,6 +106,7 @@ var leaderMenuGroupActions = map[string][]string{
 	},
 	LeaderMenuGroupNavigation: {
 		ActionPanelJumpDialog,
+		ActionPanelOpenDirInOtherNewTab,
 		ActionPanelHistoryDialog,
 		ActionPanelRefresh,
 		ActionBookmarkOpen,
