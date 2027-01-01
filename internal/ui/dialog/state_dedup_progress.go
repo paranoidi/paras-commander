@@ -8,4 +8,6 @@ import "github.com/paranoidi/paras-commander/internal/ui/dialog/dlg"
 type DedupProgressDialogState struct {
 	Open  bool
 	Focus dlg.ID
+	// Query is what an index query is doing ("" = querying the index).
+	Query string
 }

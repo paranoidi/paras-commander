@@ -1113,9 +1113,12 @@ func TestDedupOutside(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	files, hashes, err := x.DedupOutside(context.Background(), filepath.Join(root, "willow"))
+	files, hashes, unbacked, err := x.DedupOutside(context.Background(), filepath.Join(root, "willow"), noProgress)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if unbacked != 0 {
+		t.Fatalf("unbacked = %d with every copy on disk", unbacked)
 	}
 	rel := func(p string) string { return strings.TrimPrefix(filepath.Join(root, p), "/") }
 	got := map[string]bool{}
@@ -1145,10 +1148,10 @@ func TestDedupOutside(t *testing.T) {
 			t.Errorf("%s: potential=%v hashed=%v", f.Rel, isPotential, hashed)
 		}
 	}
-	if none, _, err := x.DedupOutside(context.Background(), filepath.Join(root, "absent")); err != nil || len(none) != 0 {
+	if none, _, _, err := x.DedupOutside(context.Background(), filepath.Join(root, "absent"), noProgress); err != nil || len(none) != 0 {
 		t.Fatalf("missing dir = %v, %v", none, err)
 	}
-	if none, _, err := x.DedupOutside(context.Background(), "/"); err != nil || len(none) != 0 {
+	if none, _, _, err := x.DedupOutside(context.Background(), "/", noProgress); err != nil || len(none) != 0 {
 		t.Fatalf("index root = %v, %v", none, err)
 	}
 }

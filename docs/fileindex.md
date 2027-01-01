@@ -176,6 +176,8 @@ In Browse with fileindex, or with the Copies column shown, rest the cursor on a 
 
 `M-D` lists the files below the current directory that also exist elsewhere, in the [Find duplicates](find-duplicates.md) view. Use it to see what is safe to delete.
 
+- **Copies are checked on disk** each time the list is made. A file is listed only if a separate copy, unchanged since the last scan, is there. A message says how many files were left out because no copy was found. To see them, use [Find unique files](#find-unique-files).
+- Their content is not read again, so a damaged disk is not detected.
 - Groups that are entirely inside the directory are not listed; use Find duplicates for those.
 - **Deleting removes files from disk** and from the index.
 - Folders are not compared as a whole.

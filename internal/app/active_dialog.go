@@ -174,7 +174,9 @@ func (a *App) activeDialog(event *tcell.EventKey) (activeDialog, bool) {
 		if m.DedupSnapshot.Phase == comparepkg.DedupAwaitConfirm {
 			b.OK = a.dedupCtrl.Confirm
 		}
-		return found(fits(func() dlg.Spec { return dialog.DedupProgressView(m.DedupSnapshot, m.UserHomeDir, time.Now()) }), &m.DedupProgressDialog.Focus, noQuit(a.dedupCtrl.ApplyProgressDialogEvent), b)
+		return found(fits(func() dlg.Spec {
+			return dialog.DedupProgressView(m.DedupSnapshot, m.DedupProgressDialog.Query, m.UserHomeDir, time.Now())
+		}), &m.DedupProgressDialog.Focus, noQuit(a.dedupCtrl.ApplyProgressDialogEvent), b)
 	case InputModeDedupReturnDialog:
 		return found(fits(func() dlg.Spec { return ui.DedupReturnSpec(m) }), &m.DedupReturnDialog.Focus, noQuit(a.dedupCtrl.ApplyReturnDialogEvent),
 			dialogButtons{Cancel: a.dedupCtrl.ReturnDialogCancel})

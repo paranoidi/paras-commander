@@ -739,3 +739,24 @@ func TestUniqueViewListsFilesWithoutCopyOnDisk(t *testing.T) {
 		t.Fatalf("files = %v verified at %v", uniqueFiles(a), st.VerifiedAt)
 	}
 }
+
+// Copies outside directory lists only what has a copy on disk, also when its kept results return.
+func TestCopiesOutsideChecksTheDisk(t *testing.T) {
+	a, screen, _, orchard, willow := uniqueApp(t)
+	a.dedupCtrl.OpenOutside(orchard)
+	shown := func() bool { return a.model.ViewMode == ui.ViewDedup && a.dedupCtrl.HasResults() }
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, shown)
+	if n := len(a.model.DedupSnapshot.Groups); n != 1 {
+		t.Fatalf("groups = %d, want clover.txt and its copy", n)
+	}
+	a.closeDedupView()
+	if err := os.Remove(filepath.Join(willow, "sedge.txt")); err != nil {
+		t.Fatal(err)
+	}
+	a.model.Message = ""
+	a.showKeptDuplicates()
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, shown)
+	if n := len(a.model.DedupSnapshot.Groups); n != 0 || !strings.Contains(a.model.Message, "1 file left out") {
+		t.Fatalf("groups = %d message = %q", n, a.model.Message)
+	}
+}

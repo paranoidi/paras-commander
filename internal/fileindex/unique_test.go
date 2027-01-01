@@ -262,3 +262,51 @@ func TestVerifyCopies(t *testing.T) {
 		t.Fatalf("canceled: err = %v check = %+v", err, got)
 	}
 }
+
+func noProgress(int, int) {}
+
+// The view deletes from these groups, so a group needs a separate, unchanged copy on disk on each
+// side, and a member that is not on disk is never the one that is left.
+func TestDedupOutsideChecksTheDisk(t *testing.T) {
+	root, x := uniqueTree(t, map[string][]byte{
+		"harbor/kept.txt": []byte("kept words"), "orchard/kept.txt": []byte("kept words"),
+		"harbor/gone.txt": []byte("gone words"), "harbor/gone-twin.txt": []byte("gone words"), "orchard/gone.txt": []byte("gone words"),
+		"harbor/second.txt": []byte("second words"), "orchard/second-a.txt": []byte("second words"), "orchard/second-b.txt": []byte("second words"),
+		"harbor/edited.txt": []byte("edited words"), "orchard/edited.txt": []byte("edited words"),
+		"harbor/linked.txt": []byte("linked words"), "orchard/linked.txt": []byte("linked words"),
+		"harbor/removed.txt": []byte("removed words"), "orchard/removed.txt": []byte("removed words"),
+	})
+	fast := make([]byte, 30000)
+	writeUniqueFiles(t, root, map[string][]byte{"harbor/fast.bin": fast, "orchard/fast.bin": fast})
+	if err := x.ScanFastTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	at := func(rel string) string { return filepath.Join(root, rel) }
+	for _, rel := range []string{"orchard/gone.txt", "orchard/second-a.txt", "orchard/linked.txt", "harbor/removed.txt", "orchard/fast.bin"} {
+		if err := os.Remove(at(rel)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeUniqueFiles(t, root, map[string][]byte{"orchard/edited.txt": []byte("another text")})
+	if err := os.Link(at("harbor/linked.txt"), at("orchard/linked.txt")); err != nil {
+		t.Fatal(err)
+	}
+	files, _, unbacked, err := x.DedupOutside(context.Background(), at("harbor"), noProgress)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, f := range files {
+		rel, err := filepath.Rel(root, "/"+f.Rel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, rel)
+	}
+	slices.Sort(got)
+	want := []string{"harbor/kept.txt", "harbor/second.txt", "orchard/kept.txt", "orchard/second-b.txt"}
+	// Left out with no copy: gone, its twin, edited, linked and fast.
+	if !slices.Equal(got, want) || unbacked != 5 {
+		t.Fatalf("files = %v unbacked = %d, want %v and 5", got, unbacked, want)
+	}
+}

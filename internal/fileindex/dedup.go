@@ -79,20 +79,25 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path) ([]compare.Fi
 // Records are relative to the index root (Rel has no leading "/"). A group with a fast-hashed
 // member carries FileRecord.Potential and no hashes entry; a confirmed group's hashes entry is a
 // key derived from its Locations, which only needs to be a stable group identity.
+//
+// The groups are checked on disk first, because the view deletes from them: a member counts only as
+// statIndexed's same file, and a member outside dir only if it is not a member inside under another
+// path. A group with no member left on either side is dropped; unbacked is how many files on disk
+// under dir that leaves out. progress gets the files checked so far, before each one.
 // ponytail: JPEG copies differing in metadata all show the group's smallest size, because DupGroup
 // carries no per-file size; upgrade path is a per-location size from the library.
-func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRecord, map[string][32]byte, error) {
+func (x *Index) DedupOutside(ctx context.Context, dir string, progress func(done, total int)) (files []compare.FileRecord, hashes map[string][32]byte, unbacked int, err error) {
 	host, err := IndexPath(dir)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	d, err := x.DB()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	found, err := d.IsDir(host)
 	if err != nil || !found { // the index root has nothing outside it
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	prefixes := []string{dirPrefix(host)}
 	// spans reports whether g has a member inside dir and one outside it.
@@ -102,17 +107,28 @@ func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRec
 	}
 	potential, err := d.PotentialDuplicates([]string{host}, false)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	confirmed, err := d.Duplicates([]string{host}, false)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
-	var files []compare.FileRecord
-	hashes := map[string][32]byte{}
+	check := map[string]bool{}
+	for _, g := range slices.Concat(potential, confirmed) {
+		if spans(g) {
+			for _, p := range g.Locations {
+				check[p] = true
+			}
+		}
+	}
+	disk, err := statIndexed(ctx, d, check, progress)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	hashes = map[string][32]byte{}
 	seen := map[string]bool{}
 	add := func(g db.DupGroup, path string, key [32]byte, isPotential bool) {
 		abs, err := pathloc.FileIndex(path)
@@ -131,8 +147,12 @@ func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRec
 	}
 	for i, g := range potential {
 		if i%256 == 0 && ctx.Err() != nil {
-			return nil, nil, ctx.Err()
+			return nil, nil, 0, ctx.Err()
 		}
+		if !spans(g) {
+			continue
+		}
+		g = groupOnDisk(g, prefixes, func(p string) (diskFile, bool) { return disk[p], disk[p].same })
 		if len(g.Unverified) == 0 || !spans(g) {
 			continue
 		}
@@ -143,8 +163,12 @@ func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRec
 	}
 	for i, g := range confirmed {
 		if i%256 == 0 && ctx.Err() != nil {
-			return nil, nil, ctx.Err()
+			return nil, nil, 0, ctx.Err()
 		}
+		if !spans(g) {
+			continue
+		}
+		g = groupOnDisk(g, prefixes, func(p string) (diskFile, bool) { return disk[p], disk[p].hashed })
 		if !spans(g) {
 			continue
 		}
@@ -155,7 +179,34 @@ func (x *Index) DedupOutside(ctx context.Context, dir string) ([]compare.FileRec
 			}
 		}
 	}
-	return files, hashes, nil
+	for p := range check {
+		if underAnyPrefix(p, prefixes) && !seen[p] && !disk[p].gone {
+			unbacked++
+		}
+	}
+	return files, hashes, unbacked, nil
+}
+
+// groupOnDisk is g without the members ok refuses and without the members outside prefixes that are
+// a member inside under another path: deleting one would delete the other.
+func groupOnDisk(g db.DupGroup, prefixes []string, ok func(path string) (diskFile, bool)) db.DupGroup {
+	in, out := splitLocations(g.Locations, prefixes)
+	drop := map[string]bool{}
+	var inside []diskFile
+	for _, p := range in {
+		f, good := ok(p)
+		if drop[p] = !good; good {
+			inside = append(inside, f)
+		}
+	}
+	for _, p := range out {
+		f, good := ok(p)
+		drop[p] = !good || slices.ContainsFunc(inside, f.sameFile)
+	}
+	dropped := func(p string) bool { return drop[p] }
+	g.Locations = slices.DeleteFunc(slices.Clone(g.Locations), dropped)
+	g.Unverified = slices.DeleteFunc(slices.Clone(g.Unverified), dropped)
+	return g
 }
 
 // potentialKeys maps the entries in a potential duplicate set to that set's key. A set needs two
