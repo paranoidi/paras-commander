@@ -157,6 +157,9 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 		}()
 		entries, listingLoc, gitignoreActive, dotfilesHiddenActive, err := fetch(context.Background(), snap)
 		if err != nil {
+			if path.IsLocal() && localfs.NotExist(err) {
+				_ = tcellshim.Wake(a.screen, panelDirGonePayload{PanelID: panelID, Path: path})
+			}
 			return
 		}
 		rootChanged := !fsbackend.EntriesListingEqual(entries, baseline)
@@ -205,6 +208,26 @@ func (a *App) scheduleListingRefresh(panelID int, opts listingRefreshOpts) (retr
 		})
 	}(panelID, snap, path, epoch, baseline)
 	return false
+}
+
+// panelDirGonePayload reports that a background re-list found the panel's own directory missing.
+type panelDirGonePayload struct {
+	PanelID int
+	Path    pathloc.Path
+}
+
+// applyPanelDirGone moves the panel up from a directory another program deleted: a full refresh
+// lists it once more and climbs to the nearest existing ancestor (applyOnePanelAsyncLoad toasts).
+// Under the gate of the periodic tick, which asks again if it drops this one.
+func (a *App) applyPanelDirGone(p panelDirGonePayload) {
+	pan := a.panelByID(p.PanelID)
+	if pan == nil || !pan.Path.Equal(p.Path) || pan.Loading.Pending() ||
+		a.model.ViewMode != ui.ViewBrowser || a.model.ModalDialogOpen() {
+		return
+	}
+	if err := pan.Refresh(a.panelViewportRows(p.PanelID)); err != nil {
+		a.setErrorMessage("List failed", err)
+	}
 }
 
 func (a *App) applyPanelListingRefresh(p panelRefreshApplyPayload) bool {

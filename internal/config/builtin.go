@@ -88,6 +88,9 @@ const (
 	// DefaultWatchDirectories turns on inotify watching of the directories the panels show
 	// ([panels].watch_directories); a change triggers an early re-list ahead of the periodic refresh.
 	DefaultWatchDirectories = true
+	// DefaultTabPathCheckTimeout bounds the existence check of a tab path typed into a dialog's
+	// path field, so a stalled mount cannot hold the UI.
+	DefaultTabPathCheckTimeout = 200 * time.Millisecond
 	// DefaultDirWatchDebounce is the throttle window of directory-watch wakeups: changes within
 	// it share one panel re-list, and a continuous stream still re-lists once per window.
 	DefaultDirWatchDebounce = 250 * time.Millisecond

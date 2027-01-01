@@ -600,7 +600,18 @@ func (a *App) reconcileAfterEvent() {
 	a.previewCtrl.ReconcileCarouselSidePreview(ui.PrimaryPanel)
 	a.previewCtrl.ReconcileCarouselSidePreview(ui.SecondaryPanel)
 	a.reconcileTabRowScroll()
+	a.reconcilePathFieldTabs()
 	a.reconcileDirWatch()
+}
+
+// reconcilePathFieldTabs checks the stored tabs once when a dialog's path field gains focus, where
+// the tab keys type their paths: the watcher misses a renamed parent and remote changes.
+func (a *App) reconcilePathFieldTabs() {
+	focused := a.dialogCtrl.PathPickerHostFooterEligible()
+	if focused && !a.pathFieldFocused {
+		a.pruneVanished()
+	}
+	a.pathFieldFocused = focused
 }
 
 // reconcileTabRowScroll re-clamps panel scroll when a tab row appears or goes, as when quick view

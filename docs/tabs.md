@@ -19,8 +19,8 @@ Close tab is also in the Command menu, and opening a directory in a new tab is l
 - **Closing** shows the nearest lower tab, or else the next higher one. `C-w` is ignored while you type a quick filter.
 - **Moving** also moves the focus. A tab already in the target slot moves to the other panel's lowest free slot. If there is none, nothing changes.
 - **Opening in the other panel** keeps the focus where it is and turns panel sync off.
-- **A deleted directory** moves its tab up to the nearest parent that still exists, and a warning tells you where it went. SFTP tabs are not checked.
-- **In a dialog's path field**, `C-1` to `C-9` insert the directory of that tab of the inactive panel, and `*` lists the tabs of both panels.
+- **A deleted directory** moves its tab up to the nearest parent that still exists, and a warning tells you where it went. This also happens when another program deletes the directory. SFTP tabs are not checked.
+- **In a dialog's path field**, `C-1` to `C-9` insert the directory of that tab of the inactive panel, and `*` lists the tabs of both panels. If the directory was deleted, the field stays as it is and a warning appears.
 - **Tabs work only in the file browser**, not in views such as Jobs or Compare.
 
 [Open copies in tabs](fileindex.md#open-copies-in-tabs) fills the inactive panel's free slots with other copies of a file.

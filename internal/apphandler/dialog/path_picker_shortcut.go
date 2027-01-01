@@ -2,8 +2,10 @@ package dialog
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
+	"github.com/paranoidi/paras-commander/internal/config"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
@@ -86,7 +88,7 @@ func (h *Handler) lookupPathPickerAction(ev *tcell.EventKey) (string, bool) {
 }
 
 // applyTabPath types the path of slot (1-based) of the destination panel into the focused path
-// field; an unused slot leaves the field alone and says so.
+// field; an unused slot, or one whose directory is gone, leaves the field alone and says so.
 func (h *Handler) applyTabPath(slot int) {
 	loc := h.model.TabPath(h.host.DestinationPanelID(), slot)
 	if loc.IsZero() {
@@ -94,6 +96,11 @@ func (h *Handler) applyTabPath(slot int) {
 		return
 	}
 	path := loc.String()
+	if loc.IsLocal() && goneWithin(path, config.DefaultTabPathCheckTimeout) {
+		h.host.SetTransientMessage(fmt.Sprintf("Tab %d: %s no longer exists", slot, loc.Base()), ui.MessageUrgencyWarn)
+		h.host.PruneVanished()
+		return
+	}
 	switch {
 	case h.model.FileDialog.Open && h.destinationDialogFooterEligible():
 		h.applyDialogDestination(path)
@@ -110,5 +117,18 @@ func (h *Handler) applyTabPath(slot int) {
 		h.applyTransferDestination(path)
 	default:
 		h.applyFlattenDestination(path)
+	}
+}
+
+// goneWithin reports whether the local path is known to be missing within d. A check that takes
+// longer (a stalled mount) counts as present; its goroutine ends when the stat returns.
+func goneWithin(path string, d time.Duration) bool {
+	gone := make(chan bool, 1)
+	go func() { gone <- PathEntryMissing("", "", path) }()
+	select {
+	case g := <-gone:
+		return g
+	case <-time.After(d):
+		return false
 	}
 }

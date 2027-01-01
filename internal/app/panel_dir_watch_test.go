@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -534,4 +535,86 @@ func TestDirWatchRearmsRecreatedDirectory(t *testing.T) {
 		writeFile(t, marker)
 		return panelListsRow(p, "lantern.txt")
 	})
+}
+
+func TestDirWatchMovesUpWhenShownDirectoryIsDeletedExternally(t *testing.T) {
+	root := realDir(t)
+	dir := filepath.Join(root, "harbor")
+	mkdirs(t, dir)
+	app, screen := watchApp(t, dir, nil)
+	wakes := 0
+	armDirWatch(t, app, screen, &wakes, dir)
+	if err := os.Remove(dir); err != nil {
+		t.Fatal(err)
+	}
+	pumpWakes(t, app, screen, &wakes, func() bool { return app.model.Primary.PathString() == root })
+	if !strings.HasPrefix(app.model.Message, "harbor no longer exists") || app.model.MessageUrgency != ui.MessageUrgencyWarn {
+		t.Fatalf("toast = %q (urgency %v), want a warning", app.model.Message, app.model.MessageUrgency)
+	}
+}
+
+// storedTabAt leaves panelID with slot 2 stored at path and slot 1 shown.
+func storedTabAt(t *testing.T, app *App, screen tcell.Screen, panelID int, path string) {
+	t.Helper()
+	app.selectTab(panelID, 2)
+	settleTabLoads(t, app, screen)
+	navigateTab(t, app, screen, panelID, path)
+	app.selectTab(panelID, 1)
+	settleTabLoads(t, app, screen)
+}
+
+func TestDirWatchMovesStoredTabUpUnderAnOpenDialog(t *testing.T) {
+	dir, other := realDir(t), realDir(t)
+	gone := filepath.Join(other, "lantern")
+	mkdirs(t, gone)
+	writeFile(t, filepath.Join(dir, "harbor.txt"))
+	app, screen := watchApp(t, dir, nil)
+	storedTabAt(t, app, screen, ui.SecondaryPanel, gone)
+	app.reconcileAfterEvent()
+	app.dialogCtrl.OpenCopyDialog()
+	app.reconcileAfterEvent()
+	wakes := 0
+	armDirWatch(t, app, screen, &wakes, gone) // only the stored tab shows this directory
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+	pumpWakes(t, app, screen, &wakes, func() bool {
+		return app.model.TabPath(ui.SecondaryPanel, 2).String() == other
+	})
+}
+
+// No watcher here: the focused path field alone runs the check, which also covers a renamed parent.
+func TestPathFieldFocusChecksStoredTabs(t *testing.T) {
+	app, screen, dir := tabsApp(t)
+	parent := filepath.Join(dir, "willow")
+	gone := filepath.Join(parent, "lantern")
+	mkdirs(t, gone)
+	storedTabAt(t, app, screen, ui.SecondaryPanel, gone)
+	if err := os.Rename(parent, filepath.Join(dir, "meadow")); err != nil {
+		t.Fatal(err)
+	}
+	app.dialogCtrl.OpenNavigateToDialog()
+	wakes := 0
+	app.reconcileAfterEvent()
+	pumpWakes(t, app, screen, &wakes, func() bool {
+		return app.model.TabPath(ui.SecondaryPanel, 2).String() == dir
+	})
+}
+
+func TestTabKeyRefusesDeletedDirectory(t *testing.T) {
+	app, screen, dir := tabsApp(t)
+	gone := filepath.Join(dir, "lantern")
+	storedTabAt(t, app, screen, ui.SecondaryPanel, gone)
+	app.dialogCtrl.OpenNavigateToDialog()
+	before := app.model.FileDialog.Fields[0].Value
+	if err := os.RemoveAll(gone); err != nil {
+		t.Fatal(err)
+	}
+	app.handleKey(ctrlKey('2'))
+	if got := app.model.FileDialog.Fields[0].Value; got != before {
+		t.Fatalf("field = %q, want it unchanged (%q)", got, before)
+	}
+	if want := "Tab 2: lantern no longer exists"; app.model.Message != want || app.model.MessageUrgency != ui.MessageUrgencyWarn {
+		t.Fatalf("toast = %q (urgency %v), want warning %q", app.model.Message, app.model.MessageUrgency, want)
+	}
 }

@@ -204,6 +204,9 @@ type App struct {
 	programStatusWrap   bool                   // lastProgramStatus went out in tmux passthrough
 	terminalWakePending atomic.Bool            // coalesces terminalWakePayload posts from the PTY reader
 	model               ui.Model
+	// pathFieldFocused is whether a dialog's path field had focus after the previous event
+	// (reconcilePathFieldTabs).
+	pathFieldFocused bool
 	// pruneVanishedRunning is set while an existence pass of pruneVanished is in flight.
 	pruneVanishedRunning atomic.Bool
 	// themeAtDialogOpen is the active theme when the theme dialog was opened; Esc restores it after preview.
@@ -1376,6 +1379,11 @@ func (a *App) handleEarlyInterruptPayload(data any) (eventOutcome, bool) {
 			return eventOutcome{didRender: true}, true
 		}
 		return eventOutcome{}, true
+	}
+	if d, ok := data.(panelDirGonePayload); ok {
+		a.applyPanelDirGone(d)
+		a.render()
+		return eventOutcome{didRender: true}, true
 	}
 	if _, ok := data.(dirWatchWakePayload); ok {
 		a.handleDirWatchWake()

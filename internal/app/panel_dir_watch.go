@@ -19,13 +19,15 @@ import (
 type dirWatchWakePayload struct{}
 
 // dirWatchSig is what decides the watch set of one panel: its directory, its listing (the expanded
-// tree dirs are re-rooted with it), the expanded set between listings, and the layout. Comparing
+// tree dirs are re-rooted with it), the expanded set between listings, the layout and the
+// directories of its stored tabs. Comparing
 // it is O(1); the set is recomputed only when it changes.
 type dirWatchSig struct {
 	path   pathloc.Path
 	epoch  uint64
 	expand uint64
 	tree   bool
+	tabs   ui.TabBar
 }
 
 // queueDirWatchWake records a changed directory and, for the first one of a window, schedules the
@@ -158,7 +160,7 @@ func (a *App) reconcileDirWatch() {
 	changed := false
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
 		p := a.panelByID(id)
-		sig := dirWatchSig{p.Path, p.ListingEpoch, p.TreeExpandGen, p.ListLayout == panel.ListLayoutTree}
+		sig := dirWatchSig{p.Path, p.ListingEpoch, p.TreeExpandGen, p.ListLayout == panel.ListLayoutTree, a.model.Tabs[id]}
 		if inst := a.panelInst(id); sig != inst.dirWatchSig {
 			inst.dirWatchSig = sig
 			changed = true
@@ -170,12 +172,19 @@ func (a *App) reconcileDirWatch() {
 	a.dirWatcher.Set(a.desiredWatchDirs())
 }
 
-// desiredWatchDirs merges both panels' watch directories, deduplicated.
+// desiredWatchDirs merges both panels' watch directories, deduplicated. Stored tabs are watched too:
+// nothing re-lists them, but any change runs pruneVanished, which notices a deleted one.
 func (a *App) desiredWatchDirs() []string {
 	var dirs []string
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
 		p := a.panelByID(id)
-		for _, d := range panelWatchDirs(p.Path, watchTreeIDs(p), config.DefaultDirWatchMaxPerPanel) {
+		panelDirs := panelWatchDirs(p.Path, watchTreeIDs(p), config.DefaultDirWatchMaxPerPanel)
+		for _, tab := range a.model.Tabs[id].Paths {
+			if host, ok := localDirHost(tab); ok && !tab.IsZero() {
+				panelDirs = append(panelDirs, host)
+			}
+		}
+		for _, d := range panelDirs {
 			if !slices.Contains(dirs, d) {
 				dirs = append(dirs, d)
 			}
