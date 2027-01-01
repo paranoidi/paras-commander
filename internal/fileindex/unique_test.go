@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
 // uniqueTree indexes a tree of random-word files and returns its root and the index.
@@ -226,8 +227,9 @@ func TestVerifyCopies(t *testing.T) {
 		"harbor/removed.txt": []byte("removed words"), "orchard/removed.txt": []byte("removed words"),
 		"harbor/lone.txt": []byte("no copy at all"),
 	})
+	linkIndexed(t, x, root, "harbor/linked.txt", "orchard/linked.txt")
 	at := func(rel string) string { return filepath.Join(root, rel) }
-	for _, rel := range []string{"orchard/gone.txt", "orchard/second-a.txt", "orchard/linked.txt", "harbor/removed.txt"} {
+	for _, rel := range []string{"orchard/gone.txt", "orchard/second-a.txt", "harbor/removed.txt"} {
 		if err := os.Remove(at(rel)); err != nil {
 			t.Fatal(err)
 		}
@@ -236,9 +238,6 @@ func TestVerifyCopies(t *testing.T) {
 		"orchard/edited.txt": []byte("another text"), // the copy changed
 		"harbor/local.txt":   []byte("a new text"),   // the file itself changed
 	})
-	if err := os.Link(at("harbor/linked.txt"), at("orchard/linked.txt")); err != nil { // no separate copy
-		t.Fatal(err)
-	}
 	var got CopyCheck
 	run := func(ctx context.Context) error {
 		var err error
@@ -276,21 +275,19 @@ func TestDedupOutsideChecksTheDisk(t *testing.T) {
 		"harbor/linked.txt": []byte("linked words"), "orchard/linked.txt": []byte("linked words"),
 		"harbor/removed.txt": []byte("removed words"), "orchard/removed.txt": []byte("removed words"),
 	})
+	linkIndexed(t, x, root, "harbor/linked.txt", "orchard/linked.txt")
 	fast := make([]byte, 30000)
 	writeUniqueFiles(t, root, map[string][]byte{"harbor/fast.bin": fast, "orchard/fast.bin": fast})
 	if err := x.ScanFastTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
 		t.Fatal(err)
 	}
 	at := func(rel string) string { return filepath.Join(root, rel) }
-	for _, rel := range []string{"orchard/gone.txt", "orchard/second-a.txt", "orchard/linked.txt", "harbor/removed.txt", "orchard/fast.bin"} {
+	for _, rel := range []string{"orchard/gone.txt", "orchard/second-a.txt", "harbor/removed.txt", "orchard/fast.bin"} {
 		if err := os.Remove(at(rel)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	writeUniqueFiles(t, root, map[string][]byte{"orchard/edited.txt": []byte("another text")})
-	if err := os.Link(at("harbor/linked.txt"), at("orchard/linked.txt")); err != nil {
-		t.Fatal(err)
-	}
 	files, _, unbacked, err := x.DedupOutside(context.Background(), at("harbor"), noProgress)
 	if err != nil {
 		t.Fatal(err)
@@ -308,5 +305,83 @@ func TestDedupOutsideChecksTheDisk(t *testing.T) {
 	// Left out with no copy: gone, its twin, edited, linked and fast.
 	if !slices.Equal(got, want) || unbacked != 5 {
 		t.Fatalf("files = %v unbacked = %d, want %v and 5", got, unbacked, want)
+	}
+}
+
+// Find duplicates on the index deletes files too: only separate, unchanged files on disk match.
+func TestDedupFilesChecksTheDisk(t *testing.T) {
+	root, x := uniqueTree(t, map[string][]byte{
+		"harbor/kept.txt": []byte("kept words"), "orchard/kept.txt": []byte("kept words"),
+		"harbor/gone.txt": []byte("gone words"), "orchard/gone.txt": []byte("gone words"),
+		"harbor/edited.txt": []byte("edited words"), "orchard/edited.txt": []byte("edited words"),
+		"harbor/linked.txt": []byte("linked words"), "orchard/linked.txt": []byte("linked words"),
+		"harbor/lone.txt": []byte("no copy at all"),
+	})
+	linkIndexed(t, x, root, "harbor/linked.txt", "orchard/linked.txt")
+	fast := make([]byte, 30000)
+	writeUniqueFiles(t, root, map[string][]byte{"harbor/hashed-a.bin": fast, "harbor/hashed-b.bin": fast})
+	if err := x.ScanTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	writeUniqueFiles(t, root, map[string][]byte{"orchard/fast.bin": fast})
+	if err := x.ScanFastTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	at := func(rel string) string { return filepath.Join(root, rel) }
+	for _, rel := range []string{"orchard/gone.txt", "orchard/fast.bin"} {
+		if err := os.Remove(at(rel)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeUniqueFiles(t, root, map[string][]byte{"orchard/edited.txt": []byte("another text")})
+	loc, err := pathloc.FileIndex(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := func(only []string) (out []string, stale int) {
+		t.Helper()
+		files, hashes, stale, err := x.DedupFiles(context.Background(), loc, only, noProgress)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byHash := map[[32]byte][]string{}
+		for _, f := range files {
+			if f.Potential != ([32]byte{}) {
+				t.Errorf("%s is potential with no fast-hashed file left", f.Rel)
+			}
+			byHash[hashes[f.Rel]] = append(byHash[hashes[f.Rel]], f.Rel)
+		}
+		for _, rels := range byHash {
+			if len(rels) > 1 {
+				out = append(out, rels...)
+			}
+		}
+		slices.Sort(out)
+		return out, stale
+	}
+	// gone.txt and fast.bin are gone, edited.txt changed; the linked pair is one file.
+	want := []string{"harbor/hashed-a.bin", "harbor/hashed-b.bin", "harbor/kept.txt", "orchard/kept.txt"}
+	if got, stale := groups(nil); !slices.Equal(got, want) || stale != 3 {
+		t.Fatalf("groups = %v stale = %d, want %v and 3", got, stale, want)
+	}
+	// Within one subtree nothing outside it is looked at.
+	if got, stale := groups([]string{"harbor"}); !slices.Equal(got, want[:2]) || stale != 0 {
+		t.Fatalf("scoped groups = %v stale = %d, want %v and 0", got, stale, want[:2])
+	}
+}
+
+// linkIndexed replaces the file at link with a hard link to target and indexes it, so both paths
+// match the index and only os.SameFile tells that there is one file.
+func linkIndexed(t *testing.T, x *Index, root, target, link string) {
+	t.Helper()
+	target, link = filepath.Join(root, target), filepath.Join(root, link)
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.ScanTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
 	}
 }

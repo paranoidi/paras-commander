@@ -760,3 +760,23 @@ func TestCopiesOutsideChecksTheDisk(t *testing.T) {
 		t.Fatalf("groups = %d message = %q", n, a.model.Message)
 	}
 }
+
+// Find duplicates within index leaves out a file that is gone from disk, also when its kept results
+// return.
+func TestIndexedDuplicatesCheckTheDisk(t *testing.T) {
+	a, screen, dir, _, willow := uniqueApp(t)
+	a.dedupCtrl.OpenIndexed(dir)
+	shown := func() bool { return a.model.ViewMode == ui.ViewDedup && a.dedupCtrl.HasResults() }
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, shown)
+	before := len(a.model.DedupSnapshot.Groups)
+	a.closeDedupView()
+	if err := os.Remove(filepath.Join(willow, "sedge.txt")); err != nil {
+		t.Fatal(err)
+	}
+	a.model.Message = ""
+	a.showKeptDuplicates()
+	drainInterruptEventsUntil(t, a, screen, 3*time.Second, shown)
+	if n := len(a.model.DedupSnapshot.Groups); before == 0 || n != before-1 || !strings.Contains(a.model.Message, "left out: gone from disk") {
+		t.Fatalf("groups = %d then %d, message = %q", before, n, a.model.Message)
+	}
+}

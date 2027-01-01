@@ -576,7 +576,7 @@ func TestDedupFilesPotentialDuplicates(t *testing.T) {
 	if err := x.ScanFastTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
 		t.Fatal(err)
 	}
-	files, hashes, err := x.DedupFiles(context.Background(), at(t, root))
+	files, hashes, _, err := x.DedupFiles(context.Background(), at(t, root), nil, noProgress)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -598,7 +598,7 @@ func TestDedupFilesPotentialDuplicates(t *testing.T) {
 	if err := x.ScanTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
 		t.Fatal(err)
 	}
-	if files, _, err = x.DedupFiles(context.Background(), at(t, root)); err != nil {
+	if files, _, _, err = x.DedupFiles(context.Background(), at(t, root), nil, noProgress); err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range files {
@@ -640,7 +640,7 @@ func TestHashPotentialTask(t *testing.T) {
 	if done != 1 || rep.last.DoneFiles != 3 || rep.last.TotalFiles != 3 {
 		t.Fatalf("done = %d, progress = %+v", done, rep.last)
 	}
-	files, hashes, err := x.DedupFiles(context.Background(), at(t, root))
+	files, hashes, _, err := x.DedupFiles(context.Background(), at(t, root), nil, noProgress)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -695,7 +695,7 @@ func TestDedupFilesUsesIndexedHashes(t *testing.T) {
 	if err := x.ScanTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
 		t.Fatal(err)
 	}
-	files, hashes, err := x.DedupFiles(context.Background(), at(t, root))
+	files, hashes, _, err := x.DedupFiles(context.Background(), at(t, root), nil, noProgress)
 	if err != nil || len(files) != 3 || len(hashes) != 3 {
 		t.Fatalf("files = %v, hashes = %v, err = %v", files, hashes, err)
 	}
@@ -707,10 +707,10 @@ func TestDedupFilesUsesIndexedHashes(t *testing.T) {
 	if hashes["willow/reed.txt"] != hashes["marsh/sedge.txt"] || hashes["marsh/rush.txt"] == hashes["marsh/sedge.txt"] {
 		t.Fatalf("hashes = %v", hashes)
 	}
-	if all, _, err := x.DedupFiles(context.Background(), at(t, "/")); err != nil || len(all) != 3 {
+	if all, _, _, err := x.DedupFiles(context.Background(), at(t, "/"), nil, noProgress); err != nil || len(all) != 3 {
 		t.Fatalf("index root = %v, %v", all, err)
 	}
-	if got, _, err := x.DedupFiles(context.Background(), at(t, filepath.Join(root, "pebble"))); err != nil || len(got) != 0 {
+	if got, _, _, err := x.DedupFiles(context.Background(), at(t, filepath.Join(root, "pebble")), nil, noProgress); err != nil || len(got) != 0 {
 		t.Fatalf("missing dir = %v, %v", got, err)
 	}
 }
@@ -958,7 +958,7 @@ func TestUnhashedFiles(t *testing.T) {
 	if v, err := x.Provider(HashColumn).Values(ctx, root, entries()); err != nil || len(v) != 0 {
 		t.Fatalf("hash column = %v, %v, want empty", v, err)
 	}
-	if files, hashes, err := x.DedupFiles(ctx, at(t, root)); err != nil || len(files) != 0 || len(hashes) != 0 {
+	if files, hashes, _, err := x.DedupFiles(ctx, at(t, root), nil, noProgress); err != nil || len(files) != 0 || len(hashes) != 0 {
 		t.Fatalf("DedupFiles = %v %v %v, want none", files, hashes, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "harbor.txt"), []byte("anchor, rope and chain"), 0o644); err != nil {
@@ -1173,7 +1173,7 @@ func TestDedupFilesThroughSymlinkedDirectory(t *testing.T) {
 	if err := x.ScanTask([]string{real}).Run(context.Background(), &recReporter{}); err != nil {
 		t.Fatal(err)
 	}
-	files, hashes, err := x.DedupFiles(context.Background(), at(t, link))
+	files, hashes, _, err := x.DedupFiles(context.Background(), at(t, link), nil, noProgress)
 	if err != nil {
 		t.Fatal(err)
 	}

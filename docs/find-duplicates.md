@@ -75,8 +75,11 @@ If you run Find duplicates on the same directory again, choose **Show** or **Res
 
 ## Duplicates in the fileindex
 
-On a `fileindex://` panel, or with Find duplicates within index (`M-W`) from any local panel, `pc` compares the hashes stored in the [fileindex](fileindex.md) and does not read the disk.
+On a `fileindex://` panel, or with Find duplicates within index (`M-W`) from any local panel, `pc` compares the hashes stored in the [fileindex](fileindex.md) instead of reading the files.
 
+- Each time the list is made, `pc` checks on disk that the duplicates are still there. Files that are gone, or changed since the last scan, are left out, and a message says how many. Rescan to include changed files.
+- Contents are not read again, so a damaged disk is not detected.
+- Hard links to one file, or one file reached through several paths, are not listed as duplicates of each other.
 - Only indexed files with a stored hash are included. Rescan to refresh the index.
 - Photos that differ only in their JPEG metadata count as duplicates.
 - Deleting a copy deletes the file and its index entry.

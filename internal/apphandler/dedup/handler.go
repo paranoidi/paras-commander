@@ -81,10 +81,10 @@ type Handler struct {
 	// (OpenOutside); "" = plain scan. Close keeps it so Refresh and ReopenPreservingState
 	// stay in the mode; every plain scan clears it (openPlain).
 	outsideOf string
-	// outsideCheck is the disk check of the latest copies-outside query (nil: none).
-	outsideCheck *outsideCheck
-	wake         host.WakeCoalescer
-	pending      *dedupPendingState
+	// indexCheck is the disk check of the latest scan's index query (nil: a disk scan).
+	indexCheck *indexCheck
+	wake       host.WakeCoalescer
+	pending    *dedupPendingState
 	// pendingKeep is the directory keep the Keep Directory dialog is asking about.
 	pendingKeep *pendingDirKeep
 	// hashedRoot is the scan root of a finished HashPotential job, set from its goroutine:
@@ -104,11 +104,11 @@ type Handler struct {
 	verifyDone map[string]bool // missing paths from the latest finished verify; nil = none ready
 }
 
-// outsideCheck is written by the query goroutine of one copies-outside scan.
-type outsideCheck struct {
-	// percent is how much of the copies is checked, plus one (0: not started); unbacked is how many
-	// files were left out because no copy is on disk.
-	percent, unbacked atomic.Int64
+// indexCheck is written by the index query goroutine of one scan.
+type indexCheck struct {
+	// percent is how much of the files is checked, plus one (0: not started); leftOut is how many the
+	// check kept out of the results.
+	percent, leftOut atomic.Int64
 }
 
 // dedupPendingState carries marks/keeps/tree state across a rescan so returning
@@ -239,13 +239,13 @@ func (h *Handler) ShowKept() {
 
 // VerifyAndShowKept shows the kept results at once and re-stats every file in
 // the background; PollUpdates shows progress in the title and, when the check
-// finishes, drops vanished files. Copies-outside results are queried and checked again instead: a
-// group there needs a copy left outside the directory, and the index still lists vanished files.
+// finishes, drops vanished files. Index results are queried and checked again instead: the index
+// still lists vanished files.
 func (h *Handler) VerifyAndShowKept() {
 	if !h.HasResults() {
 		return
 	}
-	if h.outsideOf != "" {
+	if h.model.DedupSnapshot.Root.Scheme() == pathloc.SchemeFileIndex {
 		h.ReopenPreservingState()
 		return
 	}
@@ -356,6 +356,7 @@ func (h *Handler) openRoot(root pathloc.Path, only []string) {
 		return
 	}
 	indexed := root.Scheme() == pathloc.SchemeFileIndex
+	h.indexCheck = nil
 	if !root.IsLocal() && !indexed {
 		h.host.SetTransientMessage(pathloc.Unavailable("Find duplicates", root), ui.MessageUrgencyError)
 		return
@@ -401,22 +402,26 @@ func (h *Handler) openRoot(root pathloc.Path, only []string) {
 	}
 	if indexed {
 		opts.CacheFile, opts.ConfirmHashBytes = "", 0
-		opts.Indexed = func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, error) {
-			return h.fileIndex.DedupFiles(ctx, root)
+		check := &indexCheck{}
+		h.indexCheck = check
+		progress := func(done, total int) {
+			if pct := int64(done*100/total) + 1; check.percent.Swap(pct) != pct {
+				h.postWake()
+			}
+		}
+		query := func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
+			return h.fileIndex.DedupFiles(ctx, root, only, progress)
 		}
 		if outside := h.outsideOf; outside != "" {
 			opts.IndexedPartial = true
-			check := &outsideCheck{}
-			h.outsideCheck = check
-			opts.Indexed = func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, error) {
-				files, hashes, unbacked, err := h.fileIndex.DedupOutside(ctx, outside, func(done, total int) {
-					if pct := int64(done*100/total) + 1; check.percent.Swap(pct) != pct {
-						h.postWake()
-					}
-				})
-				check.unbacked.Store(int64(unbacked))
-				return files, hashes, err
+			query = func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
+				return h.fileIndex.DedupOutside(ctx, outside, progress)
 			}
+		}
+		opts.Indexed = func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, error) {
+			files, hashes, leftOut, err := query(ctx)
+			check.leftOut.Store(int64(leftOut))
+			return files, hashes, err
 		}
 	}
 	h.session = startDedup(context.Background(), root, opts)
@@ -463,9 +468,9 @@ func (h *Handler) PollUpdates(_ WakePayload) bool {
 	}
 	snap := h.session.Snapshot()
 	h.model.DedupSnapshot = snap
-	if h.outsideOf != "" && h.outsideCheck != nil {
-		if pct := h.outsideCheck.percent.Load(); pct > 0 {
-			h.model.DedupProgressDialog.Query = fmt.Sprintf("Checking copies on disk%s %d%%", string(primitive.Ellipsis), pct-1)
+	if h.indexCheck != nil {
+		if pct := h.indexCheck.percent.Load(); pct > 0 {
+			h.model.DedupProgressDialog.Query = fmt.Sprintf("Checking files on disk%s %d%%", string(primitive.Ellipsis), pct-1)
 		}
 	}
 
@@ -501,12 +506,18 @@ func (h *Handler) enterResultsView() {
 	h.syncDedupList()
 	h.restorePendingCursor()
 	h.ensureSelectionVisible(0)
-	if h.outsideOf != "" && h.outsideCheck != nil {
-		if n := h.outsideCheck.unbacked.Load(); n == 1 {
-			h.host.SetTransientMessage("1 file left out: no copy found on disk", ui.MessageUrgencyWarn)
-		} else if n > 1 {
-			h.host.SetTransientMessage(fmt.Sprintf("%d files left out: no copy found on disk", n), ui.MessageUrgencyWarn)
+	if h.indexCheck == nil {
+		return
+	}
+	if n := h.indexCheck.leftOut.Load(); n > 0 {
+		files, why := "1 file", "gone from disk or changed since the last scan"
+		if n > 1 {
+			files = fmt.Sprintf("%d files", n)
 		}
+		if h.outsideOf != "" {
+			why = "no copy found on disk"
+		}
+		h.host.SetTransientMessage(files+" left out: "+why, ui.MessageUrgencyWarn)
 	}
 }
 

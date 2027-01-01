@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,22 +15,28 @@ import (
 )
 
 // DedupFiles lists every indexed file under root with its content hash (the
-// metadata-free hash for JPEGs, else SHA-256), keyed by Rel. Nothing on
-// disk is read. Files in a potential duplicate set (same size and sample hash, at
-// least one only fast-hashed) carry FileRecord.Potential. Other entries without a
-// valid hash are skipped.
-func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path) ([]compare.FileRecord, map[string][32]byte, error) {
+// metadata-free hash for JPEGs, else SHA-256), keyed by Rel; a non-empty only limits it to those
+// subtrees (slash paths relative to root). Files in a potential duplicate set (same size and sample
+// hash, at least one only fast-hashed) carry FileRecord.Potential. Other entries without a valid
+// hash are skipped.
+//
+// The files that have a duplicate are checked on disk (statIndexed), because the view deletes from
+// the groups: one that is gone is left out. One that changed since it was hashed, or is another
+// path of a file already listed, matches nothing: it stays as unique content, so its directory is
+// not taken for a duplicate either. stale is how many are gone or changed. Contents are not read.
+// progress gets the files checked so far, before each one.
+func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path, only []string, progress func(done, total int)) (files []compare.FileRecord, hashes map[string][32]byte, stale int, err error) {
 	host, err := pathloc.IndexHostPath(root)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	d, err := x.DB()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	found, err := d.IsDir(host)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	if !found { // the index records real paths: retry through symlinks (a gone directory stays as is)
 		if real, rerr := db.Resolve(host); rerr == nil && real != host {
@@ -38,27 +45,82 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path) ([]compare.Fi
 		}
 	}
 	if err != nil || !found {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
 	entries, err := d.FilesUnder(host, true)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
+	}
+	if len(only) > 0 {
+		prefixes := make([]string, len(only))
+		for i, o := range only {
+			prefixes[i] = dirPrefix(filepath.Join(host, filepath.FromSlash(o)))
+		}
+		entries = slices.DeleteFunc(entries, func(e db.Entry) bool { return !underAnyPrefix(e.Path, prefixes) })
 	}
 	potential, err := potentialKeys(d, entries)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, 0, err
 	}
-	var files []compare.FileRecord
-	hashes := make(map[string][32]byte, len(entries))
+	// Members per content: a file is in the count of its hash and of its potential set.
+	members := map[[32]byte]int{}
+	content := func(e db.Entry) (key [32]byte, ok bool) {
+		b, err := hex.DecodeString(e.Content)
+		if err != nil || len(b) != 32 {
+			return key, false
+		}
+		return [32]byte(b), true
+	}
+	for _, e := range entries {
+		if h, ok := content(e); ok {
+			members[h]++
+		}
+		if key, ok := potential[e.Path]; ok {
+			members[key]++
+		}
+	}
+	check := map[string]bool{}
+	for _, e := range entries {
+		h, ok := content(e)
+		if _, isPotential := potential[e.Path]; isPotential || ok && members[h] > 1 {
+			check[e.Path] = true
+		}
+	}
+	disk, err := statIndexed(ctx, d, check, progress)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	again := repeatedFiles(disk)
+	// A potential set is one only while a fast-hashed member is left: full hashes decide the rest.
+	open := map[[32]byte]bool{}
+	for _, e := range entries {
+		if key, ok := potential[e.Path]; ok && disk[e.Path].same && !disk[e.Path].hashed && !again[e.Path] {
+			open[key] = true
+		}
+	}
+	hashes = make(map[string][32]byte, len(entries))
 	for i, e := range entries {
 		if i%1024 == 0 && ctx.Err() != nil {
-			return nil, nil, ctx.Err()
+			return nil, nil, 0, ctx.Err()
 		}
-		b, err := hex.DecodeString(e.Content)
-		valid := err == nil && len(b) == 32
+		h, valid := content(e)
 		key, isPotential := potential[e.Path]
 		if !valid && !isPotential {
 			continue
+		}
+		if !open[key] {
+			key = [32]byte{}
+		}
+		if f := disk[e.Path]; check[e.Path] {
+			if !f.same {
+				stale++
+			}
+			if f.gone {
+				continue
+			}
+			if !f.same || again[e.Path] || !f.hashed && key == ([32]byte{}) {
+				h, valid, key = sha256.Sum256([]byte("unique\x00"+e.Path)), true, [32]byte{}
+			}
 		}
 		abs, err := pathloc.FileIndex(e.Path)
 		if err != nil {
@@ -67,10 +129,33 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path) ([]compare.Fi
 		rel := filepath.ToSlash(strings.TrimPrefix(e.Path, strings.TrimSuffix(host, "/")+"/"))
 		files = append(files, compare.FileRecord{Abs: abs, Rel: rel, Size: e.Size, Potential: key})
 		if valid {
-			hashes[rel] = [32]byte(b)
+			hashes[rel] = h
 		}
 	}
-	return files, hashes, nil
+	return files, hashes, stale, nil
+}
+
+// repeatedFiles is the paths of disk that reach the same file as an earlier one (a symlinked
+// directory, a bind mount, a hard link): deleting one may delete the other. Empty files have
+// nothing to lose and are left out.
+// ponytail: quadratic over the files sharing a size and mtime; key by device and inode if that bites.
+func repeatedFiles(disk map[string]diskFile) map[string]bool {
+	type stamp struct{ size, mtime int64 }
+	seen := map[stamp][]diskFile{}
+	again := map[string]bool{}
+	for _, path := range slices.Sorted(maps.Keys(disk)) {
+		f := disk[path]
+		if !f.same || f.info.Size() == 0 {
+			continue
+		}
+		k := stamp{f.info.Size(), f.info.ModTime().UnixNano()}
+		if slices.ContainsFunc(seen[k], f.sameFile) {
+			again[path] = true
+			continue
+		}
+		seen[k] = append(seen[k], f)
+	}
+	return again
 }
 
 // DedupOutside lists the files under dir (a host path) that also have a copy somewhere else in
