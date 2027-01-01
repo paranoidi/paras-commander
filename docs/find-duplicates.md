@@ -81,6 +81,7 @@ On a `fileindex://` panel, or with Find duplicates within index (`M-W`) from any
 - Contents are not read again, so a damaged disk is not detected.
 - Hard links to one file, or one file reached through several paths, are not listed as duplicates of each other.
 - Only indexed files with a stored hash are included. Rescan to refresh the index.
+- A folder holding a file that is not fully hashed is not shown as a duplicate folder.
 - Photos that differ only in their JPEG metadata count as duplicates.
 - Deleting a copy deletes the file and its index entry.
 - To check whether files exist elsewhere, use [Copies outside directory](fileindex.md#copies-outside-directory).

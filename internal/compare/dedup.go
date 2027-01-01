@@ -191,7 +191,8 @@ type DedupOptions struct {
 	// and mtime so later scans skip unchanged files. Empty disables the cache.
 	CacheFile string
 	// Indexed, when set, supplies every file under the root (within Walk.Only) with its
-	// known content hash (keyed by Rel) from an index. The session then neither walks nor
+	// content hash (keyed by Rel) from an index. A file without a hash matches nothing, and
+	// no directory holding it is called a duplicate. The session then neither walks nor
 	// hashes. progress takes how many files the source has checked on disk; leftOut is how
 	// many of them it kept out of the results.
 	Indexed func(ctx context.Context, progress func(done, total int)) (files []FileRecord, hashes map[string][32]byte, leftOut int, err error)
@@ -654,7 +655,7 @@ func (s *DedupSession) runIndexed(ctx context.Context) {
 		s.publish(DedupSnapshot{Root: s.root, Phase: DedupError, Err: err.Error()})
 		return
 	}
-	var files, hashed []FileRecord
+	var files []FileRecord // the ones to group
 	var hashes [][32]byte
 	potential := map[[32]byte]bool{}
 	var total int64
@@ -662,9 +663,6 @@ func (s *DedupSession) runIndexed(ctx context.Context) {
 		h, ok := hashOf[f.Rel]
 		if !ok && f.Potential == ([32]byte{}) {
 			continue
-		}
-		if ok {
-			hashed = append(hashed, f)
 		}
 		if f.Potential != ([32]byte{}) {
 			h = f.Potential
@@ -684,8 +682,9 @@ func (s *DedupSession) runIndexed(ctx context.Context) {
 	}
 	var dirGroups []DedupDirGroup
 	if !s.opts.IndexedPartial {
-		// Directory duplicates need real hashes: a potential match says nothing about content.
-		dirGroups = groupDirsByDigest(hashed, hashOf, nil, nil, s.opts.Walk.Only)
+		// Every file counts, by its real hash only: one without (a potential match says nothing
+		// about content) rules its directory out.
+		dirGroups = groupDirsByDigest(all, hashOf, nil, nil, s.opts.Walk.Only)
 	}
 	s.publish(DedupSnapshot{
 		Root:           s.root,

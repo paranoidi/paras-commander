@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
 
@@ -359,7 +360,9 @@ func TestDedupFilesChecksTheDisk(t *testing.T) {
 			if f.Potential != ([32]byte{}) {
 				t.Errorf("%s is potential with no fast-hashed file left", f.Rel)
 			}
-			byHash[hashes[f.Rel]] = append(byHash[hashes[f.Rel]], f.Rel)
+			if h, ok := hashes[f.Rel]; ok {
+				byHash[h] = append(byHash[h], f.Rel)
+			}
 		}
 		for _, rels := range byHash {
 			if len(rels) > 1 {
@@ -377,6 +380,45 @@ func TestDedupFilesChecksTheDisk(t *testing.T) {
 	// Within one subtree nothing outside it is looked at.
 	if got, stale := groups([]string{"harbor"}); !slices.Equal(got, want[:2]) || stale != 0 {
 		t.Fatalf("scoped groups = %v stale = %d, want %v and 0", got, stale, want[:2])
+	}
+}
+
+// A file the index has no content hash for still counts against its directory: two directories are
+// duplicates only when every file in them is known to match.
+func TestUnhashedFileRulesOutDirectoryDuplicate(t *testing.T) {
+	root, x := uniqueTree(t, map[string][]byte{
+		"harbor/kept.txt": []byte("kept words"), "orchard/kept.txt": []byte("kept words"),
+	})
+	loc := at(t, root)
+	dirGroups := func() int {
+		t.Helper()
+		done := make(chan compare.DedupSnapshot, 1)
+		sess := compare.StartDedup(context.Background(), loc, compare.DedupOptions{
+			Indexed: func(ctx context.Context, progress func(done, total int)) ([]compare.FileRecord, map[string][32]byte, int, error) {
+				return x.DedupFiles(ctx, loc, nil, progress)
+			},
+			OnUpdate: func(s compare.DedupSnapshot) {
+				if s.Phase == compare.DedupDone || s.Phase == compare.DedupError {
+					done <- s
+				}
+			},
+		})
+		defer sess.Close()
+		snap := <-done
+		if snap.Phase != compare.DedupDone || len(snap.Groups) != 1 {
+			t.Fatalf("snapshot = %+v, want the kept pair", snap)
+		}
+		return len(snap.DirGroups)
+	}
+	if n := dirGroups(); n != 1 {
+		t.Fatalf("directory groups = %d, want 1", n)
+	}
+	writeUniqueFiles(t, root, map[string][]byte{"orchard/only-here.bin": make([]byte, 30000)})
+	if err := x.ScanFastTask([]string{root}).Run(context.Background(), &recReporter{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := dirGroups(); n != 0 {
+		t.Fatalf("directory groups = %d beside an unhashed file, want 0", n)
 	}
 }
 

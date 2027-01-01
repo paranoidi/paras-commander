@@ -18,14 +18,13 @@ import (
 // DedupFiles lists every indexed file under root with its content hash (the
 // metadata-free hash for JPEGs, else SHA-256), keyed by Rel; a non-empty only limits it to those
 // subtrees (slash paths relative to root). Files in a potential duplicate set (same size and sample
-// hash, at least one only fast-hashed) carry FileRecord.Potential. Other entries without a valid
-// hash are skipped.
+// hash, at least one only fast-hashed) carry FileRecord.Potential. A file whose content is not known
+// has no hashes entry: it matches nothing, and neither does a directory holding it.
 //
 // The files that have a duplicate are checked on disk (statIndexed), because the view deletes from
 // the groups: one that is gone is left out. One that changed since it was hashed, or is another
-// path of a file already listed, matches nothing: it stays as unique content, so its directory is
-// not taken for a duplicate either. stale is how many are gone or changed. Contents are not read.
-// progress gets the files checked so far, before each one.
+// path of a file already listed, gets no hashes entry. stale is how many are gone or changed.
+// Contents are not read. progress gets the files checked so far, before each one.
 func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path, only []string, progress func(done, total int)) (files []compare.FileRecord, hashes map[string][32]byte, stale int, err error) {
 	host, err := pathloc.IndexHostPath(root)
 	if err != nil {
@@ -105,10 +104,7 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path, only []string
 			return nil, nil, 0, ctx.Err()
 		}
 		h, valid := content(e)
-		key, isPotential := potential[e.Path]
-		if !valid && !isPotential {
-			continue
-		}
+		key := potential[e.Path]
 		if !open[key] {
 			key = [32]byte{}
 		}
@@ -119,9 +115,10 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path, only []string
 			if f.gone {
 				continue
 			}
-			if !f.same || again[e.Path] || !f.hashed && key == ([32]byte{}) {
-				h, valid, key = sha256.Sum256([]byte("unique\x00"+e.Path)), true, [32]byte{}
+			if !f.same || again[e.Path] {
+				key = [32]byte{}
 			}
+			valid = valid && f.hashed && !again[e.Path]
 		}
 		abs, err := pathloc.FileIndex(e.Path)
 		if err != nil {

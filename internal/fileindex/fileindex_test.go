@@ -958,8 +958,8 @@ func TestUnhashedFiles(t *testing.T) {
 	if v, err := x.Provider(HashColumn).Values(ctx, root, entries()); err != nil || len(v) != 0 {
 		t.Fatalf("hash column = %v, %v, want empty", v, err)
 	}
-	if files, hashes, _, err := x.DedupFiles(ctx, at(t, root), nil, noProgress); err != nil || len(files) != 0 || len(hashes) != 0 {
-		t.Fatalf("DedupFiles = %v %v %v, want none", files, hashes, err)
+	if files, hashes, _, err := x.DedupFiles(ctx, at(t, root), nil, noProgress); err != nil || len(files) != 3 || len(hashes) != 0 {
+		t.Fatalf("DedupFiles = %v %v %v, want three files without hashes", files, hashes, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "harbor.txt"), []byte("anchor, rope and chain"), 0o644); err != nil {
 		t.Fatal(err)
