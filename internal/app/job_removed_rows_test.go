@@ -129,13 +129,14 @@ func TestFinishedJobsDropRemovedSourceRows(t *testing.T) {
 func TestPeriodicRefreshDropsRowOfVanishedJobSource(t *testing.T) {
 	app, screen, source, dest := removedRowsFixture(t, "alder", "birch")
 	p := app.focusedPanel()
-	app.jobState.AddJob(&jobs.Job{
+	job := &jobs.Job{
 		ID:          "moving",
 		Type:        jobs.TypeMove,
-		Status:      jobs.StatusPaused,
+		Status:      jobs.StatusRunning,
 		Sources:     pathloc.PathsForTest(filepath.Join(source, "alder"), filepath.Join(source, "birch")),
 		Destination: pathloc.MustParse(dest),
-	})
+	}
+	app.jobState.AddJob(job)
 	app.jobsCtrl.SyncJobPathMarks()
 	if !app.pathVolumeContendsWithActiveJob(p.PathString()) {
 		t.Fatal("source should contend with the job")
@@ -146,7 +147,7 @@ func TestPeriodicRefreshDropsRowOfVanishedJobSource(t *testing.T) {
 
 	app.schedulePanelListingRefresh(ui.PrimaryPanel)
 
-	t.Cleanup(func() { app.jobState.CancelJob("moving") })
+	t.Cleanup(func() { job.Status = jobs.StatusFailed }) // no worker holds it, so none would end it
 	drainInterruptEventsUntil(t, app, screen, 5*time.Second, func() bool { return !panelListsRow(p, "alder") })
 }
 

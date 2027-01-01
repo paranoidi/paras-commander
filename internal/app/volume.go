@@ -25,33 +25,25 @@ type volumeSpaceKey struct{ panelID int }
 // SupersedeKey lets a newer statfs result of the panel replace this one in the screen's overflow.
 func (p volumeSpaceRefreshPayload) SupersedeKey() any { return volumeSpaceKey{p.PanelID} }
 
-// pathVolumeContendsWithActiveJob reports whether path sits on the same volume as an
-// unfinished job source or destination (typical NAS during copy). Job volume devices
-// are cached on the job at enqueue (jobs.Job.VolumeDevs), so this stats only the query
-// path — never the job's own paths on the mount the job is saturating — and only once,
-// when at least one unfinished job has cached devices. It runs on the UI goroutine, on
-// background workers and on the disk-usage worker (diskusage.Engine.SetVolumeContention).
+// pathVolumeContendsWithActiveJob reports whether path sits on the same volume as the source or
+// destination of a job that is working (typical NAS during copy). Queued and paused jobs do no I/O
+// and can stay that way for hours, so they do not count. Job volume devices are cached on the job
+// at enqueue (jobs.Job.VolumeDevs), so this stats only the query path — never the job's own paths
+// on the mount the job is saturating — and only once, when at least one working job has cached
+// devices. It runs on the UI goroutine, on background workers and on the disk-usage worker
+// (diskusage.Engine.SetVolumeContention).
 func (a *App) pathVolumeContendsWithActiveJob(path string) bool {
-	return a.pathVolumeContends(path, func(*jobs.Job) bool { return true })
+	return a.pathVolumeContends(path, false)
 }
 
-// pathVolumeContendsWithWorkingJob is pathVolumeContendsWithActiveJob ignoring jobs that do no I/O
-// now: a queued or paused one can stay that way for hours.
-func (a *App) pathVolumeContendsWithWorkingJob(path string) bool {
-	return a.pathVolumeContends(path, jobWorking)
-}
-
-// pathVolumeContendsWithTransfer is pathVolumeContendsWithWorkingJob ignoring task jobs (a
-// fileindex scan, prune or hash) too: a panel re-list is one readdir, so a scan of the volume must
-// not freeze the listing until it ends (files created meanwhile would not show).
+// pathVolumeContendsWithTransfer is pathVolumeContendsWithActiveJob ignoring task jobs (a
+// fileindex scan, prune or hash): a panel re-list is one readdir, so a scan of the volume must not
+// freeze the listing until it ends (files created meanwhile would not show).
 func (a *App) pathVolumeContendsWithTransfer(path string) bool {
-	return a.pathVolumeContends(path, func(j *jobs.Job) bool { return jobWorking(j) && j.Type != jobs.TypeTask })
+	return a.pathVolumeContends(path, true)
 }
 
-func jobWorking(j *jobs.Job) bool { return j.Status.IsActive() }
-
-// pathVolumeContends reports whether an unfinished job that counts shares path's volume.
-func (a *App) pathVolumeContends(path string, counts func(*jobs.Job) bool) bool {
+func (a *App) pathVolumeContends(path string, skipTasks bool) bool {
 	if !a.jobState.HasUnfinishedWork() {
 		return false
 	}
@@ -62,7 +54,7 @@ func (a *App) pathVolumeContends(path string, counts func(*jobs.Job) bool) bool 
 	var dev uint64
 	devOK := false
 	for _, job := range a.jobState.AllJobs() {
-		if job.Status.IsFinished() || len(job.VolumeDevs) == 0 || !counts(job) {
+		if !job.Status.IsActive() || len(job.VolumeDevs) == 0 || skipTasks && job.Type == jobs.TypeTask {
 			continue
 		}
 		if !devOK {

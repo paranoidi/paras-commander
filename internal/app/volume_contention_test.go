@@ -16,18 +16,11 @@ import (
 	"github.com/paranoidi/paras-commander/internal/ui"
 )
 
-// addRunningJobOn is addPausedJobOn with the job marked running (no worker holds it).
+// addRunningJobOn adds a copy job marked running (no worker holds it) whose source and destination
+// live under dir, giving the job real cached VolumeDevs for dir's device.
 func addRunningJobOn(t *testing.T, app *App, dir string) {
 	t.Helper()
 	addJobOn(t, app, dir, jobs.TypeCopy, jobs.StatusRunning)
-}
-
-// addPausedJobOn enqueues a paused (so the worker never picks it up, but it still counts as
-// unfinished work) copy job whose source and destination live under dir, giving the job real
-// cached VolumeDevs for dir's device.
-func addPausedJobOn(t *testing.T, app *App, dir string) {
-	t.Helper()
-	addJobOn(t, app, dir, jobs.TypeCopy, jobs.StatusPaused)
 }
 
 func addJobOn(t *testing.T, app *App, dir string, typ jobs.Type, status jobs.Status) {
@@ -51,8 +44,8 @@ func addJobOn(t *testing.T, app *App, dir string, typ jobs.Type, status jobs.Sta
 	if len(job.VolumeDevs) == 0 {
 		t.Fatal("job cached no volume devs; contention test cannot run")
 	}
-	if !app.pathVolumeContendsWithActiveJob(dir) {
-		t.Fatal("dir should contend with the job")
+	if got := app.pathVolumeContendsWithActiveJob(dir); got != status.IsActive() {
+		t.Fatalf("contends with a %s job = %v", status, got)
 	}
 }
 
@@ -70,7 +63,7 @@ func TestSelectionSizeScanRunsOnJobContendedVolume(t *testing.T) {
 	app.model.ViewMode = ui.ViewBrowser
 	app.disk.engine = diskusage.New()
 	app.applyDiskUsageConfig()
-	addPausedJobOn(t, app, dir)
+	addRunningJobOn(t, app, dir)
 	app.model.Primary = panel.State{
 		Path:             pathloc.MustParse(dir),
 		Entries:          []localfs.Entry{{Name: "thicket", Path: sub, Type: localfs.EntryDirectory}},
@@ -91,10 +84,10 @@ func TestSelectionSizeScanRunsOnJobContendedVolume(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	if size, ok := app.disk.engine.ByteSize(sub); !ok || size != 64 {
-		t.Fatalf("ByteSize = %d, %v; want 64, true while the job is unfinished", size, ok)
+		t.Fatalf("ByteSize = %d, %v; want 64, true while the job runs", size, ok)
 	}
 	if !app.pathVolumeContendsWithActiveJob(dir) {
-		t.Fatal("job must still be unfinished")
+		t.Fatal("job must still be running")
 	}
 }
 
@@ -105,13 +98,27 @@ func TestGitStatusSchedulerSkipsJobContendedVolume(t *testing.T) {
 	req := panel.GitStatusRequest{WorkRoot: dir, ListDir: dir}
 
 	if !schedule(req) {
-		t.Fatal("git status should be scheduled with no unfinished jobs")
+		t.Fatal("git status should be scheduled with no jobs")
 	}
 
-	addPausedJobOn(t, app, dir)
+	addRunningJobOn(t, app, dir)
 
 	if schedule(req) {
 		t.Fatal("git status must not be scheduled for a job-contended volume")
+	}
+}
+
+// A paused or queued job does no I/O, however long it stays in the queue.
+func TestGitStatusSchedulerRunsBesideIdleJob(t *testing.T) {
+	for _, status := range []jobs.Status{jobs.StatusPaused, jobs.StatusQueued} {
+		t.Run(string(status), func(t *testing.T) {
+			app := testAppMinimal(t)
+			dir := t.TempDir()
+			addJobOn(t, app, dir, jobs.TypeCopy, status)
+			if !app.gitStatusScheduler(ui.PrimaryPanel)(panel.GitStatusRequest{WorkRoot: dir, ListDir: dir}) {
+				t.Fatal("git status should be scheduled beside an idle job")
+			}
+		})
 	}
 }
 
