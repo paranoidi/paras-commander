@@ -77,7 +77,10 @@ type DedupSnapshot struct {
 	CurrentFileDone int64
 	// Workers is the adaptive read limit while hashing (DedupHashing only).
 	Workers int
-	Err     string
+	// Checked of CheckTotal files are checked on disk by the Indexed source (DedupQuerying only;
+	// CheckTotal 0: not started). LeftOut is how many it kept out of the results (DedupDone only).
+	Checked, CheckTotal, LeftOut int
+	Err                          string
 }
 
 // WithoutPaths returns a copy of the snapshot with the given absolute paths removed;
@@ -187,10 +190,11 @@ type DedupOptions struct {
 	// CacheFile, when non-empty, persists full-file hashes keyed by path, size
 	// and mtime so later scans skip unchanged files. Empty disables the cache.
 	CacheFile string
-	// Indexed, when set, supplies every file under the root with its known content
-	// hash (keyed by Rel) from an index. The session then neither walks nor reads
-	// anything and publishes the result at once.
-	Indexed func(ctx context.Context) ([]FileRecord, map[string][32]byte, error)
+	// Indexed, when set, supplies every file under the root (within Walk.Only) with its
+	// known content hash (keyed by Rel) from an index. The session then neither walks nor
+	// hashes. progress takes how many files the source has checked on disk; leftOut is how
+	// many of them it kept out of the results.
+	Indexed func(ctx context.Context, progress func(done, total int)) (files []FileRecord, hashes map[string][32]byte, leftOut int, err error)
 	// IndexedPartial: Indexed lists only some files, so no folder can be called a duplicate
 	// and DirGroups stays empty.
 	IndexedPartial bool
@@ -632,10 +636,16 @@ func (s *DedupSession) run(ctx context.Context) {
 	})
 }
 
-// runIndexed publishes duplicates from the Indexed source without touching the filesystem.
+// runIndexed publishes duplicates from the Indexed source.
 // ponytail: empty directories are not in index results, so they never affect dir digests.
 func (s *DedupSession) runIndexed(ctx context.Context) {
-	all, hashOf, err := s.opts.Indexed(ctx)
+	lastPercent := -1
+	all, hashOf, leftOut, err := s.opts.Indexed(ctx, func(done, total int) {
+		if percent := done * 100 / total; percent != lastPercent {
+			lastPercent = percent
+			s.publish(DedupSnapshot{Root: s.root, Phase: DedupQuerying, Checked: done, CheckTotal: total})
+		}
+	})
 	if err != nil {
 		if ctx.Err() != nil {
 			s.publish(DedupSnapshot{Root: s.root, Phase: DedupCanceled})
@@ -652,11 +662,6 @@ func (s *DedupSession) runIndexed(ctx context.Context) {
 		h, ok := hashOf[f.Rel]
 		if !ok && f.Potential == ([32]byte{}) {
 			continue
-		}
-		if len(s.opts.Walk.Only) > 0 {
-			if inside, _ := walkScope(f.Rel, s.opts.Walk.Only); !inside {
-				continue
-			}
 		}
 		if ok {
 			hashed = append(hashed, f)
@@ -692,6 +697,7 @@ func (s *DedupSession) runIndexed(ctx context.Context) {
 		HashTotal:      len(files),
 		HashBytesTotal: total,
 		HashedBytes:    total,
+		LeftOut:        leftOut,
 	})
 }
 

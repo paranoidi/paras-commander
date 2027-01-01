@@ -896,7 +896,7 @@ func (s *State) Enter(viewportRows int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if err := s.NavigateToRow(loc, s.IsGhostPath(entry.Path), viewportRows); err != nil {
+	if err := s.NavigateToRow(loc, "", s.IsGhostPath(entry.Path), viewportRows); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -951,8 +951,8 @@ func (s *State) NavigateToPath(loc pathloc.Path, selectedName string, viewportRo
 
 // NavigateToRow is NavigateToPath for a directory row's loc. ghost marks a ghost row (IsGhostPath on
 // the panel that lists it), which may be stale: the real directory opens when it is back on disk.
-func (s *State) NavigateToRow(loc pathloc.Path, ghost bool, viewportRows int) error {
-	return s.navigate(loc, "", viewportRows, asyncLoadOpts{preferDisk: ghost})
+func (s *State) NavigateToRow(loc pathloc.Path, selectedName string, ghost bool, viewportRows int) error {
+	return s.navigate(loc, selectedName, viewportRows, asyncLoadOpts{preferDisk: ghost})
 }
 
 // NavigateToPathWithHook is NavigateToPath, running onApplied once after the reload lands (sync or async).

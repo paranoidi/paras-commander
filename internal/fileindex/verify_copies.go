@@ -1,6 +1,7 @@
 package fileindex
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"os"
@@ -10,80 +11,37 @@ import (
 	"github.com/paranoidi/fileindex/db"
 )
 
-// CopyCheck is the outcome of VerifyCopies.
-type CopyCheck struct {
-	// Verified is how many files have a copy outside the scope on disk.
-	Verified int
-	// Missing are the files the index has a copy of outside the scope, with none found on disk,
-	// sorted by path.
-	Missing []db.Found
-}
-
-// VerifyCopies checks on disk what UniqueFiles takes from the index: that each file left out of its
-// list still has a copy outside scope. A copy counts when it is a regular file with the size and
-// mtime it was hashed at, and not the same file reached by another path (a symlinked directory, a
-// bind mount, a hard link). A file under scope that changed since it was hashed has no known copy;
-// one that is gone is skipped. Contents are not read and the index is not changed, so an unmounted
-// backup loses nothing. progress gets the files checked so far, before each one.
-func (x *Index) VerifyCopies(ctx context.Context, scope []string, progress func(done, total int)) (CopyCheck, error) {
-	var res CopyCheck
+// VerifyCopies checks on disk what UniqueFiles takes from the index: that each of its Copied files
+// still has a copy outside the scope. It returns those with none found, in the order of copied. A
+// copy counts when it is a regular file with the size and mtime it was hashed at, and not the same
+// file reached by another path (a symlinked directory, a bind mount, a hard link). A file that
+// changed since it was hashed has no known copy; one that is gone is skipped. Contents are not read
+// and the index is not changed, so an unmounted backup loses nothing. progress gets the files
+// checked so far, before each one.
+func (x *Index) VerifyCopies(ctx context.Context, copied []CopiedFile, progress func(done, total int)) (missing []CopiedFile, err error) {
 	d, err := x.DB()
 	if err != nil {
-		return res, err
+		return nil, err
 	}
-	hosts := make([]string, 0, len(scope)) // never nil: a nil scope is the whole index
-	var prefixes []string
-	recorded := map[string]db.Entry{}
-	for _, dir := range scope {
-		host, err := IndexPath(dir)
-		if err != nil {
-			return res, err
-		}
-		entries, err := d.FilesUnder(host, true)
-		if err != nil {
-			return res, err
-		}
-		for _, e := range entries {
-			recorded[e.Path] = e
-		}
-		hosts, prefixes = append(hosts, host), append(prefixes, dirPrefix(host))
-	}
-	groups, err := d.Duplicates(hosts, false)
-	if err != nil {
-		return res, err
-	}
-	// copies are the outside locations of each file under scope.
-	copies := map[string][]string{}
 	check := map[string]bool{}
-	for _, g := range groups {
-		in, out := splitLocations(g.Locations, prefixes)
-		if len(in) == 0 || len(out) == 0 {
-			continue
-		}
-		for _, p := range in {
-			if recorded[p].Size > 0 {
-				copies[p], check[p] = out, true
-			}
-		}
-		for _, p := range out {
+	for _, c := range copied {
+		check[c.Path] = true
+		for _, p := range c.Copies {
 			check[p] = true
 		}
 	}
 	disk, err := statIndexed(ctx, d, check, progress)
 	if err != nil {
-		return res, err
+		return nil, err
 	}
-	for _, path := range slices.Sorted(maps.Keys(copies)) {
-		f, e := disk[path], recorded[path]
-		switch {
-		case f.gone: // nothing left to lose
-		case slices.ContainsFunc(copies[path], func(c string) bool { return f.hashed && disk[c].hashed && !f.sameFile(disk[c]) }):
-			res.Verified++
-		default:
-			res.Missing = append(res.Missing, db.Found{Name: filepath.Base(path), Path: path, Size: e.Size, Mtime: e.Mtime, Hashed: e.Hashed})
+	for _, c := range copied {
+		f := disk[c.Path]
+		backed := slices.ContainsFunc(c.Copies, func(p string) bool { return f.hashed && disk[p].hashed && !f.sameFile(disk[p]) })
+		if !f.gone && !backed { // a gone one has nothing left to lose
+			missing = append(missing, c)
 		}
 	}
-	return res, nil
+	return missing, nil
 }
 
 // diskFile is what the disk holds for an indexed path.
@@ -109,8 +67,13 @@ func statIndexed(ctx context.Context, d *db.DB, paths map[string]bool, progress 
 	}
 	defer lister.Close()
 	out := make(map[string]diskFile, len(paths))
+	// By directory first: in plain path order a directory's files interleave with its
+	// subdirectories, and its records would load again after each.
+	sorted := slices.SortedFunc(maps.Keys(paths), func(a, b string) int {
+		return cmp.Or(cmp.Compare(filepath.Dir(a), filepath.Dir(b)), cmp.Compare(a, b))
+	})
 	dir, files := "", map[string]db.Recorded(nil)
-	for i, path := range slices.Sorted(maps.Keys(paths)) {
+	for i, path := range sorted {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}

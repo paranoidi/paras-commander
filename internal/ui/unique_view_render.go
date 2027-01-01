@@ -73,12 +73,15 @@ func uniqueScopeHeader(view *UniqueViewState, homeDir string) string {
 func drawUniqueView(screen tcell.Screen, layout Layout, model Model, styles *theme.Theme, chromeBlocked bool) {
 	view := &model.UniqueView
 	treeRect, destRect := UniqueRects(layout, model.ActivePanel)
-	drawUniqueTree(screen, treeRect, view, model.UniqueList, uniqueTreeParams{
+	params := uniqueTreeParams{
 		Focused: !view.FocusPanel, ChromeBlocked: chromeBlocked, Header: uniqueScopeHeader(view, model.UserHomeDir),
-		Empty:    uniqueEmptyState(view, model.UserHomeDir, model.MenuDefinitions),
 		RowMarks: withRangeAnchor(rowMarksResolver(model.PinnedItems, model.JobPathMarks), view.RangeAnchor),
 		Hover:    model.AuxListHover,
-	}, styles)
+	}
+	if len(model.UniqueList) == 0 {
+		params.Empty = uniqueEmptyState(view, model.UserHomeDir, model.MenuDefinitions)
+	}
+	drawUniqueTree(screen, treeRect, view, model.UniqueList, params, styles)
 	destID := model.inactivePanelID()
 	drawEmbeddedPanel(screen, destRect, model.BrowserPanel(destID), destID, view.FocusPanel, &model, styles, chromeBlocked)
 }
@@ -191,11 +194,7 @@ func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTree
 	}
 	marksW := dlg.RowMarksWidth(marks)
 	subtreeMark := d.IsDir && markedBelow > 0
-	// One icon: a copy gone from disk outranks one that is only uncertain.
-	state, flagged := localfs.IndexStatusUnhashed, d.Unverified > 0
-	if d.CopyMissing > 0 {
-		state, flagged = localfs.IndexStatusMissing, true
-	}
+	state, flagged := uniqueRowIndexState(d)
 	stateIcon := styles.IconFileIndexState(state)
 	showState := flagged && stateIcon != 0
 	fitW := cols.pathW - prefixW - marksW
@@ -249,6 +248,15 @@ func drawUniquePathColumn(screen tcell.Screen, styles *theme.Theme, p uniqueTree
 	}
 }
 
+// uniqueRowIndexState is the state d's one index icon shows; flagged is false when it has none. A
+// copy gone from disk outranks one that is only uncertain.
+func uniqueRowIndexState(d *UniqueRowData) (state string, flagged bool) {
+	if d.CopyMissing > 0 {
+		return localfs.IndexStatusMissing, true
+	}
+	return localfs.IndexStatusUnhashed, d.Unverified > 0
+}
+
 // uniqueRowLegend lists "<icon> <meaning>" for the icons on the cursor row, in paint order.
 func uniqueRowLegend(styles *theme.Theme, d *UniqueRowData, markedBelow int, rowMarks dialog.RowMarksFunc) string {
 	var parts []string
@@ -268,17 +276,16 @@ func uniqueRowLegend(styles *theme.Theme, d *UniqueRowData, markedBelow int, row
 	if d.IsDir && markedBelow > 0 {
 		add(styles.IconFilelistSelectionSubtree(), uniqueLegendMarkedSubtree)
 	}
-	if icon := styles.IconFileIndexState(localfs.IndexStatusMissing); icon != 0 && d.CopyMissing > 0 {
-		if d.IsDir {
-			add(icon, uniqueLegendDirCopyMissing)
-		} else {
-			add(icon, uniqueLegendCopyMissing)
+	state, flagged := uniqueRowIndexState(d)
+	if icon := styles.IconFileIndexState(state); flagged && icon != 0 {
+		file, dir := uniqueLegendUnverified, uniqueLegendDirUnverified
+		if state == localfs.IndexStatusMissing {
+			file, dir = uniqueLegendCopyMissing, uniqueLegendDirCopyMissing
 		}
-	} else if icon := styles.IconFileIndexState(localfs.IndexStatusUnhashed); icon != 0 && d.Unverified > 0 {
 		if d.IsDir {
-			add(icon, uniqueLegendDirUnverified)
+			add(icon, dir)
 		} else {
-			add(icon, uniqueLegendUnverified)
+			add(icon, file)
 		}
 	}
 	return strings.Join(parts, ", ")

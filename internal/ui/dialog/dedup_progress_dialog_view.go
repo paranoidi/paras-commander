@@ -13,9 +13,8 @@ import (
 // DedupProgressView is the find-duplicates scan modal's widget spec. The body follows the scan
 // phase (walking status, hash-size confirmation, or the hashing bars with count and ETA); the
 // confirm gate has OK / Cancel, every other phase only Cancel. The row count is fixed per phase
-// so the dialog never resizes mid-scan. query is
-// DedupProgressDialogState.Query, now the clock the ETA is read against.
-func DedupProgressView(snap comparepkg.DedupSnapshot, query, userHomeDir string, now time.Time) dlg.Spec {
+// so the dialog never resizes mid-scan. now is the clock the ETA is read against.
+func DedupProgressView(snap comparepkg.DedupSnapshot, userHomeDir string, now time.Time) dlg.Spec {
 	label := func(text string, fit dlg.Fit, center bool) dlg.Item {
 		return dlg.Item{Kind: dlg.KindLabel, Label: text, Fit: fit, Center: center}
 	}
@@ -31,8 +30,9 @@ func DedupProgressView(snap comparepkg.DedupSnapshot, query, userHomeDir string,
 		items = append(items,
 			label("Walking directories"+string(primitive.Ellipsis)+dedupWalkFilesSuffix(snap.Walked), dlg.FitPath, false), blank, blank)
 	case comparepkg.DedupQuerying:
-		if query == "" {
-			query = "Querying index" + string(primitive.Ellipsis)
+		query := "Querying index" + string(primitive.Ellipsis)
+		if snap.CheckTotal > 0 {
+			query = fmt.Sprintf("Checking files on disk%s %d%%", string(primitive.Ellipsis), snap.Checked*100/snap.CheckTotal)
 		}
 		items = append(items, label(query, dlg.FitPath, false), blank, blank)
 	case comparepkg.DedupAwaitConfirm:

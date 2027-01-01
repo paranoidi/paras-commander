@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/paranoidi/paras-commander/internal/jobbridge"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/primitive"
 	"github.com/paranoidi/paras-commander/internal/quickfilter"
@@ -81,10 +82,8 @@ type Handler struct {
 	// (OpenOutside); "" = plain scan. Close keeps it so Refresh and ReopenPreservingState
 	// stay in the mode; every plain scan clears it (openPlain).
 	outsideOf string
-	// indexCheck is the disk check of the latest scan's index query (nil: a disk scan).
-	indexCheck *indexCheck
-	wake       host.WakeCoalescer
-	pending    *dedupPendingState
+	wake      host.WakeCoalescer
+	pending   *dedupPendingState
 	// pendingKeep is the directory keep the Keep Directory dialog is asking about.
 	pendingKeep *pendingDirKeep
 	// hashedRoot is the scan root of a finished HashPotential job, set from its goroutine:
@@ -102,13 +101,6 @@ type Handler struct {
 	verifyGen  int
 	verifyProg atomic.Int64    // files checked by the running verify
 	verifyDone map[string]bool // missing paths from the latest finished verify; nil = none ready
-}
-
-// indexCheck is written by the index query goroutine of one scan.
-type indexCheck struct {
-	// percent is how much of the files is checked, plus one (0: not started); leftOut is how many the
-	// check kept out of the results.
-	percent, leftOut atomic.Int64
 }
 
 // dedupPendingState carries marks/keeps/tree state across a rescan so returning
@@ -356,7 +348,6 @@ func (h *Handler) openRoot(root pathloc.Path, only []string) {
 		return
 	}
 	indexed := root.Scheme() == pathloc.SchemeFileIndex
-	h.indexCheck = nil
 	if !root.IsLocal() && !indexed {
 		h.host.SetTransientMessage(pathloc.Unavailable("Find duplicates", root), ui.MessageUrgencyError)
 		return
@@ -402,26 +393,14 @@ func (h *Handler) openRoot(root pathloc.Path, only []string) {
 	}
 	if indexed {
 		opts.CacheFile, opts.ConfirmHashBytes = "", 0
-		check := &indexCheck{}
-		h.indexCheck = check
-		progress := func(done, total int) {
-			if pct := int64(done*100/total) + 1; check.percent.Swap(pct) != pct {
-				h.postWake()
-			}
-		}
-		query := func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
+		opts.Indexed = func(ctx context.Context, progress func(done, total int)) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
 			return h.fileIndex.DedupFiles(ctx, root, only, progress)
 		}
 		if outside := h.outsideOf; outside != "" {
 			opts.IndexedPartial = true
-			query = func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
+			opts.Indexed = func(ctx context.Context, progress func(done, total int)) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
 				return h.fileIndex.DedupOutside(ctx, outside, progress)
 			}
-		}
-		opts.Indexed = func(ctx context.Context) ([]comparepkg.FileRecord, map[string][32]byte, error) {
-			files, hashes, leftOut, err := query(ctx)
-			check.leftOut.Store(int64(leftOut))
-			return files, hashes, err
 		}
 	}
 	h.session = startDedup(context.Background(), root, opts)
@@ -468,11 +447,6 @@ func (h *Handler) PollUpdates(_ WakePayload) bool {
 	}
 	snap := h.session.Snapshot()
 	h.model.DedupSnapshot = snap
-	if h.indexCheck != nil {
-		if pct := h.indexCheck.percent.Load(); pct > 0 {
-			h.model.DedupProgressDialog.Query = fmt.Sprintf("Checking files on disk%s %d%%", string(primitive.Ellipsis), pct-1)
-		}
-	}
 
 	switch snap.Phase {
 	case comparepkg.DedupDone:
@@ -506,18 +480,12 @@ func (h *Handler) enterResultsView() {
 	h.syncDedupList()
 	h.restorePendingCursor()
 	h.ensureSelectionVisible(0)
-	if h.indexCheck == nil {
-		return
-	}
-	if n := h.indexCheck.leftOut.Load(); n > 0 {
-		files, why := "1 file", "gone from disk or changed since the last scan"
-		if n > 1 {
-			files = fmt.Sprintf("%d files", n)
-		}
+	if n := h.model.DedupSnapshot.LeftOut; n > 0 {
+		why := "gone from disk or changed since the last scan"
 		if h.outsideOf != "" {
 			why = "no copy found on disk"
 		}
-		h.host.SetTransientMessage(files+" left out: "+why, ui.MessageUrgencyWarn)
+		h.host.SetTransientMessage(fmt.Sprintf("%d %s left out: %s", n, jobbridge.Plural(n, "file", "files"), why), ui.MessageUrgencyWarn)
 	}
 }
 

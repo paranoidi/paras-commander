@@ -13,7 +13,7 @@ import (
 // run and Cancel closes the view.
 func (h *Handler) HandleProgressDialogKey(event *tcell.EventKey) {
 	st := &h.model.DedupProgressDialog
-	spec := dialog.DedupProgressView(h.model.DedupSnapshot, h.model.DedupProgressDialog.Query, "", time.Time{})
+	spec := dialog.DedupProgressView(h.model.DedupSnapshot, "", time.Time{})
 	if ev, ok := dlg.HandleKey(spec, &st.Focus, event); ok {
 		h.ApplyProgressDialogEvent(ev)
 	}

@@ -440,7 +440,7 @@ func (a *App) navigateFromSelectedStrip() {
 // navigateFromSelectedStrip opens it in the active one; the active panel and strip focus stay.
 func (a *App) openSelectedStripInInactive() {
 	if dirLoc, name, ok := a.selectedStripOpenTarget(); ok {
-		a.openPathInInactivePanel(dirLoc, name, "Open failed")
+		a.openPathInInactivePanel(dirLoc, name, false, "Open failed")
 	}
 }
 
@@ -482,28 +482,14 @@ func (a *App) navigatePanelToDirectory(panelID int, dirPath, selectedName string
 
 // openPathInInactivePanel navigates the inactive panel to loc with the cursor on selectedName,
 // reporting a failure under errTitle and turning latched sync off. When that panel already shows
-// loc it is left untouched so its cursor (preselected row) does not move. ok is false on failure.
-func (a *App) openPathInInactivePanel(loc pathloc.Path, selectedName, errTitle string) (ok bool) {
-	return a.openInInactivePanel(loc, errTitle, func(p *panel.State, rows int) error {
-		return p.NavigateToPath(loc, selectedName, rows)
-	})
-}
-
-// openRowInInactivePanel is openPathInInactivePanel for a directory row of the active panel; ghost
-// is as in panel.State.NavigateToRow.
-func (a *App) openRowInInactivePanel(loc pathloc.Path, ghost bool, errTitle string) (ok bool) {
-	if ghost && a.panelByID(a.otherBrowserPanelID()).Path.Equal(loc.Local()) {
-		loc = loc.Local() // the real directory is shown already
-	}
-	return a.openInInactivePanel(loc, errTitle, func(p *panel.State, rows int) error {
-		return p.NavigateToRow(loc, ghost, rows)
-	})
-}
-
-func (a *App) openInInactivePanel(loc pathloc.Path, errTitle string, navigate func(p *panel.State, rows int) error) (ok bool) {
+// loc it is left untouched so its cursor (preselected row) does not move. ghost is as in
+// panel.State.NavigateToRow. ok is false on failure.
+func (a *App) openPathInInactivePanel(loc pathloc.Path, selectedName string, ghost bool, errTitle string) (ok bool) {
 	id := a.otherBrowserPanelID()
-	if p := a.panelByID(id); !p.Path.Equal(loc) {
-		if err := navigate(p, a.panelViewportRows(id)); err != nil {
+	p := a.panelByID(id)
+	shown := p.Path.Equal(loc) || ghost && p.Path.Equal(loc.Local())
+	if !shown {
+		if err := p.NavigateToRow(loc, selectedName, ghost, a.panelViewportRows(id)); err != nil {
 			a.setErrorMessage(errTitle, err)
 			return false
 		}
@@ -980,7 +966,7 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 			if !a.openInNewTabOfInactivePanel(loc, ghost) {
 				break
 			}
-		} else if !a.openRowInInactivePanel(loc, ghost, "Open in other panel failed") {
+		} else if !a.openPathInInactivePanel(loc, "", ghost, "Open in other panel failed") {
 			break
 		}
 		if actionID == keymap.ActionPanelOpenDirInOtherFocus {
@@ -992,7 +978,7 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 		if a.model.ViewMode != ui.ViewBrowser {
 			break
 		}
-		a.openPathInInactivePanel(activePanel.Path, "", "Open current path in other panel failed")
+		a.openPathInInactivePanel(activePanel.Path, "", false, "Open current path in other panel failed")
 	case keymap.ActionPanelOpenActivePathInOtherNewTab:
 		if a.model.ViewMode != ui.ViewBrowser {
 			break
@@ -1004,7 +990,7 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 		if a.model.ViewMode != ui.ViewBrowser || cur.IsZero() || parent.IsZero() || parent.Equal(cur) {
 			break
 		}
-		a.openPathInInactivePanel(parent, panel.SelectName(parent, cur.String(), cur.Base()), "Open parent in other panel failed")
+		a.openPathInInactivePanel(parent, panel.SelectName(parent, cur.String(), cur.Base()), false, "Open parent in other panel failed")
 	case keymap.ActionNavParent:
 		if err := activePanel.Parent(viewportRows); err != nil {
 			a.setErrorMessage("Parent failed", err)

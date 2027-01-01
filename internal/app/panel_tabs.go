@@ -334,12 +334,9 @@ func (a *App) swapTab(panelID, slot int, keep bool) (left *panelTab) {
 	var err error
 	shown := left.state.ShowHidden // hidden-file visibility is global, not per tab
 	switch {
-	case next.resumeGhost:
-		live.ShowHidden = shown
-		err = live.NavigateToRow(next.resume, true, rows)
 	case !next.resume.IsZero():
 		live.ShowHidden = shown
-		err = live.NavigateToPath(next.resume, next.resumeName, rows)
+		err = live.NavigateToRow(next.resume, next.resumeName, next.resumeGhost, rows)
 	case live.ShowHidden != shown:
 		// A visibility change reloads like the toggle does, so files it reveals are not marked new.
 		err = live.SetShowHidden(shown, rows)

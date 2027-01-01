@@ -961,8 +961,8 @@ func TestDedupParallelReadsGroupManyClasses(t *testing.T) {
 	}
 }
 
-func TestDedupIndexedGroupsScopeAndNoOpens(t *testing.T) {
-	opens := 0
+func TestDedupIndexedGroupsAndNoOpens(t *testing.T) {
+	opens, checks := 0, 0
 	dedupOpen = func(ctx context.Context, loc pathloc.Path, offset int64) (io.ReadSeekCloser, error) {
 		opens++
 		return nil, io.ErrUnexpectedEOF
@@ -981,12 +981,19 @@ func TestDedupIndexedGroupsScopeAndNoOpens(t *testing.T) {
 		files = append(files, FileRecord{Abs: abs, Rel: rel, Size: 5})
 	}
 	delete(rels, "nohash.txt")
-	run := func(only []string) DedupSnapshot {
+	run := func() DedupSnapshot {
 		done := make(chan DedupSnapshot, 4)
 		sess := StartDedup(context.Background(), root, DedupOptions{
-			Walk:    WalkOptions{Only: only},
-			Indexed: func(context.Context) ([]FileRecord, map[string][32]byte, error) { return files, rels, nil },
+			Indexed: func(_ context.Context, progress func(done, total int)) ([]FileRecord, map[string][32]byte, int, error) {
+				for i := range 1000 {
+					progress(i, 1000)
+				}
+				return files, rels, 2, nil
+			},
 			OnUpdate: func(s DedupSnapshot) {
+				if s.Phase == DedupQuerying && s.CheckTotal == 1000 {
+					checks++
+				}
 				if s.Phase == DedupDone || s.Phase == DedupError {
 					done <- s
 				}
@@ -995,13 +1002,12 @@ func TestDedupIndexedGroupsScopeAndNoOpens(t *testing.T) {
 		defer sess.Close()
 		return <-done
 	}
-	snap := run(nil)
-	if snap.Phase != DedupDone || len(snap.Groups) != 1 || len(snap.Groups[0].Files) != 3 {
-		t.Fatalf("snapshot = %+v, want one group of three", snap)
+	snap := run()
+	if snap.Phase != DedupDone || len(snap.Groups) != 1 || len(snap.Groups[0].Files) != 3 || snap.LeftOut != 2 {
+		t.Fatalf("snapshot = %+v, want one group of three and two left out", snap)
 	}
-	snap = run([]string{"pear", "plum"})
-	if len(snap.Groups) != 1 || len(snap.Groups[0].Files) != 2 {
-		t.Fatalf("scoped groups = %+v, want one pair", snap.Groups)
+	if checks != 100 {
+		t.Fatalf("progress snapshots = %d, want one per percent", checks)
 	}
 	if opens != 0 {
 		t.Fatalf("opens = %d, want 0", opens)
@@ -1026,7 +1032,9 @@ func TestRunIndexedPotentialGroup(t *testing.T) {
 	hashes := map[string][32]byte{"pear/full.bin": {1}, "quince/a.bin": {2}, "rowan/a.bin": {2}}
 	done := make(chan DedupSnapshot, 4)
 	sess := StartDedup(context.Background(), root, DedupOptions{
-		Indexed: func(context.Context) ([]FileRecord, map[string][32]byte, error) { return files, hashes, nil },
+		Indexed: func(context.Context, func(done, total int)) ([]FileRecord, map[string][32]byte, int, error) {
+			return files, hashes, 0, nil
+		},
 		OnUpdate: func(s DedupSnapshot) {
 			if s.Phase == DedupDone || s.Phase == DedupError {
 				done <- s
@@ -1069,7 +1077,9 @@ func TestRunIndexedPartialHasNoDirGroups(t *testing.T) {
 	run := func(partial bool) DedupSnapshot {
 		done := make(chan DedupSnapshot, 4)
 		sess := StartDedup(context.Background(), root, DedupOptions{
-			Indexed:        func(context.Context) ([]FileRecord, map[string][32]byte, error) { return files, hashes, nil },
+			Indexed: func(context.Context, func(done, total int)) ([]FileRecord, map[string][32]byte, int, error) {
+				return files, hashes, 0, nil
+			},
 			IndexedPartial: partial,
 			OnUpdate: func(s DedupSnapshot) {
 				if s.Phase == DedupDone || s.Phase == DedupError {

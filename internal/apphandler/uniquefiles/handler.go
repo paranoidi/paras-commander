@@ -14,6 +14,7 @@ import (
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/apphandler/host"
 	fi "github.com/paranoidi/paras-commander/internal/fileindex"
+	"github.com/paranoidi/paras-commander/internal/jobbridge"
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/ops"
 	"github.com/paranoidi/paras-commander/internal/panel"
@@ -99,9 +100,10 @@ type VerifyProgressPayload struct{ Gen, Percent int }
 
 // VerifiedPayload carries the outcome of the disk check that follows lookup Gen.
 type VerifiedPayload struct {
-	Gen   int
-	Check fi.CopyCheck
-	Err   error
+	Gen int
+	// Missing are the files with no copy found.
+	Missing []fi.CopiedFile
+	Err     error
 }
 
 func (h *Handler) post(payload any) {
@@ -230,7 +232,7 @@ func (h *Handler) handleLookup(p LookupPayload) {
 	if len(p.Result.NotIndexed) > 0 && len(h.model.UniqueList) > 0 { // the empty list says it itself
 		h.host.SetTransientMessage("Not in the index: "+strings.Join(p.Result.NotIndexed, ", "), ui.MessageUrgencyWarn)
 	}
-	h.verifyCopies()
+	h.verifyCopies(p.Result.Copied)
 }
 
 // keepMarksOf drops the marks of files no longer listed and recounts the marked bytes.
@@ -626,15 +628,8 @@ func (h *Handler) emptyDirsAfterDelete(paths []string) []string {
 
 func (h *Handler) deleteQueued(paths []string, removeEmptyDirs bool) {
 	h.host.EnqueueDeleteJob(paths, removeEmptyDirs, h.scopePaths())
-	h.host.SetTransientMessage(fmt.Sprintf("Delete queued (%d %s)", len(paths), plural(len(paths))), ui.MessageUrgencyInfo)
+	h.host.SetTransientMessage(fmt.Sprintf("Delete queued (%d %s)", len(paths), jobbridge.Plural(len(paths), "file", "files")), ui.MessageUrgencyInfo)
 	h.FilesQueued(paths, true)
-}
-
-func plural(n int) string {
-	if n == 1 {
-		return "file"
-	}
-	return "files"
 }
 
 // HashUnverified queues a full hash of the files behind the Unverified flags; the list refreshes
@@ -648,32 +643,31 @@ func (h *Handler) HashUnverified() {
 	root := st.Root
 	task := h.index.HashFilesTask(slices.Clone(st.ToHash), func() { h.post(JobEndedPayload{Root: root}) })
 	h.host.AddTaskJob(task, h.scopePaths())
-	h.host.SetTransientMessage(fmt.Sprintf("Hashing queued (%d %s)", len(st.ToHash), plural(len(st.ToHash))), ui.MessageUrgencyInfo)
+	h.host.SetTransientMessage(fmt.Sprintf("Hashing queued (%d %s)", len(st.ToHash), jobbridge.Plural(len(st.ToHash), "file", "files")), ui.MessageUrgencyInfo)
 }
 
 // verifyProgressInterval spaces the title updates while copies are verified.
 const verifyProgressInterval = 100 * time.Millisecond
 
-// verifyCopies checks in the background that the copies the index knows outside the scope are on
-// disk. It follows every lookup, and the next lookup cancels it. Files whose copies are not there
-// join the list.
-func (h *Handler) verifyCopies() {
+// verifyCopies checks in the background that the copies of copied are on disk. It follows every
+// lookup, and the next lookup cancels it. Files whose copies are not there join the list.
+func (h *Handler) verifyCopies(copied []fi.CopiedFile) {
 	st := &h.model.UniqueView
 	st.Verifying, st.VerifyPercent = true, 0
 	ctx, cancel := context.WithCancel(context.Background())
 	h.verifyCancel = cancel
-	gen, scope := h.lookupGen, slices.Clone(st.Scope)
+	gen := h.lookupGen
 	go func() {
 		defer cancel()
-		last := time.Now()
-		check, err := h.index.VerifyCopies(ctx, scope, func(done, total int) {
-			if time.Since(last) >= verifyProgressInterval {
-				last = time.Now()
-				h.post(VerifyProgressPayload{Gen: gen, Percent: done * 100 / total})
+		last, lastAt := 0, time.Now()
+		missing, err := h.index.VerifyCopies(ctx, copied, func(done, total int) {
+			if percent := done * 100 / total; percent != last && time.Since(lastAt) >= verifyProgressInterval {
+				last, lastAt = percent, time.Now()
+				h.post(VerifyProgressPayload{Gen: gen, Percent: percent})
 			}
 		})
 		if ctx.Err() == nil {
-			h.post(VerifiedPayload{Gen: gen, Check: check, Err: err})
+			h.post(VerifiedPayload{Gen: gen, Missing: missing, Err: err})
 		}
 	}()
 }
@@ -690,19 +684,19 @@ func (h *Handler) handleVerified(p VerifiedPayload) {
 		return
 	}
 	st.VerifiedAt = time.Now()
-	n := len(p.Check.Missing)
+	n := len(p.Missing)
 	if n == 0 {
 		return
 	}
 	cursor := h.cursorID()
 	files := slices.Clone(st.Files)
-	for _, f := range p.Check.Missing {
+	for _, f := range p.Missing {
 		files = append(files, ui.UniqueFile{Path: f.Path, Size: f.Size, CopyMissing: true})
 	}
 	slices.SortFunc(files, func(a, b ui.UniqueFile) int { return strings.Compare(a.Path, b.Path) })
 	st.Files = files
 	h.rebuild(cursor)
-	h.host.SetTransientMessage(fmt.Sprintf("No copy found on disk for %d %s, now listed", n, plural(n)), ui.MessageUrgencyCritical)
+	h.host.SetTransientMessage(fmt.Sprintf("No copy found on disk for %d %s, now listed", n, jobbridge.Plural(n, "file", "files")), ui.MessageUrgencyCritical)
 }
 
 // ScanScope queues a scan of the checked directories; the list refreshes when it ends.

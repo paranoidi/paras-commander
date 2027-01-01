@@ -57,7 +57,9 @@ func TestOpenOutsideModeSurvivesRefreshUntilPlainOpen(t *testing.T) {
 	startDedup = func(ctx context.Context, root pathloc.Path, opts comparepkg.DedupOptions) *comparepkg.DedupSession {
 		got = opts
 		if opts.Indexed != nil { // no index in this test: the scan finds nothing
-			opts.Indexed = func(context.Context) ([]comparepkg.FileRecord, map[string][32]byte, error) { return nil, nil, nil }
+			opts.Indexed = func(context.Context, func(done, total int)) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
+				return nil, nil, 0, nil
+			}
 		}
 		return orig(ctx, root, opts)
 	}
@@ -96,7 +98,9 @@ func TestOpenIndexedFromLocalPanelUsesIndex(t *testing.T) {
 	startDedup = func(ctx context.Context, root pathloc.Path, opts comparepkg.DedupOptions) *comparepkg.DedupSession {
 		got, gotRoot = opts, root
 		if opts.Indexed != nil { // no index in this test: the scan finds nothing
-			opts.Indexed = func(context.Context) ([]comparepkg.FileRecord, map[string][32]byte, error) { return nil, nil, nil }
+			opts.Indexed = func(context.Context, func(done, total int)) ([]comparepkg.FileRecord, map[string][32]byte, int, error) {
+				return nil, nil, 0, nil
+			}
 		}
 		return orig(ctx, root, opts)
 	}

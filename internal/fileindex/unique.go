@@ -14,6 +14,8 @@ import (
 type UniqueResult struct {
 	// Files are the listed files, sorted by path.
 	Files []db.Found
+	// Copied are the files left out of Files, for VerifyCopies.
+	Copied []CopiedFile
 	// Unverified holds the Files paths whose copies cannot be ruled out yet: not fully hashed, or
 	// with a potential duplicate outside the scope.
 	Unverified map[string]bool
@@ -27,6 +29,12 @@ type UniqueResult struct {
 	Checked      int
 	CheckedBytes int64
 	Empty        int
+}
+
+// CopiedFile is a file with a confirmed copy outside the scope, and the paths of those copies.
+type CopiedFile struct {
+	db.Found
+	Copies []string
 }
 
 // UniqueFiles lists the indexed files under the scope directories that have no confirmed copy
@@ -77,8 +85,8 @@ func (x *Index) UniqueFiles(scope []string) (UniqueResult, error) {
 	if err != nil {
 		return res, err
 	}
-	hidden := copiedOutside(confirmed, prefixes)
-	possible := copiedOutside(potential, prefixes)
+	confirmedCopies := copiesOutside(confirmed, prefixes)
+	possibleCopies := copiesOutside(potential, prefixes)
 	res.Unverified = map[string]bool{}
 	seen := make(map[string]bool, len(entries))
 	toHash := map[string]bool{}
@@ -100,11 +108,13 @@ func (x *Index) UniqueFiles(scope []string) (UniqueResult, error) {
 		}
 		res.Checked++
 		res.CheckedBytes += e.Size
-		if hidden[e.Path] {
+		file := db.Found{Name: filepath.Base(e.Path), Path: e.Path, Size: e.Size, Mtime: e.Mtime, Hashed: e.Hashed}
+		if copies := confirmedCopies[e.Path]; len(copies) > 0 {
+			res.Copied = append(res.Copied, CopiedFile{Found: file, Copies: copies})
 			continue
 		}
-		res.Files = append(res.Files, db.Found{Name: filepath.Base(e.Path), Path: e.Path, Size: e.Size, Mtime: e.Mtime, Hashed: e.Hashed})
-		if !e.Hashed || possible[e.Path] {
+		res.Files = append(res.Files, file)
+		if !e.Hashed || len(possibleCopies[e.Path]) > 0 {
 			res.Unverified[e.Path] = true
 		}
 		if !e.Hashed {
@@ -113,21 +123,24 @@ func (x *Index) UniqueFiles(scope []string) (UniqueResult, error) {
 	}
 	res.ToHash = slices.Sorted(maps.Keys(toHash))
 	slices.SortFunc(res.Files, func(a, b db.Found) int { return cmp.Compare(a.Path, b.Path) })
+	slices.SortFunc(res.Copied, func(a, b CopiedFile) int { return cmp.Compare(a.Path, b.Path) })
 	return res, nil
 }
 
-// copiedOutside is every location of the groups that have a location outside prefixes.
-func copiedOutside(groups []db.DupGroup, prefixes []string) map[string]bool {
-	out := map[string]bool{}
+// copiesOutside maps each location of the groups to the locations of its group under none of
+// prefixes; groups without one are left out.
+func copiesOutside(groups []db.DupGroup, prefixes []string) map[string][]string {
+	copies := map[string][]string{}
 	for _, g := range groups {
-		if !hasLocationOutside(g, prefixes) {
+		_, out := splitLocations(g.Locations, prefixes)
+		if len(out) == 0 {
 			continue
 		}
 		for _, p := range g.Locations {
-			out[p] = true
+			copies[p] = out
 		}
 	}
-	return out
+	return copies
 }
 
 // hasLocationOutside reports whether a location of g is under none of prefixes.

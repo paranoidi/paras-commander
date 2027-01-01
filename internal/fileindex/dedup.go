@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/paranoidi/fileindex/db"
+	"github.com/paranoidi/fileindex/scan"
 	"github.com/paranoidi/paras-commander/internal/compare"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
 )
@@ -138,22 +139,18 @@ func (x *Index) DedupFiles(ctx context.Context, root pathloc.Path, only []string
 // repeatedFiles is the paths of disk that reach the same file as an earlier one (a symlinked
 // directory, a bind mount, a hard link): deleting one may delete the other. Empty files have
 // nothing to lose and are left out.
-// ponytail: quadratic over the files sharing a size and mtime; key by device and inode if that bites.
 func repeatedFiles(disk map[string]diskFile) map[string]bool {
-	type stamp struct{ size, mtime int64 }
-	seen := map[stamp][]diskFile{}
+	seen := map[scan.DirKey]bool{}
 	again := map[string]bool{}
 	for _, path := range slices.Sorted(maps.Keys(disk)) {
 		f := disk[path]
 		if !f.same || f.info.Size() == 0 {
 			continue
 		}
-		k := stamp{f.info.Size(), f.info.ModTime().UnixNano()}
-		if slices.ContainsFunc(seen[k], f.sameFile) {
-			again[path] = true
-			continue
+		if key, ok := scan.KeyOf(f.info); ok {
+			again[path] = seen[key]
+			seen[key] = true
 		}
-		seen[k] = append(seen[k], f)
 	}
 	return again
 }
@@ -190,6 +187,7 @@ func (x *Index) DedupOutside(ctx context.Context, dir string, progress func(done
 		in := slices.ContainsFunc(g.Locations, func(p string) bool { return underAnyPrefix(p, prefixes) })
 		return in && hasLocationOutside(g, prefixes)
 	}
+	oneSided := func(g db.DupGroup) bool { return !spans(g) }
 	potential, err := d.PotentialDuplicates([]string{host}, false)
 	if err != nil {
 		return nil, nil, 0, err
@@ -201,12 +199,11 @@ func (x *Index) DedupOutside(ctx context.Context, dir string, progress func(done
 	if err != nil {
 		return nil, nil, 0, err
 	}
+	potential, confirmed = slices.DeleteFunc(potential, oneSided), slices.DeleteFunc(confirmed, oneSided)
 	check := map[string]bool{}
 	for _, g := range slices.Concat(potential, confirmed) {
-		if spans(g) {
-			for _, p := range g.Locations {
-				check[p] = true
-			}
+		for _, p := range g.Locations {
+			check[p] = true
 		}
 	}
 	disk, err := statIndexed(ctx, d, check, progress)
@@ -234,10 +231,7 @@ func (x *Index) DedupOutside(ctx context.Context, dir string, progress func(done
 		if i%256 == 0 && ctx.Err() != nil {
 			return nil, nil, 0, ctx.Err()
 		}
-		if !spans(g) {
-			continue
-		}
-		g = groupOnDisk(g, prefixes, func(p string) (diskFile, bool) { return disk[p], disk[p].same })
+		g = groupOnDisk(g, prefixes, disk, func(f diskFile) bool { return f.same })
 		if len(g.Unverified) == 0 || !spans(g) {
 			continue
 		}
@@ -250,10 +244,7 @@ func (x *Index) DedupOutside(ctx context.Context, dir string, progress func(done
 		if i%256 == 0 && ctx.Err() != nil {
 			return nil, nil, 0, ctx.Err()
 		}
-		if !spans(g) {
-			continue
-		}
-		g = groupOnDisk(g, prefixes, func(p string) (diskFile, bool) { return disk[p], disk[p].hashed })
+		g = groupOnDisk(g, prefixes, disk, func(f diskFile) bool { return f.hashed })
 		if !spans(g) {
 			continue
 		}
@@ -274,19 +265,17 @@ func (x *Index) DedupOutside(ctx context.Context, dir string, progress func(done
 
 // groupOnDisk is g without the members ok refuses and without the members outside prefixes that are
 // a member inside under another path: deleting one would delete the other.
-func groupOnDisk(g db.DupGroup, prefixes []string, ok func(path string) (diskFile, bool)) db.DupGroup {
+func groupOnDisk(g db.DupGroup, prefixes []string, disk map[string]diskFile, ok func(diskFile) bool) db.DupGroup {
 	in, out := splitLocations(g.Locations, prefixes)
 	drop := map[string]bool{}
 	var inside []diskFile
 	for _, p := range in {
-		f, good := ok(p)
-		if drop[p] = !good; good {
-			inside = append(inside, f)
+		if drop[p] = !ok(disk[p]); !drop[p] {
+			inside = append(inside, disk[p])
 		}
 	}
 	for _, p := range out {
-		f, good := ok(p)
-		drop[p] = !good || slices.ContainsFunc(inside, f.sameFile)
+		drop[p] = !ok(disk[p]) || slices.ContainsFunc(inside, disk[p].sameFile)
 	}
 	dropped := func(p string) bool { return drop[p] }
 	g.Locations = slices.DeleteFunc(slices.Clone(g.Locations), dropped)

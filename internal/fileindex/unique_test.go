@@ -238,27 +238,37 @@ func TestVerifyCopies(t *testing.T) {
 		"orchard/edited.txt": []byte("another text"), // the copy changed
 		"harbor/local.txt":   []byte("a new text"),   // the file itself changed
 	})
-	var got CopyCheck
+	res, err := x.UniqueFiles([]string{at("harbor")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Copied) != 7 {
+		t.Fatalf("copied = %+v, want all but lone.txt", res.Copied)
+	}
+	var got []db.Found
 	run := func(ctx context.Context) error {
-		var err error
-		got, err = x.VerifyCopies(ctx, []string{at("harbor")}, func(done, total int) {
+		missing, err := x.VerifyCopies(ctx, res.Copied, func(done, total int) {
 			if done >= total {
 				t.Errorf("progress %d of %d", done, total)
 			}
 		})
+		got = nil
+		for _, c := range missing {
+			got = append(got, c.Found)
+		}
 		return err
 	}
 	if err := run(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"harbor/edited.txt", "harbor/gone.txt", "harbor/linked.txt", "harbor/local.txt"}
-	if rels := uniqueRels(t, root, got.Missing); !slices.Equal(rels, want) || got.Verified != 2 {
-		t.Fatalf("missing = %v verified = %d, want %v and 2", rels, got.Verified, want)
+	if rels := uniqueRels(t, root, got); !slices.Equal(rels, want) {
+		t.Fatalf("missing = %v, want %v", rels, want)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := run(ctx); err == nil || got.Verified != 0 {
-		t.Fatalf("canceled: err = %v check = %+v", err, got)
+	if err := run(ctx); err == nil || got != nil {
+		t.Fatalf("canceled: err = %v missing = %+v", err, got)
 	}
 }
 

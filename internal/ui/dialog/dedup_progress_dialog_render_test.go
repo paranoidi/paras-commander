@@ -392,6 +392,6 @@ func TestDrawDedupProgressDialogHashingShowsETA(t *testing.T) {
 
 // dedupProgressTestRect is where the progress dialog for snap lands on layout.
 func dedupProgressTestRect(layout Layout, snap comparepkg.DedupSnapshot) draw.Rect {
-	p, _ := dlg.Place(layout.Width, layout.Height, DedupProgressView(snap, "", "", time.Time{}))
+	p, _ := dlg.Place(layout.Width, layout.Height, DedupProgressView(snap, "", time.Time{}))
 	return p.Rect
 }

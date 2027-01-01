@@ -22,5 +22,5 @@ func DrawDedupProgressDialog(
 	if !state.Open {
 		return
 	}
-	dlg.Draw(screen, layout.Width, layout.Height, DedupProgressView(snap, state.Query, userHomeDir, time.Now()), state.Focus, styles)
+	dlg.Draw(screen, layout.Width, layout.Height, DedupProgressView(snap, userHomeDir, time.Now()), state.Focus, styles)
 }
