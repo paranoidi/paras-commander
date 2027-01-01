@@ -13,7 +13,6 @@ const (
 	LeaderMenuGroupMenu       = "Menu"
 	LeaderMenuGroupTools      = "Tools"
 	LeaderMenuGroupNavigation = "Navigation"
-	LeaderMenuGroupAddMark    = "Add mark"
 	LeaderMenuGroupDisplay    = "Display"
 	LeaderMenuGroupApp        = "App"
 )
@@ -32,19 +31,20 @@ const (
 	LeaderMenuGroupDuplicates = "Duplicates"
 	LeaderMenuGroupSelected   = "Selected"
 	LeaderMenuGroupFind       = "Find"
+	LeaderMenuGroupAddMark    = "Add mark"
 )
 
 // leaderMenuGroupColumn assigns each group to a macro column
-// (0=File, 1=Selection+View, 2=Navigation+Tools, 3=Add mark+Display+App). The Menu group is
-// not here: it is a bottom-row group (leaderMenuBottomGroups).
+// (0=File, 1=Selection+View, 2=Navigation+Display, 3=Tools+App). The tallest column sets the menu
+// height, so keep them even. The Menu group is not here: it is a bottom-row group
+// (leaderMenuBottomGroups).
 var leaderMenuGroupColumn = map[string]int{
 	LeaderMenuGroupFile:       0,
 	LeaderMenuGroupSelection:  1,
 	LeaderMenuGroupView:       1,
 	LeaderMenuGroupNavigation: 2,
-	LeaderMenuGroupTools:      2,
-	LeaderMenuGroupAddMark:    3,
-	LeaderMenuGroupDisplay:    3,
+	LeaderMenuGroupDisplay:    2,
+	LeaderMenuGroupTools:      3,
 	LeaderMenuGroupApp:        3,
 }
 
@@ -57,9 +57,8 @@ var leaderMenuGroupOrder = []string{
 	LeaderMenuGroupSelection,
 	LeaderMenuGroupView,
 	LeaderMenuGroupNavigation,
-	LeaderMenuGroupTools,
-	LeaderMenuGroupAddMark,
 	LeaderMenuGroupDisplay,
+	LeaderMenuGroupTools,
 	LeaderMenuGroupApp,
 	LeaderMenuGroupMenu, // bottom row: keep last so a short terminal drops it first
 }
@@ -93,6 +92,7 @@ var leaderMenuGroupActions = map[string][]string{
 		ActionPanelSortDialog,
 		ActionPanelFilterDialog,
 		ActionPanelDiskUsageScan,
+		ActionPanelRefresh,
 	},
 	LeaderMenuGroupTools: {
 		ActionPanelFindDialog,
@@ -108,20 +108,16 @@ var leaderMenuGroupActions = map[string][]string{
 		ActionPanelJumpDialog,
 		ActionPanelOpenDirInOtherNewTab,
 		ActionPanelHistoryDialog,
-		ActionPanelRefresh,
 		ActionBookmarkOpen,
-		ActionPanelPinDialog,
-	},
-	LeaderMenuGroupAddMark: {
-		ActionPanelPinToggle,
 		ActionBookmarkAdd,
+		ActionPanelPinDialog,
+		ActionPanelPinToggle,
 	},
 	LeaderMenuGroupDisplay: {
 		ActionDedupOpen,
 		ActionJobsOpen,
 		ActionMessagesOpen,
 		ActionCommandsOpen,
-		ActionAppDropToShell,
 	},
 	LeaderMenuGroupMenu: {
 		ActionAppUserMenu,
@@ -130,6 +126,7 @@ var leaderMenuGroupActions = map[string][]string{
 		ActionFileIndexMenu,
 	},
 	LeaderMenuGroupApp: {
+		ActionAppDropToShell,
 		ActionAppShowHelp,
 		ActionAppQuit,
 	},
@@ -137,8 +134,7 @@ var leaderMenuGroupActions = map[string][]string{
 
 // leaderMenuViewSpec is one view's leader-menu group order/membership table. column assigns
 // each of the view's groups to a macro column: the view's own group(s) come first (column 0,
-// 1, ...), with the shared Display/App group(s) always last (rightmost), mirroring the
-// browser leader menu's Navigation/Display/App column order.
+// 1, ...), with the shared Display/App group(s) always last (rightmost).
 type leaderMenuViewSpec struct {
 	order   []string
 	actions map[string][]string

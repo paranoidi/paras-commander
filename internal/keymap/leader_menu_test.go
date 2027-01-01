@@ -3,7 +3,6 @@ package keymap
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -116,17 +115,14 @@ func TestBuildLeaderMenuEntriesGroupColumns(t *testing.T) {
 		}
 		return -1
 	}
-	if colFor(LeaderMenuGroupFile) != 0 || colFor(LeaderMenuGroupSelection) != 1 || colFor(LeaderMenuGroupView) != 1 || colFor(LeaderMenuGroupTools) != 2 {
-		t.Fatalf("columns = file %d selection %d view %d tools %d, want 0 1 1 2", colFor(LeaderMenuGroupFile), colFor(LeaderMenuGroupSelection), colFor(LeaderMenuGroupView), colFor(LeaderMenuGroupTools))
-	}
-	if colFor(LeaderMenuGroupNavigation) != 2 || colFor(LeaderMenuGroupDisplay) != 3 || colFor(LeaderMenuGroupApp) != 3 {
-		t.Fatalf("columns = nav %d display %d app %d, want 2 3 3", colFor(LeaderMenuGroupNavigation), colFor(LeaderMenuGroupDisplay), colFor(LeaderMenuGroupApp))
-	}
-	if colFor(LeaderMenuGroupAddMark) != 3 {
-		t.Fatalf("add mark column = %d, want 3", colFor(LeaderMenuGroupAddMark))
-	}
-	if slices.Index(leaderMenuGroupOrder, LeaderMenuGroupAddMark)+1 != slices.Index(leaderMenuGroupOrder, LeaderMenuGroupDisplay) {
-		t.Fatal("Add mark group must sit directly above Display")
+	for group, want := range map[string]int{
+		LeaderMenuGroupFile: 0, LeaderMenuGroupSelection: 1, LeaderMenuGroupView: 1,
+		LeaderMenuGroupNavigation: 2, LeaderMenuGroupDisplay: 2,
+		LeaderMenuGroupTools: 3, LeaderMenuGroupApp: 3,
+	} {
+		if got := colFor(group); got != want {
+			t.Errorf("%s column = %d, want %d", group, got, want)
+		}
 	}
 }
 
