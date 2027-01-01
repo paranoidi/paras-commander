@@ -82,7 +82,7 @@ When several apply, the most important shows.
 
 **Directories** are checked three levels deep (`browser_scan_max_depth`). To check a directory fully, ask for its [size](disk-usage.md) (`M-Space`), select it, or use [Report differences](#report-differences).
 
-**Ghost rows** open from the index. If the directory is back on disk, `Enter` opens the real one instead and the mode stays on. Ghost rows can be deleted, which removes them from the index only. You cannot copy, move, view or edit them, or [run commands](commands.md#local-panels-only) on them. In a mixed selection, Delete removes the real files from disk.
+**Ghost rows** open from the index. If the directory is back on disk, `Enter` opens the real one instead and the mode stays on. Opening the row in the other panel or in a new tab there also opens the real directory. Ghost rows can be deleted, which removes them from the index only. You cannot copy, move, view or edit them, or [run commands](commands.md#local-panels-only) on them. In a mixed selection, Delete removes the real files from disk.
 
 **A stamp icon** at the end of a row means that another visible row, in either panel, has the same content. A magenta stamp marks copies of the file under the cursor.
 

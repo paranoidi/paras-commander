@@ -24,6 +24,8 @@ type panelTab struct {
 	resume  pathloc.Path
 	// resumeName is the entry the resume navigation puts the cursor on ("" for none).
 	resumeName string
+	// resumeGhost: resume came from a ghost row (panel.State.NavigateToRow).
+	resumeGhost bool
 }
 
 // location is the directory the tab shows when it is entered.
@@ -332,6 +334,9 @@ func (a *App) swapTab(panelID, slot int, keep bool) (left *panelTab) {
 	var err error
 	shown := left.state.ShowHidden // hidden-file visibility is global, not per tab
 	switch {
+	case next.resumeGhost:
+		live.ShowHidden = shown
+		err = live.NavigateToRow(next.resume, true, rows)
 	case !next.resume.IsZero():
 		live.ShowHidden = shown
 		err = live.NavigateToPath(next.resume, next.resumeName, rows)
@@ -459,8 +464,8 @@ func (a *App) resumeTab(panelID int, inst *panelInstance, loc pathloc.Path, name
 
 // openInNewTabOfInactivePanel opens loc in the lowest free tab slot of the inactive browser panel
 // and shows it there; with no free slot it warns and changes nothing. Latched sync is turned off.
-// Focus stays on the active panel.
-func (a *App) openInNewTabOfInactivePanel(loc pathloc.Path) bool {
+// Focus stays on the active panel. ghost is as in panel.State.NavigateToRow.
+func (a *App) openInNewTabOfInactivePanel(loc pathloc.Path, ghost bool) bool {
 	id := a.otherBrowserPanelID()
 	inst := a.browserTabInst(id)
 	if inst == nil {
@@ -471,7 +476,9 @@ func (a *App) openInNewTabOfInactivePanel(loc pathloc.Path) bool {
 		a.setTransientMessage(noFreeTabMessage, ui.MessageUrgencyWarn)
 		return false
 	}
-	inst.tabs[free[0]-1] = a.resumeTab(id, inst, loc, "")
+	tab := a.resumeTab(id, inst, loc, "")
+	tab.resumeGhost = ghost
+	inst.tabs[free[0]-1] = tab
 	a.syncTabBar(id)
 	a.selectTab(id, free[0])
 	if a.disableSyncFollowIfEnabled() {

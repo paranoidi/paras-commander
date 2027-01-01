@@ -896,8 +896,7 @@ func (s *State) Enter(viewportRows int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	// A ghost row may be stale: its directory can be back on disk.
-	if err := s.navigate(loc, "", viewportRows, asyncLoadOpts{preferDisk: len(s.GhostSources(entry.Path)) > 0}); err != nil {
+	if err := s.NavigateToRow(loc, s.IsGhostPath(entry.Path), viewportRows); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -948,6 +947,12 @@ func (s *State) NavigateTo(path string, selectedName string, viewportRows int) e
 // NavigateToPath loads loc after recording it in navigation history (MRU timeline).
 func (s *State) NavigateToPath(loc pathloc.Path, selectedName string, viewportRows int) error {
 	return s.NavigateToPathWithHook(loc, selectedName, viewportRows, nil)
+}
+
+// NavigateToRow is NavigateToPath for a directory row's loc. ghost marks a ghost row (IsGhostPath on
+// the panel that lists it), which may be stale: the real directory opens when it is back on disk.
+func (s *State) NavigateToRow(loc pathloc.Path, ghost bool, viewportRows int) error {
+	return s.navigate(loc, "", viewportRows, asyncLoadOpts{preferDisk: ghost})
 }
 
 // NavigateToPathWithHook is NavigateToPath, running onApplied once after the reload lands (sync or async).

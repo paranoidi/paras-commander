@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -2414,42 +2415,80 @@ func TestFileIndexTagsNameThePanelDirectory(t *testing.T) {
 	}
 }
 
-// Entering a ghost row whose directory is back on disk (a stale row) opens the real directory and
+// ghostRowApp is an app whose active (primary) panel browses with fileindex, the cursor on the ghost
+// row of sub; with back, sub is on disk again although the row still says it is gone.
+func ghostRowApp(t *testing.T, back bool) (a *App, screen tcell.Screen, sub string) {
+	t.Helper()
+	a, screen, dir, dbPath := fileIndexApp(t)
+	sub = filepath.Join(dir, "orchard")
+	d, err := db.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.CommitScanBatch([]db.ScannedFile{{Dir: sub, Name: "willow.txt", Size: 1, Mtime: time.Now()}}); err != nil {
+		t.Fatal(err)
+	}
+	_ = d.Close()
+	p := a.panelByID(ui.PrimaryPanel)
+	p.WithIndex = true
+	if err := p.Refresh(0); err != nil {
+		t.Fatal(err)
+	}
+	drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.SelectVisibleEntry("orchard") })
+	if back {
+		if err := os.Mkdir(sub, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if e, _ := p.CurrentEntry(); e.IndexStatus != localfs.IndexStatusMissing {
+		t.Fatalf("row state = %q, want a ghost row", e.IndexStatus)
+	}
+	return a, screen, sub
+}
+
+// Opening a ghost row whose directory is back on disk (a stale row) opens the real directory and
 // keeps Browse with fileindex on; a directory still gone opens from the index.
-func TestEnterStaleGhostRowOpensRealDirectory(t *testing.T) {
-	for _, back := range []bool{true, false} {
-		a, screen, dir, dbPath := fileIndexApp(t)
-		sub := filepath.Join(dir, "orchard")
-		d, err := db.Open(dbPath)
-		if err != nil {
-			t.Fatal(err)
+func TestOpenStaleGhostRowOpensRealDirectory(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		panel int
+		open  func(a *App)
+	}{
+		{"enter", ui.PrimaryPanel, func(a *App) { _, _ = a.panelByID(ui.PrimaryPanel).Enter(20) }},
+		{"other panel", ui.SecondaryPanel, func(a *App) { a.dispatch(keymap.ActionPanelOpenDirInOther) }},
+		{"new tab", ui.SecondaryPanel, func(a *App) { a.dispatch(keymap.ActionPanelOpenDirInOtherNewTab) }},
+	} {
+		for _, back := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s back=%v", c.name, back), func(t *testing.T) {
+				a, screen, sub := ghostRowApp(t, back)
+				want := "fileindex://" + sub
+				if back {
+					want = sub
+				}
+				p := a.panelByID(c.panel)
+				p.WithIndex = true
+				c.open(a)
+				drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.Path.Base() == "orchard" })
+				if p.Path.String() != want || p.WithIndex != back || p.History[0] != want {
+					t.Fatalf("path %s, WithIndex %v, history %v; want path %s", p.Path, p.WithIndex, p.History, want)
+				}
+			})
 		}
-		if _, err := d.CommitScanBatch([]db.ScannedFile{{Dir: sub, Name: "willow.txt", Size: 1, Mtime: time.Now()}}); err != nil {
-			t.Fatal(err)
-		}
-		_ = d.Close()
-		p := a.panelByID(ui.PrimaryPanel)
-		p.WithIndex = true
-		if err := p.Refresh(0); err != nil {
-			t.Fatal(err)
-		}
-		drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.SelectVisibleEntry("orchard") })
-		want := "fileindex://" + sub
-		if back {
-			want = sub
-			if err := os.Mkdir(sub, 0o755); err != nil {
-				t.Fatal(err)
-			}
-		}
-		if e, _ := p.CurrentEntry(); e.IndexStatus != localfs.IndexStatusMissing {
-			t.Fatalf("row state = %q, want a ghost row", e.IndexStatus)
-		}
-		if entered, err := p.Enter(20); err != nil || !entered {
-			t.Fatalf("Enter = %v, %v", entered, err)
-		}
-		drainInterruptEventsUntil(t, a, screen, 5*time.Second, func() bool { return p.Path.Base() == "orchard" })
-		if p.Path.String() != want || p.WithIndex != back || p.History[0] != want {
-			t.Fatalf("back=%v: path %s, WithIndex %v, history %v; want path %s", back, p.Path, p.WithIndex, p.History, want)
-		}
+	}
+}
+
+// The other panel already showing the real directory is left as it is.
+func TestOpenStaleGhostRowInOtherPanelShowingIt(t *testing.T) {
+	a, _, sub := ghostRowApp(t, true)
+	p := a.panelByID(ui.SecondaryPanel)
+	sched := p.ScheduleAsyncLoad
+	p.ScheduleAsyncLoad = nil
+	if err := p.Load(sub); err != nil {
+		t.Fatal(err)
+	}
+	p.ScheduleAsyncLoad = sched
+	a.dispatch(keymap.ActionPanelOpenDirInOther)
+	if p.Loading.Pending() || p.Path.String() != sub {
+		t.Fatalf("other panel navigates again: pending %v, path %s", p.Loading.Pending(), p.Path)
 	}
 }

@@ -229,6 +229,9 @@ func (s *State) GhostSources(paths ...string) []string {
 	return names
 }
 
+// IsGhostPath reports whether path is a ghost row of this panel (GhostSources).
+func (s *State) IsGhostPath(path string) bool { return len(s.GhostSources(path)) > 0 }
+
 // GhostRefusal is the message for a refused ghost source, or "" when names is empty.
 func GhostRefusal(names []string) string {
 	if len(names) == 0 {

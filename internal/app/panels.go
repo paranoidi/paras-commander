@@ -484,9 +484,26 @@ func (a *App) navigatePanelToDirectory(panelID int, dirPath, selectedName string
 // reporting a failure under errTitle and turning latched sync off. When that panel already shows
 // loc it is left untouched so its cursor (preselected row) does not move. ok is false on failure.
 func (a *App) openPathInInactivePanel(loc pathloc.Path, selectedName, errTitle string) (ok bool) {
+	return a.openInInactivePanel(loc, errTitle, func(p *panel.State, rows int) error {
+		return p.NavigateToPath(loc, selectedName, rows)
+	})
+}
+
+// openRowInInactivePanel is openPathInInactivePanel for a directory row of the active panel; ghost
+// is as in panel.State.NavigateToRow.
+func (a *App) openRowInInactivePanel(loc pathloc.Path, ghost bool, errTitle string) (ok bool) {
+	if ghost && a.panelByID(a.otherBrowserPanelID()).Path.Equal(loc.Local()) {
+		loc = loc.Local() // the real directory is shown already
+	}
+	return a.openInInactivePanel(loc, errTitle, func(p *panel.State, rows int) error {
+		return p.NavigateToRow(loc, ghost, rows)
+	})
+}
+
+func (a *App) openInInactivePanel(loc pathloc.Path, errTitle string, navigate func(p *panel.State, rows int) error) (ok bool) {
 	id := a.otherBrowserPanelID()
 	if p := a.panelByID(id); !p.Path.Equal(loc) {
-		if err := p.NavigateToPath(loc, selectedName, a.panelViewportRows(id)); err != nil {
+		if err := navigate(p, a.panelViewportRows(id)); err != nil {
 			a.setErrorMessage(errTitle, err)
 			return false
 		}
@@ -958,11 +975,12 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 			a.setErrorMessage("Open in other panel failed", err)
 			break
 		}
+		ghost := activePanel.IsGhostPath(entry.Path)
 		if actionID == keymap.ActionPanelOpenDirInOtherNewTab {
-			if !a.openInNewTabOfInactivePanel(loc) {
+			if !a.openInNewTabOfInactivePanel(loc, ghost) {
 				break
 			}
-		} else if !a.openPathInInactivePanel(loc, "", "Open in other panel failed") {
+		} else if !a.openRowInInactivePanel(loc, ghost, "Open in other panel failed") {
 			break
 		}
 		if actionID == keymap.ActionPanelOpenDirInOtherFocus {
@@ -979,7 +997,7 @@ func (a *App) tryDispatchNavigation(actionID string) (handled, quit bool) {
 		if a.model.ViewMode != ui.ViewBrowser {
 			break
 		}
-		a.openInNewTabOfInactivePanel(activePanel.Path)
+		a.openInNewTabOfInactivePanel(activePanel.Path, false)
 	case keymap.ActionPanelOpenParentInOther:
 		cur := activePanel.Path
 		parent := cur.Up()
