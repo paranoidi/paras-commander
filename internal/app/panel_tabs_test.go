@@ -645,9 +645,7 @@ func TestShownTabMovesUpWhenItsDirectoryIsDeleted(t *testing.T) {
 	for _, slot := range []int{1, 2} { // 1: the panel's only tab
 		app, screen, dir := tabsApp(t)
 		gone := filepath.Join(dir, "orchard", "meadow")
-		if err := os.MkdirAll(gone, 0o755); err != nil {
-			t.Fatal(err)
-		}
+		mkdirs(t, gone)
 		app.selectTab(ui.PrimaryPanel, slot)
 		settleTabLoads(t, app, screen)
 		navigateTab(t, app, screen, ui.PrimaryPanel, gone)
@@ -676,14 +674,8 @@ func TestStoredTabMovesUpWhenItsDirectoryIsDeleted(t *testing.T) {
 	app, screen, dir := tabsApp(t)
 	parent := filepath.Join(dir, "willow")
 	gone := filepath.Join(parent, "lantern", "meadow")
-	if err := os.MkdirAll(gone, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	app.selectTab(ui.PrimaryPanel, 2)
-	settleTabLoads(t, app, screen)
-	navigateTab(t, app, screen, ui.PrimaryPanel, gone)
-	app.selectTab(ui.PrimaryPanel, 1)
-	settleTabLoads(t, app, screen)
+	mkdirs(t, gone)
+	storedTabAt(t, app, screen, ui.PrimaryPanel, gone)
 	if err := os.RemoveAll(filepath.Dir(gone)); err != nil {
 		t.Fatal(err)
 	}
@@ -711,11 +703,7 @@ func TestStoredTabMovesUpWhenItsDirectoryIsDeleted(t *testing.T) {
 func TestVanishedStoredTabReplacedBeforeThePayloadIsKept(t *testing.T) {
 	app, screen, dir := tabsApp(t)
 	gone := filepath.Join(dir, "lantern")
-	app.selectTab(ui.PrimaryPanel, 2)
-	settleTabLoads(t, app, screen)
-	navigateTab(t, app, screen, ui.PrimaryPanel, gone)
-	app.selectTab(ui.PrimaryPanel, 1)
-	settleTabLoads(t, app, screen)
+	storedTabAt(t, app, screen, ui.PrimaryPanel, gone)
 	seen := app.panelInst(ui.PrimaryPanel).tabs[1]
 	// The stat pass saw this tab; before its payload lands the slot is entered and left again,
 	// which stores a new tab object.

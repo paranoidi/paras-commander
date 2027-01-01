@@ -174,20 +174,22 @@ func (a *App) reconcileDirWatch() {
 
 // desiredWatchDirs merges both panels' watch directories, deduplicated. Stored tabs are watched too:
 // nothing re-lists them, but any change runs pruneVanished, which notices a deleted one.
+// They come last, so one on a stalled mount does not hold up the watches of the shown directories.
 func (a *App) desiredWatchDirs() []string {
-	var dirs []string
+	var all, stored []string
 	for _, id := range []int{ui.PrimaryPanel, ui.SecondaryPanel} {
 		p := a.panelByID(id)
-		panelDirs := panelWatchDirs(p.Path, watchTreeIDs(p), config.DefaultDirWatchMaxPerPanel)
+		all = append(all, panelWatchDirs(p.Path, watchTreeIDs(p), config.DefaultDirWatchMaxPerPanel)...)
 		for _, tab := range a.model.Tabs[id].Paths {
 			if host, ok := localDirHost(tab); ok && !tab.IsZero() {
-				panelDirs = append(panelDirs, host)
+				stored = append(stored, host)
 			}
 		}
-		for _, d := range panelDirs {
-			if !slices.Contains(dirs, d) {
-				dirs = append(dirs, d)
-			}
+	}
+	var dirs []string
+	for _, d := range append(all, stored...) {
+		if !slices.Contains(dirs, d) {
+			dirs = append(dirs, d)
 		}
 	}
 	return dirs

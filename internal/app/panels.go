@@ -36,18 +36,25 @@ func (a *App) syncScrollFromConfig() {
 	}
 }
 
+// switchPanel moves the focus to the other panel, showing it when it was hidden.
 func (a *App) switchPanel() {
-	a.switchPanelSwap()
-	a.reconcileQuickViewDisplay()
-}
-
-func (a *App) switchPanelSwap() {
 	if a.model.ActiveSubFocus == ui.SubFocusSelectedStrip {
 		a.activeBrowserPanel().CancelStripFilter(0)
 	}
 	a.model.Inactive.Hidden = false
 	a.model.ActivePanel = ui.OtherPanel(a.model.ActivePanel)
 	a.model.ActiveSubFocus = ui.SubFocusFileList
+	a.reconcileQuickViewDisplay()
+}
+
+// switchPanelOrPreviewFocus is panel.switch from the file list and the selected strip: an open file
+// preview takes the focus, except quick view's, where the focus goes to the other panel.
+func (a *App) switchPanelOrPreviewFocus() {
+	if !a.model.QuickViewDisplayActive() && a.previewCtrl.FilePreviewOpen() {
+		a.previewCtrl.CycleSubFocusForTabWithPreview()
+		return
+	}
+	a.switchPanel()
 }
 
 // toggleHideInactivePanel hides or shows the inactive twin panel (browser only). Quick view and
@@ -823,13 +830,7 @@ func (a *App) tryDispatchSelectedStrip(actionID string) bool {
 	case keymap.ActionPanelFocusSelected:
 		a.toggleSelectedStripFocus()
 	case keymap.ActionPanelSwitch:
-		if a.model.QuickViewDisplayActive() {
-			a.switchPanel()
-		} else if a.previewCtrl.FilePreviewOpen() {
-			a.model.ActiveSubFocus = ui.SubFocusInactivePreview
-		} else {
-			a.switchPanel()
-		}
+		a.switchPanelOrPreviewFocus()
 	case keymap.ActionPanelClearSelection:
 		p.CancelStripFilter(0)
 		p.ClearSelection()

@@ -2,8 +2,8 @@ package ui
 
 // InactivePanelState is what the inactive browser column is used for: previewing the active
 // panel's highlighted entry (quick view) or listing its highlighted directory (latched sync), and
-// whether it is on screen at all. App.updateInactivePanel is the one place that changes it, since
-// it also starts and ends what the change affects.
+// whether it is on screen at all. App.updateInactivePanel changes it, since it also starts and
+// ends what the change affects; only App.switchPanel clears Hidden itself, along with the focus move.
 type InactivePanelState struct {
 	// QuickView has quick view on per panel (PrimaryPanel, SecondaryPanel): while that panel is
 	// active, the other column previews its highlighted entry. Never on together with Sync.

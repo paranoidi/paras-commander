@@ -88,9 +88,6 @@ func TestForcedQuickViewOrderSlotConsumersFollowDrawing(t *testing.T) {
 		for _, prefer := range []bool{false, true} {
 			app := swapApp(t)
 			forceQuickViewOrder(app, driver, prefer)
-			if !app.model.QuickViewForcesSlotOrder() {
-				t.Fatalf("driver=%d prefer=%v: order not forced", driver, prefer)
-			}
 			assertSlotsMatch(t, app, driver)
 			if app.model.SwapPanes != prefer {
 				t.Errorf("driver=%d: preference changed to %v", driver, app.model.SwapPanes)
@@ -125,9 +122,6 @@ func TestUnforcedOrderSlotConsumersFollowPreference(t *testing.T) {
 			app := swapApp(t)
 			app.model.SwapPanes = prefer
 			setup(app)
-			if app.model.QuickViewForcesSlotOrder() {
-				t.Fatalf("%s prefer=%v: order forced", name, prefer)
-			}
 			t.Run(name, func(t *testing.T) { assertSlotsMatch(t, app, first) })
 		}
 	}

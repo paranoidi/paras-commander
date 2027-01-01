@@ -55,7 +55,7 @@ func TestToggleHideInactiveWhileQuickViewUsesCarouselSlot(t *testing.T) {
 	app.model.Secondary.CarouselMode = true
 	app.model.ActivePanel = ui.SecondaryPanel
 	app.model.Inactive.QuickView[ui.SecondaryPanel] = true
-	if !app.model.QuickViewForcesSlotOrder() {
+	if !app.model.EffectiveSwapPanes() {
 		t.Fatal("quick view should force right preview when carousel autohide is active")
 	}
 	app.toggleHideInactivePanel()

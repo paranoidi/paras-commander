@@ -1447,9 +1447,7 @@ func TestQuickViewIsPerPanelAndSurvivesHiding(t *testing.T) {
 	opts := testOptions(left)
 	opts.StartPaths = []string{left, right}
 	app := newTestApp(t, screen, opts)
-	drainInterruptEventsUntil(t, app, screen, 2*time.Second, func() bool {
-		return !app.model.Primary.Loading.Pending() && !app.model.Secondary.Loading.Pending()
-	})
+	settleTabLoads(t, app, screen)
 	selectPanelEntryByName(t, &app.model.Primary, "lantern.txt")
 	selectPanelEntryByName(t, &app.model.Secondary, "meadow.txt")
 	check := func(step string, on [2]bool, previewed string) {
@@ -1514,11 +1512,7 @@ func TestPausedQuickViewLeavesTheActivePanelAlone(t *testing.T) {
 // Sync waits while its follower is hidden and catches up when it is back.
 func TestSyncWaitsWhileInactivePanelHidden(t *testing.T) {
 	root := t.TempDir()
-	for _, dir := range []string{"harbor", "willow"} {
-		if err := os.Mkdir(filepath.Join(root, dir), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+	mkdirs(t, filepath.Join(root, "harbor"), filepath.Join(root, "willow"))
 	screen := newScreen(t, 80, 24)
 	app := newApp(t, screen, root)
 	follower := &app.model.Secondary

@@ -137,7 +137,7 @@ func TestLayoutForTerminalSizeIgnoresHideInactivePanelInAuxiliaryViews(t *testin
 		}
 	}
 	if !app.model.Inactive.Hidden {
-		t.Fatal("hidden mode cleared when switching auxiliary views")
+		t.Fatal("hidden flag cleared when switching auxiliary views")
 	}
 }
 

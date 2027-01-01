@@ -71,7 +71,7 @@ func TestNarrowAutohideFollowsTab(t *testing.T) {
 	if !app.narrowAutohideInactivePanel() {
 		t.Fatal("inactive panel should be hidden")
 	}
-	app.switchPanelSwap()
+	app.switchPanel()
 	if app.model.ActivePanel != ui.SecondaryPanel || !app.narrowAutohideInactivePanel() {
 		t.Fatalf("after Tab: active = %d, want the other panel hidden too", app.model.ActivePanel)
 	}

@@ -111,15 +111,7 @@ func TestMouseClickWithSwappedPanes(t *testing.T) {
 
 func TestMouseDoubleClickOpensDirectory(t *testing.T) {
 	app, dir := mouseTestApp(t)
-	idx := -1
-	for i := 0; i < app.model.Primary.VisibleEntryCount(); i++ {
-		if e, _, ok := app.model.Primary.VisibleEntry(i); ok && e.Name == "aaa-kettle" {
-			idx = i
-		}
-	}
-	if idx < 0 {
-		t.Fatal("fixture directory not listed")
-	}
+	idx := indexOfEntry(t, &app.model.Primary, "aaa-kettle")
 	x, y := cellOf(t, app, ui.PrimaryPanel, idx)
 	click(app, x, y, tcell.Button1)
 	if app.model.Primary.PathString() != dir {
@@ -185,15 +177,7 @@ func TestMouseRightClickOnRowOpensLeaderMenu(t *testing.T) {
 func TestMouseMiddleClickOpensDirectoryInNewTabOfOtherPanel(t *testing.T) {
 	app, dir := mouseTestApp(t)
 	app.model.Primary.Cursor = 5
-	idx := -1
-	for i := range app.model.Secondary.VisibleEntryCount() {
-		if e, _, ok := app.model.Secondary.VisibleEntry(i); ok && e.Name == "aaa-kettle" {
-			idx = i
-		}
-	}
-	if idx < 0 {
-		t.Fatal("aaa-kettle not listed")
-	}
+	idx := indexOfEntry(t, &app.model.Secondary, "aaa-kettle")
 	inst := app.panelInst(ui.PrimaryPanel)
 
 	// The click lands in the inactive panel, so the tab opens in the one that had the focus.

@@ -138,7 +138,7 @@ type Model struct {
 	SwapPanes bool
 	// CarouselQuickViewOrdering is true while [carousel].autohide_inactive_panel is on and the
 	// hide-inactive-panel override is not set. Together with Inactive
-	// and the panels' CarouselMode it makes QuickViewForcesSlotOrder true.
+	// and the panels' CarouselMode it lets quick view force the order (quickViewFirstSlot).
 	CarouselQuickViewOrdering bool
 	// DestinationTargetPrimary / DestinationTargetSecondary mark a panel as the resolved
 	// Copy/Move/Flatten/Duplicate destination (green border), updated on the debounced destination
@@ -427,11 +427,6 @@ func (m *Model) quickViewFirstSlot() int {
 	return -1
 }
 
-// QuickViewForcesSlotOrder reports whether quick view decides the panel order (quickViewFirstSlot).
-func (m *Model) QuickViewForcesSlotOrder() bool {
-	return m.quickViewFirstSlot() >= 0
-}
-
 // EffectiveSwapPanes reports whether Secondary is drawn in the first visual slot: the user's
 // SwapPanes preference, except that a forced quick-view order puts the driver first so the
 // preview lands in the second slot. Layout, slot lookups and Compare's left column use this.
@@ -448,10 +443,10 @@ func (m *Model) SecondSlotPanel() int {
 }
 
 // SyncDriverPanelID returns the PrimaryPanel/SecondaryPanel id that drives latched panel sync,
-// or -1 when sync is disabled or waits for the hidden inactive panel. The result is intended for renderers that need a sentinel
-// they can compare against the panel they are about to draw.
+// or -1 when sync is disabled or waits for the hidden inactive panel. The result is intended for
+// renderers that need a sentinel they can compare against the panel they are about to draw.
 func (m *Model) SyncDriverPanelID() int {
-	if !m.Inactive.Syncs(m.Inactive.SyncDriver) {
+	if !m.Inactive.Sync || m.Inactive.Hidden {
 		return -1
 	}
 	return m.Inactive.SyncDriver

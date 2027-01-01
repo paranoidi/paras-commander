@@ -920,7 +920,7 @@ func NewWithOptions(screen tcell.Screen, opts Options) (*App, error) {
 			app.stopWorker()
 			return nil, err
 		}
-		if opts.QuickPreview && !app.model.QuickViewDisplayActive() {
+		if opts.QuickPreview {
 			app.setQuickView(true)
 		}
 	}

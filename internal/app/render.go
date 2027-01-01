@@ -215,7 +215,7 @@ func (a *App) snapshotModelForBrowserPaint() ui.Model {
 	a.commandsMu.RUnlock()
 	model.CursorNameHintPinOutPrimary = &a.model.Primary.CursorNameHintPinned
 	model.CursorNameHintPinOutSecondary = &a.model.Secondary.CursorNameHintPinned
-	a.snapshotInactiveMode(&model)
+	a.snapshotInactiveHidden(&model)
 	// Match ui.Model.renderSubFocus: suppress panel/strip focus while the terminal owns input.
 	if model.TerminalPanel.Visible && model.TerminalPanel.Focused {
 		model.ActiveSubFocus = -1
@@ -402,7 +402,7 @@ func (a *App) render() {
 	a.commandsMu.RUnlock()
 	modelSnapshot.CursorNameHintPinOutPrimary = &a.model.Primary.CursorNameHintPinned
 	modelSnapshot.CursorNameHintPinOutSecondary = &a.model.Secondary.CursorNameHintPinned
-	a.snapshotInactiveMode(&modelSnapshot)
+	a.snapshotInactiveHidden(&modelSnapshot)
 	a.overlays = ui.Render(a.screen, modelSnapshot, &a.styles)
 	a.syncTerminalPanelCursor()
 	a.emitScreenAfterFullRender()
@@ -674,9 +674,9 @@ func (a *App) effectiveHideInactivePanel() bool {
 	return a.model.Inactive.Hidden || a.autohideInactivePanel()
 }
 
-// snapshotInactiveMode marks the column hidden in a render snapshot when it is hidden
+// snapshotInactiveHidden marks the column hidden in a render snapshot when it is hidden
 // automatically. That never covers a shown preview or sync, which keep both panels on screen.
-func (a *App) snapshotInactiveMode(m *ui.Model) {
+func (a *App) snapshotInactiveHidden(m *ui.Model) {
 	if a.effectiveHideInactivePanel() {
 		m.Inactive.Hidden = true
 	}

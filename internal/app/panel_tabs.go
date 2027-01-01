@@ -189,23 +189,16 @@ func (a *App) pruneVanished() {
 		p := vanishedPayload{missing: missing}
 		for _, t := range tabs {
 			if missing[t.path.String()] {
-				t.ancestor = existingAncestor(t.path)
+				ancestor, err := pathloc.File(existingHostDir(t.path.String()))
+				if err != nil {
+					continue
+				}
+				t.ancestor = ancestor
 				p.gone = append(p.gone, t)
 			}
 		}
 		postGuaranteedWake(a.screen, p)
 	}()
-}
-
-// existingAncestor is the nearest existing directory above loc (blocking; call off the UI thread).
-func existingAncestor(loc pathloc.Path) pathloc.Path {
-	for {
-		parent := loc.Up()
-		if parent.Equal(loc) || panel.DirectoryExists(parent) {
-			return parent
-		}
-		loc = parent
-	}
 }
 
 // applyVanished points the stored tabs of p that are still the ones the pass saw at the nearest
