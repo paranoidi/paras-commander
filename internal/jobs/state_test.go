@@ -1732,6 +1732,37 @@ func TestCancelAnsweredBlockerWaitingForLease(t *testing.T) {
 	}
 }
 
+// Progress queued before the prompt is applied after the run parked the job: the prompt must stay.
+func TestLateProgressEventKeepsPendingBlocker(t *testing.T) {
+	s := NewState()
+	stop := make(chan struct{})
+	defer close(stop)
+	s.SetTransferFunc(func(_ context.Context, job *Job, emit func(Event), waitBlocker func(BlockerRequest) BlockerAnswer) error {
+		emit(Event{Type: EventProgress, JobID: job.ID, DoneFiles: 1})
+		waitBlocker(BlockerRequest{Kind: BlockerKindConflict, Conflict: &ConflictRequest{JobID: job.ID}})
+		return nil
+	})
+	s.StartWorker(stop)
+	s.AddJob(&Job{ID: "badger", Type: TypeCopy, Status: StatusQueued, Sources: pathloc.PathsForTest("/x"), Destination: pathloc.MustParse("/y")})
+
+	var backlog []Event
+	deadline := time.After(5 * time.Second)
+	for len(backlog) == 0 || backlog[len(backlog)-1].Type != EventJobBlockerRequest {
+		select {
+		case ev := <-s.Events():
+			backlog = append(backlog, ev)
+		case <-deadline:
+			t.Fatal("timeout waiting for blocker request")
+		}
+	}
+	for _, ev := range backlog {
+		s.ApplyEvent(ev)
+	}
+	if j := s.FirstWaitingBlockerJob(); j == nil || j.PendingBlocker == nil {
+		t.Fatalf("waiting job lost its prompt: %+v", j)
+	}
+}
+
 // A backlog applied while the job is parked again must still show it waiting.
 func TestLateStartedEventKeepsJobWaitingDecision(t *testing.T) {
 	s := NewState()

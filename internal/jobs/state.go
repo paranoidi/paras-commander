@@ -664,7 +664,6 @@ func (s *State) ApplyEvent(ev Event) {
 			j.Step = ev.Step
 			j.VerifyDone, j.VerifyTotal = 0, 0
 			ApplyProgressETA(j, ev.DoneBytes, ev.DoneFiles, now)
-			j.PendingBlocker = nil
 		}
 	case EventVerifyProgress:
 		if j := s.findJobUnlocked(ev.JobID); j != nil {
