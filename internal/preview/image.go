@@ -271,6 +271,7 @@ func encodeKittyAPC(img image.Image, unicodePlaceholder bool) (string, error) {
 	encoded := base64.StdEncoding.EncodeToString(pngBuf.Bytes())
 	firstChunkParams := fmt.Sprintf("a=T,f=100,i=%d,C=1", previewpanel.KittyGraphicsImageID)
 	if unicodePlaceholder {
+		tmuxPassthrough.ensure(os.Getenv)
 		firstChunkParams = fmt.Sprintf("a=T,f=100,i=%d,U=1,q=2",
 			previewpanel.KittyPlaceholderImageID(pngBuf.Bytes()))
 	}

@@ -210,28 +210,58 @@ func TestReconcileImageBeforeShowForcesShowOnPlaceholderPayloadChange(t *testing
 	if screen.tty.Len() == 0 {
 		t.Fatal("changed payload was not retransmitted to tty")
 	}
-	if want := tmuxPassthroughWrap(kittyDeleteSequence(1)); !strings.HasPrefix(screen.tty.String(), want) {
-		t.Fatalf("tty = %q, want it to start with the delete of planA's image %q", screen.tty.String(), want)
+	// planA's cells are still on screen until Show, so its image must survive until after it.
+	deleteA := tmuxPassthroughWrap(kittyDeleteSequence(1))
+	if strings.Contains(screen.tty.String(), deleteA) {
+		t.Fatal("planA's image was deleted before Show")
+	}
+	screen.tty.Reset()
+	a.emitImageAfterShow()
+	if got := screen.tty.String(); got != deleteA {
+		t.Fatalf("after Show tty = %q, want only the delete of planA's image %q", got, deleteA)
+	}
+
+	// Hiding the image follows the same order.
+	screen.tty.Reset()
+	if force := a.reconcileImageBeforeShow(nil); !force {
+		t.Fatal("reconcileImageBeforeShow(nil) = false, want true")
+	}
+	if screen.tty.Len() != 0 {
+		t.Fatalf("hiding wrote %q before Show, want nothing", screen.tty.String())
+	}
+	a.emitImageAfterShow()
+	if got, want := screen.tty.String(), tmuxPassthroughWrap(kittyDeleteSequence(2)); got != want {
+		t.Fatalf("after Show tty = %q, want %q", got, want)
 	}
 }
 
-// TestResetImageOverlayClearsPlaceholderState ensures Suspend/Resume / Sync paths force a
-// re-transmit on the next render: if placeholderImg were left with sent=true and the same
-// payload, reconcilePlaceholderImage would skip the transmit after the terminal's graphics
-// registry was wiped.
-func TestResetImageOverlayClearsPlaceholderState(t *testing.T) {
-	screen := tcelltest.NewScreen(t, 80, 24)
-	a := &App{
-		screen: screen,
-		placeholderImg: placeholderImage{
-			sent:    true,
-			payload: "\x1b_Ga=T,f=100,i=1,q=2,U=1,m=0;AAAA\x1b\\",
-		},
+// TestResetImageOverlayResendsPlaceholder: after Suspend/Resume or Sync the next render sends an
+// unchanged payload once more, in case the terminal lost it, and never deletes it: the old cells
+// are still on screen and get reprinted before that render.
+func TestResetImageOverlayResendsPlaceholder(t *testing.T) {
+	t.Setenv("TMUX", fakeTmuxEnv)
+	screen := &screenWithTty{Screen: tcelltest.NewScreen(t, 80, 24), tty: &fakeTty{}}
+	a := &App{screen: screen}
+	plan := &previewpanel.ImagePlacement{
+		Payload:            "\x1b_Ga=T,f=100,i=1,q=2,U=1,m=0;AAAA\x1b\\",
+		Protocol:           previewpanel.ImageProtocolKitty,
+		UnicodePlaceholder: true,
 	}
+	a.reconcileImageBeforeShow(plan)
+	a.emitImageAfterShow()
 
+	screen.tty.Reset()
 	a.resetImageOverlay()
-	if a.placeholderImg.sent || a.placeholderImg.payload != "" {
-		t.Fatalf("resetImageOverlay() left placeholderImg = %+v, want zero value", a.placeholderImg)
+	if screen.tty.Len() != 0 {
+		t.Fatalf("resetImageOverlay() wrote %q, want nothing", screen.tty.String())
+	}
+	for i, want := range []string{tmuxPassthroughWrap(plan.Payload), ""} {
+		screen.tty.Reset()
+		a.reconcileImageBeforeShow(plan)
+		a.emitImageAfterShow()
+		if got := screen.tty.String(); got != want {
+			t.Fatalf("render %d wrote %q, want %q", i+1, got, want)
+		}
 	}
 }
 

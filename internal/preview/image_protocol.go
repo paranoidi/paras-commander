@@ -272,13 +272,16 @@ func tmuxSupportsNativeSixel(environ func(string) string) bool {
 // / TmuxSupportsNativeSixel all block on these the first time they're called, then hit the
 // sync.OnceValue cache forever after). Call once at app startup; safe
 // from any goroutine since sync.OnceValue serializes concurrent first calls. The tmux probes are
-// skipped outside tmux; the ueberzugpp PATH lookup is not. environ is
+// skipped outside tmux; the ueberzugpp PATH lookup is not. Under tmux it also arms the
+// allow-passthrough raise that the first placeholder image triggers (tmux_passthrough.go); pair
+// it with RestoreTmuxPassthrough. environ is
 // typically os.Getenv.
 func WarmTmuxCaches(environ func(string) string) {
 	go ueberzugInstalled() // also warmed outside tmux
 	if environ == nil || environ("TMUX") == "" {
 		return
 	}
+	tmuxPassthrough.arm()
 	go tmuxClientTermType()
 	go tmuxClientTermFeatures()
 	go tmuxImageSupport()

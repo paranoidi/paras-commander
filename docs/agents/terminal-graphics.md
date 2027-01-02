@@ -2,7 +2,7 @@
 
 The "why" behind inline image previews (quick view / fullscreen / carousel). Code pointers, data flow and invariants are in [preview.md](preview.md) ("Image previews"). User docs: `docs/graphics.md`. Lesson numbers are cited from code comments; keep them stable.
 
-Lesson index (current conclusion first): L1 Kitty delete-before-retransmit; L2 tmux needs passthrough for Kitty; L3/L8/L14 cursor-position race; L4 Unicode placeholders; L5 tmux 1 MB sequence limit; L6 superseded by L9/L19; L7 one decision point; L9/L19 native Sixel under tmux; L10 tmux `main` differs; L11 Sixel vanish gap (open); L12 superseded by L13; L13 Kitty for WezTerm under tmux (deliberate trade); L15 placeholder redraw trigger; L16 per-build WezTerm placeholder support; L17/L18 tmux measurements; L19 native is the only correct Sixel transport; L20 placeholder image ids differ per image.
+Lesson index (current conclusion first): L1 Kitty delete-before-retransmit; L2 tmux needs passthrough for Kitty; L3/L8/L14 cursor-position race; L4 Unicode placeholders; L5 tmux 1 MB sequence limit; L6 superseded by L9/L19; L7 one decision point; L9/L19 native Sixel under tmux; L10 tmux `main` differs; L11 Sixel vanish gap (open); L12 superseded by L13; L13 Kitty for WezTerm under tmux (deliberate trade); L15 placeholder redraw trigger; L16 per-build WezTerm placeholder support; L17/L18 tmux measurements; L19 native is the only correct Sixel transport; L20 placeholder image ids differ per image; L21 placeholder cells must never outlive their image data.
 
 ## Protocols and selection
 
@@ -143,6 +143,18 @@ Lesson index (current conclusion first): L1 Kitty delete-before-retransmit; L2 t
 - **Mitigation**: `previewpanel.KittyPlaceholderImageID` derives the id from the image data (24 bits, top bit set to stay clear of small ids that tmux and other programs allocate). The id lives only in the payload; `Draw` and the delete read it back with `KittyPayloadImageID`. A new image changes the cell colour, so tcell and tmux reprint the grid. Pinned by `TestPlaceholderCellsDifferPerImage`.
 - Cursor-relative Kitty keeps the fixed `KittyGraphicsImageID`.
 - **Verification method**: capture what tmux writes for a scripted `pc` session and replay it through WezTerm's `wezterm-term` crate, counting cells that carry an image after each key press.
+
+## Lesson 21: placeholder cells without image data become text
+
+- **Symptom** (WezTerm with placeholder support, tmux): on resize the terminal freezes for a second or two, then the image area fills with garbage characters.
+- **Cause**: WezTerm prints a placeholder cell whose image is missing or undecodable as ordinary text. Every cell is a different grapheme cluster, so thousands of them go through font fallback. Two things produce that state:
+  - *Deleting too early.* tmux and tcell (`Sync`, its own resize redraw) reprint the old cells before the app renders, so an image deleted ahead of `Show()` leaves them without data.
+  - *Dropped chunks.* With `allow-passthrough on`, tmux silently drops passthrough while a client redraw is pending (`tty_client_ready` in tmux `tty.c`). One lost chunk of several hundred corrupts the PNG, and nothing reports it. Measured during a resize drag: 4 of 15 transmissions lost chunks with `on`, 0 of 15 with `all`.
+- **Mitigation**:
+  - `reconcilePlaceholderImage` transmits the new image before `Show()` and queues the old id in `placeholderImage.stale`; `emitImageAfterShow` deletes it. `resetImageOverlay` never deletes a placeholder image, it sets `resend`.
+  - `internal/preview/tmux_passthrough.go` raises `allow-passthrough` from `on` to `all` on pc's own pane when the first placeholder image is encoded, and restores it at exit. Other values are left alone. It is armed in `WarmTmuxCaches`, so tests cannot change a developer's pane.
+  - Cursor-relative images do not trigger the raise: `all` also passes output of a hidden pane, and such an image would be drawn over another window.
+- **Verification method**: as in L20, but replay with the resize events and count cells whose text starts with U+10EEEE. It must stay 0.
 
 ## Recommended `~/.tmux.conf`
 

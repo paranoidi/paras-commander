@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,6 +34,13 @@ type imageOverlay struct {
 type placeholderImage struct {
 	sent    bool
 	payload string
+	// resend forces one retransmission of an unchanged payload: the terminal may have lost the
+	// data (another program owned it, or tmux was re-attached elsewhere).
+	resend bool
+	// stale holds image ids to delete once Show has replaced the cells that reference them.
+	// Deleting earlier lets a tmux redraw reprint those cells with no image behind them, which
+	// WezTerm draws as text (docs/agents/terminal-graphics.md lesson 21).
+	stale []uint32
 }
 
 func (a *App) imageOverlaySuppressed() bool {
@@ -159,6 +167,7 @@ func (a *App) reconcileImageBeforeShow(plan *previewpanel.ImagePlacement) (force
 // redraws it after every tmux-side invalidate — so it is sent unwrapped, exactly like the
 // no-tmux path below, instead of passthrough-wrapped.
 func (a *App) emitImageAfterShow() {
+	a.deleteStalePlaceholderImages()
 	if a.image.lastSet && a.image.last.Protocol == previewpanel.ImageProtocolUeberzug {
 		// Überzug++ draws its own window: no tty writes, no cursor ceremony, no tmux handling.
 		a.image.pendingDelete = false
@@ -304,12 +313,11 @@ func writeKittyDelete(w io.Writer, imageID uint32) {
 	_, _ = io.WriteString(w, seq)
 }
 
-// resetImageOverlay unlocks any locked region, deletes a Kitty image if needed, and clears
-// both cursor-relative and Unicode-placeholder overlay state. Clearing placeholderImg is
-// required so the next render re-transmits image data after Suspend/Resume (external editor)
-// or Sync, which typically wipe the terminal's graphics registry — otherwise
-// reconcilePlaceholderImage would early-out on an unchanged payload and leave placeholder
-// cells with no backing image.
+// resetImageOverlay unlocks any locked region, deletes a cursor-relative Kitty image if needed,
+// and clears the cursor-relative overlay state. A Unicode-placeholder image is only marked for
+// retransmission (Suspend/Resume and Sync can wipe the terminal's graphics registry): its cells
+// are still on screen and get reprinted by tmux and tcell before the next render, so its data
+// must stay until then.
 func (a *App) resetImageOverlay() {
 	imageTrace("resetImageOverlay: lastSet=%v placeholder=%v", a.image.lastSet, a.placeholderImg.sent)
 	if a.image.lastSet {
@@ -319,15 +327,12 @@ func (a *App) resetImageOverlay() {
 		a.ueberzug.remove()
 	}
 	if tty, ok := a.screen.Tty(); ok {
-		if a.placeholderImg.sent {
-			writeKittyDelete(tty, previewpanel.KittyPayloadImageID(a.placeholderImg.payload))
-		}
 		if a.image.lastSet && a.image.last.Protocol == previewpanel.ImageProtocolKitty {
 			writeKittyDelete(tty, previewpanel.KittyGraphicsImageID)
 		}
 	}
 	a.image = imageOverlay{}
-	a.placeholderImg = placeholderImage{}
+	a.placeholderImg.resend = a.placeholderImg.sent
 }
 
 // resetImageOverlayForResize is resetImageOverlay's resize call site. Plain resetImageOverlay
@@ -349,42 +354,56 @@ func (a *App) resetImageOverlayForResize() {
 }
 
 // reconcilePlaceholderImage (re)transmits the Kitty image data backing a tmux
-// Unicode-placeholder display when the payload changed, deleting the previous image first so the
-// terminal does not accumulate them. plan == nil (or a
-// non-placeholder plan) clears the tracked state and deletes the last transmission, if any.
+// Unicode-placeholder display when the payload changed or resend is set. plan == nil (or a
+// non-placeholder plan) clears the tracked state. An image no longer shown is queued in stale
+// and deleted by emitImageAfterShow, after Show has replaced its cells.
 // This is purely about registering image *data* with the terminal — position-independent, so
 // unlike emitImageAfterShow it runs synchronously here, before Show, since the terminal must
 // already know the image data by the time Show draws the placeholder cells referencing it.
-// Returns true when a delete or transmit was actually sent, so the caller can force Show()
+// Returns true when the image changed or was sent, so the caller can force Show()
 // past the render hash-cache. Show() then reprints the placeholder cells because the image id in
 // their color differs per image (previewpanel.KittyPlaceholderImageID). Without that reprint
 // WezTerm leaves them blank (see docs/agents/terminal-graphics.md lesson 20).
 func (a *App) reconcilePlaceholderImage(plan *previewpanel.ImagePlacement) (changed bool) {
+	img := &a.placeholderImg
 	if plan == nil || !plan.UnicodePlaceholder {
-		if !a.placeholderImg.sent {
+		if !img.sent {
 			return false
 		}
-		if tty, ok := a.screen.Tty(); ok {
-			writeKittyDelete(tty, previewpanel.KittyPayloadImageID(a.placeholderImg.payload))
-		}
-		a.placeholderImg = placeholderImage{}
+		img.stale = append(img.stale, previewpanel.KittyPayloadImageID(img.payload))
+		img.sent, img.payload, img.resend = false, "", false
 		return true
 	}
-	if a.placeholderImg.sent && a.placeholderImg.payload == plan.Payload {
+	if img.sent && !img.resend && img.payload == plan.Payload {
 		return false
 	}
 	tty, ok := a.screen.Tty()
 	if !ok {
 		return false
 	}
-	if a.placeholderImg.sent {
-		writeKittyDelete(tty, previewpanel.KittyPayloadImageID(a.placeholderImg.payload))
+	if img.sent {
+		img.stale = append(img.stale, previewpanel.KittyPayloadImageID(img.payload))
 	}
+	id := previewpanel.KittyPayloadImageID(plan.Payload)
+	img.stale = slices.DeleteFunc(img.stale, func(old uint32) bool { return old == id })
 	for _, chunk := range splitTerminatedSequences(plan.Payload) {
 		_, _ = io.WriteString(tty, tmuxPassthroughWrap(chunk))
 	}
-	a.placeholderImg = placeholderImage{sent: true, payload: plan.Payload}
+	img.sent, img.payload, img.resend = true, plan.Payload, false
 	return true
+}
+
+// deleteStalePlaceholderImages frees the placeholder images whose cells the last Show replaced.
+func (a *App) deleteStalePlaceholderImages() {
+	if len(a.placeholderImg.stale) == 0 {
+		return
+	}
+	if tty, ok := a.screen.Tty(); ok {
+		for _, id := range a.placeholderImg.stale {
+			writeKittyDelete(tty, id)
+		}
+	}
+	a.placeholderImg.stale = nil
 }
 
 func kittyDeleteSequence(imageID uint32) string {

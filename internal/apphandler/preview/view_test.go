@@ -300,7 +300,8 @@ func TestRefreshPreviewTargetAfterResizeSkipsNativeSixelReencode(t *testing.T) {
 	t.Cleanup(func() { previewrun.TmuxSupportsNativeSixel = orig })
 	previewrun.TmuxSupportsNativeSixel = func(func(string) string) bool { return true }
 
-	h, _ := newTestHandler(t, 100, 30)
+	h, fh := newTestHandler(t, 100, 30)
+	fh.cfg.Preview.ImageProtocol = config.PreviewImageProtocolSixel
 	const cached = "cached-sixel"
 	h.mu.Lock()
 	h.model.FilePreview.Open = true
@@ -323,6 +324,13 @@ func TestRefreshPreviewTargetAfterResizeSkipsNativeSixelReencode(t *testing.T) {
 	h.mu.RUnlock()
 	if payload != cached {
 		t.Fatalf("ImagePayload = %q, want cached %q", payload, cached)
+	}
+
+	// A Kitty image is re-encoded for the new size, also when tmux could show Sixel.
+	fh.cfg.Preview.ImageProtocol = config.PreviewImageProtocolKitty
+	h.refreshPreviewTargetAfterResize(previewTargetInactive)
+	if got := h.filePreviewRunGen.Load(); got != genBefore+1 {
+		t.Fatalf("filePreviewRunGen = %d, want %d (Kitty re-encodes on resize)", got, genBefore+1)
 	}
 }
 

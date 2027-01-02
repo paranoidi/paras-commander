@@ -115,6 +115,9 @@ func runRuleCommand(ctx context.Context, req Request, rule config.PreviewCommand
 		// ImagePxH ends up being IS what renders — not a guess that can drift from reality.
 		unicodePlaceholder := proto == previewpanel.ImageProtocolKitty &&
 			TmuxSupportsKittyUnicodePlaceholders(os.Getenv, req.Preview)
+		if unicodePlaceholder {
+			tmuxPassthrough.ensure(os.Getenv)
+		}
 		// Outside placeholder mode the same rewrite still applies (id + quiet + no cursor move):
 		// pc's delete-before-replace (a=d,d=I,i=<id> in image_overlay.go) only removes an image
 		// that carries pc's id, so an id-less rule image would never be cleared when the next

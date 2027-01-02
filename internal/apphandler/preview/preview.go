@@ -983,7 +983,10 @@ func (h *Handler) refreshPreviewTargetAfterResize(target previewTarget) {
 	// re-decode/re-encode here — the overlay marks the cached payload lost and retransmits
 	// it once (resetImageOverlayForResize / reconcileImageBeforeShow) if placement is
 	// still valid.
-	skipNativeSixelResizeRefresh := isImageOrMedia && previewrun.TmuxSupportsNativeSixel(os.Getenv)
+	// Sixel only: a Kitty image is re-encoded for the new size even when tmux could do Sixel.
+	skipNativeSixelResizeRefresh := isImageOrMedia &&
+		previewrun.ResolveImageProtocol(h.host.Config().Preview, os.Getenv) == previewpanel.ImageProtocolSixel &&
+		previewrun.TmuxSupportsNativeSixel(os.Getenv)
 	// Image/media pixel budget depends on height too; bypass the width-equality skip.
 	if !ok || (tw == h.previewLastWidth[target] && !isImageOrMedia) || skipNativeSixelResizeRefresh {
 		return

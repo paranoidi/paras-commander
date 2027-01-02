@@ -485,6 +485,7 @@ func Run(cfg LaunchConfig) (err error) {
 	// Run), and warming there would leak a real `tmux` subprocess result into the process-wide
 	// sync.OnceValue cache tests rely on being unpopulated.
 	preview.WarmTmuxCaches(os.Getenv)
+	defer preview.RestoreTmuxPassthrough()
 
 	screen, err := newTerminalScreen()
 	if err != nil {

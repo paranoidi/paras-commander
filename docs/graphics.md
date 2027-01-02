@@ -23,6 +23,8 @@ set -ga update-environment TERM
 set -ga update-environment TERM_PROGRAM
 ```
 
+With Kitty placeholders, `pc` sets this option to `all` for its own pane while it runs, so that tmux does not lose parts of an image. It restores your value on exit.
+
 Then reload it and check:
 
 ```sh
