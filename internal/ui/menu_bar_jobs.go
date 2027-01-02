@@ -132,12 +132,20 @@ var menuBarJobsLayouts = []menuBarJobsParts{
 	{bar: true},
 }
 
+// menuBarAlertSpan is the extent of one alert status's pill, from the strip's start.
+type menuBarAlertSpan struct {
+	menuBarLabelSpan
+	Status string
+}
+
 // menuBarJobsCells lays the strip out as pills with a barW-wide progress bar: the quiet counts,
-// one pill per alert status, then the main pill (running count, speed, bar, ETA).
-func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, styles *theme.Theme) (cells barCells, lightbarExited bool) {
+// one pill per alert status, then the main pill (running count, speed, bar, ETA). alerts
+// are the extents of the alert pills.
+func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, styles *theme.Theme) (cells barCells, alerts []menuBarAlertSpan, lightbarExited bool) {
 	pill := styles.MenuPillText
 	var quiet, active []barCells
 	var pills []barCells
+	var alertStatuses []string // of the alert pills, which end pills until the main pill joins
 	for _, g := range strip.Groups {
 		switch {
 		case g.Status == string(jobs.StatusRunning):
@@ -148,6 +156,7 @@ func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, s
 			if show.alerts {
 				statusColor, _, _ := tcellshim.StyleParts(styles.StatusStyle(g.Status))
 				fill := styles.MenuPillAlert.Background(statusColor)
+				alertStatuses = append(alertStatuses, g.Status)
 				pills = append(pills, menuBarPill(menuBarGroupCells(g, fill, fill, styles), fill, styles))
 			}
 		case show.quiet:
@@ -157,6 +166,7 @@ func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, s
 	if len(quiet) > 0 {
 		pills = append([]barCells{menuBarPill(menuBarJoin(quiet, styles), pill, styles)}, pills...)
 	}
+	firstAlert := len(pills) - len(alertStatuses)
 	if show.speed && strip.SpeedSlot {
 		speed := barCells(nil).slot(strip.Speed, jobs.ThroughputWholeMaxWidth, pill)
 		if icon := styles.IconMenuPillSpeed(); icon != 0 {
@@ -185,13 +195,35 @@ func menuBarJobsCells(strip MenuBarJobsStrip, show menuBarJobsParts, barW int, s
 		if i > 0 {
 			cells = cells.text(" ", styles.MenuBarInactive)
 		}
+		if k := i - firstAlert; k >= 0 && k < len(alertStatuses) {
+			alerts = append(alerts, menuBarAlertSpan{menuBarLabelSpan{X: cells.width(), Width: p.width()}, alertStatuses[k]})
+		}
 		cells = append(cells, p...)
 	}
-	return cells, lightbarExited
+	return cells, alerts, lightbarExited
 }
 
-// DrawMenuBarJobsGap clears the span with the menu bar background, then paints the job pills; the
-// progress bar takes the width the rest leaves.
+// fitMenuBarJobs lays the strip out in totalWidth cells with the first of menuBarJobsLayouts that
+// fits; the progress bar takes the width the rest leaves. cells is empty when none fits.
+func fitMenuBarJobs(strip MenuBarJobsStrip, totalWidth int, styles *theme.Theme) (cells barCells, alerts []menuBarAlertSpan, lightbarExited bool) {
+	wantProgress := strip.HasProgress && strip.ProgressFrac >= 0 && strip.ProgressFrac <= 1
+	for _, show := range menuBarJobsLayouts {
+		show.bar = show.bar && wantProgress
+		cells, alerts, lightbarExited = menuBarJobsCells(strip, show, menuBarJobsProgressMinWidth, styles)
+		spare := totalWidth - cells.width()
+		if spare < 0 {
+			continue
+		}
+		if show.bar && spare > 0 {
+			return menuBarJobsCells(strip, show, menuBarJobsProgressMinWidth+spare, styles)
+		}
+		return cells, alerts, lightbarExited
+	}
+	return nil, nil, false
+}
+
+// DrawMenuBarJobsGap clears the span with the menu bar background, then paints the job pills
+// (fitMenuBarJobs).
 // It returns lightbarExited: the light-bar gradient has completed its pass (slid past the done
 // edge, or bounced back to cell 0 when indeterminate); the caller resets LightbarHead to 0 and
 // repaints.
@@ -202,21 +234,9 @@ func DrawMenuBarJobsGap(screen tcell.Screen, y, startX, totalWidth int, strip Me
 	for i := 0; i < totalWidth; i++ {
 		screen.SetContent(startX+i, y, ' ', nil, styles.MenuBarInactive)
 	}
-	wantProgress := strip.HasProgress && strip.ProgressFrac >= 0 && strip.ProgressFrac <= 1
-	for _, show := range menuBarJobsLayouts {
-		show.bar = show.bar && wantProgress
-		cells, exited := menuBarJobsCells(strip, show, menuBarJobsProgressMinWidth, styles)
-		spare := totalWidth - cells.width()
-		if spare < 0 {
-			continue
-		}
-		if show.bar && spare > 0 {
-			cells, exited = menuBarJobsCells(strip, show, menuBarJobsProgressMinWidth+spare, styles)
-		}
-		previewpanel.DrawCells(screen, startX, y, cells.width(), cells, styles.MenuBarInactive)
-		return exited
-	}
-	return false
+	cells, _, exited := fitMenuBarJobs(strip, totalWidth, styles)
+	previewpanel.DrawCells(screen, startX, y, cells.width(), cells, styles.MenuBarInactive)
+	return exited
 }
 
 // menuBarProgressCells is the progress bar, progW glyphs on the grey pill's fill. See

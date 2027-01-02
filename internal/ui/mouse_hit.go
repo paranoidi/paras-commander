@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/localfs"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/panelcarousel"
@@ -46,6 +47,26 @@ func PanelTabAt(layout Layout, model *Model, styles *theme.Theme, x, y int) (pan
 // (layout.StatusCmd), which is only reserved while at least one status command is drawn.
 func StatusCommandsAt(layout Layout, model *Model, x, y int) bool {
 	return model.MenuBarInteractive() && layout.StatusCmd.Contains(x, y)
+}
+
+// JobAlertPillAt returns the job status (failed, waiting for an answer, paused) whose menu-bar
+// pill is drawn at (x, y). It reuses the jobs strip's own layout, so a hit is what is drawn.
+func JobAlertPillAt(layout Layout, model *Model, styles *theme.Theme, x, y int) (jobs.Status, bool) {
+	if !model.MenuBarInteractive() || layout.Menu.Width <= 0 || y != layout.Menu.Y {
+		return "", false
+	}
+	tailW := menuBarPermissionTailRuneCount(model.MenuBarPermission, model.MenuBarActivitySpinner)
+	start := menuBarMenusEndX(layout.Menu, menu.ActiveDefinitions(model.MenuDefinitions), tailW)
+	width := menuBarMenusClipExclusive(layout.Menu, tailW) - start
+	_, pinW := menuBarPinBadge(width, len(model.PinnedItems), styles)
+	_, alerts, _ := fitMenuBarJobs(model.MenuBarJobs, width-pinW, styles)
+	x -= start + pinW
+	for _, pill := range alerts {
+		if x >= pill.X && x < pill.X+pill.Width {
+			return jobs.Status(pill.Status), true
+		}
+	}
+	return "", false
 }
 
 // PulldownItemAt reports whether (x, y) lies on the open pulldown's frame and, when it is on an

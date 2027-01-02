@@ -30,7 +30,7 @@ In a narrow terminal the time is hidden first, then the speed, then the bar.
 
 ## Jobs view
 
-`M-j` (leader `j`, or Display -> Jobs) opens it. The queue is on the left, with details of the selected job on the right and its operations below. A job that waits for an answer is selected first.
+`M-j` (leader `j`, or Display -> Jobs) opens it, and so does a click on the count of failed or paused jobs in the menu bar. The queue is on the left, with details of the selected job on the right and its operations below. A job that waits for an answer is selected first.
 
 | Key | Does |
 |---|---|
@@ -54,7 +54,7 @@ To queue a transfer without starting it, choose Advanced and **Add paused** in t
 
 ## File conflicts
 
-A job waits when the destination already exists. Press `C-q` or `M-q` (leader `a`) to answer from anywhere, or answer in the jobs view. After you answer, the next waiting job opens.
+A job waits when the destination already exists. Press `C-q` or `M-q` (leader `a`), or click the count of waiting jobs in the menu bar, to answer from anywhere. You can also answer in the jobs view. After you answer, the next waiting job opens.
 
 | Button | Key | Effect |
 |---|---|---|

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/pathloc"
+	"github.com/paranoidi/paras-commander/internal/ui"
 	"github.com/paranoidi/paras-commander/internal/ui/dialog"
 )
 
@@ -75,6 +77,87 @@ func TestHandleKeyCtrlQOpensJobBlockerDialog(t *testing.T) {
 			}
 			if !app.model.ConflictDialog.Open {
 				t.Fatal("ConflictDialog not open after Ctrl+Q")
+			}
+		})
+	}
+}
+
+func TestClickOnDecisionPillOpensJobBlockerDialog(t *testing.T) {
+	app := tallMouseTestApp(t)
+	installJobBlockerTransferFunc(app)
+	app.jobState.AddJob(&jobs.Job{
+		ID:          "pill",
+		Type:        jobs.TypeCopy,
+		Status:      jobs.StatusQueued,
+		Sources:     pathloc.PathsForTest("/src/orchard"),
+		Destination: pathloc.MustParse("/dst"),
+	})
+	t.Cleanup(func() {
+		app.jobState.SubmitBlockerAnswer("pill", jobs.BlockerAnswer{Decision: jobs.DecisionCancel})
+	})
+	waitJobsWaitingDecision(t, app, 1)
+	// A quiet pill and a pin badge ahead of the decision pill must not shift the hit.
+	app.jobState.AddJob(&jobs.Job{
+		ID:          "other",
+		Type:        jobs.TypeCopy,
+		Status:      jobs.StatusPaused,
+		Sources:     pathloc.PathsForTest("/src/lantern"),
+		Destination: pathloc.MustParse("/elsewhere"),
+	})
+	app.model.PinnedItems = append(app.model.PinnedItems, ui.PinnedItem{Path: "/pinned"})
+	app.render()
+
+	pill := string(app.styles.IconMenuPillLeft()) + string(app.styles.IconMenuJob(string(jobs.StatusWaitingDecision))) + " 1" + string(app.styles.IconMenuPillRight())
+	x, y := screenTextCell(t, app, pill)
+	click(app, x-1, y, tcell.Button1)
+	click(app, x+5, y, tcell.Button1)
+	if app.model.ConflictDialog.Open {
+		t.Fatal("a click beside the pill opened the dialog")
+	}
+	click(app, x, y, tcell.Button1)
+	if !app.model.ConflictDialog.Open || app.model.ConflictDialog.JobID != "pill" {
+		t.Fatalf("conflict dialog = %+v, want open for the waiting job", app.model.ConflictDialog)
+	}
+	app.jobsCtrl.DialogCancel()
+	app.render()
+	click(app, x+4, y, tcell.Button1)
+	if !app.model.ConflictDialog.Open {
+		t.Fatal("a click on the pill's right cap did not open the dialog")
+	}
+}
+
+func TestClickOnFailedOrPausedPillOpensJobsView(t *testing.T) {
+	for _, tc := range []struct{ start, pill jobs.Status }{
+		{jobs.StatusQueued, jobs.StatusFailed},
+		{jobs.StatusPaused, jobs.StatusPaused},
+	} {
+		t.Run(string(tc.pill), func(t *testing.T) {
+			app := tallMouseTestApp(t)
+			app.jobState.SetTransferFunc(func(context.Context, *jobs.Job, func(jobs.Event), func(jobs.BlockerRequest) jobs.BlockerAnswer) error {
+				return errors.New("disk on fire")
+			})
+			app.jobState.AddJob(&jobs.Job{
+				ID:          "orchard",
+				Type:        jobs.TypeCopy,
+				Status:      tc.start,
+				Sources:     pathloc.PathsForTest("/src/orchard"),
+				Destination: pathloc.MustParse("/dst"),
+			})
+			deadline := time.Now().Add(3 * time.Second)
+			for app.model.MenuBarJobs.Groups == nil || app.model.MenuBarJobs.Groups[0].Status != string(tc.pill) {
+				if time.Now().After(deadline) {
+					t.Fatalf("no %s job in the menu bar: %+v", tc.pill, app.model.MenuBarJobs.Groups)
+				}
+				time.Sleep(5 * time.Millisecond)
+				app.jobsCtrl.PollEvents()
+				app.render()
+			}
+			for range 2 { // the second click, in the jobs view, must not close it
+				x, y := screenTextCell(t, app, string(app.styles.IconMenuJob(string(tc.pill)))+" 1")
+				click(app, x, y, tcell.Button1)
+				if app.model.ViewMode != ui.ViewJobs {
+					t.Fatalf("view mode = %v, want the jobs view", app.model.ViewMode)
+				}
 			}
 		})
 	}

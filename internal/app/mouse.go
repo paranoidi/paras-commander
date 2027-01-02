@@ -6,6 +6,7 @@ import (
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/paranoidi/paras-commander/internal/config"
+	"github.com/paranoidi/paras-commander/internal/jobs"
 	"github.com/paranoidi/paras-commander/internal/keymap"
 	"github.com/paranoidi/paras-commander/internal/panel"
 	"github.com/paranoidi/paras-commander/internal/primitive"
@@ -896,6 +897,11 @@ func (a *App) handleChromeMouse(layout ui.Layout, x, y int, buttons, pressed tce
 		a.render()
 		return true, false, true
 	}
+	if status, ok := ui.JobAlertPillAt(layout, &a.model, &a.styles, x, y); ok && left && a.menuBarAcceptsMouse() {
+		a.openJobAlert(status)
+		a.render()
+		return true, false, true
+	}
 	switch a.inputMode() {
 	case InputModeLeaderMenu:
 		return a.handleLeaderMenuMouse(layout, x, y, pressed)
@@ -927,6 +933,19 @@ func (a *App) handleChromeMouse(layout ui.Layout, x, y int, buttons, pressed tce
 	}
 	a.render()
 	return true, false, true
+}
+
+// openJobAlert runs a click on a menu-bar alert pill: jobs waiting for an answer open the oldest
+// question, failed and paused jobs the jobs view (which stays when already open).
+func (a *App) openJobAlert(status jobs.Status) {
+	if a.model.Menu.Open {
+		a.closeMenu()
+	}
+	if status == jobs.StatusWaitingDecision {
+		a.jobsCtrl.HandleAnswerBlockerKey()
+	} else if a.model.ViewMode != ui.ViewJobs {
+		a.tryDispatchAuxiliaryScreens(keymap.ActionJobsOpen)
+	}
 }
 
 // menuBarAcceptsMouse reports whether a click on a menu label may open that menu: in the views

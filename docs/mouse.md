@@ -40,6 +40,8 @@ The center column works like a normal panel. Click a row in the parent or child 
 | Click a menu item | Run it |
 | Click outside a menu | Close it |
 | Click the status commands at the top left | Choose which to show |
+| Click the count of jobs waiting for an answer | Open the [oldest question](jobs.md#file-conflicts) |
+| Click the count of failed or paused jobs | Open the [jobs view](jobs.md#jobs-view) |
 | Click a footer entry | Press its key. The gray word presses the Shift variant: `Ren` in `F6 MovRen` renames. |
 | Right click the footer | Open or close the leader menu |
 
